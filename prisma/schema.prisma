@@ -1,0 +1,435 @@
+// =============================================================================
+// CASENO Platform - Phase 2 Prisma Schema (Foundation + Auth, MFA & Hierarchy)
+// Database: PostgreSQL (Neon Serverless Compatible)
+//
+// Virtual Coin Ledger models (CoinWallet, CoinLedgerEntry, CoinReturnRequest,
+// Attachment) are intentionally deferred to Phases 5 and 6 and documented in
+// docs/DATABASE_SCHEMA.md and SECURITY.md.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+enum RoleType {
+  SUPER_ADMIN
+  ADMIN
+  PLAYER
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+  PENDING
+}
+
+enum CoinWalletAccountType {
+  TREASURY
+  ISSUANCE_CONTRA
+  ADMIN
+  PLAYER
+}
+
+enum CoinTransactionType {
+  TREASURY_ISSUANCE
+  SUPER_ADMIN_ALLOCATION
+  ADMIN_ALLOCATION
+  COMPENSATING_ADJUSTMENT
+}
+
+enum CoinTransactionStatus {
+  COMPLETED
+  REJECTED
+}
+
+enum CoinLedgerEntryDirection {
+  DEBIT
+  CREDIT
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        RoleType         @unique
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  key         String           @unique @db.VarChar(100)
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id") @db.Uuid
+  permissionId String     @map("permission_id") @db.Uuid
+  assignedAt   DateTime   @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                         String               @id @default(uuid()) @db.Uuid
+  username                   String               @unique @db.VarChar(64)
+  email                      String?                @unique @db.VarChar(255)
+  mobileNumber               String?                @map("mobile_number") @db.VarChar(32)
+  displayName                String                 @map("display_name") @db.VarChar(120)
+  adminNotes                 String?                @map("admin_notes") @db.Text
+  passwordHash               String                 @map("password_hash") @db.VarChar(255)
+  status                     AccountStatus          @default(ACTIVE)
+  suspendedAt                DateTime?              @map("suspended_at") @db.Timestamptz(6)
+  suspendedReason            String?                @map("suspended_reason") @db.VarChar(500)
+  suspendedByUserId          String?                @map("suspended_by_user_id") @db.Uuid
+  roleId                     String                 @map("role_id") @db.Uuid
+  failedLoginAttempts        Int                    @default(0) @map("failed_login_attempts")
+  lockedUntil                DateTime?              @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt                DateTime?              @map("last_login_at") @db.Timestamptz(6)
+  mustChangePassword         Boolean                @default(false) @map("must_change_password")
+  temporaryPasswordExpiresAt DateTime?              @map("temporary_password_expires_at") @db.Timestamptz(6)
+  passwordChangedAt          DateTime?              @map("password_changed_at") @db.Timestamptz(6)
+  mfaEnabled                 Boolean                @default(false) @map("mfa_enabled")
+  mfaSecretEncrypted         String?                @map("mfa_secret_encrypted") @db.Text
+  mfaPendingSecretEncrypted  String?                @map("mfa_pending_secret_encrypted") @db.Text
+  mfaLastUsedStep            BigInt?                @map("mfa_last_used_step")
+  mfaFailedAttempts          Int                    @default(0) @map("mfa_failed_attempts")
+  mfaLockedUntil             DateTime?              @map("mfa_locked_until") @db.Timestamptz(6)
+  createdAt                  DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  role                       Role                   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  suspendedByUser            User?                  @relation("UserSuspendedBy", fields: [suspendedByUserId], references: [id], onDelete: SetNull)
+  suspendedUsers             User[]                 @relation("UserSuspendedBy")
+  sessions                   Session[]
+  childLinks                 UserHierarchy[]        @relation("HierarchyParent")
+  parentLink                 UserHierarchy?         @relation("HierarchyChild")
+  updatedSettings            SystemSetting[]        @relation("SettingUpdatedBy")
+  settingChanges             SystemSettingHistory[] @relation("SettingHistoryActor")
+  createdGames               GameCatalogItem[]      @relation("GameCreatedBy")
+  updatedGames               GameCatalogItem[]      @relation("GameUpdatedBy")
+  auditLogs                  AuditLog[]             @relation("AuditActor")
+  mfaRecoveryCodes           MfaRecoveryCode[]
+  passwordResetTokens        PasswordResetToken[]   @relation("ResetTargetUser")
+  issuedResetTokens          PasswordResetToken[]   @relation("ResetIssuedBy")
+  coinWallet                 CoinWallet?
+  initiatedCoinTransactions  CoinTransaction[]      @relation("CoinTxActor")
+  coinIssuances              CoinIssuanceRecord[]   @relation("CoinIssuanceActor")
+  coinReconciliationRuns     CoinReconciliationRun[] @relation("ReconciliationActor")
+
+  @@index([roleId])
+  @@index([status])
+  @@index([suspendedByUserId])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model UserHierarchy {
+  id             String   @id @default(uuid()) @db.Uuid
+  parentUserId   String   @map("parent_user_id") @db.Uuid
+  childUserId    String   @unique @map("child_user_id") @db.Uuid
+  hierarchyDepth Int      @default(1) @map("hierarchy_depth")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  parentUser     User     @relation("HierarchyParent", fields: [parentUserId], references: [id], onDelete: Restrict)
+  childUser      User     @relation("HierarchyChild", fields: [childUserId], references: [id], onDelete: Cascade)
+
+  @@unique([parentUserId, childUserId])
+  @@index([parentUserId])
+  @@map("user_hierarchy")
+}
+
+model Session {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash") @db.VarChar(128)
+  csrfTokenHash  String    @map("csrf_token_hash") @db.VarChar(128)
+  mfaVerified    Boolean   @default(false) @map("mfa_verified")
+  ipAddress      String?   @map("ip_address") @db.VarChar(64)
+  userAgent      String?   @map("user_agent") @db.VarChar(512)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason  String?   @map("revoked_reason") @db.VarChar(100)
+  lastActivityAt DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([userId, revokedAt])
+  @@map("sessions")
+}
+
+model MfaRecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.VarChar(128)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@index([userId, usedAt])
+  @@map("mfa_recovery_codes")
+}
+
+model PasswordResetToken {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash") @db.VarChar(128)
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt         DateTime? @map("used_at") @db.Timestamptz(6)
+  issuedByUserId String?   @map("issued_by_user_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user           User      @relation("ResetTargetUser", fields: [userId], references: [id], onDelete: Cascade)
+  issuedByUser   User?     @relation("ResetIssuedBy", fields: [issuedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId, usedAt])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model RateLimitBucket {
+  key             String   @id @db.VarChar(255)
+  count           Int      @default(0)
+  windowExpiresAt DateTime @map("window_expires_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([windowExpiresAt])
+  @@map("rate_limit_buckets")
+}
+
+model SystemSetting {
+  id              String                 @id @default(uuid()) @db.Uuid
+  key             String                 @unique @db.VarChar(100)
+  value           Json                   @db.JsonB
+  category        String                 @db.VarChar(50)
+  description     String?                @db.VarChar(255)
+  isPublic        Boolean                @default(false) @map("is_public")
+  version         Int                    @default(1)
+  updatedByUserId String?                @map("updated_by_user_id") @db.Uuid
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedByUser   User?                  @relation("SettingUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  history         SystemSettingHistory[]
+
+  @@index([category])
+  @@index([isPublic])
+  @@map("system_settings")
+}
+
+model SystemSettingHistory {
+  id              String        @id @default(uuid()) @db.Uuid
+  settingId       String        @map("setting_id") @db.Uuid
+  settingKey      String        @map("setting_key") @db.VarChar(100)
+  previousValue   Json?         @map("previous_value") @db.JsonB
+  newValue        Json          @map("new_value") @db.JsonB
+  version         Int
+  changedByUserId String?       @map("changed_by_user_id") @db.Uuid
+  changeReason    String?       @map("change_reason") @db.VarChar(255)
+  requestId       String?       @map("request_id") @db.VarChar(128)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  setting         SystemSetting @relation(fields: [settingId], references: [id], onDelete: Cascade)
+  changedByUser   User?         @relation("SettingHistoryActor", fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([settingKey, createdAt])
+  @@index([settingId, version])
+  @@map("system_setting_history")
+}
+
+model GameCatalogItem {
+  id                    String   @id @default(uuid()) @db.Uuid
+  name                  String   @db.VarChar(120)
+  slug                  String   @unique @db.VarChar(100)
+  category              String   @db.VarChar(60)
+  description           String?  @db.VarChar(1000)
+  thumbnailRef          String?  @map("thumbnail_ref") @db.VarChar(500)
+  displayOrder          Int      @default(0) @map("display_order")
+  isEnabled             Boolean  @default(false) @map("is_enabled")
+  isPlayable            Boolean  @default(false) @map("is_playable")
+  maintenanceMode       Boolean  @default(false) @map("maintenance_mode")
+  supportedDifficulties Json     @map("supported_difficulties") @db.JsonB
+  gameConfig            Json     @map("game_config") @db.JsonB
+  configVersion         Int      @default(1) @map("config_version")
+  createdByUserId       String?  @map("created_by_user_id") @db.Uuid
+  updatedByUserId       String?  @map("updated_by_user_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdByUser         User?    @relation("GameCreatedBy", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  updatedByUser         User?    @relation("GameUpdatedBy", fields: [updatedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([displayOrder])
+  @@index([isEnabled])
+  @@index([category])
+  @@map("game_catalog")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String   @db.VarChar(100)
+  targetType  String   @map("target_type") @db.VarChar(100)
+  targetId    String?  @map("target_id") @db.VarChar(128)
+  requestId   String?  @map("request_id") @db.VarChar(128)
+  ipAddress   String?  @map("ip_address") @db.VarChar(64)
+  userAgent   String?  @map("user_agent") @db.VarChar(512)
+  metadata    Json?    @db.JsonB
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  actorUser   User?    @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId])
+  @@index([action])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model CoinWallet {
+  id                     String                @id @default(uuid()) @db.Uuid
+  ownerUserId            String?               @unique @map("owner_user_id") @db.Uuid
+  accountType            CoinWalletAccountType @map("account_type")
+  balance                BigInt                @default(0) @db.BigInt
+  version                Int                   @default(1)
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ownerUser              User?                 @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  outgoingTransactions   CoinTransaction[]     @relation("SourceWallet")
+  incomingTransactions   CoinTransaction[]     @relation("DestinationWallet")
+  ledgerEntries          CoinLedgerEntry[]
+
+  @@index([accountType])
+  @@index([createdAt])
+  @@map("coin_wallets")
+}
+
+model CoinTransaction {
+  id                      String                @id @default(uuid()) @db.Uuid
+  referenceCode           String                @unique @map("reference_code") @db.VarChar(64)
+  transactionType         CoinTransactionType   @map("transaction_type")
+  status                  CoinTransactionStatus @default(COMPLETED)
+  amount                  BigInt                @db.BigInt
+  actorUserId             String                @map("actor_user_id") @db.Uuid
+  sourceWalletId          String                @map("source_wallet_id") @db.Uuid
+  destinationWalletId     String                @map("destination_wallet_id") @db.Uuid
+  relatedTransactionId    String?               @map("related_transaction_id") @db.Uuid
+  idempotencyScope        String                @map("idempotency_scope") @db.VarChar(120)
+  idempotencyKey          String                @map("idempotency_key") @db.VarChar(128)
+  requestFingerprint      String                @map("request_fingerprint") @db.VarChar(128)
+  configVersion           Int                   @default(1) @map("config_version")
+  remarks                 String?               @db.VarChar(500)
+  requestId               String?               @map("request_id") @db.VarChar(128)
+  createdAt               DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt             DateTime?             @map("completed_at") @db.Timestamptz(6)
+  actorUser               User                  @relation("CoinTxActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+  sourceWallet            CoinWallet            @relation("SourceWallet", fields: [sourceWalletId], references: [id], onDelete: Restrict)
+  destinationWallet       CoinWallet            @relation("DestinationWallet", fields: [destinationWalletId], references: [id], onDelete: Restrict)
+  relatedTransaction      CoinTransaction?      @relation("CompensatingRelation", fields: [relatedTransactionId], references: [id], onDelete: Restrict)
+  compensatingTransactions CoinTransaction[]    @relation("CompensatingRelation")
+  ledgerEntries           CoinLedgerEntry[]
+  issuanceRecord          CoinIssuanceRecord?
+  reconciliationIssues    CoinReconciliationIssue[]
+
+  @@unique([actorUserId, idempotencyScope, idempotencyKey])
+  @@index([transactionType, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([sourceWalletId, createdAt])
+  @@index([destinationWalletId, createdAt])
+  @@index([relatedTransactionId])
+  @@index([createdAt])
+  @@map("coin_transactions")
+}
+
+model CoinLedgerEntry {
+  id            String                   @id @default(uuid()) @db.Uuid
+  transactionId String                   @map("transaction_id") @db.Uuid
+  walletId      String                   @map("wallet_id") @db.Uuid
+  direction     CoinLedgerEntryDirection
+  amount        BigInt                   @db.BigInt
+  balanceAfter  BigInt                   @map("balance_after") @db.BigInt
+  prevEntryHash String?                  @map("prev_entry_hash") @db.VarChar(128)
+  entryHash     String                   @map("entry_hash") @db.VarChar(128)
+  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  transaction   CoinTransaction          @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  wallet        CoinWallet               @relation(fields: [walletId], references: [id], onDelete: Restrict)
+
+  @@index([transactionId])
+  @@index([walletId, createdAt])
+  @@index([createdAt])
+  @@map("coin_ledger_entries")
+}
+
+model CoinIssuanceRecord {
+  id                     String          @id @default(uuid()) @db.Uuid
+  transactionId          String          @unique @map("transaction_id") @db.Uuid
+  actorUserId            String          @map("actor_user_id") @db.Uuid
+  amount                 BigInt          @db.BigInt
+  reason                 String          @db.VarChar(500)
+  treasuryBalanceAfter   BigInt          @map("treasury_balance_after") @db.BigInt
+  totalIssuedSupplyAfter BigInt          @map("total_issued_supply_after") @db.BigInt
+  configVersion          Int             @default(1) @map("config_version")
+  requestId              String?         @map("request_id") @db.VarChar(128)
+  createdAt              DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  transaction            CoinTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  actorUser              User            @relation("CoinIssuanceActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+  @@map("coin_issuance_records")
+}
+
+model CoinReconciliationRun {
+  id                      String                    @id @default(uuid()) @db.Uuid
+  triggeredByUserId       String?                   @map("triggered_by_user_id") @db.Uuid
+  status                  String                    @db.VarChar(40)
+  walletsChecked          Int                       @map("wallets_checked")
+  transactionsChecked     Int                       @map("transactions_checked")
+  issuesFound             Int                       @map("issues_found")
+  totalTreasuryBalance    BigInt                    @map("total_treasury_balance") @db.BigInt
+  totalIssuedSupply       BigInt                    @map("total_issued_supply") @db.BigInt
+  totalDistributedBalance BigInt                    @map("total_distributed_balance") @db.BigInt
+  requestId               String?                   @map("request_id") @db.VarChar(128)
+  startedAt               DateTime                  @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt             DateTime                  @default(now()) @map("completed_at") @db.Timestamptz(6)
+  triggeredByUser         User?                     @relation("ReconciliationActor", fields: [triggeredByUserId], references: [id], onDelete: SetNull)
+  issues                  CoinReconciliationIssue[]
+
+  @@index([startedAt])
+  @@index([status])
+  @@map("coin_reconciliation_runs")
+}
+
+model CoinReconciliationIssue {
+  id            String                @id @default(uuid()) @db.Uuid
+  runId         String                @map("run_id") @db.Uuid
+  issueType     String                @map("issue_type") @db.VarChar(60)
+  severity      String                @db.VarChar(20)
+  walletId      String?               @map("wallet_id") @db.Uuid
+  transactionId String?               @map("transaction_id") @db.Uuid
+  expectedValue String?               @map("expected_value") @db.VarChar(128)
+  actualValue   String?               @map("actual_value") @db.VarChar(128)
+  description   String                @db.VarChar(500)
+  createdAt     DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  run           CoinReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  transaction   CoinTransaction?      @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([runId])
+  @@index([issueType])
+  @@map("coin_reconciliation_issues")
+}

@@ -1,0 +1,189 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { BrowserRouter, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
+import { ROLE_NAMES } from '@caseno/shared';
+import { ProtectedRouteGuard } from '@/components/common/ProtectedRouteGuard';
+import { ErrorBoundary } from '@/components/providers/ErrorBoundary';
+import { QueryProvider } from '@/components/providers/QueryProvider';
+import { ThemeProvider } from '@/components/providers/ThemeProvider';
+import { Toaster } from '@/components/ui/toaster';
+import { AUTH_QUERY_KEY, SESSIONS_QUERY_KEY } from '@/hooks/useAuth';
+import { AdminLayout } from '@/layouts/AdminLayout';
+import { PlayerLayout } from '@/layouts/PlayerLayout';
+import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
+import { AdminActivityPage } from '@/pages/admin/AdminActivityPage';
+import { AdminCoinsPage } from '@/pages/admin/AdminCoinsPage';
+import { AdminCreatePlayerPage } from '@/pages/admin/AdminCreatePlayerPage';
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
+import { AdminPlayerDetailPage } from '@/pages/admin/AdminPlayerDetailPage';
+import { AdminPlayersPage } from '@/pages/admin/AdminPlayersPage';
+import { AdminProfilePage } from '@/pages/admin/AdminProfilePage';
+import { AdminSecurityPage } from '@/pages/admin/AdminSecurityPage';
+import { AdminSettingsPage } from '@/pages/admin/AdminSettingsPage';
+import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
+import { LandingPage } from '@/pages/LandingPage';
+import { LoginPage } from '@/pages/LoginPage';
+import { MfaEnrollPage } from '@/pages/MfaEnrollPage';
+import { MfaVerifyPage } from '@/pages/MfaVerifyPage';
+import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PlayerLobbyPage } from '@/pages/player/PlayerLobbyPage';
+import { PlayerWalletPage } from '@/pages/player/PlayerWalletPage';
+import { SessionsPage } from '@/pages/SessionsPage';
+import { UnauthorizedPage } from '@/pages/UnauthorizedPage';
+import { AdminDetailPage } from '@/pages/super-admin/AdminDetailPage';
+import { AdminListPage } from '@/pages/super-admin/AdminListPage';
+import { AuditLogsPage } from '@/pages/super-admin/AuditLogsPage';
+import { GameCatalogPage } from '@/pages/super-admin/GameCatalogPage';
+import { GlobalPlayerDetailPage } from '@/pages/super-admin/GlobalPlayerDetailPage';
+import { GlobalPlayersPage } from '@/pages/super-admin/GlobalPlayersPage';
+import { PlatformSettingsPage } from '@/pages/super-admin/PlatformSettingsPage';
+import { ProfilePage } from '@/pages/super-admin/ProfilePage';
+import { SecurityOverviewPage } from '@/pages/super-admin/SecurityOverviewPage';
+import { SuperAdminCoinsPage } from '@/pages/super-admin/SuperAdminCoinsPage';
+import { SuperAdminDashboardPage } from '@/pages/super-admin/SuperAdminDashboardPage';
+import { SuperAdminReconciliationPage } from '@/pages/super-admin/SuperAdminReconciliationPage';
+import { registerSessionExpiredHandler } from '@/services/api-client';
+
+function SessionExpirationListener() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    registerSessionExpiredHandler(() => {
+      queryClient.removeQueries({ queryKey: AUTH_QUERY_KEY });
+      queryClient.removeQueries({ queryKey: SESSIONS_QUERY_KEY });
+      navigate('/login?reason=session_expired', { replace: true });
+    });
+
+    return () => registerSessionExpiredHandler(null);
+  }, [navigate, queryClient]);
+
+  return null;
+}
+
+export function App() {
+  return (
+    <ErrorBoundary>
+      <QueryProvider>
+        <ThemeProvider>
+          <BrowserRouter>
+            <SessionExpirationListener />
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+              <Route
+                path="/mfa-verify"
+                element={
+                  <ProtectedRouteGuard
+                    requiredRole={ROLE_NAMES.SUPER_ADMIN}
+                    allowPendingMfa
+                    allowMandatoryPasswordChange
+                  >
+                    <MfaVerifyPage />
+                  </ProtectedRouteGuard>
+                }
+              />
+
+              <Route
+                path="/mfa-enroll"
+                element={
+                  <ProtectedRouteGuard
+                    requiredRole={ROLE_NAMES.SUPER_ADMIN}
+                    allowPendingMfa
+                  >
+                    <MfaEnrollPage />
+                  </ProtectedRouteGuard>
+                }
+              />
+
+              <Route
+                path="/change-password"
+                element={
+                  <ProtectedRouteGuard allowMandatoryPasswordChange>
+                    <ChangePasswordPage />
+                  </ProtectedRouteGuard>
+                }
+              />
+
+              <Route
+                path="/sessions"
+                element={
+                  <ProtectedRouteGuard>
+                    <SessionsPage />
+                  </ProtectedRouteGuard>
+                }
+              />
+
+              <Route
+                path="/super-admin"
+                element={
+                  <ProtectedRouteGuard requiredRole={ROLE_NAMES.SUPER_ADMIN}>
+                    <SuperAdminLayout>
+                      <Outlet />
+                    </SuperAdminLayout>
+                  </ProtectedRouteGuard>
+                }
+              >
+                <Route index element={<SuperAdminDashboardPage />} />
+                <Route path="admins" element={<AdminListPage />} />
+                <Route path="admins/:id" element={<AdminDetailPage />} />
+                <Route path="players" element={<GlobalPlayersPage />} />
+                <Route path="players/:id" element={<GlobalPlayerDetailPage />} />
+                <Route path="coins" element={<SuperAdminCoinsPage />} />
+                <Route
+                  path="coins/reconciliation"
+                  element={<SuperAdminReconciliationPage />}
+                />
+                <Route path="games" element={<GameCatalogPage />} />
+                <Route path="settings" element={<PlatformSettingsPage />} />
+                <Route path="audit-logs" element={<AuditLogsPage />} />
+                <Route path="security" element={<SecurityOverviewPage />} />
+                <Route path="profile" element={<ProfilePage />} />
+              </Route>
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRouteGuard requiredRole={ROLE_NAMES.ADMIN}>
+                    <AdminLayout>
+                      <Outlet />
+                    </AdminLayout>
+                  </ProtectedRouteGuard>
+                }
+              >
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="players" element={<AdminPlayersPage />} />
+                <Route path="players/new" element={<AdminCreatePlayerPage />} />
+                <Route path="players/:id" element={<AdminPlayerDetailPage />} />
+                <Route path="coins" element={<AdminCoinsPage />} />
+                <Route path="activity" element={<AdminActivityPage />} />
+                <Route path="settings" element={<AdminSettingsPage />} />
+                <Route path="security" element={<AdminSecurityPage />} />
+                <Route path="profile" element={<AdminProfilePage />} />
+              </Route>
+              <Route
+                path="/player"
+                element={
+                  <ProtectedRouteGuard requiredRole={ROLE_NAMES.PLAYER}>
+                    <PlayerLayout>
+                      <Outlet />
+                    </PlayerLayout>
+                  </ProtectedRouteGuard>
+                }
+              >
+                <Route index element={<PlayerLobbyPage />} />
+                <Route path="wallet" element={<PlayerWalletPage />} />
+              </Route>
+
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </BrowserRouter>
+          <Toaster />
+        </ThemeProvider>
+      </QueryProvider>
+    </ErrorBoundary>
+  );
+}
+
+export default App;

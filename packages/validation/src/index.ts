@@ -1,0 +1,556 @@
+import { z } from 'zod';
+import { APP_CONFIG, SECURITY_POLICY } from '@caseno/config';
+
+export const uuidSchema = z.string().uuid('Must be a valid UUID.');
+
+export const paginationQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(APP_CONFIG.pagination.defaultPage),
+  pageSize: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(APP_CONFIG.pagination.maxPageSize)
+    .default(APP_CONFIG.pagination.defaultPageSize),
+});
+
+export type PaginationQuery = z.infer<typeof paginationQuerySchema>;
+
+export const passwordPolicySchema = z
+  .string()
+  .min(
+    SECURITY_POLICY.password.minLength,
+    `Password must be at least ${SECURITY_POLICY.password.minLength} characters.`,
+  )
+  .max(
+    SECURITY_POLICY.password.maxLength,
+    `Password must be at most ${SECURITY_POLICY.password.maxLength} characters.`,
+  )
+  .refine((val) => /[A-Z]/.test(val), 'Password must contain at least one uppercase letter.')
+  .refine((val) => /[a-z]/.test(val), 'Password must contain at least one lowercase letter.')
+  .refine((val) => /[0-9]/.test(val), 'Password must contain at least one digit.')
+  .refine(
+    (val) => /[^A-Za-z0-9]/.test(val),
+    'Password must contain at least one special character.',
+  );
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .min(3, 'Username must be at least 3 characters.')
+  .max(32, 'Username must be at most 32 characters.')
+  .regex(/^[a-zA-Z0-9_.-]+$/, 'Username may only contain letters, digits, _, ., and -.');
+
+export const systemSettingKeySchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(100)
+  .regex(/^[a-z0-9_.]+$/, 'Setting key must use lowercase alphanumeric characters, dots, or underscores.');
+
+export const idParamSchema = z.object({
+  id: uuidSchema,
+});
+
+export const sessionIdParamSchema = z.object({
+  sessionId: uuidSchema,
+});
+
+export const loginSchema = z.object({
+  username: usernameSchema,
+  password: z.string().min(1, 'Password is required.').max(SECURITY_POLICY.password.maxLength),
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, 'Current password is required.')
+      .max(SECURITY_POLICY.password.maxLength),
+    newPassword: passwordPolicySchema,
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: 'New password must differ from current password.',
+    path: ['newPassword'],
+  });
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const mfaTotpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'Verification code must be a 6-digit numeric code.');
+
+export const mfaEnrollConfirmSchema = z.object({
+  code: mfaTotpCodeSchema,
+});
+
+export type MfaEnrollConfirmInput = z.infer<typeof mfaEnrollConfirmSchema>;
+
+export const mfaVerifySchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(6, 'Verification code is required.')
+    .max(32, 'Verification code is too long.')
+    .refine(
+      (val) => /^\d{6}$/.test(val) || /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(val),
+      'Enter a valid 6-digit authenticator code or recovery code (XXXX-XXXX-XXXX).',
+    ),
+});
+
+export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
+
+export const passwordResetConfirmSchema = z.object({
+  token: z.string().trim().min(16, 'Invalid reset token.').max(256),
+  newPassword: passwordPolicySchema,
+});
+
+export type PasswordResetConfirmInput = z.infer<typeof passwordResetConfirmSchema>;
+
+// =============================================================================
+// Phase 3 — Super Admin Management Schemas
+// =============================================================================
+
+const optionalTrimmedEmail = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+  z.string().trim().email('Must be a valid email address.').max(255).nullable().optional(),
+);
+
+const optionalMobileSchema = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+  z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9\s-]{7,20}$/, 'Enter a valid mobile number (7–20 digits).')
+    .nullable()
+    .optional(),
+);
+
+const optionalNotesSchema = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+  z.string().trim().max(1000, 'Notes cannot exceed 1000 characters.').nullable().optional(),
+);
+
+export const createAdminSchema = z
+  .object({
+    username: usernameSchema,
+    displayName: z
+      .string()
+      .trim()
+      .min(2, 'Display name must be at least 2 characters.')
+      .max(120, 'Display name cannot exceed 120 characters.'),
+    generateTemporaryPassword: z.boolean().default(false),
+    temporaryPassword: z.string().optional(),
+    confirmPassword: z.string().optional(),
+    email: optionalTrimmedEmail,
+    mobileNumber: optionalMobileSchema,
+    status: z.enum(['ACTIVE', 'SUSPENDED']).default('ACTIVE'),
+    adminNotes: optionalNotesSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (!data.generateTemporaryPassword) {
+      const parsed = passwordPolicySchema.safeParse(data.temporaryPassword ?? '');
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['temporaryPassword'],
+            message: issue.message,
+          });
+        }
+      }
+      if ((data.temporaryPassword ?? '') !== (data.confirmPassword ?? '')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['confirmPassword'],
+          message: 'Passwords do not match.',
+        });
+      }
+    }
+  });
+
+export type CreateAdminInput = z.infer<typeof createAdminSchema>;
+
+export const updateAdminProfileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .min(2, 'Display name must be at least 2 characters.')
+    .max(120, 'Display name cannot exceed 120 characters.'),
+  email: optionalTrimmedEmail,
+  mobileNumber: optionalMobileSchema,
+  adminNotes: optionalNotesSchema,
+});
+
+export type UpdateAdminProfileInput = z.infer<typeof updateAdminProfileSchema>;
+
+export const suspendAccountSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Provide a suspension reason (at least 3 characters).')
+    .max(500, 'Suspension reason cannot exceed 500 characters.'),
+});
+
+export type SuspendAccountInput = z.infer<typeof suspendAccountSchema>;
+
+export const resetAdminPasswordSchema = z
+  .object({
+    generateTemporaryPassword: z.boolean().default(false),
+    temporaryPassword: z.string().optional(),
+    confirmPassword: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.generateTemporaryPassword) {
+      const parsed = passwordPolicySchema.safeParse(data.temporaryPassword ?? '');
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['temporaryPassword'],
+            message: issue.message,
+          });
+        }
+      }
+      if ((data.temporaryPassword ?? '') !== (data.confirmPassword ?? '')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['confirmPassword'],
+          message: 'Passwords do not match.',
+        });
+      }
+    }
+  });
+
+export type ResetAdminPasswordInput = z.infer<typeof resetAdminPasswordSchema>;
+
+export const listAdminsQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(['ACTIVE', 'SUSPENDED', 'DISABLED', 'PENDING']).optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+  sortBy: z.enum(['createdAt', 'username', 'displayName', 'lastLoginAt']).default('createdAt'),
+  sortDir: z.enum(['asc', 'desc']).default('desc'),
+});
+
+export type ListAdminsQuery = z.infer<typeof listAdminsQuerySchema>;
+
+export const listPlayersQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  parentAdminId: uuidSchema.optional(),
+  status: z.enum(['ACTIVE', 'SUSPENDED', 'DISABLED', 'PENDING']).optional(),
+  sortBy: z.enum(['createdAt', 'username', 'displayName', 'lastLoginAt']).default('createdAt'),
+  sortDir: z.enum(['asc', 'desc']).default('desc'),
+});
+
+export type ListPlayersQuery = z.infer<typeof listPlayersQuerySchema>;
+
+export const settingKeyParamSchema = z.object({
+  key: systemSettingKeySchema,
+});
+
+export const updateBusinessSettingSchema = z.object({
+  value: z.unknown(),
+  expectedVersion: z.number().int().min(0).optional(),
+  changeReason: z.string().trim().max(255).optional(),
+});
+
+export type UpdateBusinessSettingInput = z.infer<typeof updateBusinessSettingSchema>;
+
+const difficultyEnum = z.enum(['casual', 'standard', 'challenge']);
+
+const safeGameConfigSchema = z
+  .object({
+    minRoundCoins: z.number().int().min(0).max(1_000_000).optional(),
+    maxRoundCoins: z.number().int().min(0).max(1_000_000).optional(),
+    roundDurationSeconds: z.number().int().min(5).max(3600).optional(),
+    demoPreviewText: z.string().trim().max(300).optional(),
+  })
+  .strict();
+
+export const createGameCatalogSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens.'),
+  category: z.string().trim().min(2).max(60),
+  description: z.string().trim().max(1000).nullable().optional(),
+  thumbnailRef: z.string().trim().max(500).nullable().optional(),
+  displayOrder: z.number().int().min(0).max(10000).default(0),
+  isEnabled: z.boolean().default(false),
+  maintenanceMode: z.boolean().default(false),
+  supportedDifficulties: z.array(difficultyEnum).min(1).max(3).default(['standard']),
+  gameConfig: safeGameConfigSchema.default({}),
+});
+
+export type CreateGameCatalogInput = z.infer<typeof createGameCatalogSchema>;
+
+export const updateGameCatalogSchema = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  category: z.string().trim().min(2).max(60).optional(),
+  description: z.string().trim().max(1000).nullable().optional(),
+  thumbnailRef: z.string().trim().max(500).nullable().optional(),
+  displayOrder: z.number().int().min(0).max(10000).optional(),
+  maintenanceMode: z.boolean().optional(),
+  supportedDifficulties: z.array(difficultyEnum).min(1).max(3).optional(),
+  gameConfig: safeGameConfigSchema.optional(),
+});
+
+export type UpdateGameCatalogInput = z.infer<typeof updateGameCatalogSchema>;
+
+export const reorderGamesSchema = z.object({
+  orderedIds: z.array(uuidSchema).min(1).max(200),
+});
+
+export type ReorderGamesInput = z.infer<typeof reorderGamesSchema>;
+
+export const listAuditLogsQuerySchema = paginationQuerySchema.extend({
+  actorUserId: uuidSchema.optional(),
+  action: z.string().trim().max(100).optional(),
+  targetType: z.string().trim().max(100).optional(),
+  targetId: z.string().trim().max(128).optional(),
+  requestId: z.string().trim().max(128).optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+});
+
+export type ListAuditLogsQuery = z.infer<typeof listAuditLogsQuerySchema>;
+
+// =============================================================================
+// Phase 4 — Admin Panel & Player Management Schemas (.strict() rejects extra fields)
+// =============================================================================
+
+export const createPlayerSchema = z
+  .object({
+    username: usernameSchema,
+    displayName: z
+      .string()
+      .trim()
+      .min(2, 'Display name must be at least 2 characters.')
+      .max(120, 'Display name cannot exceed 120 characters.'),
+    generateTemporaryPassword: z.boolean().default(false),
+    temporaryPassword: z.string().optional(),
+    confirmPassword: z.string().optional(),
+    email: optionalTrimmedEmail,
+    mobileNumber: optionalMobileSchema,
+    status: z.enum(['ACTIVE', 'SUSPENDED', 'PENDING']).optional(),
+    adminNotes: optionalNotesSchema,
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (!data.generateTemporaryPassword) {
+      const parsed = passwordPolicySchema.safeParse(data.temporaryPassword ?? '');
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['temporaryPassword'],
+            message: issue.message,
+          });
+        }
+      }
+      if ((data.temporaryPassword ?? '') !== (data.confirmPassword ?? '')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['confirmPassword'],
+          message: 'Passwords do not match.',
+        });
+      }
+    }
+  });
+
+export type CreatePlayerInput = z.infer<typeof createPlayerSchema>;
+
+export const updatePlayerProfileSchema = z
+  .object({
+    displayName: z
+      .string()
+      .trim()
+      .min(2, 'Display name must be at least 2 characters.')
+      .max(120, 'Display name cannot exceed 120 characters.'),
+    email: optionalTrimmedEmail,
+    mobileNumber: optionalMobileSchema,
+    adminNotes: optionalNotesSchema,
+  })
+  .strict();
+
+export type UpdatePlayerProfileInput = z.infer<typeof updatePlayerProfileSchema>;
+
+export const resetPlayerPasswordSchema = z
+  .object({
+    generateTemporaryPassword: z.boolean().default(false),
+    temporaryPassword: z.string().optional(),
+    confirmPassword: z.string().optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (!data.generateTemporaryPassword) {
+      const parsed = passwordPolicySchema.safeParse(data.temporaryPassword ?? '');
+      if (!parsed.success) {
+        for (const issue of parsed.error.issues) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['temporaryPassword'],
+            message: issue.message,
+          });
+        }
+      }
+      if ((data.temporaryPassword ?? '') !== (data.confirmPassword ?? '')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['confirmPassword'],
+          message: 'Passwords do not match.',
+        });
+      }
+    }
+  });
+
+export type ResetPlayerPasswordInput = z.infer<typeof resetPlayerPasswordSchema>;
+
+export const updateOwnAdminProfileSchema = z
+  .object({
+    displayName: z
+      .string()
+      .trim()
+      .min(2, 'Display name must be at least 2 characters.')
+      .max(120, 'Display name cannot exceed 120 characters.'),
+    email: optionalTrimmedEmail,
+    mobileNumber: optionalMobileSchema,
+  })
+  .strict();
+
+export type UpdateOwnAdminProfileInput = z.infer<typeof updateOwnAdminProfileSchema>;
+
+export const listAdminPlayersQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(['ACTIVE', 'SUSPENDED', 'DISABLED', 'PENDING']).optional(),
+  effectiveStatus: z
+    .enum(['ACTIVE', 'SUSPENDED', 'SUSPENDED_BY_ADMIN', 'DISABLED', 'PENDING'])
+    .optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+  sortBy: z.enum(['createdAt', 'username', 'displayName', 'lastLoginAt']).default('createdAt'),
+  sortDir: z.enum(['asc', 'desc']).default('desc'),
+});
+
+export type ListAdminPlayersQuery = z.infer<typeof listAdminPlayersQuerySchema>;
+
+export const listAdminActivityQuerySchema = paginationQuerySchema.extend({
+  action: z.string().trim().max(100).optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+});
+
+export type ListAdminActivityQuery = z.infer<typeof listAdminActivityQuerySchema>;
+
+// =============================================================================
+// Phase 5 — Virtual Coin Ledger & Accounting Schemas
+// =============================================================================
+
+export const MAX_SAFE_COIN_BIGINT = 9_000_000_000_000_000_000n;
+
+/**
+ * Strictly validates positive integer amounts serialized as decimal strings.
+ * Rejects negative, zero, fractional, scientific notation, whitespace, and 64-bit overflows.
+ */
+export const positiveBigIntStringSchema = z
+  .string()
+  .refine(
+    (val) => /^[1-9][0-9]{0,18}$/.test(val),
+    'Amount must be a positive whole integer without decimals, signs, or whitespace.',
+  )
+  .refine((val) => {
+    try {
+      const parsed = BigInt(val);
+      return parsed > 0n && parsed <= MAX_SAFE_COIN_BIGINT;
+    } catch {
+      return false;
+    }
+  }, 'Amount exceeds safe 64-bit integer accounting bounds.');
+
+export const idempotencyKeySchema = z
+  .string()
+  .trim()
+  .min(8, 'Idempotency key must be at least 8 characters.')
+  .max(128, 'Idempotency key cannot exceed 128 characters.')
+  .regex(
+    /^[a-zA-Z0-9_.:-]+$/,
+    'Idempotency key may only contain alphanumeric characters, _, ., :, and -.',
+  );
+
+export const issueCoinsSchema = z
+  .object({
+    amount: positiveBigIntStringSchema,
+    reason: z
+      .string()
+      .trim()
+      .min(5, 'Documented reason must be at least 5 characters.')
+      .max(500, 'Reason cannot exceed 500 characters.'),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict();
+
+export type IssueCoinsInput = z.infer<typeof issueCoinsSchema>;
+
+export const allocateCoinsSchema = z
+  .object({
+    recipientUserId: uuidSchema,
+    amount: positiveBigIntStringSchema,
+    remarks: z
+      .string()
+      .trim()
+      .max(500, 'Remarks cannot exceed 500 characters.')
+      .optional(),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict();
+
+export type AllocateCoinsInput = z.infer<typeof allocateCoinsSchema>;
+
+export const compensatingAdjustmentSchema = z
+  .object({
+    originalTransactionId: uuidSchema,
+    direction: z.literal('REVERSE_FULL'),
+    reason: z
+      .string()
+      .trim()
+      .min(5, 'Documented reason must be at least 5 characters.')
+      .max(500, 'Reason cannot exceed 500 characters.'),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict();
+
+export type CompensatingAdjustmentInput = z.infer<typeof compensatingAdjustmentSchema>;
+
+export const listCoinWalletsQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  accountType: z.enum(['TREASURY', 'ISSUANCE_CONTRA', 'ADMIN', 'PLAYER']).optional(),
+});
+
+export type ListCoinWalletsQuery = z.infer<typeof listCoinWalletsQuerySchema>;
+
+export const listCoinTransactionsQuerySchema = paginationQuerySchema.extend({
+  referenceCode: z.string().trim().max(64).optional(),
+  transactionType: z
+    .enum([
+      'TREASURY_ISSUANCE',
+      'SUPER_ADMIN_ALLOCATION',
+      'ADMIN_ALLOCATION',
+      'COMPENSATING_ADJUSTMENT',
+    ])
+    .optional(),
+  accountUserId: uuidSchema.optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+});
+
+export type ListCoinTransactionsQuery = z.infer<typeof listCoinTransactionsQuerySchema>;
+
+export const listCoinReconciliationRunsQuerySchema = paginationQuerySchema;
+
+export { z };

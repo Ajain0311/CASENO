@@ -1,0 +1,66 @@
+# Pending Verification (Database-Dependent & Deferred Checks)
+
+All TypeScript compilation, static builds, bundle secret-leakage checks, cryptographic unit checks, and fail-closed unconfigured-DB checks have been executed locally. The checks below **require a live PostgreSQL database** (and/or live cloud deployment) and remain **unverified** until `DATABASE_URL` and `DIRECT_DATABASE_URL` are provisioned.
+
+## 1. Phase 1 & Phase 2 Database-Dependent Checks
+- [ ] Apply migrations `20261207000000_phase1_foundation`, `20261207120000_phase2_auth_mfa_hierarchy`, and `20261207180000_phase3_super_admin` via `pnpm db:migrate:deploy`.
+- [ ] Verify `GET /api/ready` returns HTTP `200` (`status: "ready"`) against Neon PostgreSQL.
+- [ ] Run `pnpm bootstrap:super-admin` and verify single `SUPER_ADMIN` creation + `SUPER_ADMIN_BOOTSTRAPPED` audit entry + duplicate Super Admin rejection (including concurrent execution).
+- [ ] Verify `POST /api/auth/login` (valid password, `HttpOnly` cookie, timing-safe invalid password rejection, lockout after 5 failures).
+- [ ] Verify `GET /api/auth/me`, `POST /api/auth/logout`, `GET /api/auth/sessions`, `DELETE /api/auth/sessions/:sessionId`, and `POST /api/auth/change-password` (including session rotation & CSRF enforcement).
+- [ ] Verify `SUPER_ADMIN` TOTP MFA enrollment, confirmation, recovery code single-use consumption, replay step rejection (`mfa_last_used_step`), and production mandatory MFA enforcement.
+- [ ] Verify PostgreSQL triggers: `trg_enforce_single_super_admin`, `trg_enforce_user_hierarchy_integrity`, and `trg_prevent_audit_log_update_delete`.
+
+## 2. Phase 3 Database-Dependent Checks (Super Admin Panel)
+- [ ] Verify `GET /api/super-admin/dashboard` aggregate counts, recent accounts, security alerts, and maintenance mode indicator.
+- [ ] Verify Admin lifecycle (`POST /api/super-admin/admins`, `GET /api/super-admin/admins`, `GET /api/super-admin/admins/:id`, `PATCH /api/super-admin/admins/:id/profile`, `POST /api/super-admin/admins/:id/reset-password`, `POST /api/super-admin/admins/:id/revoke-sessions`).
+- [ ] Verify Admin suspension (`POST /api/super-admin/admins/:id/suspend`) immediately revokes Admin sessions and restricts assigned Players (`403 PARENT_ADMIN_SUSPENDED`) without mutating individual Player `users.status`.
+- [ ] Verify Admin reactivation (`POST /api/super-admin/admins/:id/activate`) does **not** automatically reactivate individually suspended Players.
+- [ ] Verify Global Player management (`GET /api/super-admin/players`, `GET /api/super-admin/players/:id`, suspend/activate/revoke-sessions).
+- [ ] Verify Business Settings CRUD (`GET /api/super-admin/settings`, `PATCH /api/super-admin/settings/:key` with optimistic `expectedVersion` conflict check, `POST /api/super-admin/settings/:key/reset`, `GET /api/super-admin/settings/:key/history`).
+- [ ] Verify Game Catalog CRUD, enable/disable, display reordering, `configVersion` increments, and `isPlayable === false` invariant.
+- [ ] Verify Audit Log filtering (`GET /api/super-admin/audit-logs`, `GET /api/super-admin/audit-logs/:id`) and `GET /api/super-admin/security`.
+- [ ] Verify wrong-role (`ADMIN`/`PLAYER`) rejection (`403`) and unauthenticated rejection (`401`/`503`) across all `/api/super-admin/*` routes against live DB.
+
+## 3. Phase 4 Database-Dependent Checks (Admin Panel & Cross-Admin Isolation)
+- [ ] Verify Admin A cannot view Admin B's Players (`GET /api/admin/players`, `GET /api/admin/players/:id` → uniform `404` + `AUTHZ_VIOLATION` audit).
+- [ ] Verify Admin A cannot modify Admin B's Players (`PATCH /api/admin/players/:id/profile`, `suspend`, `activate` → uniform `404`).
+- [ ] Verify Admin A cannot reset Admin B's Player passwords (`POST /api/admin/players/:id/reset-password` → uniform `404`).
+- [ ] Verify Admin A cannot revoke Admin B's Player sessions (`POST /api/admin/players/:id/revoke-sessions` → uniform `404`).
+- [ ] Verify Admin A cannot access Admin B's audit history (`GET /api/admin/players/:id/activity`, `GET /api/admin/activity`).
+- [ ] Verify concurrent Player creation (`POST /api/admin/players`) under row-level locking (`SELECT ... FOR UPDATE`) cannot exceed `account.max_players_per_admin`.
+- [ ] Verify parent Admin suspension restricts Player access (`403 PARENT_ADMIN_SUSPENDED`) without mutating individual Player `users.status`.
+- [ ] Verify Player suspension revokes existing Player sessions and blocks new logins.
+- [ ] Verify Player password reset revokes active Player sessions and forces `mustChangePassword` on next login.
+- [ ] Verify unauthorized `role`, `parentUserId`, `status`, or unknown fields in Admin/Player request bodies are rejected (`400 VALIDATION_ERROR`).
+- [ ] Verify `GET /api/admin/dashboard`, `GET/PATCH /api/admin/profile`, `GET /api/admin/settings`, and `/api/super-admin/*` role isolation (`403` for `ADMIN` / `PLAYER`).
+
+## 4. Phase 5 Database-Dependent Security Verification (Mandatory Before Public Deploy)
+- [ ] Unauthorized wallet mutation attempts (missing auth, wrong role, forged fields rejected).
+- [ ] Cross-Admin wallet access (Admin A cannot view or allocate to Admin B's Players or view Admin B's transactions).
+- [ ] Negative amount rejection (`-10` rejected at Zod, service, and PostgreSQL `CHECK` layers).
+- [ ] Fractional amount rejection (`10.5` rejected).
+- [ ] Integer overflow rejection (`> 9000000000000000000` rejected).
+- [ ] Insufficient balance rejection (`422 INSUFFICIENT_BALANCE` when source wallet lacks funds).
+- [ ] Concurrent allocation requests (parallel allocations from same wallet serialized without negative balance or lost updates).
+- [ ] Concurrent duplicate requests (parallel identical requests with same `idempotencyKey` produce exactly one transaction).
+- [ ] Idempotency payload mismatch (reusing `idempotencyKey` with different amount/recipient fails with `409 IDEMPOTENCY_PAYLOAD_MISMATCH` and logs `COIN_DUPLICATE_CONFLICT`).
+- [ ] Atomic rollback after simulated failures (no partial wallet updates or orphaned ledger entries).
+- [ ] Ledger debit and credit equality (verified by `trg_verify_completed_coin_transaction_balanced` and reconciliation).
+- [ ] Unauthorized direct SQL balance modification using `caseno_runtime` credentials rejected by PostgreSQL permissions.
+- [ ] Unauthorized ledger `UPDATE` and `DELETE` rejected by `trg_prevent_coin_ledger_entry_mutation` / `trg_prevent_coin_transaction_mutation` / `trg_prevent_coin_issuance_mutation` and role privileges.
+- [ ] Suspended account transaction rejection (both suspended Admin and suspended Player allocations fail).
+- [ ] Parent suspension enforcement (Players under suspended Admin blocked from protected wallet/game actions).
+- [ ] Configuration limit enforcement (`minAllocationAmount`, `maxAllocationAmount`, `maxIssuancePerOperation`, `maxDemonstrationSupply`).
+- [ ] Concurrent daily limit enforcement (`dailyAdminAllocationLimit`, `dailySuperAdminAllocationLimit`, `dailySuperAdminIssuanceLimit`).
+- [ ] Wallet provisioning duplication prevention (at most one primary wallet per user, one `TREASURY`, one `ISSUANCE_CONTRA`).
+- [ ] Supply reconciliation (`-ISSUANCE_CONTRA == TREASURY + ADMIN + PLAYER == SUM(issuances)`).
+- [ ] Cached balance discrepancy detection (tampered test wallet balance detected by `runCoinReconciliation` as `BALANCE_MISMATCH` without silent overwrite).
+- [ ] Compensating transaction integrity (balanced reverse double-entry referencing `relatedTransactionId`, rejecting duplicate compensation).
+- [ ] Database privilege verification (`caseno_runtime` vs `caseno_migrator` vs `caseno_readonly`).
+- [ ] Audit completeness (`COIN_ISSUED`, `COIN_ALLOCATED`, `COIN_OPERATION_REJECTED`, `COIN_DUPLICATE_CONFLICT`, `COIN_RECONCILIATION_RUN`, `COIN_DISCREPANCY_DETECTED`, `COIN_COMPENSATING_ADJUSTMENT`).
+
+## 5. Business Analyst Confirmations Pending
+- **Effective Hierarchy Suspension Rule**: Confirm with BA whether suspending an `ADMIN` should continue restricting their assigned `PLAYER`s at login/auth time (`PARENT_ADMIN_SUSPENDED`) without altering individual Player `users.status` rows (preserving each Player's own status upon Admin reactivation).
+- **Player Capacity Limit Counting Rule**: Confirm whether suspended Players under an Admin should continue counting toward `account.max_players_per_admin` (current Phase 4 default: all non-archived assigned Players count).
+- **Initial Demonstration Supply & Daily Limits**: Confirm initial defaults (`max_demonstration_supply = 1,000,000,000`, `max_issuance_per_operation = 10,000,000`, `daily_super_admin_issuance_limit = 100,000,000`, `daily_super_admin_allocation_limit = 50,000,000`, `daily_admin_allocation_limit = 1,000,000`) with BA before production launch.

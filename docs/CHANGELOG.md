@@ -1,0 +1,61 @@
+# Changelog
+
+## [0.5.0] - 2026-12-07 (Phase 5 — Secure Virtual Coin Ledger & Transaction Engine)
+
+### Added
+- Activated `virtualCoinLedgerEnabled: true` and added Phase 5 `virtual_coin.*` settings (`module_enabled`, `max_demonstration_supply`, `max_issuance_per_operation`, `daily_super_admin_issuance_limit`, `daily_super_admin_allocation_limit`).
+- Added Phase 5 Prisma models (`CoinWallet`, `CoinTransaction`, `CoinLedgerEntry`, `CoinIssuanceRecord`, `CoinReconciliationRun`, `CoinReconciliationIssue`), incremental SQL migration `20261207200000_phase5_virtual_coin_ledger`, PostgreSQL immutability & commit-time double-entry balance triggers, and `caseno_apply_wallet_delta` `SECURITY DEFINER` function.
+- Created PostgreSQL least-privilege role setup script `prisma/privileges/phase5_roles_and_privileges.sql`.
+- Implemented centralized virtual coin accounting engine (`apps/api/src/modules/coins/`): `Serializable` transaction isolation, deterministic UUID-sorted `FOR UPDATE` locking, canonical request-fingerprint idempotency, SHA-256 entry hash chain, supply & daily cap enforcement, compensating adjustments, and serverless reconciliation.
+- Integrated automatic zero-balance wallet provisioning into Admin & Player creation (`admins.service.ts`, `admin-players.service.ts`) plus wallet backfill endpoint.
+- Mounted `/api/super-admin/coins/*`, `/api/admin/coins/*`, and read-only `/api/player/wallet/*` endpoints.
+- Built Super Admin Virtual Coins & Reconciliation pages, Admin Virtual Coins allocation page, and Player Lobby & read-only Wallet pages.
+- Created `docs/COIN_LEDGER_ARCHITECTURE.md`, `docs/COIN_SECURITY_INVARIANTS.md`, `docs/DATABASE_PRIVILEGES.md`, `docs/COIN_RECONCILIATION.md`, and `pnpm verify:phase5`.
+
+## [0.4.0] - 2026-12-07 (Phase 4 — Admin Panel & Player Management)
+
+### Added
+- Shared backend helpers in `apps/api/src/utils/account-helpers.ts` (reused by Super Admin and Admin modules).
+- Phase 4 Admin DTOs (`@caseno/shared`) and `.strict()` Zod validation schemas (`@caseno/validation`) rejecting unknown or privileged fields.
+- Strict Admin ownership & isolation service (`admin-ownership.service.ts`) enforcing `user_hierarchy` scoping with uniform `404` responses and `AUTHZ_VIOLATION` audit logging.
+- Concurrency-safe Player creation (`admin-players.service.ts`) using PostgreSQL `SELECT ... FOR UPDATE` row-level locking on the parent Admin row to enforce `account.max_players_per_admin`, `account.creation_enabled`, `general.maintenance_mode`, and username length bounds.
+- Complete `/api/admin/*` API endpoints (`dashboard`, scoped `players` CRUD/suspend/activate/reset-password/revoke-sessions/activity, `profile`, scoped `activity`, and read-only `settings`).
+- Updated `AdminLayout` with collapsible sidebar, mobile drawer, breadcrumbs, and upcoming Phase 5–6 notices.
+- Implemented all Admin frontend pages (`AdminDashboardPage`, `AdminPlayersPage`, `AdminCreatePlayerPage`, `AdminPlayerDetailPage`, `AdminActivityPage`, `AdminSettingsPage`, `AdminSecurityPage`, `AdminProfilePage`).
+- Added `pnpm verify:phase4` (`apps/api/src/scripts/verify-phase4.ts`) and updated `docs/PENDING_VERIFICATION.md`.
+
+## [0.3.0] - 2026-12-07 (Phase 3 — Complete Super Admin Management Panel)
+
+### Added
+- Created `docs/PENDING_CONFIGURATION.md` and `docs/PENDING_VERIFICATION.md` per deferred external-cloud development policy.
+- Added `packages/config/src/settings-registry.ts` (`BUSINESS_SETTINGS_DEFINITIONS` / `BUSINESS_SETTINGS_MAP`) with typed, bounded schemas across General, Account, Virtual Coin, Return Request, Game, and Notification categories.
+- Added Phase 3 DTOs and Zod schemas across `@caseno/shared` and `@caseno/validation`.
+- Extended Prisma schema and added `20261207180000_phase3_super_admin/migration.sql` (`users` profile/suspension fields, `system_settings.version`, `system_setting_history`, `game_catalog`).
+- Implemented effective hierarchy suspension enforcement (`PARENT_ADMIN_SUSPENDED`) in `auth.ts` and `auth.service.ts` without mutating individual Player `users.status`.
+- Implemented `/api/super-admin/*` backend modules: dashboard aggregates, Admin lifecycle & temporary password generation, Global Player governance, versioned Business Settings with history & reset, Game Catalog CRUD/reorder (`isPlayable: false`), Audit Log query/detail, and Security Overview.
+- Built full Super Admin React UI: collapsible sidebar + mobile drawer + breadcrumbs in `SuperAdminLayout`, Dashboard, Admin List/Create/Detail, Global Players List/Detail, Game Catalog, Platform Settings with history/reset, Audit Logs viewer, Security Overview, and Profile page.
+- Added `pnpm verify:phase3` (`apps/api/src/scripts/verify-phase3.ts`).
+
+## [0.2.0] - 2026-12-07 (Phase 2 — Secure Authentication, Authorization & User Hierarchy)
+
+### Added
+- Resolved `packageManager` (`pnpm@12.26.0`), `engines.node` (`24.x`), and `pnpm-workspace.yaml` (`allowBuilds`).
+- Extended `@caseno/shared`, `@caseno/config`, and `@caseno/validation` with sanitized auth DTOs, `SECURITY_BOUNDS`, MFA/rate-limit policies, and Zod schemas.
+- Added Phase 2 Prisma models (`mfa_recovery_codes`, `password_reset_tokens`, `rate_limit_buckets`), `users`/`sessions` security columns, and PostgreSQL triggers enforcing single primary `SUPER_ADMIN`, strict 3-tier hierarchy integrity, and append-only `audit_logs`.
+- Implemented Argon2id password hashing (`@noble/hashes`), timing-safe dummy checks, HTTP-only database-backed sessions, session rotation, CSRF validation, PostgreSQL-backed serverless rate limiting, centralized append-only `audit.service.ts`, and `hierarchy.service.ts`.
+- Implemented RBAC, ownership, hierarchy, active-account, password-change, and MFA authorization middlewares (`apps/api/src/middleware/auth.ts`).
+- Implemented `/api/auth/*` endpoints including Super Admin TOTP MFA enrollment, verification, replay protection, and single-use recovery codes.
+- Added explicit one-time Super Admin bootstrap CLI (`pnpm bootstrap:super-admin`).
+- Implemented React login, MFA verification, MFA enrollment, password change, session management, unauthorized page, in-memory CSRF client handling, session-expiration watcher, and fail-closed `ProtectedRouteGuard` redirecting to role layouts.
+
+## [0.1.0] - 2026-12-07 (Phase 1 — Project Foundation & Architecture)
+
+### Added
+- Initialized `pnpm` workspace monorepo (`apps/web`, `apps/api`, `packages/shared`, `packages/config`, `packages/validation`, `prisma/`).
+- Configured TypeScript strict mode (`tsconfig.base.json`) across all packages and apps.
+- Implemented centralized configuration in `@caseno/config` separating client-safe app/business/security defaults from server-only Zod-validated environment configuration.
+- Created Prisma PostgreSQL schema and initial migration SQL (`roles`, `permissions`, `role_permissions`, `users`, `user_hierarchy`, `sessions`, `system_settings`, `audit_logs`) with Neon serverless compatibility.
+- Built Express 5 serverless-compatible backend (`apps/api`) with `GET /api/health`, `GET /api/ready`, correlation IDs, Pino redacting logger, Helmet security headers, strict CORS allowlist, body size limits, Zod request validation, and production-safe error handling.
+- Built React 19 + Vite 6 + Tailwind CSS v4 frontend (`apps/web`) with React Router, TanStack Query, Zustand store, centralized API client, light/dark `ThemeProvider`, `ErrorBoundary`, shared UI primitives, confirmation dialog, toast notifications, fail-closed `ProtectedRouteGuard`, and `SuperAdminLayout`, `AdminLayout`, and `PlayerLayout` foundations.
+- Added Vercel single-project routing (`vercel.json` and `api/index.ts`).
+- Created permanent engineering, security, architecture, database, configuration, API, and infrastructure documentation.

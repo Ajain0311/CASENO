@@ -1,0 +1,39 @@
+{
+  "name": "caseno-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-tier non-monetary virtual-coin gaming management platform",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "24.x",
+    "pnpm": ">=12.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @caseno/api --filter @caseno/web dev",
+    "dev:web": "pnpm --filter @caseno/web dev",
+    "dev:api": "pnpm --filter @caseno/api dev",
+    "build": "pnpm --filter @caseno/shared --filter @caseno/config --filter @caseno/validation build && pnpm --filter @caseno/api --filter @caseno/web build",
+    "build:packages": "pnpm --filter @caseno/shared --filter @caseno/config --filter @caseno/validation build",
+    "build:web": "pnpm --filter @caseno/web build",
+    "build:api": "pnpm --filter @caseno/api build",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "prisma generate --schema=prisma/schema.prisma",
+    "db:validate": "prisma validate --schema=prisma/schema.prisma",
+    "db:migrate:dev": "prisma migrate dev --schema=prisma/schema.prisma",
+    "db:migrate:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
+    "db:studio": "prisma studio --schema=prisma/schema.prisma",
+    "bootstrap:super-admin": "pnpm --filter @caseno/api exec tsx src/scripts/bootstrap-super-admin.ts",
+    "verify:phase1": "node scripts/verify-phase1.mjs",
+    "verify:phase2": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase2.ts",
+    "verify:phase3": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase3.ts",
+    "verify:phase4": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase4.ts",
+    "verify:phase5": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase5.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.3",
+    "typescript": "^5.8.2"
+  }
+}
