@@ -60,3 +60,4 @@ Every future implementation touching virtual coins, wallets, or gameplay MUST en
 - Never allow arbitrary unregistered configuration keys in `SystemSettings`, and never permit arbitrary JavaScript execution in game catalog configuration.
 - Route all virtual coin balance mutations exclusively through `apps/api/src/modules/coins/coin-ledger.engine.ts` (`executeDoubleEntryMovement`); never add generic wallet balance overwrite endpoints.
 - Never claim database connectivity, migrations, or deployments succeeded without verifying them directly; track deferred items in `docs/PENDING_CONFIGURATION.md` and `docs/PENDING_VERIFICATION.md`.
+- After completing and locally verifying each phase, create a phase-scoped commit and push to `origin/main` (`https://github.com/Ajain0311/CASENO.git`), confirming no `.env` files, secrets, or ignored build artifacts are staged.
