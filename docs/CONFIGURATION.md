@@ -17,7 +17,7 @@ Centralized configuration lives in `packages/config` (`@caseno/config`) with str
   - `AUTH_SECRET`: Minimum 32-char random secret (required in production; used for session/CSRF/recovery HMAC hashing and HKDF MFA fallback)
   - `MFA_ENCRYPTION_KEY`: Optional dedicated 32+ char key for AES-256-GCM encryption of TOTP MFA secrets at rest
   - `BODY_LIMIT_BYTES`: Max request body size in bytes (default `102400`)
-  - `STORAGE_PROVIDER` / `STORAGE_BUCKET`: Future Phase 6 free-tier private object storage
+  - `STORAGE_PROVIDER` (`none` | `supabase` | `vercel_blob` | `r2` | `cloudinary`), `STORAGE_BUCKET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `BLOB_READ_WRITE_TOKEN`: Private object storage credentials for Phase 6+ attachments (default `none`, failing closed with `503 STORAGE_UNCONFIGURED`).
   - `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`: Future optional rate-limit/cache store
 - **Client-Safe (`@caseno/config/client` — `packages/config/src/env.client.ts`)**:
   Validates public Vite `VITE_*` variables only:
@@ -37,7 +37,7 @@ Typed registry (`BUSINESS_SETTINGS_DEFINITIONS` / `BUSINESS_SETTINGS_MAP`) backi
 - **General (`general.*`)**: `platform_name`, `platform_description`, `branding_notice`, `default_theme`, `default_language`, `timezone`, `maintenance_mode`, `support_contact`
 - **Account (`account.*`)**: `max_players_per_admin`, `creation_enabled`, `min_username_length`, `max_username_length`, `default_player_status`
 - **Virtual Coin (`virtual_coin.*`, active in Phase 5)**: `display_name`, `symbol`, `module_enabled`, `min_allocation_amount`, `max_allocation_amount`, `min_return_amount`, `max_return_amount`, `daily_admin_allocation_limit`, `daily_super_admin_allocation_limit`, `max_demonstration_supply`, `max_issuance_per_operation`, `daily_super_admin_issuance_limit`
-- **Return Request (`return_request.*`, Phase 6 prep)**: `approval_required`, `attachment_required`, `remarks_required`, `max_attachment_size_bytes`, `allowed_image_formats`, `expiration_hours`
+- **Return Request (`return_request.*`, active in Phase 6)**: `module_enabled`, `approval_required`, `daily_player_return_limit`, `max_pending_per_player`, `player_cancellation_enabled`, `attachment_required`, `remarks_required`, `max_attachment_size_bytes` (default 5 MB, hard cap 10 MB), `allowed_image_formats`, `expiration_hours`, `attachment_retention_days`
 - **Game (`game.*`, versioned for Phase 8 sessions)**: `lobby_enabled`, `default_difficulty`, `available_difficulties`, `max_session_duration_minutes`, `feature_flags`, `instructions_notice`, `transparent_mechanics_notice`
 - **Notification (`notification.*`)**: `in_app_enabled`, `account_activity_enabled`, `return_request_enabled`, `admin_announcement`
 

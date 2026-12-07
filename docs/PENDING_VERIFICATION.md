@@ -60,7 +60,38 @@ All TypeScript compilation, static builds, bundle secret-leakage checks, cryptog
 - [ ] Database privilege verification (`caseno_runtime` vs `caseno_migrator` vs `caseno_readonly`).
 - [ ] Audit completeness (`COIN_ISSUED`, `COIN_ALLOCATED`, `COIN_OPERATION_REJECTED`, `COIN_DUPLICATE_CONFLICT`, `COIN_RECONCILIATION_RUN`, `COIN_DISCREPANCY_DETECTED`, `COIN_COMPENSATING_ADJUSTMENT`).
 
-## 5. Business Analyst Confirmations Pending
+## 5. Phase 6 Database-Dependent & Private Storage Security Verification (Mandatory Before Public Deploy)
+- [ ] Apply migration `20261207210000_phase6_coin_returns_attachments_notifications` and privilege script `prisma/privileges/phase6_roles_and_privileges.sql`.
+- [ ] Return request exceeding available balance (`balance - reserved_balance`) rejected atomically (`422 INSUFFICIENT_AVAILABLE_BALANCE`).
+- [ ] Concurrent return requests exceeding available balance serialized without negative available balance or over-reservation.
+- [ ] Concurrent allocation / spend and reservation conflicts serialized via `FOR UPDATE` + `caseno_apply_wallet_delta` / `caseno_apply_wallet_reservation_delta` checks.
+- [ ] Duplicate request submission with matching `idempotencyKey` replays original request; mismatched payload rejected (`409 IDEMPOTENCY_PAYLOAD_MISMATCH`).
+- [ ] Duplicate Admin approval with different keys rejected (`409 RETURN_REQUEST_NOT_PENDING`), and same key replays completed settlement cleanly.
+- [ ] Concurrent Admin approval and rejection conflicts serialize cleanly via `FOR UPDATE` row locking without double settlement or orphaned release.
+- [ ] Concurrent Admin approval and Player cancellation conflicts serialize cleanly so at most one transition succeeds.
+- [ ] Expired request approval rejected (`409 RETURN_REQUEST_EXPIRED`) while atomically transitioning request to `EXPIRED` and releasing reservation.
+- [ ] Atomic rollback during return completion (simulated failure rolls back balance debit/credit, ledger entries, reservation consumption, return state, audit, and notification).
+- [ ] Reservation release verified exactly once (rejected/cancelled/expired requests + `trg_prevent_reservation_double_settlement`).
+- [ ] Reservation consumption verified exactly once (completed return requests + `trg_prevent_reservation_double_settlement`).
+- [ ] Cross-Admin request access (`GET /api/admin/coin-returns/:id`, `approve`, `reject` on another Admin's Player) returns uniform `404` and logs `AUTHZ_VIOLATION`.
+- [ ] Cross-Admin attachment access (`GET /api/attachments/:id/access`) returns `404` and logs `AUTHZ_VIOLATION`.
+- [ ] Arbitrary recipient manipulation rejected (`createCoinReturnSchema` rejects `recipientUserId`; backend derives parent Admin strictly from `user_hierarchy`).
+- [ ] Unauthorized amount modification on approve/reject rejected (`approveCoinReturnSchema` rejects `amount`).
+- [ ] Suspended account restrictions (suspended Player cannot submit; suspended Admin cannot approve/reject; pending requests expire cleanly).
+- [ ] Malicious file upload rejection against live storage (HTML/SVG/EXE/ZIP disguised with `.png`/`.jpg` rejected on `complete-upload` and deleted from bucket).
+- [ ] Oversized image rejection enforced at signed upload intent and `headObject` verification (`> maxAttachmentSizeBytes` / `> 10 MB`).
+- [ ] Invalid MIME type rejection enforced in schema, upload-intent, and `inspectAndValidateImageBuffer`.
+- [ ] Image decompression abuse prevention verified against live crafted large-dimension images (`> 4096x4096` or `> 16,000,000` pixels).
+- [ ] Unauthorized attachment claiming prevented (Player B cannot attach Player A's `attachmentId`; already `ATTACHED` attachment cannot be reused).
+- [ ] Expired signed URL handling verified against live private storage (`120s` TTL expiration on read URL and `15m` on upload intent).
+- [ ] Storage upload failure recovery verified (`PENDING_UPLOAD` expires cleanly without leaving orphaned active `CoinReturnRequest`).
+- [ ] Orphaned attachment cleanup verified idempotently via `POST /api/super-admin/coin-returns/maintenance/cleanup` without ever deleting `ATTACHED` attachments.
+- [ ] Ledger reconciliation (`POST /api/super-admin/coins/reconciliation/run`) verified after return completion, verifying `balance`, `reserved_balance`, and `settlement_transaction_id`.
+- [ ] Notification ownership isolation verified (`GET /api/notifications`, `POST /api/notifications/:id/read` reject cross-user access with `404`).
+
+## 6. Business Analyst Confirmations Pending
 - **Effective Hierarchy Suspension Rule**: Confirm with BA whether suspending an `ADMIN` should continue restricting their assigned `PLAYER`s at login/auth time (`PARENT_ADMIN_SUSPENDED`) without altering individual Player `users.status` rows (preserving each Player's own status upon Admin reactivation).
+- **Pending Return Requests During Account Suspension**: Confirm proposed Phase 6 policy that `PENDING` requests belonging to suspended accounts are preserved for audit/monitoring (never deleted) and expire automatically at `expiresAt` to release reserved virtual coins back to `availableBalance`.
+- **Return Processing Mode, Limits & Expiration Defaults**: Confirm initial Phase 6 defaults (`return_request.approval_required = true` / Manual Approval, `min_return_amount = 1`, `max_return_amount = 100,000`, `daily_player_return_limit = 200,000`, `max_pending_per_player = 3`, `player_cancellation_enabled = true`, `expiration_hours = 72`, `max_attachment_size_bytes = 5 MB`, `attachment_retention_days = 90`).
 - **Player Capacity Limit Counting Rule**: Confirm whether suspended Players under an Admin should continue counting toward `account.max_players_per_admin` (current Phase 4 default: all non-archived assigned Players count).
 - **Initial Demonstration Supply & Daily Limits**: Confirm initial defaults (`max_demonstration_supply = 1,000,000,000`, `max_issuance_per_operation = 10,000,000`, `daily_super_admin_issuance_limit = 100,000,000`, `daily_super_admin_allocation_limit = 50,000,000`, `daily_admin_allocation_limit = 1,000,000`) with BA before production launch.

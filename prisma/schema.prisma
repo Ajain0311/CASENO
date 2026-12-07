@@ -41,7 +41,56 @@ enum CoinTransactionType {
   TREASURY_ISSUANCE
   SUPER_ADMIN_ALLOCATION
   ADMIN_ALLOCATION
+  COIN_RETURN
   COMPENSATING_ADJUSTMENT
+}
+
+enum CoinReturnRequestStatus {
+  PENDING
+  APPROVED
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum CoinReturnProcessingMode {
+  MANUAL_APPROVAL
+  AUTOMATIC
+}
+
+enum CoinReservationStatus {
+  ACTIVE
+  CONSUMED
+  RELEASED
+}
+
+enum TemporaryUploadSessionStatus {
+  PENDING_UPLOAD
+  COMPLETED
+  EXPIRED
+  CANCELLED
+}
+
+enum AttachmentStatus {
+  STAGED
+  ATTACHED
+  EXPIRED
+  DELETED
+}
+
+enum NotificationCategory {
+  RETURN_REQUEST
+  ACCOUNT_ACTIVITY
+  SYSTEM
+}
+
+enum NotificationEventType {
+  RETURN_REQUEST_SUBMITTED
+  RETURN_REQUEST_COMPLETED
+  RETURN_REQUEST_REJECTED
+  RETURN_REQUEST_CANCELLED
+  RETURN_REQUEST_EXPIRED
 }
 
 enum CoinTransactionStatus {
@@ -130,9 +179,17 @@ model User {
   passwordResetTokens        PasswordResetToken[]   @relation("ResetTargetUser")
   issuedResetTokens          PasswordResetToken[]   @relation("ResetIssuedBy")
   coinWallet                 CoinWallet?
-  initiatedCoinTransactions  CoinTransaction[]      @relation("CoinTxActor")
-  coinIssuances              CoinIssuanceRecord[]   @relation("CoinIssuanceActor")
-  coinReconciliationRuns     CoinReconciliationRun[] @relation("ReconciliationActor")
+  initiatedCoinTransactions  CoinTransaction[]          @relation("CoinTxActor")
+  coinIssuances              CoinIssuanceRecord[]       @relation("CoinIssuanceActor")
+  coinReconciliationRuns     CoinReconciliationRun[]    @relation("ReconciliationActor")
+  coinReturnRequests         CoinReturnRequest[]        @relation("ReturnRequestPlayer")
+  assignedReturnRequests     CoinReturnRequest[]        @relation("ReturnRequestParentAdmin")
+  reviewedReturnRequests     CoinReturnRequest[]        @relation("ReturnRequestReviewer")
+  cancelledReturnRequests    CoinReturnRequest[]        @relation("ReturnRequestCanceller")
+  coinReturnStatusHistory    CoinReturnStatusHistory[]  @relation("ReturnStatusActor")
+  temporaryUploadSessions    TemporaryUploadSession[]   @relation("UploadSessionActor")
+  uploadedAttachments        Attachment[]               @relation("AttachmentUploader")
+  notifications              Notification[]             @relation("NotificationRecipient")
 
   @@index([roleId])
   @@index([status])
@@ -302,17 +359,21 @@ model AuditLog {
 }
 
 model CoinWallet {
-  id                     String                @id @default(uuid()) @db.Uuid
-  ownerUserId            String?               @unique @map("owner_user_id") @db.Uuid
-  accountType            CoinWalletAccountType @map("account_type")
-  balance                BigInt                @default(0) @db.BigInt
-  version                Int                   @default(1)
-  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  ownerUser              User?                 @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
-  outgoingTransactions   CoinTransaction[]     @relation("SourceWallet")
-  incomingTransactions   CoinTransaction[]     @relation("DestinationWallet")
-  ledgerEntries          CoinLedgerEntry[]
+  id                          String                @id @default(uuid()) @db.Uuid
+  ownerUserId                 String?               @unique @map("owner_user_id") @db.Uuid
+  accountType                 CoinWalletAccountType @map("account_type")
+  balance                     BigInt                @default(0) @db.BigInt
+  reservedBalance             BigInt                @default(0) @map("reserved_balance") @db.BigInt
+  version                     Int                   @default(1)
+  createdAt                   DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                   DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  ownerUser                   User?                 @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  outgoingTransactions        CoinTransaction[]     @relation("SourceWallet")
+  incomingTransactions        CoinTransaction[]     @relation("DestinationWallet")
+  ledgerEntries               CoinLedgerEntry[]
+  reservations                CoinReservation[]
+  returnRequestsAsSource      CoinReturnRequest[]   @relation("ReturnSourceWallet")
+  returnRequestsAsDestination CoinReturnRequest[]   @relation("ReturnDestinationWallet")
 
   @@index([accountType])
   @@index([createdAt])
@@ -345,6 +406,8 @@ model CoinTransaction {
   ledgerEntries           CoinLedgerEntry[]
   issuanceRecord          CoinIssuanceRecord?
   reconciliationIssues    CoinReconciliationIssue[]
+  coinReturnRequest       CoinReturnRequest?
+  returnStatusHistory     CoinReturnStatusHistory[]
 
   @@unique([actorUserId, idempotencyScope, idempotencyKey])
   @@index([transactionType, createdAt])
@@ -432,4 +495,172 @@ model CoinReconciliationIssue {
   @@index([runId])
   @@index([issueType])
   @@map("coin_reconciliation_issues")
+}
+
+// =============================================================================
+// Phase 6 — Coin Return Requests, Reservations, Attachments & Notifications
+// =============================================================================
+
+model CoinReturnRequest {
+  id                      String                    @id @default(uuid()) @db.Uuid
+  referenceCode           String                    @unique @map("reference_code") @db.VarChar(64)
+  status                  CoinReturnRequestStatus   @default(PENDING)
+  processingMode          CoinReturnProcessingMode  @map("processing_mode")
+  amount                  BigInt                    @db.BigInt
+  playerUserId            String                    @map("player_user_id") @db.Uuid
+  parentAdminUserId       String                    @map("parent_admin_user_id") @db.Uuid
+  sourceWalletId          String                    @map("source_wallet_id") @db.Uuid
+  destinationWalletId     String                    @map("destination_wallet_id") @db.Uuid
+  remarks                 String?                   @db.VarChar(500)
+  rejectionReason         String?                   @map("rejection_reason") @db.VarChar(500)
+  cancellationReason      String?                   @map("cancellation_reason") @db.VarChar(500)
+  reviewedByUserId        String?                   @map("reviewed_by_user_id") @db.Uuid
+  cancelledByUserId       String?                   @map("cancelled_by_user_id") @db.Uuid
+  settlementTransactionId String?                   @unique @map("settlement_transaction_id") @db.Uuid
+  idempotencyScope        String                    @map("idempotency_scope") @db.VarChar(120)
+  idempotencyKey          String                    @map("idempotency_key") @db.VarChar(128)
+  requestFingerprint      String                    @map("request_fingerprint") @db.VarChar(128)
+  configVersion           Int                       @default(1) @map("config_version")
+  policySnapshot          Json                      @map("policy_snapshot") @db.JsonB
+  requestId               String?                   @map("request_id") @db.VarChar(128)
+  submittedAt             DateTime                  @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  expiresAt               DateTime                  @map("expires_at") @db.Timestamptz(6)
+  approvedAt              DateTime?                 @map("approved_at") @db.Timestamptz(6)
+  completedAt             DateTime?                 @map("completed_at") @db.Timestamptz(6)
+  rejectedAt              DateTime?                 @map("rejected_at") @db.Timestamptz(6)
+  cancelledAt             DateTime?                 @map("cancelled_at") @db.Timestamptz(6)
+  expiredAt               DateTime?                 @map("expired_at") @db.Timestamptz(6)
+  createdAt               DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  playerUser              User                      @relation("ReturnRequestPlayer", fields: [playerUserId], references: [id], onDelete: Restrict)
+  parentAdminUser         User                      @relation("ReturnRequestParentAdmin", fields: [parentAdminUserId], references: [id], onDelete: Restrict)
+  sourceWallet            CoinWallet                @relation("ReturnSourceWallet", fields: [sourceWalletId], references: [id], onDelete: Restrict)
+  destinationWallet       CoinWallet                @relation("ReturnDestinationWallet", fields: [destinationWalletId], references: [id], onDelete: Restrict)
+  reviewedByUser          User?                     @relation("ReturnRequestReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
+  cancelledByUser         User?                     @relation("ReturnRequestCanceller", fields: [cancelledByUserId], references: [id], onDelete: SetNull)
+  settlementTransaction   CoinTransaction?          @relation(fields: [settlementTransactionId], references: [id], onDelete: Restrict)
+  reservation             CoinReservation?
+  attachment              Attachment?
+  statusHistory           CoinReturnStatusHistory[]
+
+  @@unique([playerUserId, idempotencyScope, idempotencyKey])
+  @@index([playerUserId, status, createdAt])
+  @@index([parentAdminUserId, status, createdAt])
+  @@index([status, expiresAt])
+  @@index([submittedAt])
+  @@map("coin_return_requests")
+}
+
+model CoinReturnStatusHistory {
+  id              String                   @id @default(uuid()) @db.Uuid
+  returnRequestId String                   @map("return_request_id") @db.Uuid
+  fromStatus      CoinReturnRequestStatus? @map("from_status")
+  toStatus        CoinReturnRequestStatus  @map("to_status")
+  actorUserId     String?                  @map("actor_user_id") @db.Uuid
+  reason          String?                  @db.VarChar(500)
+  transactionId   String?                  @map("transaction_id") @db.Uuid
+  requestId       String?                  @map("request_id") @db.VarChar(128)
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  returnRequest   CoinReturnRequest        @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+  actorUser       User?                    @relation("ReturnStatusActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  transaction     CoinTransaction?         @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+
+  @@index([returnRequestId, createdAt])
+  @@index([createdAt])
+  @@map("coin_return_status_history")
+}
+
+model CoinReservation {
+  id                    String                @id @default(uuid()) @db.Uuid
+  returnRequestId       String                @unique @map("return_request_id") @db.Uuid
+  walletId              String                @map("wallet_id") @db.Uuid
+  amount                BigInt                @db.BigInt
+  status                CoinReservationStatus @default(ACTIVE)
+  releaseReason         String?               @map("release_reason") @db.VarChar(200)
+  consumedTransactionId String?               @map("consumed_transaction_id") @db.Uuid
+  createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  consumedAt            DateTime?             @map("consumed_at") @db.Timestamptz(6)
+  releasedAt            DateTime?             @map("released_at") @db.Timestamptz(6)
+  updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  returnRequest         CoinReturnRequest     @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+  wallet                CoinWallet            @relation(fields: [walletId], references: [id], onDelete: Restrict)
+
+  @@index([walletId, status])
+  @@index([status, createdAt])
+  @@map("coin_reservations")
+}
+
+model TemporaryUploadSession {
+  id               String                       @id @default(uuid()) @db.Uuid
+  uploaderUserId   String                       @map("uploader_user_id") @db.Uuid
+  status           TemporaryUploadSessionStatus @default(PENDING_UPLOAD)
+  storageProvider  String                       @map("storage_provider") @db.VarChar(32)
+  bucket           String                       @db.VarChar(128)
+  objectKey        String                       @unique @map("object_key") @db.VarChar(512)
+  expectedMimeType String                       @map("expected_mime_type") @db.VarChar(64)
+  maxByteSize      Int                          @map("max_byte_size")
+  originalFilename String                       @map("original_filename") @db.VarChar(120)
+  expectedSha256   String                       @map("expected_sha256") @db.VarChar(64)
+  expectedWidth    Int?                         @map("expected_width")
+  expectedHeight   Int?                         @map("expected_height")
+  expiresAt        DateTime                     @map("expires_at") @db.Timestamptz(6)
+  completedAt      DateTime?                    @map("completed_at") @db.Timestamptz(6)
+  createdAt        DateTime                     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  uploaderUser     User                         @relation("UploadSessionActor", fields: [uploaderUserId], references: [id], onDelete: Restrict)
+  attachment       Attachment?
+
+  @@index([uploaderUserId, status])
+  @@index([status, expiresAt])
+  @@map("temporary_upload_sessions")
+}
+
+model Attachment {
+  id               String                 @id @default(uuid()) @db.Uuid
+  uploadSessionId  String                 @unique @map("upload_session_id") @db.Uuid
+  uploaderUserId   String                 @map("uploader_user_id") @db.Uuid
+  returnRequestId  String?                @unique @map("return_request_id") @db.Uuid
+  status           AttachmentStatus       @default(STAGED)
+  storageProvider  String                 @map("storage_provider") @db.VarChar(32)
+  bucket           String                 @db.VarChar(128)
+  objectKey        String                 @unique @map("object_key") @db.VarChar(512)
+  mimeType         String                 @map("mime_type") @db.VarChar(64)
+  byteSize         Int                    @map("byte_size")
+  width            Int?
+  height           Int?
+  originalFilename String                 @map("original_filename") @db.VarChar(120)
+  sha256Checksum   String                 @map("sha256_checksum") @db.VarChar(64)
+  exifStripped     Boolean                @default(false) @map("exif_stripped")
+  expiresAt        DateTime?              @map("expires_at") @db.Timestamptz(6)
+  attachedAt       DateTime?              @map("attached_at") @db.Timestamptz(6)
+  deletedAt        DateTime?              @map("deleted_at") @db.Timestamptz(6)
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
+  uploadSession    TemporaryUploadSession @relation(fields: [uploadSessionId], references: [id], onDelete: Restrict)
+  uploaderUser     User                   @relation("AttachmentUploader", fields: [uploaderUserId], references: [id], onDelete: Restrict)
+  returnRequest    CoinReturnRequest?     @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+
+  @@index([uploaderUserId, status])
+  @@index([status, expiresAt])
+  @@map("attachments")
+}
+
+model Notification {
+  id              String                @id @default(uuid()) @db.Uuid
+  recipientUserId String                @map("recipient_user_id") @db.Uuid
+  category        NotificationCategory
+  eventType       NotificationEventType @map("event_type")
+  title           String                @db.VarChar(160)
+  message         String                @db.VarChar(500)
+  resourceType    String?               @map("resource_type") @db.VarChar(60)
+  resourceId      String?               @map("resource_id") @db.Uuid
+  actionUrl       String?               @map("action_url") @db.VarChar(255)
+  isRead          Boolean               @default(false) @map("is_read")
+  readAt          DateTime?             @map("read_at") @db.Timestamptz(6)
+  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  recipientUser   User                  @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@index([recipientUserId, isRead, createdAt])
+  @@index([recipientUserId, createdAt])
+  @@map("notifications")
 }

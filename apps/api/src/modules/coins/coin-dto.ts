@@ -17,6 +17,7 @@ export function toCoinWalletDto(row: {
   ownerUserId: string | null;
   accountType: CoinWalletAccountType;
   balance: bigint;
+  reservedBalance: bigint;
   version: number;
   createdAt: Date;
   updatedAt: Date;
@@ -40,6 +41,8 @@ export function toCoinWalletDto(row: {
           owner?.parentLink?.parentUser.status,
         )
       : ownerStatus;
+  const available = row.balance - row.reservedBalance;
+  const availableBalance = available >= 0n ? available : 0n;
 
   return {
     id: row.id,
@@ -51,6 +54,8 @@ export function toCoinWalletDto(row: {
     effectiveOwnerStatus,
     accountType: row.accountType,
     balance: row.balance.toString(10),
+    reservedBalance: row.reservedBalance.toString(10),
+    availableBalance: availableBalance.toString(10),
     version: row.version,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

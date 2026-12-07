@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { webConfig } from '@/config/env';
@@ -30,6 +31,7 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/players', label: 'Players', icon: Users, exact: true },
   { to: '/admin/players/new', label: 'Create Player', icon: UserPlus },
   { to: '/admin/coins', label: 'Virtual Coins', icon: Coins },
+  { to: '/admin/coin-returns', label: 'Coin Returns', icon: ArrowLeftRight },
   { to: '/admin/activity', label: 'Activity History', icon: ScrollText },
   { to: '/admin/settings', label: 'Account Settings', icon: Settings },
   { to: '/admin/security', label: 'Security', icon: Shield },
@@ -41,6 +43,7 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   players: 'Players',
   new: 'Create Player',
   coins: 'Virtual Coins',
+  'coin-returns': 'Coin Returns',
   activity: 'Activity History',
   settings: 'Account Settings',
   security: 'Security',
@@ -176,21 +179,6 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
               </Link>
             );
           })}
-
-          {!sidebarCollapsed && (
-            <div className="mt-4 space-y-1 border-t border-[var(--border-subtle)] pt-3">
-              <p className="px-3 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Upcoming Modules
-              </p>
-              <div className="flex items-center justify-between px-3 py-1.5 text-xs text-[var(--text-muted)]">
-                <span className="flex items-center gap-2">
-                  <ArrowLeftRight className="h-3.5 w-3.5" />
-                  Return Requests
-                </span>
-                <Badge variant="neutral">Phase 6</Badge>
-              </div>
-            </div>
-          )}
         </nav>
 
         <div className="border-t border-[var(--border-subtle)] p-2.5">
@@ -234,6 +222,7 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
                 <Badge variant="neutral">Admin</Badge>
               </div>
             )}
+            <NotificationBell />
             <ThemeToggle />
           </div>
         </header>

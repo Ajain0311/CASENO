@@ -13,11 +13,18 @@ CASENO tracks non-purchasable, non-redeemable virtual demonstration points using
 Across all wallets in the database:
 `ISSUANCE_CONTRA + TREASURY + SUM(ADMIN) + SUM(PLAYER) == 0`
 
-## 2. Transaction Flows (Phase 5)
+## 2. Transaction Flows (Phases 5 & 6)
 1. **Treasury Issuance (`TREASURY_ISSUANCE`)**: `DEBIT ISSUANCE_CONTRA` / `CREDIT TREASURY` (Super Admin + MFA + documented reason + supply/daily caps).
 2. **Super Admin Allocation (`SUPER_ADMIN_ALLOCATION`)**: `DEBIT TREASURY` / `CREDIT ADMIN` (active assigned Admin).
 3. **Admin Allocation (`ADMIN_ALLOCATION`)**: `DEBIT ADMIN` / `CREDIT PLAYER` (strictly verified via `user_hierarchy`, active Admin and Player).
-4. **Compensating Adjustment (`COMPENSATING_ADJUSTMENT`)**: Balanced reverse double-entry linked to an existing `COMPLETED` `related_transaction_id` with documented reason (Super Admin only). Historical ledger rows are never modified or deleted.
+4. **Coin Return (`COIN_RETURN`, Phase 6)**: `DEBIT PLAYER` / `CREDIT ADMIN` (verified parent Admin derived from `user_hierarchy`; supports `MANUAL_APPROVAL` via atomic `CoinReservation` + `caseno_settle_reserved_wallet_debit`, or `AUTOMATIC` direct double-entry settlement).
+5. **Compensating Adjustment (`COMPENSATING_ADJUSTMENT`)**: Balanced reverse double-entry linked to an existing `COMPLETED` `related_transaction_id` with documented reason (Super Admin only). Historical ledger rows are never modified or deleted.
+
+### Balance Reservation Extension (Phase 6)
+- `coin_wallets.reserved_balance` tracks virtual points locked by active `MANUAL_APPROVAL` return requests (`CHECK (reserved_balance >= 0 AND reserved_balance <= balance)`).
+- Spendable balance is always `balance - reserved_balance`. Neither ordinary `caseno_apply_wallet_delta` debits nor new return reservations can spend reserved funds.
+- Reservations transition atomically once (`ACTIVE -> CONSUMED` via `caseno_settle_reserved_wallet_debit` inside `executeDoubleEntryMovement`, or `ACTIVE -> RELEASED` via `caseno_apply_wallet_reservation_delta` on rejection/cancellation/expiration).
+- See [COIN_RETURN_WORKFLOW.md](file:///D:/Projects/CASENO/docs/COIN_RETURN_WORKFLOW.md) for the complete return lifecycle.
 
 ## 3. Authoritative Engine & Concurrency Guarantees
 All mutations pass exclusively through `executeDoubleEntryMovement` (`apps/api/src/modules/coins/coin-ledger.engine.ts`):

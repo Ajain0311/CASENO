@@ -499,6 +499,7 @@ export type CoinTransactionType =
   | 'TREASURY_ISSUANCE'
   | 'SUPER_ADMIN_ALLOCATION'
   | 'ADMIN_ALLOCATION'
+  | 'COIN_RETURN'
   | 'COMPENSATING_ADJUSTMENT';
 
 export type CoinTransactionStatus = 'COMPLETED' | 'REJECTED';
@@ -515,6 +516,8 @@ export interface CoinWalletDto {
   effectiveOwnerStatus: EffectiveAccountStatus | null;
   accountType: CoinWalletAccountType;
   balance: string;
+  reservedBalance: string;
+  availableBalance: string;
   version: number;
   updatedAt: string;
   createdAt: string;
@@ -662,4 +665,215 @@ export interface PlayerWalletOverviewDto {
     nonMonetaryNotice: string;
   };
   wallet: CoinWalletDto;
+  parentAdmin: {
+    id: string;
+    username: string;
+    displayName: string;
+  } | null;
+}
+
+/**
+ * Phase 6 — Secure Virtual Coin Return Requests, Private Attachments & Notifications
+ */
+export type CoinReturnRequestStatus =
+  | 'PENDING'
+  | 'APPROVED'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'CANCELLED'
+  | 'EXPIRED';
+
+export type CoinReturnProcessingMode = 'MANUAL_APPROVAL' | 'AUTOMATIC';
+
+export type CoinReservationStatus = 'ACTIVE' | 'CONSUMED' | 'RELEASED';
+
+export type AttachmentStatus = 'STAGED' | 'ATTACHED' | 'EXPIRED' | 'DELETED';
+
+export type NotificationCategory = 'RETURN_REQUEST' | 'ACCOUNT_ACTIVITY' | 'SYSTEM';
+
+export type NotificationEventType =
+  | 'RETURN_REQUEST_SUBMITTED'
+  | 'RETURN_REQUEST_COMPLETED'
+  | 'RETURN_REQUEST_REJECTED'
+  | 'RETURN_REQUEST_CANCELLED'
+  | 'RETURN_REQUEST_EXPIRED';
+
+export interface CoinReturnPolicySummaryDto {
+  coinDisplayName: string;
+  coinSymbol: string;
+  moduleEnabled: boolean;
+  maintenanceMode: boolean;
+  approvalRequired: boolean;
+  processingMode: CoinReturnProcessingMode;
+  minReturnAmount: string;
+  maxReturnAmount: string;
+  dailyPlayerReturnLimit: string;
+  maxPendingPerPlayer: number;
+  attachmentRequired: boolean;
+  remarksRequired: boolean;
+  playerCancellationEnabled: boolean;
+  expirationHours: number;
+  maxAttachmentSizeBytes: number;
+  allowedImageFormats: string[];
+  attachmentRetentionDays: number;
+  storageConfigured: boolean;
+  storageProvider: string;
+  notificationsEnabled: boolean;
+  configVersion: number;
+}
+
+export interface CoinReservationDto {
+  id: string;
+  walletId: string;
+  amount: string;
+  status: CoinReservationStatus;
+  releaseReason: string | null;
+  createdAt: string;
+  consumedAt: string | null;
+  releasedAt: string | null;
+}
+
+export interface CoinReturnStatusHistoryDto {
+  id: string;
+  fromStatus: CoinReturnRequestStatus | null;
+  toStatus: CoinReturnRequestStatus;
+  actorUserId: string | null;
+  actorUsername: string | null;
+  reason: string | null;
+  transactionId: string | null;
+  createdAt: string;
+}
+
+export interface AttachmentDto {
+  id: string;
+  status: AttachmentStatus;
+  mimeType: string;
+  byteSize: number;
+  width: number | null;
+  height: number | null;
+  originalFilename: string;
+  exifStripped: boolean;
+  sha256Checksum: string;
+  createdAt: string;
+  attachedAt: string | null;
+}
+
+export interface CoinReturnRequestDto {
+  id: string;
+  referenceCode: string;
+  status: CoinReturnRequestStatus;
+  processingMode: CoinReturnProcessingMode;
+  amount: string;
+  remarks: string | null;
+  rejectionReason: string | null;
+  cancellationReason: string | null;
+  configVersion: number;
+  playerUserId: string;
+  playerUsername: string;
+  playerDisplayName: string;
+  parentAdminUserId: string;
+  parentAdminUsername: string;
+  parentAdminDisplayName: string;
+  settlementTransactionId: string | null;
+  settlementTransactionRef: string | null;
+  hasAttachment: boolean;
+  attachment: AttachmentDto | null;
+  reservation: CoinReservationDto | null;
+  submittedAt: string;
+  expiresAt: string;
+  approvedAt: string | null;
+  completedAt: string | null;
+  rejectedAt: string | null;
+  cancelledAt: string | null;
+  expiredAt: string | null;
+}
+
+export interface CoinReturnPolicySnapshotDto {
+  approvalRequired: boolean;
+  attachmentRequired: boolean;
+  remarksRequired: boolean;
+  playerCancellationEnabled: boolean;
+  minReturnAmount: string;
+  maxReturnAmount: string;
+  dailyPlayerReturnLimit: string;
+  expirationHours: number;
+  configVersion: number;
+}
+
+export interface CoinReturnRequestDetailDto extends CoinReturnRequestDto {
+  policySnapshot: CoinReturnPolicySnapshotDto;
+  reviewedByUsername: string | null;
+  cancelledByUsername: string | null;
+  statusHistory: CoinReturnStatusHistoryDto[];
+}
+
+export interface UploadIntentResponseDto {
+  uploadSessionId: string;
+  uploadUrl: string;
+  method: 'PUT' | 'POST';
+  requiredHeaders: Record<string, string>;
+  expiresAt: string;
+  maxByteSize: number;
+}
+
+export interface SignedAttachmentAccessDto {
+  attachmentId: string;
+  url: string;
+  expiresAt: string;
+  mimeType: string;
+  originalFilename: string;
+  byteSize: number;
+  width: number | null;
+  height: number | null;
+}
+
+export interface NotificationDto {
+  id: string;
+  category: NotificationCategory;
+  eventType: NotificationEventType;
+  title: string;
+  message: string;
+  resourceType: string | null;
+  resourceId: string | null;
+  actionUrl: string | null;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface PlayerCoinReturnOverviewDto {
+  policy: CoinReturnPolicySummaryDto;
+  wallet: CoinWalletDto;
+  parentAdmin: {
+    id: string;
+    username: string;
+    displayName: string;
+  };
+  dailyReturnedToday: string;
+  dailyRemainingReturn: string;
+  activePendingCount: number;
+}
+
+export interface AdminCoinReturnOverviewDto {
+  policy: CoinReturnPolicySummaryDto;
+  ownWallet: CoinWalletDto;
+  counts: {
+    pending: number;
+    completed: number;
+    rejected: number;
+    cancelled: number;
+    expired: number;
+  };
+}
+
+export interface SuperAdminCoinReturnOverviewDto {
+  policy: CoinReturnPolicySummaryDto;
+  counts: {
+    total: number;
+    pending: number;
+    completed: number;
+    rejected: number;
+    cancelled: number;
+    expired: number;
+  };
 }

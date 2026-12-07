@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  ArrowLeftRight,
   ChevronRight,
   Coins,
   Gamepad2,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { webConfig } from '@/config/env';
@@ -32,6 +34,7 @@ const SUPER_ADMIN_NAV_ITEMS = [
   { to: '/super-admin/players', label: 'Player Management', icon: Users },
   { to: '/super-admin/coins', label: 'Virtual Coins', icon: Coins, exact: true },
   { to: '/super-admin/coins/reconciliation', label: 'Reconciliation', icon: Scale },
+  { to: '/super-admin/coin-returns', label: 'Coin Returns', icon: ArrowLeftRight },
   { to: '/super-admin/games', label: 'Game Catalog', icon: Gamepad2 },
   { to: '/super-admin/settings', label: 'Platform Settings', icon: Settings },
   { to: '/super-admin/audit-logs', label: 'Audit Logs', icon: ScrollText },
@@ -45,6 +48,7 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   players: 'Player Management',
   coins: 'Virtual Coins',
   reconciliation: 'Reconciliation',
+  'coin-returns': 'Coin Returns',
   games: 'Game Catalog',
   settings: 'Platform Settings',
   'audit-logs': 'Audit Logs',
@@ -222,6 +226,7 @@ export function SuperAdminLayout({ children }: { children?: ReactNode }) {
                 <Badge variant="neutral">Super Admin</Badge>
               </div>
             )}
+            <NotificationBell />
             <ThemeToggle />
           </div>
         </header>

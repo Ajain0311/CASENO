@@ -133,5 +133,43 @@ All integer coin balances and amounts are serialized as decimal strings (`BIGINT
 - `GET /api/admin/coins/transactions` & `GET /api/admin/coins/transactions/:id` — Scoped transaction history and detail (never leaks treasury issuances or other Admin networks).
 
 ### Player Read-Only Wallet (`/api/player/wallet/*`)
-- `GET /api/player/wallet` — Read-only available virtual coin balance and non-monetary notice.
+- `GET /api/player/wallet` — Read-only posted, reserved, and available virtual coin balance, verified parent Admin summary, and non-monetary notice.
 - `GET /api/player/wallet/transactions` & `GET /api/player/wallet/transactions/:id` — Read-only own transaction history and ledger detail.
+
+---
+
+## Coin Return, Attachment & Notification Endpoints (Phase 6)
+
+All Phase 6 endpoints enforce authentication, active account status (including `PARENT_ADMIN_SUSPENDED`), MFA verification, mandatory password change completion, CSRF on state-changing routes, strict `.strict()` Zod validation, rate limiting, and backend resource ownership.
+
+### Player Coin Returns (`/api/player/coin-returns/*`)
+- `GET /api/player/coin-returns/overview` — Available vs reserved balance, verified parent Admin, snapshotted policy limits, and remaining daily quota.
+- `GET /api/player/coin-returns` — Server-side paginated own coin return history (filterable by `status`, `search`, dates).
+- `POST /api/player/coin-returns` — Submits a coin return (`amount`, optional `remarks`, optional staged `attachmentId`, required `idempotencyKey`); creates a `PENDING` request with atomic reservation in manual mode OR settles atomically via ledger in automatic mode.
+- `GET /api/player/coin-returns/:id` — Own request detail with lifecycle timeline (`CoinReturnStatusHistory`), reservation info, attachment metadata, and settlement transaction reference.
+- `POST /api/player/coin-returns/:id/cancel` — Cancels own `PENDING` request (if allowed by current & snapshotted policy) and releases its reservation once.
+
+### Admin Coin Returns (`/api/admin/coin-returns/*`)
+- `GET /api/admin/coin-returns/overview` — Assigned Player queue counts and Admin wallet balance.
+- `GET /api/admin/coin-returns` — Paginated assigned Player coin return requests (search, status, date filters; strict `user_hierarchy` scoping).
+- `GET /api/admin/coin-returns/:id` — Assigned Player request detail (uniform `404` + `AUTHZ_VIOLATION` audit log for other Admins' requests).
+- `POST /api/admin/coin-returns/:id/approve` — Atomically approves pending request, debits Player posted & reserved balances, credits Admin wallet, consumes reservation, records double-entry ledger rows, and updates status in one `Serializable` transaction (`idempotencyKey` required).
+- `POST /api/admin/coin-returns/:id/reject` — Rejects pending request with mandatory `reason` and releases reservation back to Player's available balance once.
+
+### Super Admin Coin Returns (`/api/super-admin/coin-returns/*`)
+- `GET /api/super-admin/coin-returns/overview` — Platform-wide request status counts (monitoring only; no unrestricted balance/approval overrides).
+- `GET /api/super-admin/coin-returns` — Platform-wide search and filtering across Admin, Player, status, dates, request reference, and transaction reference.
+- `GET /api/super-admin/coin-returns/:id` — Full audit inspection view (timeline + authorized attachment access).
+- `POST /api/super-admin/coin-returns/maintenance/cleanup` — Bounded serverless sweep expiring overdue `PENDING` requests and purging expired unclaimed temporary uploads.
+
+### Private Staged Attachments (`/api/attachments/*`)
+- `POST /api/attachments/upload-intent` — Authorizes a staged direct upload session (JPEG/PNG/WebP, 5 MB default / 10 MB hard ceiling, SHA-256 checksum & dimensions); returns `503 STORAGE_UNCONFIGURED` when storage is unprovisioned.
+- `POST /api/attachments/complete-upload` — Verifies uploaded bytes in private storage (magic bytes, dimensions, max pixel bomb bound), strips EXIF/text metadata chunks, and stages `Attachment`.
+- `GET /api/attachments/:id/access` — Authorizes owning `PLAYER`, parent `ADMIN`, or `SUPER_ADMIN` and returns a 120-second signed private read URL (cross-Admin access returns `404` + `AUTHZ_VIOLATION`).
+- `DELETE /api/attachments/:id/unclaimed` — Discards a Player's unlinked `STAGED` attachment before request submission.
+
+### In-App Notifications (`/api/notifications/*`)
+- `GET /api/notifications` — Paginated user-scoped notifications (`unreadOnly` filter).
+- `GET /api/notifications/unread-count` — Fast unread badge count.
+- `POST /api/notifications/:id/read` — Marks single owned notification read.
+- `POST /api/notifications/read-all` — Marks all caller notifications read.

@@ -12,6 +12,8 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { PlayerLayout } from '@/layouts/PlayerLayout';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { AdminActivityPage } from '@/pages/admin/AdminActivityPage';
+import { AdminCoinReturnDetailPage } from '@/pages/admin/AdminCoinReturnDetailPage';
+import { AdminCoinReturnsPage } from '@/pages/admin/AdminCoinReturnsPage';
 import { AdminCoinsPage } from '@/pages/admin/AdminCoinsPage';
 import { AdminCreatePlayerPage } from '@/pages/admin/AdminCreatePlayerPage';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
@@ -26,6 +28,9 @@ import { LoginPage } from '@/pages/LoginPage';
 import { MfaEnrollPage } from '@/pages/MfaEnrollPage';
 import { MfaVerifyPage } from '@/pages/MfaVerifyPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PlayerCoinReturnDetailPage } from '@/pages/player/PlayerCoinReturnDetailPage';
+import { PlayerCoinReturnNewPage } from '@/pages/player/PlayerCoinReturnNewPage';
+import { PlayerCoinReturnsPage } from '@/pages/player/PlayerCoinReturnsPage';
 import { PlayerLobbyPage } from '@/pages/player/PlayerLobbyPage';
 import { PlayerWalletPage } from '@/pages/player/PlayerWalletPage';
 import { SessionsPage } from '@/pages/SessionsPage';
@@ -39,6 +44,8 @@ import { GlobalPlayersPage } from '@/pages/super-admin/GlobalPlayersPage';
 import { PlatformSettingsPage } from '@/pages/super-admin/PlatformSettingsPage';
 import { ProfilePage } from '@/pages/super-admin/ProfilePage';
 import { SecurityOverviewPage } from '@/pages/super-admin/SecurityOverviewPage';
+import { SuperAdminCoinReturnDetailPage } from '@/pages/super-admin/SuperAdminCoinReturnDetailPage';
+import { SuperAdminCoinReturnsPage } from '@/pages/super-admin/SuperAdminCoinReturnsPage';
 import { SuperAdminCoinsPage } from '@/pages/super-admin/SuperAdminCoinsPage';
 import { SuperAdminDashboardPage } from '@/pages/super-admin/SuperAdminDashboardPage';
 import { SuperAdminReconciliationPage } from '@/pages/super-admin/SuperAdminReconciliationPage';
@@ -136,6 +143,8 @@ export function App() {
                   path="coins/reconciliation"
                   element={<SuperAdminReconciliationPage />}
                 />
+                <Route path="coin-returns" element={<SuperAdminCoinReturnsPage />} />
+                <Route path="coin-returns/:id" element={<SuperAdminCoinReturnDetailPage />} />
                 <Route path="games" element={<GameCatalogPage />} />
                 <Route path="settings" element={<PlatformSettingsPage />} />
                 <Route path="audit-logs" element={<AuditLogsPage />} />
@@ -157,6 +166,8 @@ export function App() {
                 <Route path="players/new" element={<AdminCreatePlayerPage />} />
                 <Route path="players/:id" element={<AdminPlayerDetailPage />} />
                 <Route path="coins" element={<AdminCoinsPage />} />
+                <Route path="coin-returns" element={<AdminCoinReturnsPage />} />
+                <Route path="coin-returns/:id" element={<AdminCoinReturnDetailPage />} />
                 <Route path="activity" element={<AdminActivityPage />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
                 <Route path="security" element={<AdminSecurityPage />} />
@@ -174,6 +185,9 @@ export function App() {
               >
                 <Route index element={<PlayerLobbyPage />} />
                 <Route path="wallet" element={<PlayerWalletPage />} />
+                <Route path="coin-returns" element={<PlayerCoinReturnsPage />} />
+                <Route path="coin-returns/new" element={<PlayerCoinReturnNewPage />} />
+                <Route path="coin-returns/:id" element={<PlayerCoinReturnDetailPage />} />
               </Route>
 
               <Route path="*" element={<NotFoundPage />} />

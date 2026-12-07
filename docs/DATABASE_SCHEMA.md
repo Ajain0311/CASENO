@@ -23,9 +23,14 @@ PostgreSQL via Prisma ORM, compatible with Neon Serverless PostgreSQL (`DATABASE
 15. **`coin_transactions`**: Double-entry transaction headers with `reference_code`, `transaction_type`, `status`, `amount` (`BIGINT > 0`), `idempotency_scope`, `idempotency_key`, `request_fingerprint`, `config_version`, `related_transaction_id`, and deferred commit balance-verification trigger.
 16. **`coin_ledger_entries`**: Append-only `DEBIT`/`CREDIT` entries with `balance_after`, `prev_entry_hash`, and `entry_hash` SHA-256 chain.
 17. **`coin_issuance_records`**: Immutable record of Super Admin treasury issuances (`reason`, `treasury_balance_after`, `total_issued_supply_after`).
-18. **`coin_reconciliation_runs` & `coin_reconciliation_issues`**: Serverless-compatible reconciliation audit runs and detected discrepancies.
+18. **`coin_reconciliation_runs` & `coin_reconciliation_issues`**: Serverless-compatible reconciliation audit runs and detected discrepancies (including Phase 6 `RESERVATION_MISMATCH`, `RESERVATION_BOUNDS_VIOLATION`, and `RETURN_SETTLEMENT_MISMATCH`).
+19. **`coin_return_requests`**: Player-to-Parent Admin non-monetary return workflow (`PENDING`, `APPROVED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `EXPIRED`), snapshotted `processing_mode` / `policy_snapshot`, `idempotency_key`, unique `settlement_transaction_id`, and server-side `expires_at`.
+20. **`coin_return_status_history`**: Append-only state transition audit trail protected by `trg_prevent_coin_return_history_mutation`.
+21. **`coin_reservations`**: 1:1 reservation lock per pending manual request (`ACTIVE`, `CONSUMED`, `RELEASED`) paired with `coin_wallets.reserved_balance` and `trg_prevent_reservation_double_settlement`.
+22. **`temporary_upload_sessions` & `attachments`**: Staged direct-to-storage upload metadata (`mime_type`, `byte_size`, `width`, `height`, `sha256_checksum`, `exif_stripped`) with 1:1 attachment uniqueness and `trg_prevent_attached_attachment_tampering`.
+23. **`notifications`**: User-scoped in-app notifications (`RETURN_REQUEST_*` events) indexed by `(recipient_user_id, is_read, created_at)`.
 
-See [COIN_LEDGER_ARCHITECTURE.md](file:///D:/Projects/CASENO/docs/COIN_LEDGER_ARCHITECTURE.md) and [DATABASE_PRIVILEGES.md](file:///D:/Projects/CASENO/docs/DATABASE_PRIVILEGES.md) for the implemented double-entry constraints and role privilege script.
+See [COIN_LEDGER_ARCHITECTURE.md](file:///D:/Projects/CASENO/docs/COIN_LEDGER_ARCHITECTURE.md), [COIN_RETURN_WORKFLOW.md](file:///D:/Projects/CASENO/docs/COIN_RETURN_WORKFLOW.md), [ATTACHMENT_SECURITY.md](file:///D:/Projects/CASENO/docs/ATTACHMENT_SECURITY.md), and [DATABASE_PRIVILEGES.md](file:///D:/Projects/CASENO/docs/DATABASE_PRIVILEGES.md) for the implemented double-entry constraints, reservation model, and role privilege scripts.
 
 ## 2. Separate Runtime vs Migration Privileges
 
@@ -34,19 +39,6 @@ To adhere to least-privilege database access:
 - **Migration Role (`DIRECT_DATABASE_URL`)**: Used exclusively during CI/CD or controlled schema migrations (`prisma migrate deploy`). Owns schema DDL privileges (`CREATE`, `ALTER`, `DROP`).
 - **Runtime Role (`DATABASE_URL`)**: Used by `apps/api` at runtime through Neon's connection pooler. Restricted to DML (`SELECT`, `INSERT`, `UPDATE`, `DELETE` on non-append-only tables; `SELECT`, `INSERT` only on `audit_logs` and future `coin_ledger_entries`), with **no DDL privileges**.
 
-## 3. Planned Virtual Coin Ledger Architecture (Phases 5 & 6)
+## 3. Future Gaming Tables (Phase 8+)
 
-The following tables are **not yet created in Phase 1** and will be introduced in Phase 5 and Phase 6:
-
-- **`coin_wallets`**:
-  - `id` (UUID PK), `user_id` (unique FK to `users`), `balance` (`BIGINT NOT NULL DEFAULT 0`), `version` (`INT`), `updated_at`.
-  - Constraint: `CHECK (balance >= 0)`.
-- **`coin_ledger_entries`** (strictly append-only):
-  - `id` (UUID PK), `wallet_id` (FK), `counterparty_wallet_id` (nullable FK), `entry_type` (`ALLOCATION_IN`, `ALLOCATION_OUT`, `RETURN_OUT`, `RETURN_IN`, `GAME_STAKE`, `GAME_REWARD`, `AUDIT_ADJUSTMENT`), `amount` (`BIGINT NOT NULL`), `balance_after` (`BIGINT NOT NULL`), `idempotency_key` (`VARCHAR` unique per operation scope), `reference_type`, `reference_id`, `actor_user_id`, `request_id`, `created_at`.
-  - Constraints: `CHECK (amount <> 0)`, `CHECK (balance_after >= 0)`, unique idempotency constraint.
-- **`coin_return_requests`** (Phase 6):
-  - `id` (UUID PK), `player_user_id`, `parent_admin_user_id`, `amount` (`BIGINT CHECK (amount > 0)`), `status` (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`), `remarks`, `reviewed_by_user_id`, `reviewed_at`, `idempotency_key`.
-- **`attachments`** (Phase 6):
-  - `id` (UUID PK), `owner_user_id`, `return_request_id`, `storage_provider`, `object_key` (private bucket key), `mime_type`, `size_bytes`, `sha256_hash`, `created_at`.
-
-All wallet balance mutations will execute inside atomic `prisma.$transaction` blocks with row-level locks (`SELECT ... FOR UPDATE`), integer `BIGINT` arithmetic, idempotency verification, and correlated `AuditLog` entries.
+Game session, round outcome, and server-side game-settlement tables will be introduced in Phase 8 using the same atomic double-entry ledger engine (`executeDoubleEntryMovement`) and `user_hierarchy` rules.

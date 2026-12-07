@@ -77,6 +77,21 @@ export const SECURITY_POLICY = {
     mfaRateLimitMaxAttempts: 10,
     passwordChangeRateLimitWindowSeconds: 300,
     passwordChangeRateLimitMaxAttempts: 10,
+    returnRequestRateLimitWindowSeconds: 60,
+    returnRequestRateLimitMaxAttempts: 20,
+    attachmentUploadRateLimitWindowSeconds: 60,
+    attachmentUploadRateLimitMaxAttempts: 15,
+  },
+  attachments: {
+    maxHardByteSize: 10 * 1024 * 1024, // 10 MB non-overridable ceiling
+    minConfigurableByteSize: 100 * 1024, // 100 KB floor
+    maxDecodedPixels: 16_000_000, // 16 MP decompression bomb protection
+    maxImageWidth: 4096,
+    maxImageHeight: 4096,
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'] as const,
+    uploadIntentTtlSeconds: 15 * 60, // 15 minutes to complete staged upload
+    stagedAttachmentTtlSeconds: 60 * 60, // 1 hour unclaimed attachment expiry
+    signedReadUrlTtlSeconds: 120, // 2-minute ephemeral signed access URL
   },
   cors: {
     allowCredentials: true,

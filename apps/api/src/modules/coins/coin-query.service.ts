@@ -565,11 +565,23 @@ export async function getPlayerWalletOverview(
     return w.id;
   });
 
-  const [policy, wallet] = await Promise.all([
+  const [policy, wallet, parentLink] = await Promise.all([
     getCoinPolicySnapshot(prisma),
     prisma.coinWallet.findUniqueOrThrow({
       where: { id: walletId },
       include: WALLET_INCLUDE,
+    }),
+    prisma.userHierarchy.findFirst({
+      where: { childUserId: actor.userId, hierarchyDepth: 2 },
+      select: {
+        parentUser: {
+          select: {
+            id: true,
+            username: true,
+            displayName: true,
+          },
+        },
+      },
     }),
   ]);
 
@@ -581,5 +593,6 @@ export async function getPlayerWalletOverview(
         'Virtual coins are non-purchasable, non-redeemable demonstration points for free-play mechanics only.',
     },
     wallet: toCoinWalletDto(wallet),
+    parentAdmin: parentLink?.parentUser ?? null,
   };
 }

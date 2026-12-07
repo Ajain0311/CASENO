@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0] - 2026-12-07 (Phase 6 — Secure Virtual Coin Return Requests & Private Attachments)
+
+### Added
+- Activated `APP_CONFIG.featureFlags.returnRequestsEnabled: true` and extended `BUSINESS_SETTINGS_DEFINITIONS` (`return_request.module_enabled`, `daily_player_return_limit`, `max_pending_per_player`, `player_cancellation_enabled`, `attachment_retention_days`; `max_attachment_size_bytes` default updated to 5 MB with non-overridable 10 MB / 16 MP security caps in `SECURITY_POLICY`).
+- Added Phase 6 Prisma models (`CoinReturnRequest`, `CoinReturnStatusHistory`, `CoinReservation`, `TemporaryUploadSession`, `Attachment`, `Notification`), `CoinTransactionType.COIN_RETURN`, `CoinWallet.reservedBalance`, incremental SQL migration `20261207210000_phase6_coin_returns_attachments_notifications`, and PostgreSQL privilege script `prisma/privileges/phase6_roles_and_privileges.sql`.
+- Extended centralized ledger (`coin-ledger.engine.ts`) and reconciliation (`coin-reconciliation.service.ts`) with atomic balance reservations (`caseno_apply_wallet_reservation_delta`), single-UPDATE reserved debit settlement (`caseno_settle_reserved_wallet_debit`), reservation balance integrity checks, and `RETURN_SETTLEMENT_MISMATCH` checks.
+- Implemented Coin Return workflow (`apps/api/src/modules/coin-returns/`) supporting `PENDING -> APPROVED -> COMPLETED / REJECTED / CANCELLED / EXPIRED`, snapshotted approval policy (`MANUAL_APPROVAL` default vs `AUTOMATIC`), server-side lazy & bounded expiration, and strict hierarchy enforcement.
+- Implemented Private Staged Attachment pipeline (`apps/api/src/modules/attachments/`) with `NoneStorageProvider` fail-closed (`503 STORAGE_UNCONFIGURED`), `SupabasePrivateStorageProvider`, pure-TS magic-byte & decompression-bomb validator, JPEG/PNG metadata stripping, scoped 120s signed read URLs, and bounded orphan cleanup.
+- Implemented DB-backed In-App Notifications (`apps/api/src/modules/notifications/`) and mounted all Phase 6 routers (`/api/player/coin-returns/*`, `/api/admin/coin-returns/*`, `/api/super-admin/coin-returns/*`, `/api/attachments/*`, `/api/notifications/*`).
+- Built Player Coin Returns pages (new request form, list, detail, cancellation, mobile image preview), Admin Coin Returns review queue & detail pages, Super Admin platform monitoring pages, Notification bell component across all role layouts, and updated `PlayerWalletPage`.
+- Created `docs/COIN_RETURN_WORKFLOW.md`, `docs/ATTACHMENT_SECURITY.md`, `docs/NOTIFICATION_ARCHITECTURE.md`, and `pnpm verify:phase6`.
+
 ## [0.5.0] - 2026-12-07 (Phase 5 — Secure Virtual Coin Ledger & Transaction Engine)
 
 ### Added

@@ -21,7 +21,7 @@ export const APP_CONFIG = {
   featureFlags: {
     authEnabled: true, // Activated in Phase 2
     virtualCoinLedgerEnabled: true, // Activated in Phase 5
-    returnRequestsEnabled: false, // Enabled in Phase 6
+    returnRequestsEnabled: true, // Activated in Phase 6
     freePlayGamesEnabled: false, // Enabled in Phase 8
   },
 } as const;

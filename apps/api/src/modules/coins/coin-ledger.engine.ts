@@ -20,6 +20,7 @@ interface LockedWalletRow {
   id: string;
   account_type: 'TREASURY' | 'ISSUANCE_CONTRA' | 'ADMIN' | 'PLAYER';
   balance: bigint;
+  reserved_balance: bigint;
   version: number;
 }
 
@@ -34,11 +35,30 @@ export interface ExecuteDoubleEntryParams {
   meta: RequestActorMeta;
   relatedTransactionId?: string | null;
   issuanceReason?: string;
+  consumeReservation?: {
+    reservationId: string;
+    walletId: string;
+    amount: bigint;
+  };
+  onCommittedInTx?: (
+    tx: Prisma.TransactionClient,
+    context: {
+      transactionId: string;
+      referenceCode: string;
+      sourceWalletId: string;
+      destinationWalletId: string;
+      now: Date;
+    },
+  ) => Promise<void>;
   prepareWalletsAndValidate: (tx: Prisma.TransactionClient) => Promise<{
     sourceWalletId: string;
     destinationWalletId: string;
     amount: bigint;
-    auditAction: 'COIN_ISSUED' | 'COIN_ALLOCATED' | 'COIN_COMPENSATING_ADJUSTMENT';
+    auditAction:
+      | 'COIN_ISSUED'
+      | 'COIN_ALLOCATED'
+      | 'COIN_COMPENSATING_ADJUSTMENT'
+      | 'COIN_RETURN_COMPLETED';
     auditMetadata?: Record<string, unknown>;
   }>;
 }
@@ -146,7 +166,7 @@ export async function executeDoubleEntryMovement(
           ].sort((a, b) => a.localeCompare(b));
 
           const lockedRows = await tx.$queryRaw<LockedWalletRow[]>`
-            SELECT "id", "account_type"::text AS "account_type", "balance", "version"
+            SELECT "id", "account_type"::text AS "account_type", "balance", "reserved_balance", "version"
             FROM "coin_wallets"
             WHERE "id" IN (${orderedIds[0]}::uuid, ${orderedIds[1]}::uuid)
             ORDER BY "id" ASC
@@ -165,18 +185,38 @@ export async function executeDoubleEntryMovement(
           }
 
           const sourceBalance = BigInt(sourceWallet.balance);
+          const sourceReserved = BigInt(sourceWallet.reserved_balance);
           const destBalance = BigInt(destWallet.balance);
 
-          // 4. Enforce non-negative spendable balance
-          if (
-            sourceWallet.account_type !== 'ISSUANCE_CONTRA' &&
-            sourceBalance < prepared.amount
-          ) {
-            throw new AppError(
-              422,
-              'INSUFFICIENT_BALANCE',
-              'Insufficient virtual coin balance for this allocation.',
-            );
+          // 4. Enforce spendable balance (excluding reserved balance unless consuming that exact reservation)
+          if (params.consumeReservation) {
+            if (
+              params.consumeReservation.walletId !== sourceWallet.id ||
+              params.consumeReservation.amount !== prepared.amount
+            ) {
+              throw new ValidationAppError(
+                'Reservation wallet or amount does not match return settlement.',
+              );
+            }
+            if (sourceReserved < prepared.amount || sourceBalance < prepared.amount) {
+              throw new AppError(
+                422,
+                'INSUFFICIENT_RESERVED_BALANCE',
+                'Wallet lacks sufficient reserved virtual coins to settle this return.',
+              );
+            }
+          } else {
+            const availableBalance = sourceBalance - sourceReserved;
+            if (
+              sourceWallet.account_type !== 'ISSUANCE_CONTRA' &&
+              availableBalance < prepared.amount
+            ) {
+              throw new AppError(
+                422,
+                'INSUFFICIENT_BALANCE',
+                'Insufficient available virtual coin balance for this operation.',
+              );
+            }
           }
 
           // 5. Fetch previous entry hashes for per-wallet tamper-evidence chaining
@@ -201,19 +241,42 @@ export async function executeDoubleEntryMovement(
               ? 'ISS'
               : params.transactionType === 'COMPENSATING_ADJUSTMENT'
                 ? 'CMP'
-                : 'TXN',
+                : params.transactionType === 'COIN_RETURN'
+                  ? 'RTN'
+                  : 'TXN',
           );
 
           // 6. Apply atomic balance updates via narrowly scoped SECURITY DEFINER DB function
-          const [sourceDeltaResult] = await tx.$queryRaw<
-            Array<{ caseno_apply_wallet_delta: bigint }>
-          >`
-            SELECT public.caseno_apply_wallet_delta(
-              ${sourceWallet.id}::uuid,
-              ${sourceWallet.version}::integer,
-              ${-prepared.amount}::bigint
-            )
-          `;
+          let nextSourceBalance: bigint;
+          if (params.consumeReservation) {
+            const [settleRes] = await tx.$queryRaw<
+              Array<{ caseno_settle_reserved_wallet_debit: bigint }>
+            >`
+              SELECT public.caseno_settle_reserved_wallet_debit(
+                ${sourceWallet.id}::uuid,
+                ${sourceWallet.version}::integer,
+                ${prepared.amount}::bigint
+              )
+            `;
+            nextSourceBalance = BigInt(
+              settleRes?.caseno_settle_reserved_wallet_debit ??
+                sourceBalance - prepared.amount,
+            );
+          } else {
+            const [sourceDeltaResult] = await tx.$queryRaw<
+              Array<{ caseno_apply_wallet_delta: bigint }>
+            >`
+              SELECT public.caseno_apply_wallet_delta(
+                ${sourceWallet.id}::uuid,
+                ${sourceWallet.version}::integer,
+                ${-prepared.amount}::bigint
+              )
+            `;
+            nextSourceBalance = BigInt(
+              sourceDeltaResult?.caseno_apply_wallet_delta ??
+                sourceBalance - prepared.amount,
+            );
+          }
 
           const [destDeltaResult] = await tx.$queryRaw<
             Array<{ caseno_apply_wallet_delta: bigint }>
@@ -225,10 +288,6 @@ export async function executeDoubleEntryMovement(
             )
           `;
 
-          const nextSourceBalance = BigInt(
-            sourceDeltaResult?.caseno_apply_wallet_delta ??
-              sourceBalance - prepared.amount,
-          );
           const nextDestBalance = BigInt(
             destDeltaResult?.caseno_apply_wallet_delta ??
               destBalance + prepared.amount,
@@ -337,6 +396,36 @@ export async function executeDoubleEntryMovement(
             },
           });
 
+          if (params.consumeReservation) {
+            const consumedCount = await tx.coinReservation.updateMany({
+              where: {
+                id: params.consumeReservation.reservationId,
+                status: 'ACTIVE',
+              },
+              data: {
+                status: 'CONSUMED',
+                consumedTransactionId: transactionId,
+                consumedAt: now,
+              },
+            });
+            if (consumedCount.count !== 1) {
+              throw new ConflictAppError(
+                'Coin reservation was already settled or released.',
+                'RESERVATION_ALREADY_SETTLED',
+              );
+            }
+          }
+
+          if (params.onCommittedInTx) {
+            await params.onCommittedInTx(tx, {
+              transactionId,
+              referenceCode,
+              sourceWalletId: sourceWallet.id,
+              destinationWalletId: destWallet.id,
+              now,
+            });
+          }
+
           const persisted = await tx.coinTransaction.findUniqueOrThrow({
             where: { id: transactionId },
             include: TRANSACTION_DETAIL_INCLUDE,
@@ -358,4 +447,147 @@ export async function executeDoubleEntryMovement(
     'Concurrent transaction conflict occurred. Please retry with the same idempotency key.',
     'CONCURRENT_CONFLICT',
   );
+}
+
+/**
+ * Reserves virtual points atomically inside an open transaction for pending return requests.
+ * Never alters posted wallet balance; increments `reserved_balance` via SECURITY DEFINER DB function.
+ */
+export async function reserveWalletBalanceInTx(
+  tx: Prisma.TransactionClient,
+  params: {
+    walletId: string;
+    returnRequestId: string;
+    amount: bigint;
+  },
+): Promise<{ reservationId: string; nextReservedBalance: bigint }> {
+  if (params.amount <= 0n) {
+    throw new ValidationAppError('Reservation amount must be positive.');
+  }
+
+  const lockedRows = await tx.$queryRaw<LockedWalletRow[]>`
+    SELECT "id", "account_type"::text AS "account_type", "balance", "reserved_balance", "version"
+    FROM "coin_wallets"
+    WHERE "id" = ${params.walletId}::uuid
+    FOR UPDATE
+  `;
+
+  const wallet = lockedRows[0];
+  if (!wallet) {
+    throw new ValidationAppError('Player virtual coin wallet was not found.');
+  }
+  if (wallet.account_type !== 'PLAYER') {
+    throw new ValidationAppError('Only PLAYER wallets support coin return reservations.');
+  }
+
+  const availableBalance = BigInt(wallet.balance) - BigInt(wallet.reserved_balance);
+  if (availableBalance < params.amount) {
+    throw new AppError(
+      422,
+      'INSUFFICIENT_AVAILABLE_BALANCE',
+      'Insufficient available virtual coin balance after existing reservations.',
+    );
+  }
+
+  const [deltaRes] = await tx.$queryRaw<
+    Array<{ caseno_apply_wallet_reservation_delta: bigint }>
+  >`
+    SELECT public.caseno_apply_wallet_reservation_delta(
+      ${wallet.id}::uuid,
+      ${wallet.version}::integer,
+      ${params.amount}::bigint
+    )
+  `;
+
+  const reservation = await tx.coinReservation.create({
+    data: {
+      returnRequestId: params.returnRequestId,
+      walletId: wallet.id,
+      amount: params.amount,
+      status: 'ACTIVE',
+    },
+    select: { id: true },
+  });
+
+  return {
+    reservationId: reservation.id,
+    nextReservedBalance: BigInt(
+      deltaRes?.caseno_apply_wallet_reservation_delta ??
+        BigInt(wallet.reserved_balance) + params.amount,
+    ),
+  };
+}
+
+/**
+ * Releases an ACTIVE coin reservation exactly once inside an open transaction
+ * when a manual return request is rejected, cancelled, or expired.
+ */
+export async function releaseWalletReservationInTx(
+  tx: Prisma.TransactionClient,
+  params: {
+    returnRequestId: string;
+    releaseReason: string;
+  },
+): Promise<{ releasedAmount: bigint; reservationId: string } | null> {
+  const lockedReservations = await tx.$queryRaw<
+    Array<{ id: string; wallet_id: string; amount: bigint; status: string }>
+  >`
+    SELECT "id", "wallet_id", "amount", "status"::text AS "status"
+    FROM "coin_reservations"
+    WHERE "return_request_id" = ${params.returnRequestId}::uuid
+    FOR UPDATE
+  `;
+
+  const reservation = lockedReservations[0];
+  if (!reservation) {
+    return null;
+  }
+  if (reservation.status !== 'ACTIVE') {
+    throw new ConflictAppError(
+      'Reservation has already been consumed or released.',
+      'RESERVATION_ALREADY_SETTLED',
+    );
+  }
+
+  const lockedWallets = await tx.$queryRaw<LockedWalletRow[]>`
+    SELECT "id", "account_type"::text AS "account_type", "balance", "reserved_balance", "version"
+    FROM "coin_wallets"
+    WHERE "id" = ${reservation.wallet_id}::uuid
+    FOR UPDATE
+  `;
+
+  const wallet = lockedWallets[0];
+  if (!wallet) {
+    throw new ValidationAppError('Reserved wallet could not be located.');
+  }
+
+  const amount = BigInt(reservation.amount);
+  const updated = await tx.coinReservation.updateMany({
+    where: { id: reservation.id, status: 'ACTIVE' },
+    data: {
+      status: 'RELEASED',
+      releaseReason: params.releaseReason.slice(0, 200),
+      releasedAt: new Date(),
+    },
+  });
+
+  if (updated.count !== 1) {
+    throw new ConflictAppError(
+      'Concurrent modification detected while releasing reservation.',
+      'RESERVATION_ALREADY_SETTLED',
+    );
+  }
+
+  await tx.$queryRaw`
+    SELECT public.caseno_apply_wallet_reservation_delta(
+      ${wallet.id}::uuid,
+      ${wallet.version}::integer,
+      ${-amount}::bigint
+    )
+  `;
+
+  return {
+    releasedAmount: amount,
+    reservationId: reservation.id,
+  };
 }

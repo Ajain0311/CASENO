@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Coins, Eye } from 'lucide-react';
 import type { ListCoinTransactionsQuery } from '@caseno/validation';
+import { Link } from 'react-router-dom';
 import { TransactionDetailModal } from '@/components/coins/TransactionDetailModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -66,23 +67,58 @@ export function PlayerWalletPage() {
           onRetry={() => void walletQuery.refetch()}
         />
       ) : (
-        <Card>
-          <CardHeader>
-            <CardDescription className="flex items-center gap-1.5">
-              <Coins className="h-4 w-4 text-[var(--accent-player)]" />
-              Current Available {walletQuery.data.policy.coinDisplayName}
-            </CardDescription>
-            <CardTitle className="font-mono text-3xl">
-              {formatCoinAmount(walletQuery.data.wallet.balance)} {symbol}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-xs text-[var(--text-secondary)]">
-            <p>{walletQuery.data.policy.nonMonetaryNotice}</p>
-            <p>
-              Coin return requests to your assigned administrator will be enabled in Phase 6.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card>
+            <CardHeader>
+              <CardDescription className="flex items-center gap-1.5">
+                <Coins className="h-4 w-4 text-[var(--accent-player)]" />
+                Available {walletQuery.data.policy.coinDisplayName}
+              </CardDescription>
+              <CardTitle className="font-mono text-2xl">
+                {formatCoinAmount(walletQuery.data.wallet.availableBalance)} {symbol}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[var(--text-secondary)]">
+              <p>{walletQuery.data.policy.nonMonetaryNotice}</p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Total Posted Balance</CardDescription>
+              <CardTitle className="font-mono text-2xl">
+                {formatCoinAmount(walletQuery.data.wallet.balance)} {symbol}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-xs text-[var(--text-secondary)]">
+              <p>
+                Reserved in pending returns:{' '}
+                <span className="font-mono font-medium">
+                  {formatCoinAmount(walletQuery.data.wallet.reservedBalance)} {symbol}
+                </span>
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Return Virtual Coins</CardDescription>
+              <CardTitle className="text-base">
+                {walletQuery.data.parentAdmin
+                  ? `${walletQuery.data.parentAdmin.displayName} (@${walletQuery.data.parentAdmin.username})`
+                  : 'Verified Parent Admin'}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Button asChild size="sm">
+                <Link to="/player/coin-returns/new">Request Coin Return</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/player/coin-returns">My Returns</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       <Card>

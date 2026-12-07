@@ -75,6 +75,7 @@ CASENO/
 - `pnpm verify:phase3` — Run Phase 3 settings registry, validation, and fail-closed Super Admin API verification
 - `pnpm verify:phase4` — Run Phase 4 strict schema, effective status, and fail-closed Admin API verification
 - `pnpm verify:phase5` — Run Phase 5 BigInt serialization, fingerprinting, hash-chain, and fail-closed coin API verification
+- `pnpm verify:phase6` — Run Phase 6 return state-machine, attachment magic-byte/pixel-bomb, fail-closed storage, and fail-closed API verification
 
 ## Deferred Configuration & Verification
 

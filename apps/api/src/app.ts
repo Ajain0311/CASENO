@@ -4,12 +4,19 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { requestIdMiddleware } from './middleware/request-id.js';
 import { requestLoggerMiddleware } from './middleware/request-logger.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { attachmentsRouter } from './modules/attachments/attachments.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import {
+  adminCoinReturnsRouter,
+  playerCoinReturnsRouter,
+  superAdminCoinReturnsRouter,
+} from './modules/coin-returns/coin-returns.routes.js';
 import {
   adminCoinsRouter,
   playerWalletRouter,
   superAdminCoinsRouter,
 } from './modules/coins/coins.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { superAdminRouter } from './modules/super-admin/super-admin.routes.js';
 import { systemRouter } from './modules/system/system.routes.js';
 import { createCorsMiddleware } from './security/cors.js';
@@ -35,14 +42,19 @@ export function createApp(): Express {
   app.use(express.json({ limit: env.BODY_LIMIT_BYTES }));
   app.use(express.urlencoded({ extended: false, limit: env.BODY_LIMIT_BYTES }));
 
-  // System, Authentication, Super Admin, Admin & Virtual Coin endpoints
+  // System, Authentication, Super Admin, Admin, Virtual Coins, Returns, Attachments & Notifications
   app.use('/api', systemRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/super-admin/coins', superAdminCoinsRouter);
+  app.use('/api/super-admin/coin-returns', superAdminCoinReturnsRouter);
   app.use('/api/super-admin', superAdminRouter);
   app.use('/api/admin/coins', adminCoinsRouter);
+  app.use('/api/admin/coin-returns', adminCoinReturnsRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/player/wallet', playerWalletRouter);
+  app.use('/api/player/coin-returns', playerCoinReturnsRouter);
+  app.use('/api/attachments', attachmentsRouter);
+  app.use('/api/notifications', notificationsRouter);
 
   // 404 & centralized error handling
   app.use(notFoundHandler);

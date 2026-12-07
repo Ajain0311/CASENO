@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Coins, Gamepad2, KeyRound, Laptop, LogOut } from 'lucide-react';
+import { ArrowLeftRight, Coins, Gamepad2, KeyRound, Laptop, LogOut } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { webConfig } from '@/config/env';
@@ -22,7 +23,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
 
   const symbol = walletQuery.data?.policy.coinSymbol ?? 'VC';
   const balanceText = walletQuery.data
-    ? `${formatCoinAmount(walletQuery.data.wallet.balance)} ${symbol}`
+    ? `${formatCoinAmount(walletQuery.data.wallet.availableBalance)} ${symbol}`
     : `— ${symbol}`;
 
   return (
@@ -60,6 +61,16 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
               >
                 Wallet
               </Link>
+              <Link
+                to="/player/coin-returns"
+                className={
+                  location.pathname.startsWith('/player/coin-returns')
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }
+              >
+                Coin Returns
+              </Link>
             </nav>
           </div>
 
@@ -84,6 +95,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
             >
               Password
             </Link>
+            <NotificationBell />
             <ThemeToggle />
             <Button
               variant="outline"
@@ -104,7 +116,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
 
       <nav
         aria-label="Player mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2 sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2 sm:hidden"
       >
         <Link
           to="/player"
@@ -119,6 +131,13 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
         >
           <Coins className="h-4 w-4" />
           <span>Wallet</span>
+        </Link>
+        <Link
+          to="/player/coin-returns"
+          className="flex flex-col items-center gap-0.5 text-[11px] text-[var(--text-secondary)]"
+        >
+          <ArrowLeftRight className="h-4 w-4" />
+          <span>Returns</span>
         </Link>
         <Link
           to="/sessions"

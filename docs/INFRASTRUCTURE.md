@@ -16,15 +16,15 @@ Phase 1 and initial platform development operate strictly at **$0/month**:
 | Backend Serverless | Vercel Functions | Express API wrapped via `api/index.ts` | $0 | Same-origin `/api/*` routing inside single Vercel project. |
 | PostgreSQL Database | Neon Free | Primary relational DB (`DATABASE_URL` pooled + `DIRECT_DATABASE_URL`) | $0 | Serverless autosuspend & pooled connections compatible with Prisma. |
 | Source Control | GitHub Free | Repository hosting & CI checks | $0 | Private or public repo. |
-| Private Object Storage (Phase 6) | Cloudflare R2 Free / Supabase Storage Free | Private image attachments for coin return requests | $0 | Deferred to Phase 6; signed server-generated URLs only. |
+| Private Object Storage (Phase 6+) | Supabase Storage Free / Cloudflare R2 Free / Vercel Blob (subject to private-store verification) | Private image attachments for coin return requests via signed URLs | $0 | Unconfigured (`STORAGE_PROVIDER=none`) fails closed (`503 STORAGE_UNCONFIGURED`). |
 | Rate-Limit / Cache Store (Optional) | PostgreSQL (`rate_limit_buckets`) / Upstash Redis Free | Serverless-compatible auth & MFA rate limiting | $0 | Phase 2 uses atomic PostgreSQL `rate_limit_buckets`; Upstash Redis Free remains optional if high-volume traffic later requires it. |
 
 ## 3. Runtime Alignment & Privilege Separation
 
 - **Node.js Runtime**: `24.x` (local `v24.14.1`, supported by Vercel Functions alongside 22.x and 26.x).
 - **Package Manager**: `pnpm@12.26.0` (aligned in `package.json` `packageManager` and `pnpm-workspace.yaml` `allowBuilds`).
-- **Database Roles**: Use a DDL-capable migration role (`caseno_migrator`) for `DIRECT_DATABASE_URL` (`prisma migrate deploy`) and a least-privilege DML-only runtime role (`caseno_runtime`) for `DATABASE_URL` via [phase5_roles_and_privileges.sql](file:///D:/Projects/CASENO/prisma/privileges/phase5_roles_and_privileges.sql).
-- **Reconciliation Scheduling (Zero-Cost)**: Phase 5 reconciliation runs on demand in serverless functions; future daily scheduling via Vercel Hobby Cron or GitHub Actions is documented in [COIN_RECONCILIATION.md](file:///D:/Projects/CASENO/docs/COIN_RECONCILIATION.md).
+- **Database Roles**: Use a DDL-capable migration role (`caseno_migrator`) for `DIRECT_DATABASE_URL` (`prisma migrate deploy`) and a least-privilege DML-only runtime role (`caseno_runtime`) for `DATABASE_URL` via [phase5_roles_and_privileges.sql](file:///D:/Projects/CASENO/prisma/privileges/phase5_roles_and_privileges.sql) and [phase6_roles_and_privileges.sql](file:///D:/Projects/CASENO/prisma/privileges/phase6_roles_and_privileges.sql).
+- **Reconciliation & Return Cleanup (Zero-Cost)**: Phase 5 reconciliation and Phase 6 pending request expiration / unclaimed upload cleanup run lazily on demand and via bounded Super Admin triggers (`POST /api/super-admin/coin-returns/maintenance/cleanup`); optional scheduled cron via Vercel Hobby Cron or GitHub Actions is documented in [COIN_RECONCILIATION.md](file:///D:/Projects/CASENO/docs/COIN_RECONCILIATION.md) and [ATTACHMENT_SECURITY.md](file:///D:/Projects/CASENO/docs/ATTACHMENT_SECURITY.md).
 - **Deferred Provisioning**: See [PENDING_CONFIGURATION.md](file:///D:/Projects/CASENO/docs/PENDING_CONFIGURATION.md) and [PENDING_VERIFICATION.md](file:///D:/Projects/CASENO/docs/PENDING_VERIFICATION.md) for all deferred external service setup and live DB checks.
 
 ## 3. Single-Project Vercel Routing

@@ -21,7 +21,11 @@ export const BUSINESS_CONFIG_DEFAULTS = {
   returnRequestLimits: {
     minAmount: 1,
     maxAmount: 100_000,
+    dailyPlayerReturnLimit: 200_000,
     maxPendingPerPlayer: 3,
+    expirationHours: 72,
+    playerCancellationEnabled: true,
+    attachmentRetentionDays: 90,
   },
   approvalRequirements: {
     requireParentApprovalForReturns: true,
@@ -31,7 +35,7 @@ export const BUSINESS_CONFIG_DEFAULTS = {
     requireAttachmentOnReturn: false,
     maxAttachmentsPerRequest: 1,
   },
-  attachmentMaxSizeBytes: 2 * 1024 * 1024, // 2 MB
+  attachmentMaxSizeBytes: 5 * 1024 * 1024, // 5 MB default (hard security ceiling: 10 MB)
   allowedImageFormats: ['image/png', 'image/jpeg', 'image/webp'] as const,
   maxPlayersPerAdmin: 100,
   gameAvailability: {

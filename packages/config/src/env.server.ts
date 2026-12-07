@@ -28,8 +28,13 @@ const serverEnvSchema = z
       .min(1024)
       .max(10 * 1024 * 1024)
       .default(SECURITY_POLICY.requestLimits.maxJsonBodyBytes),
-    STORAGE_PROVIDER: z.enum(['none', 'r2', 'supabase', 'cloudinary']).default('none'),
+    STORAGE_PROVIDER: z
+      .enum(['none', 'supabase', 'vercel_blob', 'r2', 'cloudinary'])
+      .default('none'),
     STORAGE_BUCKET: optionalNonEmptyString,
+    SUPABASE_URL: optionalUrl,
+    SUPABASE_SERVICE_ROLE_KEY: optionalNonEmptyString,
+    BLOB_READ_WRITE_TOKEN: optionalNonEmptyString,
     UPSTASH_REDIS_REST_URL: optionalUrl,
     UPSTASH_REDIS_REST_TOKEN: optionalNonEmptyString,
   })

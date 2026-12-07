@@ -58,6 +58,7 @@ Every future implementation touching virtual coins, wallets, or gameplay MUST en
 - Never allow public self-registration, hardcoded admin credentials, or client-supplied role/parent IDs.
 - Keep `SUPER_ADMIN -> ADMIN -> PLAYER` hierarchy rules enforced in both backend services and PostgreSQL triggers.
 - Never allow arbitrary unregistered configuration keys in `SystemSettings`, and never permit arbitrary JavaScript execution in game catalog configuration.
-- Route all virtual coin balance mutations exclusively through `apps/api/src/modules/coins/coin-ledger.engine.ts` (`executeDoubleEntryMovement`); never add generic wallet balance overwrite endpoints.
+- Route all virtual coin balance mutations exclusively through `apps/api/src/modules/coins/coin-ledger.engine.ts` (`executeDoubleEntryMovement`) and manage coin return reservations exclusively through its reservation helpers (`reserveWalletBalanceInTx`, `releaseWalletReservationInTx`, `consumeReservation`); never add generic wallet balance overwrite endpoints.
+- Never store attachment image payloads as Base64 in PostgreSQL, never write uploads to persistent local filesystems, and never expose permanent public URLs for coin return attachments.
 - Never claim database connectivity, migrations, or deployments succeeded without verifying them directly; track deferred items in `docs/PENDING_CONFIGURATION.md` and `docs/PENDING_VERIFICATION.md`.
 - After completing and locally verifying each phase, create a phase-scoped commit and push to `origin/main` (`https://github.com/Ajain0311/CASENO.git`), confirming no `.env` files, secrets, or ignored build artifacts are staged.

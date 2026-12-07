@@ -541,6 +541,7 @@ export const listCoinTransactionsQuerySchema = paginationQuerySchema.extend({
       'TREASURY_ISSUANCE',
       'SUPER_ADMIN_ALLOCATION',
       'ADMIN_ALLOCATION',
+      'COIN_RETURN',
       'COMPENSATING_ADJUSTMENT',
     ])
     .optional(),
@@ -552,5 +553,141 @@ export const listCoinTransactionsQuerySchema = paginationQuerySchema.extend({
 export type ListCoinTransactionsQuery = z.infer<typeof listCoinTransactionsQuerySchema>;
 
 export const listCoinReconciliationRunsQuerySchema = paginationQuerySchema;
+
+// =============================================================================
+// Phase 6 — Virtual Coin Return Requests, Private Attachments & Notifications
+// =============================================================================
+
+export const ALLOWED_ATTACHMENT_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+
+export const RETURN_REQUEST_STATUS_VALUES = [
+  'PENDING',
+  'APPROVED',
+  'COMPLETED',
+  'REJECTED',
+  'CANCELLED',
+  'EXPIRED',
+] as const;
+
+export const uploadIntentSchema = z
+  .object({
+    mimeType: z.enum(ALLOWED_ATTACHMENT_MIME_TYPES, {
+      errorMap: () => ({
+        message: 'Only JPEG, PNG, and WebP images are supported.',
+      }),
+    }),
+    byteSize: z.coerce
+      .number()
+      .int()
+      .min(1, 'Attachment cannot be empty.')
+      .max(10 * 1024 * 1024, 'Attachment exceeds the 10 MB hard security ceiling.'),
+    originalFilename: z
+      .string()
+      .trim()
+      .min(1, 'Filename is required.')
+      .max(120, 'Filename cannot exceed 120 characters.')
+      .refine(
+        (name) => !/[\\/]/.test(name) && !name.includes('..') && !name.includes('\0'),
+        'Filename contains disallowed path characters.',
+      ),
+    sha256Checksum: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{64}$/, 'Checksum must be a valid 64-character SHA-256 hex digest.'),
+    width: z.coerce.number().int().min(1).max(4096).optional(),
+    height: z.coerce.number().int().min(1).max(4096).optional(),
+  })
+  .strict();
+
+export type UploadIntentInput = z.infer<typeof uploadIntentSchema>;
+
+export const completeUploadSchema = z
+  .object({
+    uploadSessionId: uuidSchema,
+  })
+  .strict();
+
+export type CompleteUploadInput = z.infer<typeof completeUploadSchema>;
+
+export const createCoinReturnSchema = z
+  .object({
+    amount: positiveBigIntStringSchema,
+    remarks: z
+      .string()
+      .trim()
+      .max(500, 'Remarks cannot exceed 500 characters.')
+      .optional(),
+    attachmentId: uuidSchema.optional(),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict();
+
+export type CreateCoinReturnInput = z.infer<typeof createCoinReturnSchema>;
+
+export const cancelCoinReturnSchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .max(500, 'Cancellation reason cannot exceed 500 characters.')
+      .optional(),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict();
+
+export type CancelCoinReturnInput = z.infer<typeof cancelCoinReturnSchema>;
+
+export const approveCoinReturnSchema = z
+  .object({
+    remarks: z
+      .string()
+      .trim()
+      .max(500, 'Approval note cannot exceed 500 characters.')
+      .optional(),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict();
+
+export type ApproveCoinReturnInput = z.infer<typeof approveCoinReturnSchema>;
+
+export const rejectCoinReturnSchema = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .min(3, 'Rejection reason must be at least 3 characters.')
+      .max(500, 'Rejection reason cannot exceed 500 characters.'),
+    idempotencyKey: idempotencyKeySchema,
+  })
+  .strict();
+
+export type RejectCoinReturnInput = z.infer<typeof rejectCoinReturnSchema>;
+
+export const listCoinReturnsQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  status: z.enum(RETURN_REQUEST_STATUS_VALUES).optional(),
+  adminUserId: uuidSchema.optional(),
+  playerUserId: uuidSchema.optional(),
+  transactionRef: z.string().trim().max(64).optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+});
+
+export type ListCoinReturnsQuery = z.infer<typeof listCoinReturnsQuerySchema>;
+
+export const listNotificationsQuerySchema = paginationQuerySchema.extend({
+  unreadOnly: z
+    .preprocess((val) => {
+      if (val === 'true' || val === true) return true;
+      if (val === 'false' || val === false) return false;
+      return undefined;
+    }, z.boolean().optional()),
+});
+
+export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema>;
 
 export { z };

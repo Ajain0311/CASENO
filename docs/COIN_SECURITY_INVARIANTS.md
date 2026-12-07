@@ -9,8 +9,10 @@
 5. **Cross-Row Balanced Transaction Integrity**: Deferred PostgreSQL constraint trigger `trg_verify_completed_coin_transaction_balanced` verifies at `COMMIT` that every `COMPLETED` transaction has `>= 2` entries and `SUM(CREDIT) == SUM(DEBIT) == transaction.amount`.
 6. **Append-Only Ledger & Transaction History**: PostgreSQL triggers `trg_prevent_coin_ledger_entry_mutation`, `trg_prevent_coin_transaction_mutation`, and `trg_prevent_coin_issuance_mutation` reject `UPDATE` and `DELETE`.
 7. **Idempotency & Payload Fingerprint Protection**: Duplicate requests with identical `(actorUserId, scope, key)` and matching SHA-256 fingerprint replay the original result; mismatched payloads fail with `409 IDEMPOTENCY_PAYLOAD_MISMATCH` and write `COIN_DUPLICATE_CONFLICT` audit entries.
-8. **Strict Hierarchy Isolation**: Admins allocate exclusively to active Players verified in `user_hierarchy`; cross-Admin requests return uniform `404`.
-9. **Super Admin Non-Overwrite Constraint**: Even `SUPER_ADMIN` cannot arbitrarily overwrite wallet balances; corrections require a linked `COMPENSATING_ADJUSTMENT` referencing `related_transaction_id` and a documented reason.
+8. **Strict Hierarchy Isolation**: Admins allocate exclusively to and review coin returns exclusively from active Players verified in `user_hierarchy`; cross-Admin requests return uniform `404` and log `AUTHZ_VIOLATION`.
+9. **Super Admin Non-Overwrite Constraint**: Even `SUPER_ADMIN` cannot arbitrarily overwrite wallet balances or bypass coin return approval rules; corrections require a linked `COMPENSATING_ADJUSTMENT` referencing `related_transaction_id` and a documented reason.
+10. **Atomic Reservation & Single Settlement**: Manual coin return reservations (`coin_reservations`) prevent concurrent requests from exceeding `balance - reserved_balance` and are protected by `trg_prevent_reservation_double_settlement` so each reservation is consumed or released at most once.
+11. **Zero-Trust Attachment Controls**: Disallows Base64 DB storage, persistent filesystem storage, public URLs, and arbitrary recipient manipulation; enforces binary magic bytes, pixel decompression limits (`16 MP`), and role-verified ephemeral signed URLs (`120s`).
 
 ## 2. Threat Model Limitations (Hash Chain & DB Owner)
 

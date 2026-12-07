@@ -156,6 +156,29 @@ async function assertCrossFieldBounds(
       );
     }
   }
+
+  if (
+    key === 'virtual_coin.min_return_amount' ||
+    key === 'virtual_coin.max_return_amount' ||
+    key === 'return_request.daily_player_return_limit'
+  ) {
+    const minReturn = await readEffectiveNumber('virtual_coin.min_return_amount', 1);
+    const maxReturn = await readEffectiveNumber('virtual_coin.max_return_amount', 100_000);
+    const dailyReturn = await readEffectiveNumber(
+      'return_request.daily_player_return_limit',
+      200_000,
+    );
+    if (minReturn > maxReturn) {
+      throw new ValidationAppError(
+        'Minimum return amount cannot exceed maximum return amount.',
+      );
+    }
+    if (maxReturn > dailyReturn) {
+      throw new ValidationAppError(
+        'Maximum return amount cannot exceed daily Player return limit.',
+      );
+    }
+  }
 }
 
 export async function updateBusinessSetting(

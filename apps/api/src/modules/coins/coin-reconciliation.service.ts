@@ -42,14 +42,22 @@ export async function runCoinReconciliation(
   const [
     wallets,
     ledgerAggsByWallet,
+    activeReservationsByWallet,
     unbalancedTxRows,
     duplicateRefs,
     issuanceTotalAgg,
     invalidOwnerWallets,
+    invalidReturnSettlements,
     transactionsCount,
   ] = await Promise.all([
     prisma.coinWallet.findMany({
-      select: { id: true, accountType: true, balance: true, ownerUserId: true },
+      select: {
+        id: true,
+        accountType: true,
+        balance: true,
+        reservedBalance: true,
+        ownerUserId: true,
+      },
     }),
     prisma.$queryRaw<
       Array<{ wallet_id: string; credit_sum: bigint; debit_sum: bigint }>
@@ -59,6 +67,16 @@ export async function runCoinReconciliation(
         COALESCE(SUM(CASE WHEN "direction" = 'CREDIT' THEN "amount" ELSE 0 END), 0)::bigint AS "credit_sum",
         COALESCE(SUM(CASE WHEN "direction" = 'DEBIT' THEN "amount" ELSE 0 END), 0)::bigint AS "debit_sum"
       FROM "coin_ledger_entries"
+      GROUP BY "wallet_id"
+    `,
+    prisma.$queryRaw<
+      Array<{ wallet_id: string; reserved_sum: bigint }>
+    >`
+      SELECT
+        "wallet_id",
+        COALESCE(SUM("amount"), 0)::bigint AS "reserved_sum"
+      FROM "coin_reservations"
+      WHERE "status" = 'ACTIVE'
       GROUP BY "wallet_id"
     `,
     prisma.$queryRaw<
@@ -101,6 +119,16 @@ export async function runCoinReconciliation(
       },
       select: { id: true },
     }),
+    prisma.coinReturnRequest.findMany({
+      where: {
+        status: 'COMPLETED',
+        OR: [
+          { settlementTransactionId: null },
+          { settlementTransaction: { status: { not: 'COMPLETED' } } },
+        ],
+      },
+      select: { id: true, referenceCode: true, settlementTransactionId: true },
+    }),
     prisma.coinTransaction.count(),
   ]);
 
@@ -109,6 +137,9 @@ export async function runCoinReconciliation(
       row.wallet_id,
       BigInt(row.credit_sum) - BigInt(row.debit_sum),
     ]),
+  );
+  const activeReservationsMap = new Map(
+    activeReservationsByWallet.map((row) => [row.wallet_id, BigInt(row.reserved_sum)]),
   );
 
   const issues: DetectedIssueDraft[] = [];
@@ -120,6 +151,8 @@ export async function runCoinReconciliation(
   for (const w of wallets) {
     const ledgerDerived = ledgerByWallet.get(w.id) ?? 0n;
     const cached = BigInt(w.balance);
+    const cachedReserved = BigInt(w.reservedBalance);
+    const expectedReserved = activeReservationsMap.get(w.id) ?? 0n;
 
     if (cached !== ledgerDerived) {
       issues.push({
@@ -130,6 +163,33 @@ export async function runCoinReconciliation(
         expectedValue: ledgerDerived.toString(10),
         actualValue: cached.toString(10),
         description: `Cached wallet balance (${cached.toString(10)}) disagrees with ledger sum (${ledgerDerived.toString(10)}).`,
+      });
+    }
+
+    if (cachedReserved !== expectedReserved) {
+      issues.push({
+        issueType: 'RESERVATION_MISMATCH',
+        severity: 'CRITICAL',
+        walletId: w.id,
+        transactionId: null,
+        expectedValue: expectedReserved.toString(10),
+        actualValue: cachedReserved.toString(10),
+        description: `Cached reserved balance (${cachedReserved.toString(10)}) disagrees with active reservations sum (${expectedReserved.toString(10)}).`,
+      });
+    }
+
+    if (
+      w.accountType !== 'ISSUANCE_CONTRA' &&
+      (cachedReserved < 0n || cachedReserved > cached)
+    ) {
+      issues.push({
+        issueType: 'RESERVATION_BOUNDS_VIOLATION',
+        severity: 'CRITICAL',
+        walletId: w.id,
+        transactionId: null,
+        expectedValue: `0..${cached.toString(10)}`,
+        actualValue: cachedReserved.toString(10),
+        description: 'Reserved wallet balance is negative or exceeds posted wallet balance.',
       });
     }
 
@@ -188,6 +248,18 @@ export async function runCoinReconciliation(
       expectedValue: 'valid owner user',
       actualValue: 'missing owner',
       description: 'Personal wallet is missing its associated owner user.',
+    });
+  }
+
+  for (const brokenReturn of invalidReturnSettlements) {
+    issues.push({
+      issueType: 'RETURN_SETTLEMENT_MISMATCH',
+      severity: 'CRITICAL',
+      walletId: null,
+      transactionId: brokenReturn.settlementTransactionId,
+      expectedValue: 'COMPLETED CoinTransaction',
+      actualValue: brokenReturn.settlementTransactionId ?? 'null',
+      description: `Completed return request ${brokenReturn.referenceCode} is missing a valid COMPLETED settlement transaction.`,
     });
   }
 
