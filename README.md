@@ -77,6 +77,8 @@ CASENO/
 - `pnpm verify:phase5` — Run Phase 5 BigInt serialization, fingerprinting, hash-chain, and fail-closed coin API verification
 - `pnpm verify:phase6` — Run Phase 6 return state-machine, attachment magic-byte/pixel-bomb, fail-closed storage, and fail-closed API verification
 - `pnpm verify:phase7` — Run Phase 7 Player branding/config, strict profile/catalog schemas, `/api/public-config`, and fail-closed Player API verification
+- `pnpm verify:phase8` — Run Phase 8 modular game engine rules, deterministic move replay, bounded arcade cheat detection, lifecycle invariants, and fail-closed gaming API verification
+- `pnpm seed:games` — Idempotently initialize the 6 playable Phase 8 free-play games in `game_catalog` & `game_configuration_versions` once PostgreSQL is configured
 
 ## Deferred Configuration & Verification
 

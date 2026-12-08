@@ -39,11 +39,13 @@ export const BUSINESS_CONFIG_DEFAULTS = {
   allowedImageFormats: ['image/png', 'image/jpeg', 'image/webp'] as const,
   maxPlayersPerAdmin: 100,
   gameAvailability: {
-    lobbyEnabled: true, // Activated in Phase 7 (engines remain disabled until Phase 8)
+    lobbyEnabled: true,
+    engineEnabled: true,
   },
   freePlayDifficultyLevels: ['casual', 'standard', 'challenge'] as const,
   defaultFreePlayDifficulty: 'standard' as const,
   sessionDurationMinutes: 60,
+  maxActiveGameSessionsPerPlayer: 2,
   maintenanceMode: false,
   notificationSettings: {
     inAppNotificationsEnabled: true,

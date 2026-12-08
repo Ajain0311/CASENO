@@ -1,0 +1,1233 @@
+import crypto from 'node:crypto';
+import type { Prisma } from '@prisma/client';
+import { getSettingDefinition } from '@caseno/config';
+import type {
+  GameResultDto,
+  GameResultValidationStatus,
+  GameSessionCompletionResponseDto,
+  GameSessionDto,
+  GameSessionLifecycleStatus,
+  PaginationMeta,
+  PlayerAchievementItemDto,
+  PlayerAchievementsOverviewDto,
+  PlayerAchievementUnlockSummaryDto,
+  PlayerGameHistoryItemDto,
+  PlayerGameStatsDto,
+} from '@caseno/shared';
+import {
+  ALLOWED_GAME_SESSION_TRANSITIONS,
+  create2048SessionRunner,
+  createMemoryMatchDeck,
+  createSolitaireInitialState,
+  generateSnakeObstacles,
+  getRegisteredGameEngine,
+  isRegisteredGameEngine,
+  normalizeDifficultyLabel,
+  resolveEffectiveEngineConfig,
+  validateAndScoreSession,
+  type CanonicalDifficulty,
+  type GameEngineId,
+  type GameSessionStatus,
+  type MemoryMatchConfig,
+  type Puzzle2048Config,
+  type SnakeConfig,
+  type TicTacToeConfig,
+} from '@caseno/shared/gaming';
+import {
+  perGameCompletionSchemas,
+  type CompleteGameSessionInput,
+  type ListPlayerGameHistoryQuery,
+  type StartGameSessionInput,
+} from '@caseno/validation';
+import type { AuthContext } from '../../types/express.js';
+import type { RequestActorMeta } from '../../utils/account-helpers.js';
+import {
+  ConflictAppError,
+  ForbiddenAppError,
+  NotFoundAppError,
+  ValidationAppError,
+} from '../../utils/errors.js';
+import { recordAuditLog, recordAuditLogBestEffort } from '../audit/audit.service.js';
+import { requireDatabase } from '../hierarchy/hierarchy.service.js';
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function makeSessionReferenceCode(): string {
+  const stamp = Date.now().toString(36).toUpperCase();
+  const rnd = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `GS-${stamp}-${rnd}`;
+}
+
+async function readGamingPolicySettings(prisma: ReturnType<typeof requireDatabase>) {
+  const keys = [
+    'general.maintenance_mode',
+    'game.lobby_enabled',
+    'game.engine_enabled',
+    'game.default_difficulty',
+    'game.max_session_duration_minutes',
+    'game.max_active_sessions_per_player',
+    'game.history_enabled',
+    'game.achievements_enabled',
+  ];
+  const rows = await prisma.systemSetting.findMany({
+    where: { key: { in: keys } },
+    select: { key: true, value: true },
+  });
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+
+  const readBool = (key: string, fallback: boolean): boolean => {
+    const val = map.get(key);
+    if (typeof val === 'boolean') return val;
+    const def = getSettingDefinition(key)?.defaultValue;
+    return typeof def === 'boolean' ? def : fallback;
+  };
+  const readInt = (key: string, fallback: number): number => {
+    const val = map.get(key);
+    if (typeof val === 'number' && Number.isInteger(val)) return val;
+    const def = getSettingDefinition(key)?.defaultValue;
+    return typeof def === 'number' ? Math.trunc(def) : fallback;
+  };
+  const readString = (key: string, fallback: string): string => {
+    const val = map.get(key);
+    if (typeof val === 'string') return val;
+    const def = getSettingDefinition(key)?.defaultValue;
+    return typeof def === 'string' ? def : fallback;
+  };
+
+  return {
+    maintenanceMode: readBool('general.maintenance_mode', false),
+    lobbyEnabled: readBool('game.lobby_enabled', true),
+    engineEnabled: readBool('game.engine_enabled', true),
+    defaultDifficulty: normalizeDifficultyLabel(readString('game.default_difficulty', 'medium')),
+    maxDurationMinutes: readInt('game.max_session_duration_minutes', 60),
+    maxActiveSessions: readInt('game.max_active_sessions_per_player', 2),
+    historyEnabled: readBool('game.history_enabled', true),
+    achievementsEnabled: readBool('game.achievements_enabled', true),
+  };
+}
+
+function toGameSessionDto(row: {
+  id: string;
+  referenceCode: string;
+  playerUserId: string;
+  gameId: string;
+  configVersion: number;
+  engineKey: string;
+  engineVersion: string;
+  difficulty: string;
+  status: string;
+  configSnapshot: Prisma.JsonValue;
+  initSeed: string;
+  initPayload: Prisma.JsonValue;
+  maxDurationMinutes: number;
+  startedAt: Date;
+  pausedAt: Date | null;
+  expiresAt: Date;
+  completedAt: Date | null;
+  completionReason: string | null;
+  durationSeconds: number | null;
+  validatedScore: number | null;
+  validationStatus: string;
+  createdAt: Date;
+  game: { name: string; slug: string };
+}): GameSessionDto {
+  return {
+    id: row.id,
+    referenceCode: row.referenceCode,
+    playerUserId: row.playerUserId,
+    gameId: row.gameId,
+    gameName: row.game.name,
+    gameSlug: row.game.slug,
+    engineKey: row.engineKey,
+    engineVersion: row.engineVersion,
+    configVersion: row.configVersion,
+    difficulty: normalizeDifficultyLabel(row.difficulty),
+    status: row.status as GameSessionLifecycleStatus,
+    configSnapshot:
+      row.configSnapshot && typeof row.configSnapshot === 'object' && !Array.isArray(row.configSnapshot)
+        ? (row.configSnapshot as Record<string, unknown>)
+        : {},
+    initSeed: row.initSeed,
+    initPayload:
+      row.initPayload && typeof row.initPayload === 'object' && !Array.isArray(row.initPayload)
+        ? (row.initPayload as Record<string, unknown>)
+        : {},
+    maxDurationMinutes: row.maxDurationMinutes,
+    startedAt: row.startedAt.toISOString(),
+    pausedAt: row.pausedAt ? row.pausedAt.toISOString() : null,
+    expiresAt: row.expiresAt.toISOString(),
+    completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+    completionReason: row.completionReason,
+    durationSeconds: row.durationSeconds,
+    validatedScore: row.validatedScore,
+    validationStatus: row.validationStatus as GameResultValidationStatus,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+function buildEngineInitPayload(
+  engineKey: GameEngineId,
+  initSeed: string,
+  configSnapshot: Record<string, unknown>,
+): Record<string, unknown> {
+  switch (engineKey) {
+    case 'solitaire': {
+      const state = createSolitaireInitialState(initSeed);
+      return {
+        stockCount: state.stock.length,
+        tableauTopRanks: state.tableau.map((col) => col[col.length - 1]?.rank ?? 0),
+      };
+    }
+    case 'puzzle-2048': {
+      const cfg = configSnapshot as unknown as Puzzle2048Config;
+      const runner = create2048SessionRunner(initSeed, cfg);
+      return {
+        initialBoard: runner.getState().board,
+      };
+    }
+    case 'memory-match': {
+      const cfg = configSnapshot as unknown as MemoryMatchConfig;
+      const deck = createMemoryMatchDeck(initSeed, cfg.pairCount);
+      return {
+        totalCards: deck.length,
+      };
+    }
+    case 'snake': {
+      const cfg = configSnapshot as unknown as SnakeConfig;
+      const safeCenter = {
+        x: Math.floor(cfg.gridWidth / 2),
+        y: Math.floor(cfg.gridHeight / 2),
+      };
+      const obstacles = generateSnakeObstacles(initSeed, cfg, safeCenter);
+      return {
+        obstacleCount: obstacles.length,
+        obstacles,
+      };
+    }
+    case 'tic-tac-toe': {
+      const cfg = configSnapshot as unknown as TicTacToeConfig;
+      return {
+        aiLevel: cfg.aiLevel,
+        playerMark: cfg.playerMark,
+        firstTurn: cfg.firstTurn,
+      };
+    }
+    case 'brick-breaker': {
+      return {
+        layout: configSnapshot.brickLayout,
+        levelCount: configSnapshot.levelCount,
+      };
+    }
+  }
+}
+
+async function expireStalePlayerSessions(
+  tx: Prisma.TransactionClient,
+  playerUserId: string,
+  now: Date,
+): Promise<void> {
+  await tx.gameSession.updateMany({
+    where: {
+      playerUserId,
+      status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] },
+      expiresAt: { lte: now },
+    },
+    data: {
+      status: 'EXPIRED',
+      completedAt: now,
+      completionReason: 'SESSION_EXPIRED',
+    },
+  });
+}
+
+// =============================================================================
+// 1. Game Session Initialization
+// =============================================================================
+
+export async function startPlayerGameSession(
+  actor: AuthContext,
+  idOrSlug: string,
+  input: StartGameSessionInput,
+  meta: RequestActorMeta,
+): Promise<GameSessionDto> {
+  if (actor.role !== 'PLAYER') {
+    throw new ForbiddenAppError('Player access required.');
+  }
+  const prisma = requireDatabase();
+  const policy = await readGamingPolicySettings(prisma);
+
+  if (policy.maintenanceMode) {
+    throw new ForbiddenAppError(
+      'Platform is currently in scheduled maintenance mode. New game sessions are paused.',
+      'PLATFORM_MAINTENANCE',
+    );
+  }
+  if (!policy.lobbyEnabled || !policy.engineEnabled) {
+    throw new ForbiddenAppError(
+      'Free-play gaming sessions are currently disabled by platform administrators.',
+      'GAMING_DISABLED',
+    );
+  }
+
+  const normalizedKey = idOrSlug.trim().toLowerCase();
+  const where: Prisma.GameCatalogItemWhereInput = UUID_REGEX.test(idOrSlug.trim())
+    ? { id: idOrSlug.trim() }
+    : { slug: normalizedKey };
+
+  const game = await prisma.gameCatalogItem.findFirst({ where });
+  if (!game || !game.isEnabled) {
+    throw new NotFoundAppError('Game not found or currently disabled.');
+  }
+  if (game.maintenanceMode) {
+    throw new ForbiddenAppError(
+      'This game is currently undergoing maintenance.',
+      'GAME_MAINTENANCE',
+    );
+  }
+
+  // Enforce enabled category if category record exists
+  const categoryRow = await prisma.gameCategory.findUnique({
+    where: { slug: game.category.toLowerCase() },
+    select: { isEnabled: true },
+  });
+  if (categoryRow && !categoryRow.isEnabled) {
+    throw new NotFoundAppError('Game category is currently unavailable.');
+  }
+
+  const resolvedEngineKey = game.engineKey ?? game.slug;
+  if (!game.isPlayable || !isRegisteredGameEngine(resolvedEngineKey)) {
+    throw new ForbiddenAppError(
+      'This title is not registered as a playable Phase 8 game engine.',
+      'GAME_NOT_PLAYABLE',
+    );
+  }
+  const engineSpec = getRegisteredGameEngine(resolvedEngineKey)!;
+
+  // Validate requested difficulty against supported difficulties for this game
+  const rawSupported = Array.isArray(game.supportedDifficulties)
+    ? (game.supportedDifficulties as string[])
+    : ['medium'];
+  const normalizedSupported = new Set<CanonicalDifficulty>(
+    rawSupported.map((d) => normalizeDifficultyLabel(d)),
+  );
+  const chosenDifficulty = normalizeDifficultyLabel(
+    input.difficulty ?? (rawSupported[0] ?? policy.defaultDifficulty),
+  );
+  if (!normalizedSupported.has(chosenDifficulty)) {
+    throw new ValidationAppError('Selected difficulty is not enabled for this game.', [
+      { field: 'difficulty', message: `Unsupported difficulty '${chosenDifficulty}'.` },
+    ]);
+  }
+
+  const rawGameConfig =
+    game.gameConfig && typeof game.gameConfig === 'object' && !Array.isArray(game.gameConfig)
+      ? (game.gameConfig as Record<string, unknown>)
+      : {};
+  const configSnapshot = resolveEffectiveEngineConfig(
+    resolvedEngineKey,
+    rawGameConfig,
+    chosenDifficulty,
+  );
+
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + policy.maxDurationMinutes * 60_000);
+
+  const session = await prisma.$transaction(
+    async (tx) => {
+      // Idempotency replay check per player + idempotencyKey
+      const existingIdempotent = await tx.gameSession.findUnique({
+        where: {
+          playerUserId_idempotencyKey: {
+            playerUserId: actor.userId,
+            idempotencyKey: input.idempotencyKey,
+          },
+        },
+        include: { game: { select: { name: true, slug: true } } },
+      });
+
+      if (existingIdempotent) {
+        if (existingIdempotent.gameId !== game.id) {
+          throw new ConflictAppError(
+            'Idempotency key already used for a different game.',
+            'IDEMPOTENCY_CONFLICT',
+          );
+        }
+        return existingIdempotent;
+      }
+
+      await expireStalePlayerSessions(tx, actor.userId, now);
+
+      const activeCount = await tx.gameSession.count({
+        where: {
+          playerUserId: actor.userId,
+          status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] },
+        },
+      });
+      if (activeCount >= policy.maxActiveSessions) {
+        throw new ConflictAppError(
+          `Maximum concurrent active game sessions (${policy.maxActiveSessions}) reached. Please complete or exit an active session first.`,
+          'MAX_ACTIVE_SESSIONS_REACHED',
+        );
+      }
+
+      // Ensure immutable configuration version snapshot exists for (gameId, configVersion)
+      let configVersionRow = await tx.gameConfigurationVersion.findUnique({
+        where: {
+          gameId_version: {
+            gameId: game.id,
+            version: game.configVersion,
+          },
+        },
+      });
+      if (!configVersionRow) {
+        configVersionRow = await tx.gameConfigurationVersion.create({
+          data: {
+            gameId: game.id,
+            version: game.configVersion,
+            engineKey: resolvedEngineKey,
+            engineVersion: engineSpec.engineVersion,
+            supportedDifficulties: game.supportedDifficulties as Prisma.InputJsonValue,
+            gameConfig: rawGameConfig as Prisma.InputJsonValue,
+            maxSessionDurationMinutes: policy.maxDurationMinutes,
+            achievementsEnabled: game.achievementsEnabled,
+          },
+        });
+      }
+
+      const initSeed = crypto.randomBytes(16).toString('hex');
+      const initPayload = buildEngineInitPayload(
+        resolvedEngineKey,
+        initSeed,
+        configSnapshot,
+      );
+
+      const created = await tx.gameSession.create({
+        data: {
+          referenceCode: makeSessionReferenceCode(),
+          playerUserId: actor.userId,
+          gameId: game.id,
+          configurationVersionId: configVersionRow.id,
+          configVersion: game.configVersion,
+          engineKey: resolvedEngineKey,
+          engineVersion: engineSpec.engineVersion,
+          difficulty: chosenDifficulty,
+          status: 'ACTIVE',
+          configSnapshot: configSnapshot as Prisma.InputJsonValue,
+          initSeed,
+          initPayload: initPayload as Prisma.InputJsonValue,
+          maxDurationMinutes: policy.maxDurationMinutes,
+          idempotencyKey: input.idempotencyKey,
+          requestId: meta.requestId,
+          startedAt: now,
+          lastActivityAt: now,
+          expiresAt,
+        },
+        include: { game: { select: { name: true, slug: true } } },
+      });
+
+      await tx.playerGameStats.upsert({
+        where: {
+          playerUserId_gameId: {
+            playerUserId: actor.userId,
+            gameId: game.id,
+          },
+        },
+        update: {
+          sessionsStarted: { increment: 1 },
+          lastPlayedAt: now,
+        },
+        create: {
+          playerUserId: actor.userId,
+          gameId: game.id,
+          sessionsStarted: 1,
+          lastPlayedAt: now,
+        },
+      });
+
+      await recordAuditLog(tx, {
+        actorUserId: actor.userId,
+        action: 'GAME_SESSION_CREATED',
+        targetType: 'game_session',
+        targetId: created.id,
+        requestId: meta.requestId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: {
+          gameSlug: game.slug,
+          engineKey: resolvedEngineKey,
+          engineVersion: engineSpec.engineVersion,
+          configVersion: game.configVersion,
+          difficulty: chosenDifficulty,
+        },
+      });
+
+      return created;
+    },
+    { isolationLevel: 'Serializable' },
+  );
+
+  return toGameSessionDto(session);
+}
+
+// =============================================================================
+// 2. Session Retrieval, Pause/Resume & Abandonment
+// =============================================================================
+
+async function findOwnedSession(
+  prisma: ReturnType<typeof requireDatabase>,
+  actor: AuthContext,
+  sessionId: string,
+  meta?: RequestActorMeta,
+) {
+  const row = await prisma.gameSession.findUnique({
+    where: { id: sessionId },
+    include: { game: { select: { name: true, slug: true, achievementsEnabled: true } } },
+  });
+  if (!row) {
+    throw new NotFoundAppError('Game session not found.');
+  }
+  if (row.playerUserId !== actor.userId) {
+    await recordAuditLogBestEffort(prisma, {
+      actorUserId: actor.userId,
+      action: 'AUTHZ_VIOLATION',
+      targetType: 'game_session',
+      targetId: sessionId,
+      requestId: meta?.requestId ?? null,
+      ipAddress: meta?.ipAddress ?? null,
+      userAgent: meta?.userAgent ?? null,
+      metadata: { reason: 'Cross-player game session access denied.' },
+    });
+    throw new NotFoundAppError('Game session not found.');
+  }
+  return row;
+}
+
+export async function getPlayerGameSession(
+  actor: AuthContext,
+  sessionId: string,
+  meta?: RequestActorMeta,
+): Promise<GameSessionDto> {
+  if (actor.role !== 'PLAYER') {
+    throw new ForbiddenAppError('Player access required.');
+  }
+  const prisma = requireDatabase();
+  const row = await findOwnedSession(prisma, actor, sessionId, meta);
+  const now = new Date();
+  if (
+    ['CREATED', 'ACTIVE', 'PAUSED'].includes(row.status) &&
+    now.getTime() > row.expiresAt.getTime()
+  ) {
+    const expired = await prisma.gameSession.update({
+      where: { id: row.id },
+      data: {
+        status: 'EXPIRED',
+        completedAt: now,
+        completionReason: 'SESSION_EXPIRED',
+      },
+      include: { game: { select: { name: true, slug: true } } },
+    });
+    return toGameSessionDto(expired);
+  }
+  return toGameSessionDto(row);
+}
+
+export async function transitionPlayerGameSessionStatus(
+  actor: AuthContext,
+  sessionId: string,
+  nextStatus: 'PAUSED' | 'ACTIVE' | 'ABANDONED',
+  reason: string | undefined,
+  meta: RequestActorMeta,
+): Promise<GameSessionDto> {
+  if (actor.role !== 'PLAYER') {
+    throw new ForbiddenAppError('Player access required.');
+  }
+  const prisma = requireDatabase();
+  const owned = await findOwnedSession(prisma, actor, sessionId, meta);
+
+  const now = new Date();
+  const updated = await prisma.$transaction(async (tx) => {
+    const [locked] = await tx.$queryRaw<
+      Array<{ id: string; status: string; expires_at: Date }>
+    >`SELECT id, status::text, expires_at FROM game_sessions WHERE id = ${owned.id}::uuid FOR UPDATE`;
+
+    if (!locked) {
+      throw new NotFoundAppError('Game session not found.');
+    }
+
+    if (
+      ['CREATED', 'ACTIVE', 'PAUSED'].includes(locked.status) &&
+      now.getTime() > locked.expires_at.getTime()
+    ) {
+      await tx.gameSession.update({
+        where: { id: owned.id },
+        data: {
+          status: 'EXPIRED',
+          completedAt: now,
+          completionReason: 'SESSION_EXPIRED',
+        },
+      });
+      throw new ConflictAppError(
+        'Game session has expired and can no longer be modified.',
+        'GAME_SESSION_EXPIRED',
+      );
+    }
+
+    const currentStatus = locked.status as GameSessionStatus;
+    const allowed = ALLOWED_GAME_SESSION_TRANSITIONS[currentStatus] ?? [];
+    if (!allowed.includes(nextStatus)) {
+      throw new ConflictAppError(
+        `Cannot transition session from ${currentStatus} to ${nextStatus}.`,
+        'INVALID_SESSION_TRANSITION',
+      );
+    }
+
+    const durationSeconds = Math.max(
+      0,
+      Math.floor((now.getTime() - owned.startedAt.getTime()) / 1000),
+    );
+
+    const row = await tx.gameSession.update({
+      where: { id: owned.id },
+      data: {
+        status: nextStatus,
+        pausedAt: nextStatus === 'PAUSED' ? now : null,
+        lastActivityAt: now,
+        ...(nextStatus === 'ABANDONED'
+          ? {
+              completedAt: now,
+              completionReason: reason ?? 'PLAYER_ABANDONED',
+              durationSeconds,
+            }
+          : {}),
+      },
+      include: { game: { select: { name: true, slug: true } } },
+    });
+
+    if (nextStatus === 'ABANDONED') {
+      await tx.playerGameStats.upsert({
+        where: {
+          playerUserId_gameId: {
+            playerUserId: actor.userId,
+            gameId: owned.gameId,
+          },
+        },
+        update: {
+          sessionsAbandoned: { increment: 1 },
+          totalDurationSeconds: { increment: durationSeconds },
+        },
+        create: {
+          playerUserId: actor.userId,
+          gameId: owned.gameId,
+          sessionsAbandoned: 1,
+          totalDurationSeconds: durationSeconds,
+        },
+      });
+    }
+
+    await recordAuditLog(tx, {
+      actorUserId: actor.userId,
+      action:
+        nextStatus === 'PAUSED'
+          ? 'GAME_SESSION_PAUSED'
+          : nextStatus === 'ACTIVE'
+            ? 'GAME_SESSION_RESUMED'
+            : 'GAME_SESSION_ABANDONED',
+      targetType: 'game_session',
+      targetId: owned.id,
+      requestId: meta.requestId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadata: {
+        fromStatus: currentStatus,
+        toStatus: nextStatus,
+        reason: reason ?? null,
+      },
+    });
+
+    return row;
+  });
+
+  return toGameSessionDto(updated);
+}
+
+// =============================================================================
+// 3. Result Validation, Atomic Completion & Achievement Unlocking
+// =============================================================================
+
+async function evaluateAndUnlockAchievements(
+  tx: Prisma.TransactionClient,
+  params: {
+    playerUserId: string;
+    gameId: string;
+    sessionId: string;
+    engineKey: string;
+    difficulty: string;
+    outcome: 'WIN' | 'LOSS' | 'DRAW' | 'COMPLETED';
+    validatedScore: number;
+    isVerified: boolean;
+    totalCompletedSessions: number;
+    meta: RequestActorMeta;
+  },
+): Promise<PlayerAchievementUnlockSummaryDto[]> {
+  const definitions = await tx.achievementDefinition.findMany({
+    where: {
+      isEnabled: true,
+      OR: [{ gameId: null }, { gameId: params.gameId }],
+    },
+    orderBy: [{ displayOrder: 'asc' }],
+  });
+
+  const alreadyUnlocked = await tx.playerAchievement.findMany({
+    where: { playerUserId: params.playerUserId },
+    select: { achievementId: true },
+  });
+  const unlockedIds = new Set(alreadyUnlocked.map((a) => a.achievementId));
+
+  const newlyUnlocked: PlayerAchievementUnlockSummaryDto[] = [];
+
+  for (const def of definitions) {
+    if (unlockedIds.has(def.id)) continue;
+    if (def.requiresVerifiedScore && !params.isVerified) continue;
+
+    const rule =
+      def.ruleConfig && typeof def.ruleConfig === 'object' && !Array.isArray(def.ruleConfig)
+        ? (def.ruleConfig as Record<string, unknown>)
+        : {};
+    const ruleType = typeof rule.type === 'string' ? rule.type : '';
+
+    let matched = false;
+    switch (ruleType) {
+      case 'FIRST_COMPLETED_SESSION':
+        matched = true;
+        break;
+      case 'MIN_SCORE': {
+        const minScore = typeof rule.minScore === 'number' ? rule.minScore : 0;
+        matched = params.validatedScore >= minScore;
+        break;
+      }
+      case 'HARD_DIFFICULTY_WIN': {
+        const diffs = Array.isArray(rule.difficulties) ? (rule.difficulties as string[]) : [];
+        matched = params.outcome === 'WIN' && diffs.includes(params.difficulty);
+        break;
+      }
+      case 'ENGINE_WIN': {
+        matched =
+          params.engineKey === rule.engineKey && params.outcome === 'WIN';
+        break;
+      }
+      case 'TIC_TAC_TOE_HARD_HOLD': {
+        matched =
+          params.engineKey === 'tic-tac-toe' &&
+          (params.difficulty === 'hard' || params.difficulty === 'expert') &&
+          (params.outcome === 'WIN' || params.outcome === 'DRAW');
+        break;
+      }
+      case 'TOTAL_COMPLETED_SESSIONS': {
+        const minCount = typeof rule.minCount === 'number' ? rule.minCount : 5;
+        matched = params.totalCompletedSessions >= minCount;
+        break;
+      }
+      default:
+        matched = false;
+    }
+
+    if (!matched) continue;
+
+    const inserted = await tx.playerAchievement.create({
+      data: {
+        playerUserId: params.playerUserId,
+        achievementId: def.id,
+        sessionId: params.sessionId,
+        metadata: {
+          score: params.validatedScore,
+          engineKey: params.engineKey,
+          difficulty: params.difficulty,
+        },
+      },
+    });
+
+    await recordAuditLog(tx, {
+      actorUserId: params.playerUserId,
+      action: 'GAME_ACHIEVEMENT_UNLOCKED',
+      targetType: 'player_achievement',
+      targetId: inserted.id,
+      requestId: params.meta.requestId,
+      ipAddress: params.meta.ipAddress,
+      userAgent: params.meta.userAgent,
+      metadata: {
+        achievementCode: def.code,
+        points: def.points,
+        nonMonetary: true,
+      },
+    });
+
+    newlyUnlocked.push({
+      achievementId: def.id,
+      code: def.code,
+      title: def.title,
+      description: def.description,
+      points: def.points,
+      unlockedAt: inserted.unlockedAt.toISOString(),
+    });
+  }
+
+  return newlyUnlocked;
+}
+
+export async function completePlayerGameSession(
+  actor: AuthContext,
+  sessionId: string,
+  input: CompleteGameSessionInput,
+  meta: RequestActorMeta,
+): Promise<GameSessionCompletionResponseDto> {
+  if (actor.role !== 'PLAYER') {
+    throw new ForbiddenAppError('Player access required.');
+  }
+  const prisma = requireDatabase();
+  const policy = await readGamingPolicySettings(prisma);
+  const owned = await findOwnedSession(prisma, actor, sessionId, meta);
+
+  if (!isRegisteredGameEngine(owned.engineKey)) {
+    throw new ValidationAppError('Registered game engine missing for session.');
+  }
+  const engineKey = owned.engineKey;
+
+  const payloadSchema = perGameCompletionSchemas[engineKey];
+  if (!payloadSchema) {
+    throw new ValidationAppError('No validation schema registered for this game.');
+  }
+  const parsedPayload = payloadSchema.safeParse(input.payload);
+  if (!parsedPayload.success) {
+    throw new ValidationAppError('Invalid game completion payload.', [
+      { field: 'payload', message: parsedPayload.error.issues[0]?.message ?? 'Invalid submission.' },
+    ]);
+  }
+
+  const now = new Date();
+
+  return prisma.$transaction(
+    async (tx) => {
+      const [locked] = await tx.$queryRaw<
+        Array<{ id: string; status: string; expires_at: Date }>
+      >`SELECT id, status::text, expires_at FROM game_sessions WHERE id = ${owned.id}::uuid FOR UPDATE`;
+
+      if (!locked) {
+        throw new NotFoundAppError('Game session not found.');
+      }
+
+      if (locked.status === 'COMPLETED' || locked.status === 'INVALIDATED') {
+        throw new ConflictAppError(
+          'Game session has already been completed or finalized.',
+          'DUPLICATE_COMPLETION',
+        );
+      }
+
+      if (!['CREATED', 'ACTIVE', 'PAUSED'].includes(locked.status)) {
+        throw new ConflictAppError(
+          `Cannot submit results for session in ${locked.status} state.`,
+          'INVALID_SESSION_STATE',
+        );
+      }
+
+      // Allow small 15-second network submission grace window past expiresAt
+      if (now.getTime() > locked.expires_at.getTime() + 15_000) {
+        await tx.gameSession.update({
+          where: { id: owned.id },
+          data: {
+            status: 'EXPIRED',
+            completedAt: now,
+            completionReason: 'EXPIRED_BEFORE_SUBMISSION',
+          },
+        });
+        throw new ConflictAppError(
+          'Session expired before result submission could be processed.',
+          'GAME_SESSION_EXPIRED',
+        );
+      }
+
+      if (
+        input.configVersion !== owned.configVersion ||
+        input.engineVersion !== owned.engineVersion
+      ) {
+        throw new ConflictAppError(
+          'Submitted configuration or engine version does not match the authorized session snapshot.',
+          'CONFIG_VERSION_MISMATCH',
+        );
+      }
+
+      const authoritativeElapsedSeconds = Math.max(
+        0,
+        Math.floor((now.getTime() - owned.startedAt.getTime()) / 1000),
+      );
+
+      const configObj =
+        owned.configSnapshot &&
+        typeof owned.configSnapshot === 'object' &&
+        !Array.isArray(owned.configSnapshot)
+          ? (owned.configSnapshot as Record<string, unknown>)
+          : {};
+
+      const validation = validateAndScoreSession({
+        engineKey,
+        seed: owned.initSeed,
+        difficulty: owned.difficulty,
+        configSnapshot: configObj,
+        payload: parsedPayload.data as Record<string, unknown>,
+        authoritativeElapsedSeconds,
+      });
+
+      const finalStatus: GameSessionStatus = validation.valid
+        ? 'COMPLETED'
+        : 'INVALIDATED';
+
+      const prevStats = await tx.playerGameStats.findUnique({
+        where: {
+          playerUserId_gameId: {
+            playerUserId: actor.userId,
+            gameId: owned.gameId,
+          },
+        },
+      });
+
+      const prevBest = validation.validationStatus === 'VERIFIED'
+        ? (prevStats?.bestVerifiedScore ?? 0)
+        : (prevStats?.bestReportedScore ?? 0);
+
+      const isNewPersonalBest =
+        validation.valid &&
+        validation.validatedScore > 0 &&
+        validation.validatedScore > prevBest;
+
+      const updatedSession = await tx.gameSession.update({
+        where: { id: owned.id },
+        data: {
+          status: finalStatus,
+          completedAt: now,
+          completionReason: validation.valid
+            ? validation.outcome
+            : 'VALIDATION_REJECTED',
+          durationSeconds: authoritativeElapsedSeconds,
+          validatedScore: validation.validatedScore,
+          validationStatus: validation.validationStatus,
+        },
+        include: { game: { select: { name: true, slug: true } } },
+      });
+
+      const createdResult = await tx.gameResult.create({
+        data: {
+          sessionId: owned.id,
+          playerUserId: actor.userId,
+          gameId: owned.gameId,
+          difficulty: owned.difficulty,
+          engineVersion: owned.engineVersion,
+          configVersion: owned.configVersion,
+          outcome: validation.outcome,
+          reportedScore: validation.reportedScore,
+          validatedScore: validation.validatedScore,
+          validationStatus: validation.validationStatus,
+          validationNotes: validation.notes,
+          isPersonalBest: isNewPersonalBest,
+          durationSeconds: authoritativeElapsedSeconds,
+          movesCount: validation.movesCount,
+          payloadSummary: validation.payloadSummary as Prisma.InputJsonValue,
+          completedAt: now,
+        },
+      });
+
+      const statsRow = await tx.playerGameStats.upsert({
+        where: {
+          playerUserId_gameId: {
+            playerUserId: actor.userId,
+            gameId: owned.gameId,
+          },
+        },
+        update: {
+          ...(validation.valid ? { sessionsCompleted: { increment: 1 } } : {}),
+          lastScore: validation.validatedScore,
+          totalDurationSeconds: { increment: authoritativeElapsedSeconds },
+          lastPlayedAt: now,
+          ...(validation.valid && validation.validationStatus === 'VERIFIED'
+            ? {
+                bestVerifiedScore: Math.max(
+                  prevStats?.bestVerifiedScore ?? 0,
+                  validation.validatedScore,
+                ),
+              }
+            : {}),
+          ...(validation.valid && validation.validationStatus === 'CLIENT_REPORTED'
+            ? {
+                bestReportedScore: Math.max(
+                  prevStats?.bestReportedScore ?? 0,
+                  validation.validatedScore,
+                ),
+              }
+            : {}),
+        },
+        create: {
+          playerUserId: actor.userId,
+          gameId: owned.gameId,
+          sessionsStarted: 1,
+          sessionsCompleted: validation.valid ? 1 : 0,
+          bestVerifiedScore:
+            validation.valid && validation.validationStatus === 'VERIFIED'
+              ? validation.validatedScore
+              : 0,
+          bestReportedScore:
+            validation.valid && validation.validationStatus === 'CLIENT_REPORTED'
+              ? validation.validatedScore
+              : 0,
+          lastScore: validation.validatedScore,
+          totalDurationSeconds: authoritativeElapsedSeconds,
+          lastPlayedAt: now,
+        },
+      });
+
+      let newlyUnlocked: PlayerAchievementUnlockSummaryDto[] = [];
+      if (
+        validation.valid &&
+        policy.achievementsEnabled &&
+        owned.game.achievementsEnabled
+      ) {
+        const totalCompletedAgg = await tx.playerGameStats.aggregate({
+          where: { playerUserId: actor.userId },
+          _sum: { sessionsCompleted: true },
+        });
+        newlyUnlocked = await evaluateAndUnlockAchievements(tx, {
+          playerUserId: actor.userId,
+          gameId: owned.gameId,
+          sessionId: owned.id,
+          engineKey,
+          difficulty: owned.difficulty,
+          outcome: validation.outcome,
+          validatedScore: validation.validatedScore,
+          isVerified: validation.validationStatus === 'VERIFIED',
+          totalCompletedSessions: totalCompletedAgg._sum.sessionsCompleted ?? 1,
+          meta,
+        });
+      }
+
+      await recordAuditLog(tx, {
+        actorUserId: actor.userId,
+        action: validation.valid ? 'GAME_SESSION_COMPLETED' : 'GAME_RESULT_REJECTED',
+        targetType: 'game_session',
+        targetId: owned.id,
+        requestId: meta.requestId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: {
+          gameSlug: owned.game.slug,
+          difficulty: owned.difficulty,
+          outcome: validation.outcome,
+          validatedScore: validation.validatedScore,
+          reportedScore: validation.reportedScore,
+          validationStatus: validation.validationStatus,
+          isNewPersonalBest,
+        },
+      });
+
+      const resultDto: GameResultDto = {
+        id: createdResult.id,
+        sessionId: createdResult.sessionId,
+        gameId: createdResult.gameId,
+        gameName: owned.game.name,
+        gameSlug: owned.game.slug,
+        difficulty: normalizeDifficultyLabel(createdResult.difficulty),
+        engineVersion: createdResult.engineVersion,
+        configVersion: createdResult.configVersion,
+        outcome: createdResult.outcome as GameResultDto['outcome'],
+        reportedScore: createdResult.reportedScore,
+        validatedScore: createdResult.validatedScore,
+        validationStatus: createdResult.validationStatus as GameResultValidationStatus,
+        validationNotes: createdResult.validationNotes,
+        isPersonalBest: createdResult.isPersonalBest,
+        durationSeconds: createdResult.durationSeconds,
+        movesCount: createdResult.movesCount,
+        payloadSummary:
+          createdResult.payloadSummary &&
+          typeof createdResult.payloadSummary === 'object' &&
+          !Array.isArray(createdResult.payloadSummary)
+            ? (createdResult.payloadSummary as Record<string, unknown>)
+            : {},
+        completedAt: createdResult.completedAt.toISOString(),
+      };
+
+      const personalBestScore = Math.max(
+        statsRow.bestVerifiedScore,
+        statsRow.bestReportedScore,
+      );
+
+      return {
+        session: toGameSessionDto(updatedSession),
+        result: resultDto,
+        newlyUnlockedAchievements: newlyUnlocked,
+        personalBestScore,
+        isNewPersonalBest,
+      };
+    },
+    { isolationLevel: 'Serializable' },
+  );
+}
+
+// =============================================================================
+// 4. Player Game History, Stats & Achievements Queries
+// =============================================================================
+
+export async function listPlayerGameHistory(
+  actor: AuthContext,
+  query: ListPlayerGameHistoryQuery,
+): Promise<{ items: PlayerGameHistoryItemDto[]; pagination: PaginationMeta }> {
+  if (actor.role !== 'PLAYER') {
+    throw new ForbiddenAppError('Player access required.');
+  }
+  const prisma = requireDatabase();
+
+  const where: Prisma.GameSessionWhereInput = {
+    playerUserId: actor.userId,
+    ...(query.gameId ? { gameId: query.gameId } : {}),
+    ...(query.status ? { status: query.status } : {}),
+  };
+  if (query.dateFrom || query.dateTo) {
+    where.startedAt = {
+      ...(query.dateFrom ? { gte: new Date(query.dateFrom) } : {}),
+      ...(query.dateTo ? { lte: new Date(query.dateTo) } : {}),
+    };
+  }
+
+  const skip = (query.page - 1) * query.pageSize;
+  const [totalItems, rows] = await Promise.all([
+    prisma.gameSession.count({ where }),
+    prisma.gameSession.findMany({
+      where,
+      include: {
+        game: { select: { name: true, slug: true } },
+        result: true,
+      },
+      orderBy: { startedAt: 'desc' },
+      skip,
+      take: query.pageSize,
+    }),
+  ]);
+
+  const items: PlayerGameHistoryItemDto[] = rows.map((r) => ({
+    sessionId: r.id,
+    referenceCode: r.referenceCode,
+    gameId: r.gameId,
+    gameName: r.game.name,
+    gameSlug: r.game.slug,
+    engineKey: r.engineKey,
+    difficulty: normalizeDifficultyLabel(r.difficulty),
+    status: r.status as GameSessionLifecycleStatus,
+    score: r.validatedScore,
+    reportedScore: r.result?.reportedScore ?? null,
+    outcome: (r.result?.outcome as PlayerGameHistoryItemDto['outcome']) ?? null,
+    validationStatus: r.validationStatus as GameResultValidationStatus,
+    validationNotes: r.result?.validationNotes ?? null,
+    isPersonalBest: r.result?.isPersonalBest ?? false,
+    durationSeconds: r.durationSeconds,
+    movesCount: r.result?.movesCount ?? null,
+    startedAt: r.startedAt.toISOString(),
+    completedAt: r.completedAt ? r.completedAt.toISOString() : null,
+    configVersion: r.configVersion,
+    engineVersion: r.engineVersion,
+  }));
+
+  return {
+    items,
+    pagination: {
+      page: query.page,
+      pageSize: query.pageSize,
+      totalItems,
+      totalPages: Math.max(1, Math.ceil(totalItems / query.pageSize)),
+    },
+  };
+}
+
+export async function getPlayerGameStats(
+  actor: AuthContext,
+): Promise<PlayerGameStatsDto[]> {
+  if (actor.role !== 'PLAYER') {
+    throw new ForbiddenAppError('Player access required.');
+  }
+  const prisma = requireDatabase();
+
+  const rows = await prisma.playerGameStats.findMany({
+    where: { playerUserId: actor.userId },
+    include: {
+      game: { select: { name: true, slug: true } },
+    },
+    orderBy: [{ lastPlayedAt: 'desc' }, { createdAt: 'desc' }],
+  });
+
+  return rows.map((r) => ({
+    gameId: r.gameId,
+    gameName: r.game.name,
+    gameSlug: r.game.slug,
+    sessionsStarted: r.sessionsStarted,
+    sessionsCompleted: r.sessionsCompleted,
+    sessionsAbandoned: r.sessionsAbandoned,
+    bestVerifiedScore: r.bestVerifiedScore,
+    bestReportedScore: r.bestReportedScore,
+    lastScore: r.lastScore,
+    totalDurationSeconds: r.totalDurationSeconds,
+    lastPlayedAt: r.lastPlayedAt ? r.lastPlayedAt.toISOString() : null,
+  }));
+}
+
+export async function listPlayerAchievements(
+  actor: AuthContext,
+): Promise<PlayerAchievementsOverviewDto> {
+  if (actor.role !== 'PLAYER') {
+    throw new ForbiddenAppError('Player access required.');
+  }
+  const prisma = requireDatabase();
+  const policy = await readGamingPolicySettings(prisma);
+
+  const [definitions, unlockedRows] = await Promise.all([
+    prisma.achievementDefinition.findMany({
+      where: { isEnabled: true },
+      include: { game: { select: { name: true } } },
+      orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+    }),
+    prisma.playerAchievement.findMany({
+      where: { playerUserId: actor.userId },
+      select: { achievementId: true, unlockedAt: true },
+    }),
+  ]);
+
+  const unlockedMap = new Map(
+    unlockedRows.map((u) => [u.achievementId, u.unlockedAt.toISOString()]),
+  );
+
+  let totalNonMonetaryPoints = 0;
+  let unlockedCount = 0;
+
+  const items: PlayerAchievementItemDto[] = definitions.map((d) => {
+    const unlockedAt = unlockedMap.get(d.id) ?? null;
+    const unlocked = unlockedAt !== null;
+    if (unlocked) {
+      unlockedCount += 1;
+      totalNonMonetaryPoints += d.points;
+    }
+    return {
+      id: d.id,
+      code: d.code,
+      gameId: d.gameId,
+      gameName: d.game?.name ?? null,
+      title: d.title,
+      description: d.description,
+      points: d.points,
+      requiresVerifiedScore: d.requiresVerifiedScore,
+      unlocked,
+      unlockedAt,
+    };
+  });
+
+  return {
+    achievementsEnabled: policy.achievementsEnabled,
+    totalNonMonetaryPoints,
+    unlockedCount,
+    totalCount: items.length,
+    items,
+  };
+}

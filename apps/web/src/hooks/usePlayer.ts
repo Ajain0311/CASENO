@@ -1,24 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PlayerGameCardDto, PlayerGameDetailDto, PlayerHomeDto } from '@caseno/shared';
 import type {
+  CompleteGameSessionInput,
   ListPlayerActivityQuery,
+  ListPlayerGameHistoryQuery,
   ListPlayerGamesQuery,
   PaginationQuery,
+  StartGameSessionInput,
   UpdateOwnPlayerProfileInput,
 } from '@caseno/validation';
 import {
+  abandonPlayerGameSession,
   addPlayerFavorite,
+  completePlayerGameSession,
+  fetchPlayerAchievements,
   fetchPlayerActivity,
   fetchPlayerAnnouncements,
   fetchPlayerFavoriteGames,
   fetchPlayerGameCategories,
   fetchPlayerGameDetail,
+  fetchPlayerGameHistory,
   fetchPlayerGames,
+  fetchPlayerGameStats,
   fetchPlayerHome,
   fetchPlayerProfile,
   fetchPlayerSupport,
   fetchPublicPlatformOverview,
+  pausePlayerGameSession,
   removePlayerFavorite,
+  resumePlayerGameSession,
+  startPlayerGameSession,
   updatePlayerProfile,
 } from '@/services/player.service';
 
@@ -189,5 +200,94 @@ export function usePlayerSupportQuery() {
   return useQuery({
     queryKey: ['player', 'support'],
     queryFn: fetchPlayerSupport,
+  });
+}
+
+// =============================================================================
+// Phase 8 — Free-Play Game Session, History, Stats & Achievements Hooks
+// =============================================================================
+
+export function useStartGameSessionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      idOrSlug,
+      input,
+    }: {
+      idOrSlug: string;
+      input: StartGameSessionInput;
+    }) => startPlayerGameSession(idOrSlug, input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['player', 'game-history'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'game-stats'] });
+    },
+  });
+}
+
+export function usePauseGameSessionMutation() {
+  return useMutation({
+    mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) =>
+      pausePlayerGameSession(sessionId, reason),
+  });
+}
+
+export function useResumeGameSessionMutation() {
+  return useMutation({
+    mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) =>
+      resumePlayerGameSession(sessionId, reason),
+  });
+}
+
+export function useAbandonGameSessionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) =>
+      abandonPlayerGameSession(sessionId, reason),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['player', 'game-history'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'game-stats'] });
+    },
+  });
+}
+
+export function useCompleteGameSessionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      sessionId,
+      input,
+    }: {
+      sessionId: string;
+      input: CompleteGameSessionInput;
+    }) => completePlayerGameSession(sessionId, input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['player', 'game-history'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'game-stats'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'achievements'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'activity'] });
+    },
+  });
+}
+
+export function usePlayerGameHistoryQuery(
+  query: Partial<ListPlayerGameHistoryQuery>,
+) {
+  return useQuery({
+    queryKey: ['player', 'game-history', query],
+    queryFn: () => fetchPlayerGameHistory(query),
+  });
+}
+
+export function usePlayerGameStatsQuery() {
+  return useQuery({
+    queryKey: ['player', 'game-stats'],
+    queryFn: fetchPlayerGameStats,
+  });
+}
+
+export function usePlayerAchievementsQuery() {
+  return useQuery({
+    queryKey: ['player', 'achievements'],
+    queryFn: fetchPlayerAchievements,
   });
 }

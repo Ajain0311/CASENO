@@ -9,6 +9,38 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./gaming": {
+      "types": "./dist/gaming/index.d.ts",
+      "import": "./dist/gaming/index.js"
+    },
+    "./gaming/types": {
+      "types": "./dist/gaming/types.d.ts",
+      "import": "./dist/gaming/types.js"
+    },
+    "./gaming/solitaire": {
+      "types": "./dist/gaming/engines/solitaire.d.ts",
+      "import": "./dist/gaming/engines/solitaire.js"
+    },
+    "./gaming/puzzle-2048": {
+      "types": "./dist/gaming/engines/puzzle-2048.d.ts",
+      "import": "./dist/gaming/engines/puzzle-2048.js"
+    },
+    "./gaming/snake": {
+      "types": "./dist/gaming/engines/snake.d.ts",
+      "import": "./dist/gaming/engines/snake.js"
+    },
+    "./gaming/memory-match": {
+      "types": "./dist/gaming/engines/memory-match.d.ts",
+      "import": "./dist/gaming/engines/memory-match.js"
+    },
+    "./gaming/tic-tac-toe": {
+      "types": "./dist/gaming/engines/tic-tac-toe.d.ts",
+      "import": "./dist/gaming/engines/tic-tac-toe.js"
+    },
+    "./gaming/brick-breaker": {
+      "types": "./dist/gaming/engines/brick-breaker.d.ts",
+      "import": "./dist/gaming/engines/brick-breaker.js"
     }
   },
   "scripts": {

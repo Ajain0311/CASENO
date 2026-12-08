@@ -40,6 +40,7 @@ import {
   removePlayerFavoriteGame,
   updatePlayerProfile,
 } from './player.service.js';
+import { playerGamingRouter } from '../gaming/gaming.routes.js';
 
 function getActor(req: Request) {
   if (!req.auth) {
@@ -179,3 +180,5 @@ playerRouter.get('/support', async (req, res) => {
   const data = await getPlayerSupport();
   sendSuccess(req, res, data, 200);
 });
+
+playerRouter.use(playerGamingRouter);

@@ -46,4 +46,10 @@ To adhere to least-privilege database access:
 
 ## 3. Future Gaming Tables (Phase 8+)
 
-Game session, round outcome, and server-side game-settlement tables will be introduced in Phase 8 using the same atomic double-entry ledger engine (`executeDoubleEntryMovement`) and `user_hierarchy` rules.
+Phase 8 adds modular non-monetary free-play gaming models via `20261208140000_phase8_gaming_engine_sessions_achievements/migration.sql` and `prisma/privileges/phase8_roles_and_privileges.sql`:
+- `game_catalog` extensions: `engine_key`, `engine_version`, `achievements_enabled` (`is_playable` remains locked `false` unless linked to a registered Phase 8 engine).
+- `game_configuration_versions`: Immutable snapshotted parameter and difficulty history (`UNIQUE (game_id, version)`).
+- `game_sessions`: Player-owned authorized free-play session lifecycle (`CREATED | ACTIVE | PAUSED | COMPLETED | ABANDONED | EXPIRED | INVALIDATED`), server `init_seed`, snapshotted config, server timestamps, and unique `(player_user_id, idempotency_key)`.
+- `game_results`: Append-only completion record (`UNIQUE (session_id)`, DB trigger `trg_prevent_game_result_mutation` blocking `UPDATE`/`DELETE`, `CHECK` constraints on scores/duration/outcome). Strictly isolated from `coin_wallets`, `coin_transactions`, and `coin_ledger_entries`.
+- `player_game_stats`: Per-(Player, Game) aggregate session counts and personal best verified/reported scores.
+- `achievement_definitions` & `player_achievements`: Non-monetary configurable milestone definitions (8 seeded idempotently) and duplicate-safe per-player unlocks (`UNIQUE (player_user_id, achievement_id)`).

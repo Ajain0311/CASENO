@@ -1,6 +1,19 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowDown, ArrowUp, Edit2, Gamepad2, Megaphone, Plus, Star, Tags, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BarChart3,
+  Edit2,
+  Gamepad2,
+  Megaphone,
+  Plus,
+  Settings2,
+  Sparkles,
+  Star,
+  Tags,
+  Trash2,
+} from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import type { AnnouncementSeverity, FreePlayDifficulty, GameCatalogItemDto } from '@caseno/shared';
 import {
@@ -34,19 +47,23 @@ import {
   useCreateGameCategoryMutation,
   useDeleteAnnouncementMutation,
   useGameCatalogQuery,
+  useInitializeDefaultGamesMutation,
   useReorderGameCategoriesMutation,
   useReorderGamesMutation,
   useSuperAdminAnnouncementsQuery,
   useSuperAdminGameCategoriesQuery,
+  useSuperAdminGameConfigurationQuery,
+  useSuperAdminGameStatisticsQuery,
   useToggleGameEnabledMutation,
   useUpdateAnnouncementMutation,
   useUpdateGameCatalogMutation,
   useUpdateGameCategoryMutation,
+  useUpdateGameConfigurationMutation,
 } from '@/hooks/useSuperAdmin';
 import { ApiClientError } from '@/services/api-client';
 import { useAppStore } from '@/stores/useAppStore';
 
-const ALL_DIFFICULTIES: FreePlayDifficulty[] = ['casual', 'standard', 'challenge'];
+const ALL_DIFFICULTIES: FreePlayDifficulty[] = ['easy', 'medium', 'hard', 'expert'];
 
 export function GameCatalogPage() {
   const pushToast = useAppStore((s) => s.pushToast);
@@ -55,6 +72,17 @@ export function GameCatalogPage() {
   const updateMutation = useUpdateGameCatalogMutation();
   const toggleMutation = useToggleGameEnabledMutation();
   const reorderMutation = useReorderGamesMutation();
+  const initGamesMutation = useInitializeDefaultGamesMutation();
+  const updateConfigMutation = useUpdateGameConfigurationMutation();
+
+  const [statsGameId, setStatsGameId] = useState<string | null>(null);
+  const [configGameId, setConfigGameId] = useState<string | null>(null);
+  const statsQuery = useSuperAdminGameStatisticsQuery(statsGameId);
+  const configQuery = useSuperAdminGameConfigurationQuery(configGameId);
+  const [cfgPlayable, setCfgPlayable] = useState(false);
+  const [cfgAchievements, setCfgAchievements] = useState(true);
+  const [cfgJsonText, setCfgJsonText] = useState('{}');
+  const [cfgReason, setCfgReason] = useState('');
 
   const [activeTab, setActiveTab] = useState<'games' | 'categories' | 'announcements'>('games');
   const [createOpen, setCreateOpen] = useState(false);
@@ -153,6 +181,14 @@ export function GameCatalogPage() {
     setEditingGame(null);
   };
 
+  const openConfigModal = (game: GameCatalogItemDto) => {
+    setConfigGameId(game.id);
+    setCfgPlayable(game.isPlayable);
+    setCfgAchievements(game.achievementsEnabled);
+    setCfgJsonText(JSON.stringify(game.gameConfig ?? {}, null, 2));
+    setCfgReason('');
+  };
+
   const moveCategory = async (index: number, direction: -1 | 1) => {
     const items = categoriesQuery.data;
     if (!items) return;
@@ -189,22 +225,40 @@ export function GameCatalogPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Game Catalog Foundation</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Game Catalog & Engine Registry</h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Configure catalog metadata, transparent difficulty levels, and display order.
-            Game engines launch in Phase 8 (all entries remain non-playable until then).
+            Manage registered Phase 8 free-play game engines, configuration versions, statistics,
+            categories, and announcements. Unregistered entries remain strictly non-playable.
           </p>
         </div>
-        <Button
-          size="sm"
-          onClick={() => {
-            setSelectedDifficulties(['casual', 'standard']);
-            setCreateOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          Add Game Entry
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={initGamesMutation.isPending}
+            onClick={async () => {
+              const res = await initGamesMutation.mutateAsync();
+              pushToast({
+                title: 'Default engines synchronized',
+                description: `${res.inserted.length} inserted, ${res.skippedExisting.length} existing kept.`,
+                variant: 'success',
+              });
+            }}
+          >
+            <Sparkles className="h-4 w-4" />
+            Initialize 6 Default Engines
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              setSelectedDifficulties(['easy', 'medium', 'hard']);
+              setCreateOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            Add Game Entry
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
@@ -577,12 +631,36 @@ export function GameCatalogPage() {
                             Featured
                           </Badge>
                         )}
-                        <Badge variant="warning">Engine: Phase 8</Badge>
+                        {game.engineRegistered ? (
+                          <Badge variant={game.isPlayable ? 'success' : 'neutral'}>
+                            {game.isPlayable
+                              ? `Playable (${game.engineVersion ?? '1.0.0'})`
+                              : 'Engine Ready (Paused)'}
+                          </Badge>
+                        ) : (
+                          <Badge variant="warning">Unregistered</Badge>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-xs">v{game.configVersion}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setStatsGameId(game.id)}
+                          aria-label={`View statistics for ${game.name}`}
+                        >
+                          <BarChart3 className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openConfigModal(game)}
+                          aria-label={`Configure engine for ${game.name}`}
+                        >
+                          <Settings2 className="h-3.5 w-3.5" />
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"
@@ -802,6 +880,219 @@ export function GameCatalogPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Statistics Modal */}
+      <Modal
+        open={Boolean(statsGameId)}
+        onOpenChange={(open) => {
+          if (!open) setStatsGameId(null);
+        }}
+        title={statsQuery.data ? `${statsQuery.data.game.name} — Session Statistics` : 'Game Statistics'}
+      >
+        {statsQuery.isLoading ? (
+          <LoadingState message="Loading backend session statistics..." />
+        ) : statsQuery.data ? (
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] p-2.5">
+                <p className="text-[var(--text-muted)]">Completed</p>
+                <p className="font-mono text-base font-bold text-[var(--status-success)]">
+                  {statsQuery.data.counts.completedSessions}
+                </p>
+              </div>
+              <div className="rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] p-2.5">
+                <p className="text-[var(--text-muted)]">Abandoned</p>
+                <p className="font-mono text-base font-bold text-[var(--status-warning)]">
+                  {statsQuery.data.counts.abandonedSessions}
+                </p>
+              </div>
+              <div className="rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] p-2.5">
+                <p className="text-[var(--text-muted)]">Validation Failed</p>
+                <p className="font-mono text-base font-bold text-[var(--status-danger)]">
+                  {statsQuery.data.counts.validationFailures}
+                </p>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <p className="font-semibold text-[var(--text-primary)]">Recent Sessions</p>
+              {statsQuery.data.recentSessions.length === 0 ? (
+                <p className="text-[var(--text-muted)]">No sessions recorded yet.</p>
+              ) : (
+                <div className="max-h-48 space-y-1.5 overflow-y-auto">
+                  {statsQuery.data.recentSessions.map((rs) => (
+                    <div
+                      key={rs.sessionId}
+                      className="flex items-center justify-between rounded border border-[var(--border-subtle)] px-2.5 py-1.5"
+                    >
+                      <span>
+                        {rs.playerUsername} • <span className="capitalize">{rs.difficulty}</span>
+                      </span>
+                      <span className="font-mono">
+                        {rs.validatedScore ?? '—'} ({rs.validationStatus})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      {/* Engine Configuration Modal */}
+      <Modal
+        open={Boolean(configGameId)}
+        onOpenChange={(open) => {
+          if (!open) setConfigGameId(null);
+        }}
+        title={
+          configQuery.data
+            ? `${configQuery.data.game.name} — Versioned Configuration`
+            : 'Engine Configuration'
+        }
+        description="Updates validate strictly against the registered engine Zod schema and increment configVersion."
+      >
+        {configQuery.isLoading ? (
+          <LoadingState message="Loading engine configuration..." />
+        ) : configQuery.data ? (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!configGameId) return;
+              try {
+                const parsedJson = JSON.parse(cfgJsonText) as Record<string, unknown>;
+                await updateConfigMutation.mutateAsync({
+                  gameId: configGameId,
+                  input: {
+                    isPlayable: cfgPlayable,
+                    achievementsEnabled: cfgAchievements,
+                    gameConfig: parsedJson,
+                    ...(cfgReason.trim().length >= 3 ? { changeReason: cfgReason.trim() } : {}),
+                  },
+                });
+                pushToast({
+                  title: 'Engine configuration updated',
+                  description: 'Immutable configuration version saved.',
+                  variant: 'success',
+                });
+                setConfigGameId(null);
+              } catch (err) {
+                pushToast({
+                  title: 'Configuration error',
+                  description:
+                    err instanceof Error ? err.message : 'Invalid JSON configuration parameters.',
+                  variant: 'danger',
+                });
+              }
+            }}
+            className="space-y-3 text-xs"
+          >
+            <div className="flex flex-wrap gap-2">
+              <Badge variant={configQuery.data.engineSpec.registered ? 'success' : 'warning'}>
+                {configQuery.data.engineSpec.registered
+                  ? `Engine: ${configQuery.data.engineSpec.engineKey} v${configQuery.data.engineSpec.engineVersion}`
+                  : 'Unregistered Engine'}
+              </Badge>
+              {configQuery.data.engineSpec.validationMode && (
+                <Badge variant="neutral">{configQuery.data.engineSpec.validationMode}</Badge>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-4">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  disabled={!configQuery.data.engineSpec.registered}
+                  checked={cfgPlayable}
+                  onChange={(e) => setCfgPlayable(e.target.checked)}
+                />
+                Playable Live
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={cfgAchievements}
+                  onChange={(e) => setCfgAchievements(e.target.checked)}
+                />
+                Achievements Enabled
+              </label>
+            </div>
+
+            {configQuery.data.engineSpec.registered && (
+              <div className="space-y-1">
+                <p className="text-[var(--text-muted)]">Load Preset JSON:</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(configQuery.data.engineSpec.presets).map(([diff, preset]) => (
+                    <Button
+                      key={diff}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="capitalize"
+                      onClick={() => setCfgJsonText(JSON.stringify(preset, null, 2))}
+                    >
+                      {diff}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <Label htmlFor="cfg-json">Validated Engine Parameters (JSON)</Label>
+              <Textarea
+                id="cfg-json"
+                rows={5}
+                className="font-mono text-xs"
+                value={cfgJsonText}
+                onChange={(e) => setCfgJsonText(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label htmlFor="cfg-reason">Audit Change Reason</Label>
+              <Input
+                id="cfg-reason"
+                placeholder="Reason for configuration update..."
+                value={cfgReason}
+                onChange={(e) => setCfgReason(e.target.value)}
+              />
+            </div>
+
+            {configQuery.data.history.length > 0 && (
+              <div className="space-y-1">
+                <p className="font-semibold text-[var(--text-primary)]">Version History</p>
+                <div className="max-h-28 space-y-1 overflow-y-auto rounded border border-[var(--border-subtle)] p-2">
+                  {configQuery.data.history.map((h) => (
+                    <div key={h.id} className="flex items-center justify-between text-[11px]">
+                      <span>
+                        v{h.version} • {h.changedByUsername ?? 'System'}
+                      </span>
+                      <span className="text-[var(--text-muted)]">
+                        {new Date(h.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setConfigGameId(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={
+                  !configQuery.data.engineSpec.registered || updateConfigMutation.isPending
+                }
+              >
+                Save Versioned Config
+              </Button>
+            </div>
+          </form>
+        ) : null}
       </Modal>
     </div>
   );

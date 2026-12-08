@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.0] - 2026-12-08 (Phase 8 — Reusable Free-Play Gaming Engine & Six Playable Games)
+
+### Added
+- Created modular shared gaming core (`packages/shared/src/gaming/`) with subpath exports (`@caseno/shared/gaming/*`) covering seeded `mulberry32` RNG, lifecycle transition guards, `GAME_ENGINE_REGISTRY`, and deterministic/bounded validators for 6 non-monetary engines (`solitaire`, `puzzle-2048`, `snake`, `memory-match`, `tic-tac-toe`, `brick-breaker`).
+- Added Phase 8 `game.*` configuration keys (`game.engine_enabled`, `game.max_active_sessions_per_player`, `game.history_enabled`, `game.achievements_enabled`, `game.require_verified_scores_for_achievements`, `game.default_sound_enabled`, `game.default_animations_enabled`) and strict per-game Zod schemas (`perGameConfigSchemas`, `perGameCompletionSchemas`).
+- Added Prisma models (`GameConfigurationVersion`, `GameSession`, `GameResult`, `PlayerGameStats`, `AchievementDefinition`, `PlayerAchievement`), migration `20261208140000_phase8_gaming_engine_sessions_achievements` (with append-only `trg_prevent_game_result_mutation` trigger & 8 idempotent achievement seeds), and `prisma/privileges/phase8_roles_and_privileges.sql`.
+- Implemented backend gaming API (`/api/player/games/:id/sessions`, `/game-sessions/:id/*`, `/game-history`, `/game-stats`, `/achievements`), read-only scoped `/api/admin/game-activity` & `/api/admin/players/:id/game-history`, Super Admin `/games/:id/statistics`, `/games/:id/configuration`, `/games/initialize-catalog`, and CLI script `pnpm seed:games`.
+- Implemented 6 lazy-loaded frontend games under `apps/web/src/games/` (`SolitaireGame`, `Puzzle2048Game`, `SnakeGame`, `MemoryMatchGame`, `TicTacToeGame`, `BrickBreakerGame`), Web Audio mute/autoplay-compliant synthesizer, upgraded `GameLaunchShell` & `PlayerGameDetailPage`, plus `PlayerGameHistoryPage`, `PlayerAchievementsPage`, `AdminGameActivityPage`, extended `AdminPlayerDetailPage` & `GameCatalogPage`, and `pnpm verify:phase8`.
+- Created `docs/GAMING_ENGINE_ARCHITECTURE.md`, `docs/GAME_DEVELOPMENT_GUIDE.md`, `docs/GAME_CONFIGURATION.md`, `docs/GAME_RESULT_VALIDATION.md`, and `docs/GAME_ASSET_LICENSES.md`.
+
 ## [0.7.0] - 2026-12-08 (Phase 7 — Complete Player Website & Gaming Lobby)
 
 ### Added

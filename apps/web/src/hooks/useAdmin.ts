@@ -15,8 +15,10 @@ import {
   fetchAdminActivity,
   fetchAdminDashboard,
   fetchAdminEffectiveSettings,
+  fetchAdminGameActivity,
   fetchAdminPlayerActivity,
   fetchAdminPlayerDetail,
+  fetchAdminPlayerGameHistory,
   fetchAdminPlayers,
   fetchAdminProfile,
   resetAdminPlayerPassword,
@@ -160,5 +162,23 @@ export function useAdminEffectiveSettingsQuery() {
   return useQuery({
     queryKey: ['admin', 'settings'],
     queryFn: fetchAdminEffectiveSettings,
+  });
+}
+
+export function useAdminGameActivityQuery() {
+  return useQuery({
+    queryKey: ['admin', 'game-activity'],
+    queryFn: fetchAdminGameActivity,
+  });
+}
+
+export function useAdminPlayerGameHistoryQuery(
+  playerId: string,
+  query: Partial<PaginationQuery>,
+) {
+  return useQuery({
+    queryKey: ['admin', 'players', playerId, 'game-history', query],
+    queryFn: () => fetchAdminPlayerGameHistory(playerId, query),
+    enabled: Boolean(playerId),
   });
 }

@@ -197,3 +197,27 @@ All endpoints enforce `requireAuth`, `requireActiveAccount`, `requireRole('PLAYE
 ### Super Admin Catalog Extensions (`/api/super-admin/*`)
 - `GET/POST /api/super-admin/game-categories`, `PATCH /api/super-admin/game-categories/reorder`, `PATCH /api/super-admin/game-categories/:id`
 - `GET/POST /api/super-admin/announcements`, `PATCH/DELETE /api/super-admin/announcements/:id`
+
+---
+
+## Reusable Free-Play Gaming Engine Endpoints (Phase 8)
+
+All Phase 8 endpoints remain strictly non-monetary and never create wallet, ledger, or coin reservation mutations:
+
+### Player Game Sessions, History & Achievements (`/api/player/*`)
+- `POST /api/player/games/:id/sessions` — Validates authenticated active Player, maintenance/lobby/engine flags, difficulty, active session limit (`max_active_sessions_per_player`), and `idempotencyKey`; creates `GameSession` with server `initSeed` and snapshotted `GameConfigurationVersion`.
+- `GET /api/player/game-sessions/:id` — Returns owned `GameSession` (`404` + `AUTHZ_VIOLATION` on cross-Player attempts) with lazy expiration enforcement.
+- `POST /api/player/game-sessions/:id/pause` & `/resume` & `/abandon` — Enforces explicit lifecycle transitions (`ACTIVE <-> PAUSED`, `-> ABANDONED`).
+- `POST /api/player/game-sessions/:id/complete` — Locks `GameSession` (`FOR UPDATE`), verifies engine/config version match and expiration window, validates payload against strict per-game Zod schema + `validateAndScoreSession(...)` (`VERIFIED` deterministic replay vs `CLIENT_REPORTED` bounded arcade check vs `REJECTED`), records append-only `GameResult`, updates `PlayerGameStats`, and unlocks non-monetary `PlayerAchievement` rows.
+- `GET /api/player/game-history` — Server-paginated own sessions/results (`gameId`, `status`, `dateFrom`, `dateTo` filters).
+- `GET /api/player/game-stats` — Per-game aggregates and personal bests.
+- `GET /api/player/achievements` — Non-monetary progression overview & unlocked achievements.
+
+### Admin Read-Only Scoped Game Activity (`/api/admin/*`)
+- `GET /api/admin/game-activity` — Read-only aggregate and recent sessions scoped to calling Admin's `user_hierarchy` Players.
+- `GET /api/admin/players/:id/game-history` — Paginated read-only game history for an owned Player (`404` + `AUTHZ_VIOLATION` cross-Admin).
+
+### Super Admin Engine Management (`/api/super-admin/*`)
+- `POST /api/super-admin/games/initialize-catalog` — Idempotently seeds missing entries for the 6 registered engines without overwriting modified records.
+- `GET /api/super-admin/games/:id/statistics` — Live session status counts and validation failure metrics.
+- `GET /api/super-admin/games/:id/configuration` & `PATCH /api/super-admin/games/:id/configuration` — Inspect version history/presets and save strict Zod-validated parameters incrementing `configVersion`.

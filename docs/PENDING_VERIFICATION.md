@@ -110,7 +110,22 @@ All TypeScript compilation, static builds, bundle secret-leakage checks, cryptog
 - [ ] Responsive authenticated screen verification across `320px`, `375px`, `390px`, tablet, standard desktop, and large desktop viewports in light & dark themes.
 - [ ] Large integer balance display correctness (`64-bit BIGINT` balances formatted cleanly without JavaScript float truncation).
 
-## 7. Business Analyst Confirmations Pending
+## 7. Phase 8 Database-Dependent & Live Gameplay Verification
+- [ ] Apply migration `20261208140000_phase8_gaming_engine_sessions_achievements`, execute `prisma/privileges/phase8_roles_and_privileges.sql`, and run `pnpm seed:games` idempotently.
+- [ ] Live game session creation (`POST /api/player/games/:id/sessions`) with `idempotencyKey` replay and concurrent cap enforcement (`game.max_active_sessions_per_player`).
+- [ ] Disabled, unregistered (`isPlayable = false`), category-disabled, and maintenance-mode game launch rejection (`403`/`404`).
+- [ ] Suspended Player game access rejection & `PARENT_ADMIN_SUSPENDED` enforcement across all `/api/player/games/*` & `/api/player/game-sessions/*` endpoints.
+- [ ] Cross-Player session isolation (`GET/POST /api/player/game-sessions/:id/*` returns `404` + `AUTHZ_VIOLATION` audit log).
+- [ ] Cross-Admin game history isolation (`GET /api/admin/players/:id/game-history` returns `404` + `AUTHZ_VIOLATION` audit log).
+- [ ] Duplicate result submission & concurrent completion rejection (`SELECT ... FOR UPDATE` + `game_results_session_id_key` -> `409 DUPLICATE_COMPLETION`).
+- [ ] Invalid game action rejection & impossible score detection (live DB session transitions to `INVALIDATED` with `validationStatus = 'REJECTED'`).
+- [ ] Configuration snapshot integrity (`GameConfigurationVersion` preserved across active sessions when Super Admin increments `configVersion`).
+- [ ] Expired session rejection (`EXPIRED` past `expiresAt`).
+- [ ] Personal high-score consistency (`PlayerGameStats.bestVerifiedScore` / `bestReportedScore`) and duplicate achievement unlock prevention (`player_achievements_player_user_id_achievement_id_key`).
+- [ ] Mobile touch/swipe & responsive layout verification across `320px`, `375px`, tablet, desktop viewports, resource cleanup (`requestAnimationFrame`/timers on exit), and lazy chunk loading verification in live authenticated sessions.
+- [ ] Database-level confirmation that completing any Phase 8 game session produces zero changes to `coin_wallets`, `coin_transactions`, or `coin_ledger_entries`.
+
+## 8. Business Analyst Confirmations Pending
 - **Effective Hierarchy Suspension Rule**: Confirm with BA whether suspending an `ADMIN` should continue restricting their assigned `PLAYER`s at login/auth time (`PARENT_ADMIN_SUSPENDED`) without altering individual Player `users.status` rows (preserving each Player's own status upon Admin reactivation).
 - **Pending Return Requests During Account Suspension**: Confirm proposed Phase 6 policy that `PENDING` requests belonging to suspended accounts are preserved for audit/monitoring (never deleted) and expire automatically at `expiresAt` to release reserved virtual coins back to `availableBalance`.
 - **Return Processing Mode, Limits & Expiration Defaults**: Confirm initial Phase 6 defaults (`return_request.approval_required = true` / Manual Approval, `min_return_amount = 1`, `max_return_amount = 100,000`, `daily_player_return_limit = 200,000`, `max_pending_per_player = 3`, `player_cancellation_enabled = true`, `expiration_hours = 72`, `max_attachment_size_bytes = 5 MB`, `attachment_retention_days = 90`).

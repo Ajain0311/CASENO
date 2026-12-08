@@ -14,6 +14,8 @@ import type {
   ResetAdminPasswordResultDto,
   SettingHistoryItemDto,
   SuperAdminDashboardDto,
+  SuperAdminGameConfigurationDto,
+  SuperAdminGameStatisticsDto,
   SuperAdminSecurityOverviewDto,
 } from '@caseno/shared';
 import type {
@@ -30,6 +32,7 @@ import type {
   UpdateBusinessSettingInput,
   UpdateGameCatalogInput,
   UpdateGameCategoryInput,
+  UpdateGameConfigurationInput,
 } from '@caseno/validation';
 import { apiRequest, apiRequestWithMeta } from './api-client';
 
@@ -314,5 +317,38 @@ export function deleteSuperAdminAnnouncement(id: string): Promise<{ deleted: tru
   return apiRequest<{ deleted: true }>(
     `/super-admin/announcements/${encodeURIComponent(id)}`,
     { method: 'DELETE' },
+  );
+}
+
+export function initializeSuperAdminDefaultGames(): Promise<{
+  inserted: string[];
+  skippedExisting: string[];
+}> {
+  return apiRequest('/super-admin/games/initialize-catalog', { method: 'POST' });
+}
+
+export function fetchSuperAdminGameStatistics(
+  gameId: string,
+): Promise<SuperAdminGameStatisticsDto> {
+  return apiRequest<SuperAdminGameStatisticsDto>(
+    `/super-admin/games/${encodeURIComponent(gameId)}/statistics`,
+  );
+}
+
+export function fetchSuperAdminGameConfiguration(
+  gameId: string,
+): Promise<SuperAdminGameConfigurationDto> {
+  return apiRequest<SuperAdminGameConfigurationDto>(
+    `/super-admin/games/${encodeURIComponent(gameId)}/configuration`,
+  );
+}
+
+export function updateSuperAdminGameConfiguration(
+  gameId: string,
+  input: UpdateGameConfigurationInput,
+): Promise<SuperAdminGameConfigurationDto> {
+  return apiRequest<SuperAdminGameConfigurationDto>(
+    `/super-admin/games/${encodeURIComponent(gameId)}/configuration`,
+    { method: 'PATCH', body: input },
   );
 }

@@ -47,6 +47,10 @@ import {
   updateAdminPlayerProfile,
 } from './admin-players.service.js';
 import { getAdminEffectiveSettings } from './admin-settings.service.js';
+import {
+  getAdminGameActivity,
+  getAdminPlayerGameHistory,
+} from './admin-games.service.js';
 
 export const adminRouter: IRouter = Router();
 
@@ -247,3 +251,24 @@ adminRouter.get('/settings', async (req, res) => {
   const settings = await getAdminEffectiveSettings();
   sendSuccess(req, res, settings, 200);
 });
+
+// --- Admin Read-Only Scoped Game Activity (Phase 8) ---
+adminRouter.get('/game-activity', async (req, res) => {
+  const data = await getAdminGameActivity(getActor(req));
+  sendSuccess(req, res, data, 200);
+});
+
+adminRouter.get(
+  '/players/:id/game-history',
+  validateRequest({ params: idParamSchema, query: paginationQuerySchema }),
+  async (req, res) => {
+    const query = paginationQuerySchema.parse(req.query);
+    const { items, pagination } = await getAdminPlayerGameHistory(
+      getActor(req),
+      String(req.params.id),
+      query,
+      getMeta(req),
+    );
+    sendSuccess(req, res, { items }, 200, pagination);
+  },
+);

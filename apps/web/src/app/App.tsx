@@ -13,6 +13,7 @@ import { AdminLayout } from '@/layouts/AdminLayout';
 import { PlayerLayout } from '@/layouts/PlayerLayout';
 import { SuperAdminLayout } from '@/layouts/SuperAdminLayout';
 import { AdminActivityPage } from '@/pages/admin/AdminActivityPage';
+import { AdminGameActivityPage } from '@/pages/admin/AdminGameActivityPage';
 import { AdminCoinReturnDetailPage } from '@/pages/admin/AdminCoinReturnDetailPage';
 import { AdminCoinReturnsPage } from '@/pages/admin/AdminCoinReturnsPage';
 import { AdminCoinsPage } from '@/pages/admin/AdminCoinsPage';
@@ -70,6 +71,23 @@ const PlayerSupportPage = lazy(() =>
     default: m.PlayerSupportPage,
   })),
 );
+const PlayerGameHistoryPage = lazy(() =>
+  import('@/pages/player/PlayerGameHistoryPage').then((m) => ({
+    default: m.PlayerGameHistoryPage,
+  })),
+);
+const PlayerAchievementsPage = lazy(() =>
+  import('@/pages/player/PlayerAchievementsPage').then((m) => ({
+    default: m.PlayerAchievementsPage,
+  })),
+);
+const DevGamesSandboxPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/games/dev/DevGamesSandboxPage').then((m) => ({
+        default: m.DevGamesSandboxPage,
+      })),
+    )
+  : null;
 import { SessionsPage } from '@/pages/SessionsPage';
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage';
 import { AdminDetailPage } from '@/pages/super-admin/AdminDetailPage';
@@ -206,6 +224,7 @@ export function App() {
                 <Route path="coin-returns" element={<AdminCoinReturnsPage />} />
                 <Route path="coin-returns/:id" element={<AdminCoinReturnDetailPage />} />
                 <Route path="activity" element={<AdminActivityPage />} />
+                <Route path="game-activity" element={<AdminGameActivityPage />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
                 <Route path="security" element={<AdminSecurityPage />} />
                 <Route path="profile" element={<AdminProfilePage />} />
@@ -234,7 +253,20 @@ export function App() {
                 <Route path="notifications" element={<PlayerNotificationsPage />} />
                 <Route path="profile" element={<PlayerProfilePage />} />
                 <Route path="support" element={<PlayerSupportPage />} />
+                <Route path="game-history" element={<PlayerGameHistoryPage />} />
+                <Route path="achievements" element={<PlayerAchievementsPage />} />
               </Route>
+
+              {DevGamesSandboxPage && (
+                <Route
+                  path="/dev/games-sandbox"
+                  element={
+                    <Suspense fallback={<LoadingState message="Loading dev workbench..." />}>
+                      <DevGamesSandboxPage />
+                    </Suspense>
+                  }
+                />
+              )}
 
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Award,
   BookOpen,
   Gamepad2,
   Maximize2,
@@ -8,17 +9,32 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Trophy,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
-import type { FreePlayDifficulty, PlayerGameDetailDto } from '@caseno/shared';
+import { Link } from 'react-router-dom';
+import type {
+  FreePlayDifficulty,
+  GameSessionCompletionResponseDto,
+  PlayerGameDetailDto,
+} from '@caseno/shared';
+import { normalizeDifficultyLabel } from '@caseno/shared/gaming/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { LoadingState } from '@/components/ui/states';
+import { getLazyGameComponent } from '@/games/registry/game-client-registry';
 
 export interface AuthorizedGameSessionBoundary {
   sessionId: string;
+  referenceCode?: string;
+  engineKey: string;
   configVersion: number;
   difficulty: FreePlayDifficulty;
+  initSeed: string;
+  configSnapshot: Record<string, unknown>;
   expiresAt: string;
 }
 
@@ -26,29 +42,53 @@ interface GameLaunchShellProps {
   game: PlayerGameDetailDto;
   selectedDifficulty: FreePlayDifficulty;
   authorizedSession?: AuthorizedGameSessionBoundary | null;
+  completionResult?: GameSessionCompletionResponseDto | null;
+  personalBestScore?: number;
   loading?: boolean;
+  submittingResult?: boolean;
   error?: string | null;
+  onStartSession?: () => void;
+  onPauseChange?: (nextPaused: boolean) => void;
+  onSubmitCompletion?: (payload: Record<string, unknown>) => void;
+  onAbandonSession?: () => void;
+  onPlayAgain?: () => void;
   onRetry?: () => void;
 }
 
 /**
- * Reusable Game Launch Architecture Foundation prepared for Phase 8.
- * Enforces strictly server-authorized game sessions; never generates fake
- * results, client-authoritative sessions, or ledger mutations in Phase 7.
+ * Reusable Player Game Launch & Session Shell.
+ * Dynamically lazy-loads ONLY the active registered game engine chunk on demand,
+ * enforces server-authorized session boundaries, and never creates wallet mutations.
  */
 export function GameLaunchShell({
   game,
   selectedDifficulty,
   authorizedSession = null,
+  completionResult = null,
+  personalBestScore,
   loading = false,
+  submittingResult = false,
   error = null,
+  onStartSession,
+  onPauseChange,
+  onSubmitCompletion,
+  onAbandonSession,
+  onPlayAgain,
   onRetry,
 }: GameLaunchShellProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [liveScore, setLiveScore] = useState(0);
   const [showInstructions, setShowInstructions] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+
+  const resolvedEngineKey = authorizedSession?.engineKey ?? game.engineKey ?? game.slug;
+  const LazyGame = game.isPlayable ? getLazyGameComponent(resolvedEngineKey) : null;
+  const canonicalDifficulty = normalizeDifficultyLabel(
+    authorizedSession?.difficulty ?? selectedDifficulty,
+  );
 
   const toggleFullscreen = async () => {
     if (!containerRef.current) return;
@@ -65,25 +105,52 @@ export function GameLaunchShell({
     }
   };
 
+  const handleTogglePause = () => {
+    const next = !paused;
+    setPaused(next);
+    onPauseChange?.(next);
+  };
+
   return (
     <section
       ref={containerRef}
       aria-label="Free-play game launch container"
       className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]"
     >
+      {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <Gamepad2 className="h-4 w-4 text-[var(--player-accent-electric)]" />
           <span className="font-semibold text-[var(--text-primary)]">{game.name}</span>
           <Badge variant="neutral" className="capitalize">
-            {selectedDifficulty}
+            {canonicalDifficulty}
           </Badge>
           <span className="font-mono text-[11px] text-[var(--text-muted)]">
-            cfg v{game.configVersion}
+            cfg v{authorizedSession?.configVersion ?? game.configVersion}
           </span>
+          {authorizedSession && !completionResult && (
+            <Badge variant="success" className="font-mono">
+              Score: {liveScore}
+            </Badge>
+          )}
+          {personalBestScore !== undefined && personalBestScore > 0 && (
+            <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
+              <Trophy className="h-3 w-3 text-amber-400" />
+              Best: {personalBestScore}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setMuted((m) => !m)}
+            aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
+          >
+            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+          </Button>
           <Button
             type="button"
             size="sm"
@@ -93,12 +160,12 @@ export function GameLaunchShell({
             <BookOpen className="h-3.5 w-3.5" />
             Instructions
           </Button>
-          {authorizedSession && (
+          {authorizedSession && !completionResult && (
             <Button
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => setPaused((p) => !p)}
+              onClick={handleTogglePause}
             >
               {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
               {paused ? 'Resume' : 'Pause'}
@@ -117,7 +184,7 @@ export function GameLaunchShell({
               <Maximize2 className="h-3.5 w-3.5" />
             )}
           </Button>
-          {authorizedSession && (
+          {authorizedSession && !completionResult && (
             <Button
               type="button"
               size="sm"
@@ -134,9 +201,7 @@ export function GameLaunchShell({
       {showInstructions && (
         <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-4 py-3 text-xs text-[var(--text-secondary)]">
           <p className="font-semibold text-[var(--text-primary)]">Free-Play Instructions</p>
-          <p className="mt-1">
-            {game.instructions ?? game.instructionsNotice}
-          </p>
+          <p className="mt-1">{game.instructions ?? game.instructionsNotice}</p>
           <p className="mt-1 text-[11px] text-[var(--text-muted)]">
             Session cap: {game.maxSessionDurationMinutes} minutes •{' '}
             {game.transparentMechanicsNotice}
@@ -144,27 +209,32 @@ export function GameLaunchShell({
         </div>
       )}
 
-      <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 p-6 text-center">
-        {loading ? (
-          <p className="text-sm text-[var(--text-secondary)]">
-            Preparing authorized game session...
-          </p>
+      {/* Main Arena / Pre-Launch / Completion */}
+      <div className="p-4 sm:p-6">
+        {loading || submittingResult ? (
+          <LoadingState
+            message={
+              submittingResult
+                ? 'Validating session result with server...'
+                : 'Authorizing server free-play session...'
+            }
+          />
         ) : error ? (
-          <div className="max-w-md space-y-2">
-            <AlertTriangle className="mx-auto h-7 w-7 text-[var(--status-danger)]" />
+          <div className="mx-auto flex min-h-[220px] max-w-md flex-col items-center justify-center gap-2.5 text-center">
+            <AlertTriangle className="h-7 w-7 text-[var(--status-danger)]" />
             <p className="text-sm font-semibold text-[var(--text-primary)]">
-              Session Recovery Required
+              Session Action Required
             </p>
             <p className="text-xs text-[var(--text-secondary)]">{error}</p>
             {onRetry && (
               <Button type="button" size="sm" variant="outline" onClick={onRetry}>
                 <RotateCcw className="h-3.5 w-3.5" />
-                Retry Connection
+                Retry
               </Button>
             )}
           </div>
         ) : game.maintenanceMode ? (
-          <div className="max-w-md space-y-2">
+          <div className="mx-auto flex min-h-[220px] max-w-md flex-col items-center justify-center gap-2 text-center">
             <Badge variant="warning">Scheduled Maintenance</Badge>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
               Game Under Maintenance
@@ -173,30 +243,141 @@ export function GameLaunchShell({
               This title is temporarily unavailable while configuration updates are reviewed.
             </p>
           </div>
-        ) : !game.isPlayable || !authorizedSession ? (
-          <div className="max-w-md space-y-2.5">
-            <Badge variant="neutral">Coming Soon • Phase 8 Engine Boundary</Badge>
+        ) : !game.isPlayable || !LazyGame ? (
+          <div className="mx-auto flex min-h-[220px] max-w-md flex-col items-center justify-center gap-2.5 text-center">
+            <Badge variant="neutral">Not Playable / Unregistered</Badge>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              Server-Authoritative Engine Launching in Phase 8
+              Engine Unavailable for Launch
             </h3>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              This launch shell is wired for Phase 8 server-authorized sessions ({game.slug},
-              difficulty <span className="font-medium capitalize">{selectedDifficulty}</span>,
-              config v{game.configVersion}). Free-play rounds and virtual coin settlements
-              only execute after Phase 8 engine verification.
+              Only registered, Super-Admin-enabled free-play engines can launch interactive sessions.
             </p>
           </div>
-        ) : null}
+        ) : completionResult ? (
+          <div className="mx-auto max-w-lg space-y-4 rounded-[var(--radius-lg)] border border-[var(--player-border-glow)] bg-[var(--player-surface-hero)] p-6 text-center">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <Badge
+                variant={
+                  completionResult.result.validationStatus === 'VERIFIED'
+                    ? 'success'
+                    : completionResult.result.validationStatus === 'CLIENT_REPORTED'
+                      ? 'neutral'
+                      : 'danger'
+                }
+              >
+                {completionResult.result.validationStatus === 'VERIFIED'
+                  ? 'Server-Verified Score'
+                  : completionResult.result.validationStatus === 'CLIENT_REPORTED'
+                    ? 'Bounded Arcade Result (Client-Reported)'
+                    : 'Validation Rejected'}
+              </Badge>
+              {completionResult.isNewPersonalBest && (
+                <Badge variant="warning">New Personal Best!</Badge>
+              )}
+            </div>
+
+            <div>
+              <p className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
+                Outcome: {completionResult.result.outcome}
+              </p>
+              <p className="mt-1 font-mono text-4xl font-bold text-[var(--text-primary)]">
+                {completionResult.result.validatedScore}
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Duration: {completionResult.result.durationSeconds}s • Personal Best:{' '}
+                <strong className="text-[var(--text-primary)]">
+                  {completionResult.personalBestScore}
+                </strong>
+              </p>
+              {completionResult.result.validationNotes && (
+                <p className="mt-2 text-[11px] text-[var(--text-muted)]">
+                  {completionResult.result.validationNotes}
+                </p>
+              )}
+            </div>
+
+            {completionResult.newlyUnlockedAchievements.length > 0 && (
+              <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-left">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  <Award className="h-4 w-4 text-amber-400" />
+                  Unlocked Non-Monetary Achievements
+                </p>
+                {completionResult.newlyUnlockedAchievements.map((ach) => (
+                  <div key={ach.achievementId} className="flex items-center justify-between text-xs">
+                    <span>{ach.title}</span>
+                    <Badge variant="success">+{ach.points} pts</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              {onPlayAgain && (
+                <Button type="button" variant="primary" size="sm" onClick={onPlayAgain}>
+                  <Play className="h-3.5 w-3.5" />
+                  Play Again
+                </Button>
+              )}
+              <Button asChild variant="outline" size="sm">
+                <Link to="/player/games">Return to Lobby</Link>
+              </Button>
+            </div>
+          </div>
+        ) : !authorizedSession ? (
+          <div className="mx-auto flex min-h-[240px] max-w-md flex-col items-center justify-center gap-3 text-center">
+            <Badge variant="success">Playable Engine v{game.engineVersion ?? '1.0.0'}</Badge>
+            <h3 className="text-lg font-semibold text-[var(--text-primary)]">
+              Ready to Start Free-Play Round
+            </h3>
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+              Difficulty <span className="font-semibold capitalize">{canonicalDifficulty}</span> •
+              Config v{game.configVersion}. Score progression and achievements remain strictly
+              non-monetary and separate from transferable wallet coins.
+            </p>
+            {onStartSession && (
+              <Button type="button" variant="primary" size="md" onClick={onStartSession}>
+                <Play className="h-4 w-4" />
+                Start Authorized Session
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="relative">
+            {paused && (
+              <div className="mb-3 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--status-warning)] bg-[var(--status-warning-bg)]/25 px-3 py-2 text-xs">
+                <span className="font-medium text-[var(--text-primary)]">Session Paused</span>
+                <Button type="button" size="sm" variant="primary" onClick={handleTogglePause}>
+                  <Play className="h-3.5 w-3.5" />
+                  Resume Game
+                </Button>
+              </div>
+            )}
+            <Suspense fallback={<LoadingState message="Loading lazy game module..." />}>
+              <LazyGame
+                seed={authorizedSession.initSeed}
+                difficulty={canonicalDifficulty}
+                configSnapshot={authorizedSession.configSnapshot}
+                paused={paused}
+                muted={muted}
+                onScoreChange={setLiveScore}
+                onComplete={(payload) => onSubmitCompletion?.(payload)}
+              />
+            </Suspense>
+          </div>
+        )}
       </div>
 
       <ConfirmDialog
         open={exitConfirmOpen}
         onOpenChange={setExitConfirmOpen}
-        title="Exit Game Session?"
-        description="Your active free-play session state will close safely."
-        confirmLabel="Exit Game"
+        title="Exit Active Game Session?"
+        description="Exiting now marks the current server session as Abandoned without recording a win."
+        confirmLabel="Abandon & Exit"
+        variant="danger"
         onConfirm={() => {
           setPaused(false);
+          setExitConfirmOpen(false);
+          onAbandonSession?.();
         }}
       />
     </section>

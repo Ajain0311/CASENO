@@ -111,13 +111,18 @@ export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardPr
             ))}
           </div>
 
-          <Button asChild size="sm" variant="outline" className="w-full">
+          <Button
+            asChild
+            size="sm"
+            variant={isMaintenance || isComingSoon ? 'outline' : 'primary'}
+            className="w-full"
+          >
             <Link to={`/player/games/${game.slug}`}>
               {isMaintenance
                 ? 'View Maintenance Notice'
                 : isComingSoon
                   ? 'View Details & Rules'
-                  : 'Open Game'}
+                  : 'Play Free Game'}
             </Link>
           </Button>
         </div>

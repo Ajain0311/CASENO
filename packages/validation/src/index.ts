@@ -259,9 +259,96 @@ export const updateBusinessSettingSchema = z.object({
 
 export type UpdateBusinessSettingInput = z.infer<typeof updateBusinessSettingSchema>;
 
-const difficultyEnum = z.enum(['casual', 'standard', 'challenge']);
+const difficultyEnum = z.enum([
+  'casual',
+  'standard',
+  'challenge',
+  'easy',
+  'medium',
+  'hard',
+  'expert',
+]);
 
-const safeGameConfigSchema = z
+export const gameEngineKeyEnum = z.enum([
+  'solitaire',
+  'puzzle-2048',
+  'snake',
+  'memory-match',
+  'tic-tac-toe',
+  'brick-breaker',
+]);
+
+export const solitaireConfigSchema = z
+  .object({
+    drawCount: z.union([z.literal(1), z.literal(3)]).optional(),
+    showTimer: z.boolean().optional(),
+    hintEnabled: z.boolean().optional(),
+    undoEnabled: z.boolean().optional(),
+  })
+  .strict();
+
+export const puzzle2048ConfigSchema = z
+  .object({
+    gridSize: z.union([z.literal(4), z.literal(5), z.literal(6)]).optional(),
+    targetTile: z
+      .union([z.literal(512), z.literal(1024), z.literal(2048), z.literal(4096)])
+      .optional(),
+    initialTileCount: z.union([z.literal(2), z.literal(3)]).optional(),
+    allowContinueAfterTarget: z.boolean().optional(),
+  })
+  .strict();
+
+export const snakeConfigSchema = z
+  .object({
+    gridWidth: z.number().int().min(12).max(32).optional(),
+    gridHeight: z.number().int().min(12).max(32).optional(),
+    initialSpeedMs: z.number().int().min(70).max(260).optional(),
+    minSpeedMs: z.number().int().min(45).max(180).optional(),
+    progressiveSpeed: z.boolean().optional(),
+    obstaclesEnabled: z.boolean().optional(),
+    obstacleCount: z.number().int().min(0).max(24).optional(),
+  })
+  .strict();
+
+export const memoryMatchConfigSchema = z
+  .object({
+    pairCount: z
+      .union([
+        z.literal(4),
+        z.literal(6),
+        z.literal(8),
+        z.literal(10),
+        z.literal(12),
+      ])
+      .optional(),
+    cardTheme: z.enum(['symbols', 'geometric', 'space', 'nature']).optional(),
+    previewDurationMs: z
+      .union([z.literal(0), z.literal(1500), z.literal(3000), z.literal(5000)])
+      .optional(),
+    timeLimitSeconds: z.number().int().min(30).max(600).optional(),
+  })
+  .strict();
+
+export const ticTacToeConfigSchema = z
+  .object({
+    aiLevel: z.enum(['easy', 'medium', 'hard']).optional(),
+    playerMark: z.enum(['X', 'O']).optional(),
+    firstTurn: z.enum(['player', 'computer']).optional(),
+    boardSize: z.literal(3).optional(),
+  })
+  .strict();
+
+export const brickBreakerConfigSchema = z
+  .object({
+    ballSpeed: z.number().int().min(200).max(620).optional(),
+    paddleWidth: z.number().int().min(56).max(160).optional(),
+    lives: z.number().int().min(1).max(5).optional(),
+    brickLayout: z.enum(['classic', 'fortress', 'pyramid', 'tunnel']).optional(),
+    levelCount: z.number().int().min(1).max(5).optional(),
+  })
+  .strict();
+
+const legacySafeGameConfigSchema = z
   .object({
     minRoundCoins: z.number().int().min(0).max(1_000_000).optional(),
     maxRoundCoins: z.number().int().min(0).max(1_000_000).optional(),
@@ -269,6 +356,15 @@ const safeGameConfigSchema = z
     demoPreviewText: z.string().trim().max(300).optional(),
   })
   .strict();
+
+export const perGameConfigSchemas: Record<string, z.ZodTypeAny> = {
+  solitaire: solitaireConfigSchema,
+  'puzzle-2048': puzzle2048ConfigSchema,
+  snake: snakeConfigSchema,
+  'memory-match': memoryMatchConfigSchema,
+  'tic-tac-toe': ticTacToeConfigSchema,
+  'brick-breaker': brickBreakerConfigSchema,
+};
 
 export const createGameCatalogSchema = z.object({
   name: z.string().trim().min(2).max(120),
@@ -278,6 +374,7 @@ export const createGameCatalogSchema = z.object({
     .min(2)
     .max(100)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens.'),
+  engineKey: gameEngineKeyEnum.nullable().optional(),
   category: z.string().trim().min(2).max(60),
   description: z.string().trim().max(1000).nullable().optional(),
   instructions: z.string().trim().max(3000).nullable().optional(),
@@ -286,15 +383,26 @@ export const createGameCatalogSchema = z.object({
   displayOrder: z.number().int().min(0).max(10000).default(0),
   isEnabled: z.boolean().default(false),
   isFeatured: z.boolean().default(false),
+  isPlayable: z.boolean().default(false),
+  achievementsEnabled: z.boolean().default(true),
   maintenanceMode: z.boolean().default(false),
-  supportedDifficulties: z.array(difficultyEnum).min(1).max(3).default(['standard']),
-  gameConfig: safeGameConfigSchema.default({}),
+  supportedDifficulties: z.array(difficultyEnum).min(1).max(4).default(['standard']),
+  gameConfig: z.union([
+    solitaireConfigSchema,
+    puzzle2048ConfigSchema,
+    snakeConfigSchema,
+    memoryMatchConfigSchema,
+    ticTacToeConfigSchema,
+    brickBreakerConfigSchema,
+    legacySafeGameConfigSchema,
+  ]).default({}),
 });
 
 export type CreateGameCatalogInput = z.infer<typeof createGameCatalogSchema>;
 
 export const updateGameCatalogSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
+  engineKey: gameEngineKeyEnum.nullable().optional(),
   category: z.string().trim().min(2).max(60).optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   instructions: z.string().trim().max(3000).nullable().optional(),
@@ -302,9 +410,11 @@ export const updateGameCatalogSchema = z.object({
   thumbnailRef: z.string().trim().max(500).nullable().optional(),
   displayOrder: z.number().int().min(0).max(10000).optional(),
   isFeatured: z.boolean().optional(),
+  isPlayable: z.boolean().optional(),
+  achievementsEnabled: z.boolean().optional(),
   maintenanceMode: z.boolean().optional(),
-  supportedDifficulties: z.array(difficultyEnum).min(1).max(3).optional(),
-  gameConfig: safeGameConfigSchema.optional(),
+  supportedDifficulties: z.array(difficultyEnum).min(1).max(4).optional(),
+  gameConfig: z.record(z.string().min(1).max(64), z.unknown()).optional(),
 });
 
 export type UpdateGameCatalogInput = z.infer<typeof updateGameCatalogSchema>;
@@ -816,5 +926,173 @@ export const updateAnnouncementSchema = z
   .strict();
 
 export type UpdateAnnouncementInput = z.infer<typeof updateAnnouncementSchema>;
+
+// =============================================================================
+// Phase 8 — Reusable Gaming Engine Sessions, Results, History & Configurations
+// =============================================================================
+
+export const startGameSessionSchema = z
+  .object({
+    difficulty: difficultyEnum.optional(),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(8, 'Idempotency key must be at least 8 characters.')
+      .max(128, 'Idempotency key cannot exceed 128 characters.'),
+  })
+  .strict();
+
+export type StartGameSessionInput = z.infer<typeof startGameSessionSchema>;
+
+export const gameSessionIdParamSchema = z.object({
+  id: uuidSchema,
+});
+
+export const gameSessionStateActionSchema = z
+  .object({
+    reason: z.string().trim().max(250).optional(),
+  })
+  .strict();
+
+export const solitaireMoveActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('DRAW_STOCK') }).strict(),
+  z
+    .object({
+      type: z.literal('WASTE_TO_FOUNDATION'),
+      suit: z.enum(['spades', 'hearts', 'diamonds', 'clubs']),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('WASTE_TO_TABLEAU'),
+      column: z.number().int().min(0).max(6),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('TABLEAU_TO_FOUNDATION'),
+      column: z.number().int().min(0).max(6),
+      suit: z.enum(['spades', 'hearts', 'diamonds', 'clubs']),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('TABLEAU_TO_TABLEAU'),
+      fromColumn: z.number().int().min(0).max(6),
+      cardIndex: z.number().int().min(0).max(52),
+      toColumn: z.number().int().min(0).max(6),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('FOUNDATION_TO_TABLEAU'),
+      suit: z.enum(['spades', 'hearts', 'diamonds', 'clubs']),
+      toColumn: z.number().int().min(0).max(6),
+    })
+    .strict(),
+]);
+
+export const completeSolitairePayloadSchema = z
+  .object({
+    moves: z.array(solitaireMoveActionSchema).max(2000),
+    reportedScore: z.number().int().min(0).max(100_000),
+    elapsedSeconds: z.number().int().min(0).max(28_800),
+    finished: z.boolean(),
+  })
+  .strict();
+
+export const complete2048PayloadSchema = z
+  .object({
+    moves: z.array(z.enum(['UP', 'DOWN', 'LEFT', 'RIGHT'])).max(10_000),
+    reportedScore: z.number().int().min(0).max(1_000_000),
+    elapsedSeconds: z.number().int().min(0).max(28_800),
+  })
+  .strict();
+
+export const completeSnakePayloadSchema = z
+  .object({
+    foodsEaten: z.number().int().min(0).max(1024),
+    maxLength: z.number().int().min(3).max(1030),
+    ticksSurvived: z.number().int().min(0).max(200_000),
+    reportedScore: z.number().int().min(0).max(500_000),
+    elapsedSeconds: z.number().int().min(0).max(28_800),
+    endReason: z.enum(['WALL', 'SELF', 'OBSTACLE', 'VICTORY', 'USER_ENDED']),
+  })
+  .strict();
+
+export const completeMemoryMatchPayloadSchema = z
+  .object({
+    turns: z
+      .array(z.tuple([z.number().int().min(0).max(31), z.number().int().min(0).max(31)]))
+      .max(500),
+    reportedScore: z.number().int().min(0).max(100_000),
+    elapsedSeconds: z.number().int().min(0).max(28_800),
+  })
+  .strict();
+
+export const completeTicTacToePayloadSchema = z
+  .object({
+    playerMoves: z.array(z.number().int().min(0).max(8)).max(5),
+    reportedScore: z.number().int().min(0).max(10_000),
+    elapsedSeconds: z.number().int().min(0).max(28_800),
+  })
+  .strict();
+
+export const completeBrickBreakerPayloadSchema = z
+  .object({
+    bricksBroken: z.number().int().min(0).max(1000),
+    levelsCleared: z.number().int().min(0).max(10),
+    livesRemaining: z.number().int().min(0).max(10),
+    reportedScore: z.number().int().min(0).max(500_000),
+    elapsedSeconds: z.number().int().min(0).max(28_800),
+    endReason: z.enum(['VICTORY', 'OUT_OF_LIVES', 'USER_ENDED']),
+  })
+  .strict();
+
+export const perGameCompletionSchemas: Record<string, z.ZodTypeAny> = {
+  solitaire: completeSolitairePayloadSchema,
+  'puzzle-2048': complete2048PayloadSchema,
+  snake: completeSnakePayloadSchema,
+  'memory-match': completeMemoryMatchPayloadSchema,
+  'tic-tac-toe': completeTicTacToePayloadSchema,
+  'brick-breaker': completeBrickBreakerPayloadSchema,
+};
+
+export const completeGameSessionSchema = z
+  .object({
+    configVersion: z.number().int().min(1).max(1_000_000),
+    engineVersion: z.string().trim().min(1).max(32),
+    payload: z.record(z.string().min(1).max(64), z.unknown()),
+  })
+  .strict();
+
+export type CompleteGameSessionInput = z.infer<typeof completeGameSessionSchema>;
+
+export const listPlayerGameHistoryQuerySchema = paginationQuerySchema.extend({
+  gameId: uuidSchema.optional(),
+  status: z
+    .enum(['CREATED', 'ACTIVE', 'PAUSED', 'COMPLETED', 'ABANDONED', 'EXPIRED', 'INVALIDATED'])
+    .optional(),
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+});
+
+export type ListPlayerGameHistoryQuery = z.infer<typeof listPlayerGameHistoryQuerySchema>;
+
+export const updateGameConfigurationSchema = z
+  .object({
+    isPlayable: z.boolean().optional(),
+    isEnabled: z.boolean().optional(),
+    isFeatured: z.boolean().optional(),
+    maintenanceMode: z.boolean().optional(),
+    achievementsEnabled: z.boolean().optional(),
+    supportedDifficulties: z.array(difficultyEnum).min(1).max(4).optional(),
+    gameConfig: z.record(z.string().min(1).max(64), z.unknown()).optional(),
+    instructions: z.string().trim().max(3000).nullable().optional(),
+    changeReason: z.string().trim().min(3).max(255).optional(),
+  })
+  .strict();
+
+export type UpdateGameConfigurationInput = z.infer<typeof updateGameConfigurationSchema>;
 
 export { z };

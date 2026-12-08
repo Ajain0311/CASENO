@@ -4,18 +4,33 @@ import type {
   FreePlayDifficulty,
   GameCatalogItemDto,
   GameCategoryDto,
+  GameResultValidationStatus,
+  GameSessionLifecycleStatus,
   PlatformAnnouncementDto,
+  SuperAdminGameConfigurationDto,
+  SuperAdminGameStatisticsDto,
 } from '@caseno/shared';
-import type {
-  CreateAnnouncementInput,
-  CreateGameCatalogInput,
-  CreateGameCategoryInput,
-  UpdateAnnouncementInput,
-  UpdateGameCatalogInput,
-  UpdateGameCategoryInput,
+import {
+  getRegisteredGameEngine,
+  isRegisteredGameEngine,
+  normalizeDifficultyLabel,
+} from '@caseno/shared/gaming';
+import {
+  perGameConfigSchemas,
+  type CreateAnnouncementInput,
+  type CreateGameCatalogInput,
+  type CreateGameCategoryInput,
+  type UpdateAnnouncementInput,
+  type UpdateGameCatalogInput,
+  type UpdateGameCategoryInput,
+  type UpdateGameConfigurationInput,
 } from '@caseno/validation';
 import type { AuthContext } from '../../types/express.js';
-import { ConflictAppError, NotFoundAppError } from '../../utils/errors.js';
+import {
+  ConflictAppError,
+  NotFoundAppError,
+  ValidationAppError,
+} from '../../utils/errors.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { requireDatabase } from '../hierarchy/hierarchy.service.js';
 import type { RequestActorMeta } from './super-admin.utils.js';
@@ -24,12 +39,18 @@ const VALID_DIFFICULTIES = new Set<FreePlayDifficulty>([
   'casual',
   'standard',
   'challenge',
+  'easy',
+  'medium',
+  'hard',
+  'expert',
 ]);
 
 export function toGameCatalogDto(row: {
   id: string;
   name: string;
   slug: string;
+  engineKey: string | null;
+  engineVersion: string | null;
   category: string;
   description: string | null;
   instructions: string | null;
@@ -39,6 +60,7 @@ export function toGameCatalogDto(row: {
   isEnabled: boolean;
   isFeatured: boolean;
   isPlayable: boolean;
+  achievementsEnabled: boolean;
   maintenanceMode: boolean;
   supportedDifficulties: Prisma.JsonValue;
   gameConfig: Prisma.JsonValue;
@@ -51,17 +73,24 @@ export function toGameCatalogDto(row: {
         (item): item is FreePlayDifficulty =>
           typeof item === 'string' && VALID_DIFFICULTIES.has(item as FreePlayDifficulty),
       )
-    : ['standard'];
+    : ['medium'];
 
   const configObj =
     row.gameConfig && typeof row.gameConfig === 'object' && !Array.isArray(row.gameConfig)
       ? (row.gameConfig as Record<string, unknown>)
       : {};
 
+  const resolvedEngineKey = row.engineKey ?? (isRegisteredGameEngine(row.slug) ? row.slug : null);
+  const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
+  const engineRegistered = Boolean(engineSpec);
+
   return {
     id: row.id,
     name: row.name,
     slug: row.slug,
+    engineKey: resolvedEngineKey,
+    engineVersion: row.engineVersion ?? engineSpec?.engineVersion ?? null,
+    engineRegistered,
     category: row.category,
     description: row.description,
     instructions: row.instructions,
@@ -70,8 +99,9 @@ export function toGameCatalogDto(row: {
     displayOrder: row.displayOrder,
     isEnabled: row.isEnabled,
     isFeatured: row.isFeatured,
-    // Unimplemented games are strictly marked non-playable until Phase 8
-    isPlayable: false,
+    // Unregistered games stay locked non-playable; registered Phase 8 engines respect isPlayable flag.
+    isPlayable: engineRegistered ? row.isPlayable : false,
+    achievementsEnabled: row.achievementsEnabled,
     maintenanceMode: row.maintenanceMode,
     supportedDifficulties: difficulties,
     gameConfig: configObj,
@@ -106,10 +136,23 @@ export async function createGameCatalogEntry(
       throw new ConflictAppError('A game with this slug already exists.', 'GAME_SLUG_TAKEN');
     }
 
+    const resolvedEngineKey =
+      input.engineKey ?? (isRegisteredGameEngine(slug) ? slug : null);
+    const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
+    const canBePlayable = Boolean(engineSpec && input.isPlayable);
+
+    if (input.isPlayable && !engineSpec) {
+      throw new ValidationAppError(
+        'Only catalog entries linked to a registered Phase 8 engine may be marked playable.',
+      );
+    }
+
     const row = await tx.gameCatalogItem.create({
       data: {
         name: input.name.trim(),
         slug,
+        engineKey: resolvedEngineKey,
+        engineVersion: engineSpec?.engineVersion ?? null,
         category: input.category.trim(),
         description: input.description ?? null,
         instructions: input.instructions ?? null,
@@ -118,7 +161,8 @@ export async function createGameCatalogEntry(
         displayOrder: input.displayOrder,
         isEnabled: input.isEnabled,
         isFeatured: input.isFeatured ?? false,
-        isPlayable: false, // Phase 8 engine not implemented yet
+        isPlayable: canBePlayable,
+        achievementsEnabled: input.achievementsEnabled ?? true,
         maintenanceMode: input.maintenanceMode,
         supportedDifficulties: input.supportedDifficulties as Prisma.InputJsonValue,
         gameConfig: input.gameConfig as Prisma.InputJsonValue,
@@ -168,10 +212,34 @@ export async function updateGameCatalogEntry(
     const configChanged =
       input.supportedDifficulties !== undefined || input.gameConfig !== undefined;
 
+    const resolvedEngineKey =
+      input.engineKey !== undefined ? input.engineKey : existing.engineKey;
+    const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
+    if (input.isPlayable === true && !engineSpec) {
+      throw new ValidationAppError(
+        'Unregistered games cannot be enabled as playable.',
+      );
+    }
+
+    if (input.gameConfig !== undefined && resolvedEngineKey && perGameConfigSchemas[resolvedEngineKey]) {
+      const check = perGameConfigSchemas[resolvedEngineKey]!.safeParse(input.gameConfig);
+      if (!check.success) {
+        throw new ValidationAppError('Invalid game-specific configuration parameters.', [
+          { field: 'gameConfig', message: check.error.issues[0]?.message ?? 'Invalid config.' },
+        ]);
+      }
+    }
+
     const row = await tx.gameCatalogItem.update({
       where: { id: gameId },
       data: {
         ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+        ...(input.engineKey !== undefined
+          ? {
+              engineKey: input.engineKey,
+              engineVersion: engineSpec?.engineVersion ?? null,
+            }
+          : {}),
         ...(input.category !== undefined ? { category: input.category.trim() } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.instructions !== undefined ? { instructions: input.instructions } : {}),
@@ -181,6 +249,14 @@ export async function updateGameCatalogEntry(
         ...(input.thumbnailRef !== undefined ? { thumbnailRef: input.thumbnailRef } : {}),
         ...(input.displayOrder !== undefined ? { displayOrder: input.displayOrder } : {}),
         ...(input.isFeatured !== undefined ? { isFeatured: input.isFeatured } : {}),
+        ...(input.isPlayable !== undefined
+          ? { isPlayable: engineSpec ? input.isPlayable : false }
+          : !engineSpec
+            ? { isPlayable: false }
+            : {}),
+        ...(input.achievementsEnabled !== undefined
+          ? { achievementsEnabled: input.achievementsEnabled }
+          : {}),
         ...(input.maintenanceMode !== undefined
           ? { maintenanceMode: input.maintenanceMode }
           : {}),
@@ -193,7 +269,6 @@ export async function updateGameCatalogEntry(
         ...(input.gameConfig !== undefined
           ? { gameConfig: input.gameConfig as Prisma.InputJsonValue }
           : {}),
-        isPlayable: false, // Never mark unimplemented games playable in Phase 3
         ...(configChanged ? { configVersion: existing.configVersion + 1 } : {}),
         updatedByUserId: actor.userId,
       },
@@ -240,7 +315,6 @@ export async function setGameCatalogEnabled(
       where: { id: gameId },
       data: {
         isEnabled,
-        isPlayable: false,
         updatedByUserId: actor.userId,
       },
     });
@@ -597,4 +671,264 @@ export async function deletePlatformAnnouncement(
   });
 
   return { deleted: true };
+}
+
+// =============================================================================
+// Phase 8 — Super Admin Game Statistics & Versioned Engine Configuration
+// =============================================================================
+
+export async function getSuperAdminGameStatistics(
+  gameId: string,
+): Promise<SuperAdminGameStatisticsDto> {
+  const prisma = requireDatabase();
+  const game = await prisma.gameCatalogItem.findUnique({ where: { id: gameId } });
+  if (!game) {
+    throw new NotFoundAppError('Game catalog entry not found.');
+  }
+
+  const baseWhere = { gameId };
+  const [
+    totalSessions,
+    activeOrPausedSessions,
+    completedSessions,
+    abandonedSessions,
+    expiredSessions,
+    invalidatedSessions,
+    verifiedResults,
+    clientReportedResults,
+    validationFailures,
+    recentRows,
+  ] = await Promise.all([
+    prisma.gameSession.count({ where: baseWhere }),
+    prisma.gameSession.count({
+      where: { ...baseWhere, status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] } },
+    }),
+    prisma.gameSession.count({ where: { ...baseWhere, status: 'COMPLETED' } }),
+    prisma.gameSession.count({ where: { ...baseWhere, status: 'ABANDONED' } }),
+    prisma.gameSession.count({ where: { ...baseWhere, status: 'EXPIRED' } }),
+    prisma.gameSession.count({ where: { ...baseWhere, status: 'INVALIDATED' } }),
+    prisma.gameResult.count({ where: { ...baseWhere, validationStatus: 'VERIFIED' } }),
+    prisma.gameResult.count({ where: { ...baseWhere, validationStatus: 'CLIENT_REPORTED' } }),
+    prisma.gameResult.count({
+      where: { ...baseWhere, validationStatus: { in: ['REJECTED', 'FLAGGED'] } },
+    }),
+    prisma.gameSession.findMany({
+      where: baseWhere,
+      include: {
+        playerUser: { select: { username: true } },
+      },
+      orderBy: { startedAt: 'desc' },
+      take: 15,
+    }),
+  ]);
+
+  return {
+    game: toGameCatalogDto(game),
+    counts: {
+      totalSessions,
+      activeOrPausedSessions,
+      completedSessions,
+      abandonedSessions,
+      expiredSessions,
+      invalidatedSessions,
+      verifiedResults,
+      clientReportedResults,
+      validationFailures,
+    },
+    recentSessions: recentRows.map((s) => ({
+      sessionId: s.id,
+      referenceCode: s.referenceCode,
+      playerUsername: s.playerUser.username,
+      difficulty: s.difficulty,
+      status: s.status as GameSessionLifecycleStatus,
+      validationStatus: s.validationStatus as GameResultValidationStatus,
+      validatedScore: s.validatedScore,
+      durationSeconds: s.durationSeconds,
+      startedAt: s.startedAt.toISOString(),
+      completedAt: s.completedAt ? s.completedAt.toISOString() : null,
+    })),
+  };
+}
+
+export async function getSuperAdminGameConfiguration(
+  gameId: string,
+): Promise<SuperAdminGameConfigurationDto> {
+  const prisma = requireDatabase();
+  const game = await prisma.gameCatalogItem.findUnique({ where: { id: gameId } });
+  if (!game) {
+    throw new NotFoundAppError('Game catalog entry not found.');
+  }
+
+  const resolvedEngineKey =
+    game.engineKey ?? (isRegisteredGameEngine(game.slug) ? game.slug : null);
+  const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
+
+  const historyRows = await prisma.gameConfigurationVersion.findMany({
+    where: { gameId },
+    include: {
+      changedByUser: { select: { username: true } },
+    },
+    orderBy: { version: 'desc' },
+    take: 20,
+  });
+
+  return {
+    game: toGameCatalogDto(game),
+    engineSpec: engineSpec
+      ? {
+          registered: true,
+          engineKey: engineSpec.seed.engineKey,
+          engineVersion: engineSpec.engineVersion,
+          validationMode: engineSpec.seed.validationMode,
+          supportedDifficulties: [...engineSpec.seed.supportedDifficulties],
+          presets: engineSpec.difficultyPresets,
+        }
+      : {
+          registered: false,
+          engineKey: null,
+          engineVersion: null,
+          validationMode: null,
+          supportedDifficulties: [],
+          presets: {},
+        },
+    history: historyRows.map((h) => ({
+      id: h.id,
+      version: h.version,
+      engineKey: h.engineKey,
+      engineVersion: h.engineVersion,
+      supportedDifficulties: Array.isArray(h.supportedDifficulties)
+        ? (h.supportedDifficulties as FreePlayDifficulty[])
+        : [],
+      gameConfig:
+        h.gameConfig && typeof h.gameConfig === 'object' && !Array.isArray(h.gameConfig)
+          ? (h.gameConfig as Record<string, unknown>)
+          : {},
+      maxSessionDurationMinutes: h.maxSessionDurationMinutes,
+      achievementsEnabled: h.achievementsEnabled,
+      changedByUsername: h.changedByUser?.username ?? null,
+      changeReason: h.changeReason,
+      createdAt: h.createdAt.toISOString(),
+    })),
+  };
+}
+
+export async function updateSuperAdminGameConfiguration(
+  actor: AuthContext,
+  gameId: string,
+  input: UpdateGameConfigurationInput,
+  meta: RequestActorMeta,
+): Promise<SuperAdminGameConfigurationDto> {
+  const prisma = requireDatabase();
+
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.gameCatalogItem.findUnique({ where: { id: gameId } });
+    if (!existing) {
+      throw new NotFoundAppError('Game catalog entry not found.');
+    }
+
+    const resolvedEngineKey =
+      existing.engineKey ?? (isRegisteredGameEngine(existing.slug) ? existing.slug : null);
+    const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
+
+    if (input.isPlayable === true && !engineSpec) {
+      throw new ValidationAppError(
+        'Cannot mark an unregistered game catalog item as playable.',
+      );
+    }
+
+    let sanitizedConfig: Record<string, unknown> =
+      existing.gameConfig &&
+      typeof existing.gameConfig === 'object' &&
+      !Array.isArray(existing.gameConfig)
+        ? (existing.gameConfig as Record<string, unknown>)
+        : {};
+
+    if (input.gameConfig !== undefined) {
+      if (resolvedEngineKey && perGameConfigSchemas[resolvedEngineKey]) {
+        const schemaCheck = perGameConfigSchemas[resolvedEngineKey]!.safeParse(
+          input.gameConfig,
+        );
+        if (!schemaCheck.success) {
+          throw new ValidationAppError('Unsafe or invalid game configuration payload.', [
+            {
+              field: 'gameConfig',
+              message: schemaCheck.error.issues[0]?.message ?? 'Invalid configuration.',
+            },
+          ]);
+        }
+        sanitizedConfig = schemaCheck.data as Record<string, unknown>;
+      } else {
+        throw new ValidationAppError(
+          'No registered engine configuration schema found for this title.',
+        );
+      }
+    }
+
+    const nextVersion = existing.configVersion + 1;
+    const nextSupported =
+      input.supportedDifficulties !== undefined
+        ? input.supportedDifficulties.map((d) => normalizeDifficultyLabel(d))
+        : (existing.supportedDifficulties as string[]);
+
+    const updated = await tx.gameCatalogItem.update({
+      where: { id: gameId },
+      data: {
+        ...(input.isPlayable !== undefined
+          ? { isPlayable: engineSpec ? input.isPlayable : false }
+          : {}),
+        ...(input.isEnabled !== undefined ? { isEnabled: input.isEnabled } : {}),
+        ...(input.isFeatured !== undefined ? { isFeatured: input.isFeatured } : {}),
+        ...(input.maintenanceMode !== undefined
+          ? { maintenanceMode: input.maintenanceMode }
+          : {}),
+        ...(input.achievementsEnabled !== undefined
+          ? { achievementsEnabled: input.achievementsEnabled }
+          : {}),
+        ...(input.instructions !== undefined
+          ? { instructions: input.instructions }
+          : {}),
+        ...(resolvedEngineKey ? { engineKey: resolvedEngineKey } : {}),
+        ...(engineSpec ? { engineVersion: engineSpec.engineVersion } : {}),
+        supportedDifficulties: nextSupported as Prisma.InputJsonValue,
+        gameConfig: sanitizedConfig as Prisma.InputJsonValue,
+        configVersion: nextVersion,
+        updatedByUserId: actor.userId,
+      },
+    });
+
+    await tx.gameConfigurationVersion.create({
+      data: {
+        gameId: updated.id,
+        version: nextVersion,
+        engineKey: resolvedEngineKey ?? existing.slug,
+        engineVersion: engineSpec?.engineVersion ?? '0.0.0',
+        supportedDifficulties: nextSupported as Prisma.InputJsonValue,
+        gameConfig: sanitizedConfig as Prisma.InputJsonValue,
+        maxSessionDurationMinutes: 60,
+        achievementsEnabled: updated.achievementsEnabled,
+        changedByUserId: actor.userId,
+        changeReason: input.changeReason ?? 'Super Admin updated game configuration.',
+      },
+    });
+
+    await recordAuditLog(tx, {
+      actorUserId: actor.userId,
+      action: 'GAME_CATALOG_CONFIG_UPDATED',
+      targetType: 'game_catalog',
+      targetId: updated.id,
+      requestId: meta.requestId,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadata: {
+        slug: updated.slug,
+        configVersion: nextVersion,
+        isPlayable: updated.isPlayable,
+        isEnabled: updated.isEnabled,
+        maintenanceMode: updated.maintenanceMode,
+        achievementsEnabled: updated.achievementsEnabled,
+      },
+    });
+  });
+
+  return getSuperAdminGameConfiguration(gameId);
 }

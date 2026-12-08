@@ -25,6 +25,7 @@ import {
   updateBusinessSettingSchema,
   updateGameCatalogSchema,
   updateGameCategorySchema,
+  updateGameConfigurationSchema,
 } from '@caseno/validation';
 import {
   getClientIp,
@@ -55,6 +56,8 @@ import {
   createGameCategory,
   createPlatformAnnouncement,
   deletePlatformAnnouncement,
+  getSuperAdminGameConfiguration,
+  getSuperAdminGameStatistics,
   listGameCatalog,
   listGameCategories,
   listPlatformAnnouncements,
@@ -64,7 +67,9 @@ import {
   updateGameCatalogEntry,
   updateGameCategory,
   updatePlatformAnnouncement,
+  updateSuperAdminGameConfiguration,
 } from './games.service.js';
+import { initializeDefaultGamesCatalog } from '../gaming/catalog-seed.service.js';
 import {
   activatePlayerAccount,
   getGlobalPlayerDetail,
@@ -408,6 +413,48 @@ superAdminRouter.post(
       getMeta(req),
     );
     sendSuccess(req, res, item, 200);
+  },
+);
+
+superAdminRouter.post(
+  '/games/initialize-catalog',
+  rateLimitSuperAdminWrites,
+  async (req, res) => {
+    const data = await initializeDefaultGamesCatalog(getActor(req), getMeta(req));
+    sendSuccess(req, res, data, 200);
+  },
+);
+
+superAdminRouter.get(
+  '/games/:id/statistics',
+  validateRequest({ params: idParamSchema }),
+  async (req, res) => {
+    const data = await getSuperAdminGameStatistics(String(req.params.id));
+    sendSuccess(req, res, data, 200);
+  },
+);
+
+superAdminRouter.get(
+  '/games/:id/configuration',
+  validateRequest({ params: idParamSchema }),
+  async (req, res) => {
+    const data = await getSuperAdminGameConfiguration(String(req.params.id));
+    sendSuccess(req, res, data, 200);
+  },
+);
+
+superAdminRouter.patch(
+  '/games/:id/configuration',
+  rateLimitSuperAdminWrites,
+  validateRequest({ params: idParamSchema, body: updateGameConfigurationSchema }),
+  async (req, res) => {
+    const data = await updateSuperAdminGameConfiguration(
+      getActor(req),
+      String(req.params.id),
+      req.body,
+      getMeta(req),
+    );
+    sendSuccess(req, res, data, 200);
   },
 );
 

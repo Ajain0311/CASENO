@@ -314,12 +314,22 @@ export interface SettingHistoryItemDto {
   createdAt: string;
 }
 
-export type FreePlayDifficulty = 'casual' | 'standard' | 'challenge';
+export type FreePlayDifficulty =
+  | 'casual'
+  | 'standard'
+  | 'challenge'
+  | 'easy'
+  | 'medium'
+  | 'hard'
+  | 'expert';
 
 export interface GameCatalogItemDto {
   id: string;
   name: string;
   slug: string;
+  engineKey: string | null;
+  engineVersion: string | null;
+  engineRegistered: boolean;
   category: string;
   description: string | null;
   instructions: string | null;
@@ -328,7 +338,8 @@ export interface GameCatalogItemDto {
   displayOrder: number;
   isEnabled: boolean;
   isFeatured: boolean;
-  isPlayable: false;
+  isPlayable: boolean;
+  achievementsEnabled: boolean;
   maintenanceMode: boolean;
   supportedDifficulties: FreePlayDifficulty[];
   gameConfig: Record<string, unknown>;
@@ -1045,4 +1056,224 @@ export interface PublicPlatformOverviewDto {
     name: string;
     description: string | null;
   }>;
+}
+
+/**
+ * Phase 8 — Reusable Free-Play Gaming Engine, Sessions, Results, History & Achievements
+ * Note: Strictly non-monetary; zero coupling to transferable wallet balances.
+ */
+export type GameSessionLifecycleStatus =
+  | 'CREATED'
+  | 'ACTIVE'
+  | 'PAUSED'
+  | 'COMPLETED'
+  | 'ABANDONED'
+  | 'EXPIRED'
+  | 'INVALIDATED';
+
+export type GameResultValidationStatus =
+  | 'PENDING'
+  | 'VERIFIED'
+  | 'CLIENT_REPORTED'
+  | 'FLAGGED'
+  | 'REJECTED';
+
+export interface GameSessionDto {
+  id: string;
+  referenceCode: string;
+  playerUserId: string;
+  gameId: string;
+  gameName: string;
+  gameSlug: string;
+  engineKey: string;
+  engineVersion: string;
+  configVersion: number;
+  difficulty: 'easy' | 'medium' | 'hard' | 'expert';
+  status: GameSessionLifecycleStatus;
+  configSnapshot: Record<string, unknown>;
+  initSeed: string;
+  initPayload: Record<string, unknown>;
+  maxDurationMinutes: number;
+  startedAt: string;
+  pausedAt: string | null;
+  expiresAt: string;
+  completedAt: string | null;
+  completionReason: string | null;
+  durationSeconds: number | null;
+  validatedScore: number | null;
+  validationStatus: GameResultValidationStatus;
+  createdAt: string;
+}
+
+export interface GameResultDto {
+  id: string;
+  sessionId: string;
+  gameId: string;
+  gameName: string;
+  gameSlug: string;
+  difficulty: 'easy' | 'medium' | 'hard' | 'expert';
+  engineVersion: string;
+  configVersion: number;
+  outcome: 'WIN' | 'LOSS' | 'DRAW' | 'COMPLETED';
+  reportedScore: number;
+  validatedScore: number;
+  validationStatus: GameResultValidationStatus;
+  validationNotes: string | null;
+  isPersonalBest: boolean;
+  durationSeconds: number;
+  movesCount: number | null;
+  payloadSummary: Record<string, unknown>;
+  completedAt: string;
+}
+
+export interface PlayerAchievementUnlockSummaryDto {
+  achievementId: string;
+  code: string;
+  title: string;
+  description: string;
+  points: number;
+  unlockedAt: string;
+}
+
+export interface GameSessionCompletionResponseDto {
+  session: GameSessionDto;
+  result: GameResultDto;
+  newlyUnlockedAchievements: PlayerAchievementUnlockSummaryDto[];
+  personalBestScore: number;
+  isNewPersonalBest: boolean;
+}
+
+export interface PlayerGameHistoryItemDto {
+  sessionId: string;
+  referenceCode: string;
+  gameId: string;
+  gameName: string;
+  gameSlug: string;
+  engineKey: string;
+  difficulty: 'easy' | 'medium' | 'hard' | 'expert';
+  status: GameSessionLifecycleStatus;
+  score: number | null;
+  reportedScore: number | null;
+  outcome: 'WIN' | 'LOSS' | 'DRAW' | 'COMPLETED' | null;
+  validationStatus: GameResultValidationStatus;
+  validationNotes: string | null;
+  isPersonalBest: boolean;
+  durationSeconds: number | null;
+  movesCount: number | null;
+  startedAt: string;
+  completedAt: string | null;
+  configVersion: number;
+  engineVersion: string;
+}
+
+export interface PlayerGameStatsDto {
+  gameId: string;
+  gameName: string;
+  gameSlug: string;
+  sessionsStarted: number;
+  sessionsCompleted: number;
+  sessionsAbandoned: number;
+  bestVerifiedScore: number;
+  bestReportedScore: number;
+  lastScore: number;
+  totalDurationSeconds: number;
+  lastPlayedAt: string | null;
+}
+
+export interface PlayerAchievementItemDto {
+  id: string;
+  code: string;
+  gameId: string | null;
+  gameName: string | null;
+  title: string;
+  description: string;
+  points: number;
+  requiresVerifiedScore: boolean;
+  unlocked: boolean;
+  unlockedAt: string | null;
+}
+
+export interface PlayerAchievementsOverviewDto {
+  achievementsEnabled: boolean;
+  totalNonMonetaryPoints: number;
+  unlockedCount: number;
+  totalCount: number;
+  items: PlayerAchievementItemDto[];
+}
+
+export interface SuperAdminGameConfigurationVersionDto {
+  id: string;
+  version: number;
+  engineKey: string;
+  engineVersion: string;
+  supportedDifficulties: FreePlayDifficulty[];
+  gameConfig: Record<string, unknown>;
+  maxSessionDurationMinutes: number;
+  achievementsEnabled: boolean;
+  changedByUsername: string | null;
+  changeReason: string | null;
+  createdAt: string;
+}
+
+export interface SuperAdminGameConfigurationDto {
+  game: GameCatalogItemDto;
+  engineSpec: {
+    registered: boolean;
+    engineKey: string | null;
+    engineVersion: string | null;
+    validationMode: 'DETERMINISTIC_REPLAY' | 'BOUNDED_ARCADE' | null;
+    supportedDifficulties: Array<'easy' | 'medium' | 'hard' | 'expert'>;
+    presets: Record<string, Record<string, unknown>>;
+  };
+  history: SuperAdminGameConfigurationVersionDto[];
+}
+
+export interface SuperAdminGameStatisticsDto {
+  game: GameCatalogItemDto;
+  counts: {
+    totalSessions: number;
+    activeOrPausedSessions: number;
+    completedSessions: number;
+    abandonedSessions: number;
+    expiredSessions: number;
+    invalidatedSessions: number;
+    verifiedResults: number;
+    clientReportedResults: number;
+    validationFailures: number;
+  };
+  recentSessions: Array<{
+    sessionId: string;
+    referenceCode: string;
+    playerUsername: string;
+    difficulty: string;
+    status: GameSessionLifecycleStatus;
+    validationStatus: GameResultValidationStatus;
+    validatedScore: number | null;
+    durationSeconds: number | null;
+    startedAt: string;
+    completedAt: string | null;
+  }>;
+}
+
+export interface AdminPlayerGameHistoryItemDto extends PlayerGameHistoryItemDto {
+  playerUserId: string;
+  playerUsername: string;
+  playerDisplayName: string;
+}
+
+export interface AdminGameActivityOverviewDto {
+  counts: {
+    totalSessions: number;
+    completedSessions: number;
+    activeOrPausedSessions: number;
+    validationFailures: number;
+  };
+  recentlyPlayedGames: Array<{
+    gameId: string;
+    gameName: string;
+    gameSlug: string;
+    sessionCount: number;
+    lastPlayedAt: string;
+  }>;
+  recentSessions: AdminPlayerGameHistoryItemDto[];
 }

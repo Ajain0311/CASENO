@@ -1,7 +1,9 @@
 import type {
   AdminDashboardDto,
   AdminEffectiveSettingsDto,
+  AdminGameActivityOverviewDto,
   AdminPlayerDetailDto,
+  AdminPlayerGameHistoryItemDto,
   AdminPlayerSummaryDto,
   AdminProfileDto,
   AuditLogItemDto,
@@ -143,4 +145,18 @@ export async function fetchAdminActivity(
 
 export function fetchAdminEffectiveSettings(): Promise<AdminEffectiveSettingsDto> {
   return apiRequest<AdminEffectiveSettingsDto>('/admin/settings');
+}
+
+export function fetchAdminGameActivity(): Promise<AdminGameActivityOverviewDto> {
+  return apiRequest<AdminGameActivityOverviewDto>('/admin/game-activity');
+}
+
+export async function fetchAdminPlayerGameHistory(
+  playerId: string,
+  query: Partial<PaginationQuery>,
+): Promise<{ items: AdminPlayerGameHistoryItemDto[]; pagination?: PaginationMeta }> {
+  const { data, meta } = await apiRequestWithMeta<{
+    items: AdminPlayerGameHistoryItemDto[];
+  }>(`/admin/players/${encodeURIComponent(playerId)}/game-history${toQueryString(query)}`);
+  return { items: data.items, pagination: meta.pagination };
 }

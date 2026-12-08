@@ -23,13 +23,15 @@
     "db:migrate:deploy": "prisma migrate deploy --schema=prisma/schema.prisma",
     "db:studio": "prisma studio --schema=prisma/schema.prisma",
     "bootstrap:super-admin": "pnpm --filter @caseno/api exec tsx src/scripts/bootstrap-super-admin.ts",
+    "seed:games": "pnpm --filter @caseno/api exec tsx src/scripts/seed-games.ts",
     "verify:phase1": "node scripts/verify-phase1.mjs",
     "verify:phase2": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase2.ts",
     "verify:phase3": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase3.ts",
     "verify:phase4": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase4.ts",
     "verify:phase5": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase5.ts",
     "verify:phase6": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase6.ts",
-    "verify:phase7": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase7.ts"
+    "verify:phase7": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase7.ts",
+    "verify:phase8": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase8.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3"

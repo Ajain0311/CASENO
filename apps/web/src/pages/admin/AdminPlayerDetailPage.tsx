@@ -46,6 +46,7 @@ import {
 import {
   useActivateAdminPlayerMutation,
   useAdminPlayerDetailQuery,
+  useAdminPlayerGameHistoryQuery,
   useResetAdminPlayerPasswordMutation,
   useRevokeAdminPlayerSessionsMutation,
   useSuspendAdminPlayerMutation,
@@ -57,6 +58,7 @@ import { useAppStore } from '@/stores/useAppStore';
 export function AdminPlayerDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
   const pushToast = useAppStore((s) => s.pushToast);
+  const gameHistoryQuery = useAdminPlayerGameHistoryQuery(id, { page: 1, pageSize: 10 });
 
   const detailQuery = useAdminPlayerDetailQuery(id);
   const updateProfileMutation = useUpdateAdminPlayerProfileMutation(id);
@@ -243,14 +245,44 @@ export function AdminPlayerDetailPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Gamepad2 className="h-4 w-4 text-[var(--accent-primary)]" />
-                Game Session History
+                Recent Game Sessions (Read-Only)
               </CardTitle>
               <CardDescription>
-                Phase {player.gameHistorySummary.targetPhase} Integration
+                Live Phase 8 free-play game activity & score validation
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-xs text-[var(--text-secondary)]">
-              {player.gameHistorySummary.notice}
+            <CardContent className="space-y-2 text-xs">
+              {gameHistoryQuery.isLoading ? (
+                <p className="text-[var(--text-secondary)]">Loading sessions...</p>
+              ) : !gameHistoryQuery.data?.items.length ? (
+                <p className="text-[var(--text-secondary)]">
+                  No free-play sessions recorded yet for this Player.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {gameHistoryQuery.data.items.map((sess) => (
+                    <div
+                      key={sess.sessionId}
+                      className="flex items-center justify-between rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2.5 py-1.5"
+                    >
+                      <div>
+                        <p className="font-medium text-[var(--text-primary)]">{sess.gameName}</p>
+                        <p className="text-[11px] capitalize text-[var(--text-muted)]">
+                          {sess.difficulty} • {sess.status}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-mono font-semibold text-[var(--text-primary)]">
+                          {sess.score !== null ? sess.score : '—'}
+                        </p>
+                        <p className="text-[10px] text-[var(--text-muted)]">
+                          {sess.validationStatus}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

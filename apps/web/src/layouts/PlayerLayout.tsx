@@ -31,9 +31,10 @@ const DESKTOP_NAV = [
   { to: '/player', label: 'Home', exact: true },
   { to: '/player/games', label: 'Games' },
   { to: '/player/favorites', label: 'Favorites' },
+  { to: '/player/game-history', label: 'History' },
+  { to: '/player/achievements', label: 'Achievements' },
   { to: '/player/wallet', label: 'Wallet' },
   { to: '/player/coin-returns', label: 'Returns' },
-  { to: '/player/activity', label: 'Activity' },
   { to: '/player/support', label: 'Support' },
 ] as const;
 
@@ -209,6 +210,22 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
                   >
                     <Heart className="h-3.5 w-3.5" />
                     Favorite Games
+                  </Link>
+                  <Link
+                    to="/player/game-history"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <Gamepad2 className="h-3.5 w-3.5" />
+                    Game History
+                  </Link>
+                  <Link
+                    to="/player/achievements"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <Activity className="h-3.5 w-3.5" />
+                    Achievements & Activity
                   </Link>
                   <Link
                     to="/sessions"

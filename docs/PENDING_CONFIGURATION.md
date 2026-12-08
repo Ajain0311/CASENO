@@ -10,9 +10,9 @@ Per project policy, external cloud service provisioning and production secret co
 - **Pending Actions**:
   1. Provision Neon Free PostgreSQL project.
   2. Create least-privilege runtime DB role and migration DB role.
-  3. Apply migrations in order (`20261207000000_phase1_foundation`, `20261207120000_phase2_auth_mfa_hierarchy`, `20261207180000_phase3_super_admin`, `20261207200000_phase5_virtual_coin_ledger`, `20261207210000_phase6_coin_returns_attachments_notifications`, `20261208100000_phase7_player_lobby_categories_favorites`).
-  4. Execute `prisma/privileges/phase5_roles_and_privileges.sql`, `prisma/privileges/phase6_roles_and_privileges.sql`, and `prisma/privileges/phase7_roles_and_privileges.sql` as database owner to create `caseno_runtime` and `caseno_readonly`, enforce ledger/return/attachment permissions, and grant Phase 7 Player website table access.
-  5. Run `pnpm bootstrap:super-admin` once to create the primary `SUPER_ADMIN` and run `POST /api/super-admin/coins/wallets/backfill` if any pre-existing accounts lack wallets.
+  3. Apply migrations in order (`20261207000000_phase1_foundation`, `20261207120000_phase2_auth_mfa_hierarchy`, `20261207180000_phase3_super_admin`, `20261207200000_phase5_virtual_coin_ledger`, `20261207210000_phase6_coin_returns_attachments_notifications`, `20261208100000_phase7_player_lobby_categories_favorites`, `20261208140000_phase8_gaming_engine_sessions_achievements`).
+  4. Execute `prisma/privileges/phase5_roles_and_privileges.sql`, `prisma/privileges/phase6_roles_and_privileges.sql`, `prisma/privileges/phase7_roles_and_privileges.sql`, and `prisma/privileges/phase8_roles_and_privileges.sql` as database owner to create `caseno_runtime` and `caseno_readonly`, enforce ledger/return/attachment/result permissions, and grant Phase 7–8 table access.
+  5. Run `pnpm bootstrap:super-admin` once to create the primary `SUPER_ADMIN`, run `POST /api/super-admin/coins/wallets/backfill` if needed, and run `pnpm seed:games` to initialize the 6 default free-play games cleanly.
 
 ## 2. Production Authentication & Encryption Secrets
 - **Status**: Deferred (local `.env` does not exist yet).
