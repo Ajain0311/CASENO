@@ -30,7 +30,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 left-4 right-4 z-50 flex max-w-sm flex-col gap-2 sm:left-auto"
+      className="fixed bottom-4 left-4 right-4 z-[100] flex max-w-sm flex-col gap-2 sm:left-auto"
     >
       {toasts.map((toast) => (
         <div
