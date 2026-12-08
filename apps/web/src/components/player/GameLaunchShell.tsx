@@ -135,7 +135,7 @@ export function GameLaunchShell({
           )}
           {personalBestScore !== undefined && personalBestScore > 0 && (
             <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
-              <Trophy className="h-3 w-3 text-amber-400" />
+              <Trophy className="h-3 w-3 text-[var(--status-gold)]" aria-hidden="true" />
               Best: {personalBestScore}
             </span>
           )}
@@ -299,7 +299,7 @@ export function GameLaunchShell({
             {completionResult.newlyUnlockedAchievements.length > 0 && (
               <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-left">
                 <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                  <Award className="h-4 w-4 text-amber-400" />
+                  <Award className="h-4 w-4 text-[var(--status-gold)]" aria-hidden="true" />
                   Unlocked Non-Monetary Achievements
                 </p>
                 {completionResult.newlyUnlockedAchievements.map((ach) => (

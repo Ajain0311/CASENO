@@ -112,7 +112,9 @@ export function LoginPage() {
                 Free-Play Access
               </Badge>
             </div>
-            <CardTitle>Sign in to CASENO</CardTitle>
+            <CardTitle as="h1" className="text-lg">
+              Sign in to CASENO
+            </CardTitle>
             <CardDescription>
               Enter your administrator-issued username and password. Public registration is disabled.
             </CardDescription>

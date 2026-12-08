@@ -411,23 +411,44 @@ export async function listPlayerGames(
         ? [{ createdAt: 'desc' }]
         : [{ displayOrder: 'asc' }, { createdAt: 'asc' }];
 
+  const skip = (query.page - 1) * query.pageSize;
+
+  if (!query.difficulty) {
+    const [totalItems, pagedRows] = await Promise.all([
+      prisma.gameCatalogItem.count({ where: { AND: andClauses } }),
+      prisma.gameCatalogItem.findMany({
+        where: { AND: andClauses },
+        orderBy,
+        skip,
+        take: query.pageSize,
+      }),
+    ]);
+
+    return {
+      items: pagedRows.map((r) => toPlayerGameCard(r, favoriteSet, categoryMap)),
+      pagination: {
+        page: query.page,
+        pageSize: query.pageSize,
+        totalItems,
+        totalPages: Math.max(1, Math.ceil(totalItems / query.pageSize)),
+      },
+    };
+  }
+
   const rows = await prisma.gameCatalogItem.findMany({
     where: { AND: andClauses },
     orderBy,
   });
 
   // Difficulty filter evaluated cleanly on normalized supportedDifficulties JSON array
-  const filteredByDifficulty = query.difficulty
-    ? rows.filter(
-        (r) =>
-          Array.isArray(r.supportedDifficulties) &&
-          r.supportedDifficulties.includes(query.difficulty as FreePlayDifficulty),
-      )
-    : rows;
+  const filteredByDifficulty = rows.filter(
+    (r) =>
+      Array.isArray(r.supportedDifficulties) &&
+      r.supportedDifficulties.includes(query.difficulty as FreePlayDifficulty),
+  );
 
   const totalItems = filteredByDifficulty.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / query.pageSize));
-  const skip = (query.page - 1) * query.pageSize;
   const paged = filteredByDifficulty.slice(skip, skip + query.pageSize);
 
   return {

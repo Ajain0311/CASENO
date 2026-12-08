@@ -96,9 +96,18 @@ export async function backfillMissingUserWallets(tx: TxClient): Promise<number> 
     },
   });
 
-  for (const user of usersWithoutWallets) {
-    await ensureUserWallet(tx, user.id, user.role.name);
+  if (usersWithoutWallets.length === 0) {
+    return 0;
   }
 
-  return usersWithoutWallets.length;
+  const created = await tx.coinWallet.createMany({
+    data: usersWithoutWallets.map((user) => ({
+      ownerUserId: user.id,
+      accountType: user.role.name === 'ADMIN' ? 'ADMIN' : 'PLAYER',
+      balance: 0n,
+    })),
+    skipDuplicates: true,
+  });
+
+  return created.count;
 }

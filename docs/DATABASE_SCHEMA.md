@@ -53,3 +53,8 @@ Phase 8 adds modular non-monetary free-play gaming models via `20261208140000_ph
 - `game_results`: Append-only completion record (`UNIQUE (session_id)`, DB trigger `trg_prevent_game_result_mutation` blocking `UPDATE`/`DELETE`, `CHECK` constraints on scores/duration/outcome). Strictly isolated from `coin_wallets`, `coin_transactions`, and `coin_ledger_entries`.
 - `player_game_stats`: Per-(Player, Game) aggregate session counts and personal best verified/reported scores.
 - `achievement_definitions` & `player_achievements`: Non-monetary configurable milestone definitions (8 seeded idempotently) and duplicate-safe per-player unlocks (`UNIQUE (player_user_id, achievement_id)`).
+
+## 4. Phase 9 Query Indexing & Projection Hygiene
+
+- No schema mutations or unverified migrations were added in Phase 9.
+- Existing Prisma indexes support Phase 9 optimizations: audit log queries project explicit `AUDIT_LOG_ITEM_SELECT` columns omitting large `metadata` JSONB and `userAgent` blobs in list endpoints, `backfillMissingUserWallets` batches `CoinWallet` creation via `createMany({ skipDuplicates: true })`, and `listPlayerGames` pushes default pagination & `count` queries directly to PostgreSQL.

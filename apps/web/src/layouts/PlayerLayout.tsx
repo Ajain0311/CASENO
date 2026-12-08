@@ -87,6 +87,12 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-md)] focus:bg-[var(--player-accent-electric)] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-[var(--player-accent-electric-foreground)]"
+      >
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-4">
@@ -98,8 +104,8 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
                   className="h-8 w-8 rounded-[var(--radius-md)] object-cover"
                 />
               ) : (
-                <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-accent-electric)] text-white shadow-sm">
-                  <Gamepad2 className="h-4 w-4" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] shadow-sm">
+                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
                 </span>
               )}
               <span className="text-sm font-bold tracking-tight sm:text-base">
@@ -120,6 +126,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
                   <Link
                     key={item.to}
                     to={item.to}
+                    aria-current={active ? 'page' : undefined}
                     className={cn(
                       'rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors',
                       active
@@ -292,7 +299,11 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 pb-24 sm:px-6 sm:pb-10">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 pb-24 sm:px-6 sm:pb-10"
+      >
         {children}
       </main>
 

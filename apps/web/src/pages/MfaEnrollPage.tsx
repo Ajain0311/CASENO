@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, Copy, Shield } from 'lucide-react';
+import { CheckCircle2, Copy, Download, Shield } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import type { MfaEnrollSetupDto } from '@caseno/shared';
@@ -36,7 +37,30 @@ export function MfaEnrollPage() {
   const confirmMutation = useConfirmMfaEnrollmentMutation();
 
   const [setup, setSetup] = useState<MfaEnrollSetupDto | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!setup?.otpauthUri) {
+      setQrDataUrl(null);
+      return;
+    }
+    void QRCode.toDataURL(setup.otpauthUri, {
+      width: 192,
+      margin: 2,
+      color: { dark: '#0f172a', light: '#ffffff' },
+    })
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [setup?.otpauthUri]);
 
   const {
     register,
@@ -91,7 +115,9 @@ export function MfaEnrollPage() {
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] text-[var(--accent-primary)]">
               <Shield className="h-5 w-5" />
             </div>
-            <CardTitle>Super Admin TOTP MFA Enrollment</CardTitle>
+            <CardTitle as="h1" className="text-lg">
+              Super Admin TOTP MFA Enrollment
+            </CardTitle>
             <CardDescription>
               Configure an authenticator app (Google Authenticator, 1Password, Authy, or
               Bitwarden) to protect your Super Admin account.
@@ -117,7 +143,7 @@ export function MfaEnrollPage() {
                     <div key={code}>{code}</div>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -125,6 +151,24 @@ export function MfaEnrollPage() {
                   >
                     <Copy className="h-3.5 w-3.5" />
                     Copy Codes
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const blob = new Blob([`${recoveryCodes.join('\n')}\n`], {
+                        type: 'text/plain;charset=utf-8',
+                      });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = 'caseno-mfa-recovery-codes.txt';
+                      link.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download
                   </Button>
                   <Button
                     type="button"
@@ -159,6 +203,22 @@ export function MfaEnrollPage() {
               </div>
             ) : (
               <div className="space-y-4">
+                {qrDataUrl && (
+                  <div className="flex flex-col items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-4 text-center">
+                    <div className="rounded-[var(--radius-md)] bg-white p-2 shadow-sm">
+                      <img
+                        src={qrDataUrl}
+                        alt="TOTP Authenticator Setup QR Code"
+                        width={176}
+                        height={176}
+                        className="h-44 w-44"
+                      />
+                    </div>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      Scan with your authenticator app. Generated locally in your browser — MFA secrets never leave this session.
+                    </p>
+                  </div>
+                )}
                 <div className="space-y-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-[var(--text-secondary)]">

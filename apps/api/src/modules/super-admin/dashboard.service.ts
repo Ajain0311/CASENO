@@ -49,7 +49,15 @@ export async function getSuperAdminDashboard(): Promise<SuperAdminDashboardDto> 
     prisma.auditLog.findMany({
       orderBy: { createdAt: 'desc' },
       take: 10,
-      include: {
+      select: {
+        id: true,
+        actorUserId: true,
+        action: true,
+        targetType: true,
+        targetId: true,
+        requestId: true,
+        ipAddress: true,
+        createdAt: true,
         actorUser: { select: { username: true } },
       },
     }),

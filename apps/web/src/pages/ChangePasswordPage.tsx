@@ -73,7 +73,7 @@ export function ChangePasswordPage() {
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] text-[var(--accent-primary)]">
               <KeyRound className="h-5 w-5" />
             </div>
-            <CardTitle>
+            <CardTitle as="h1" className="text-lg">
               {authData?.user.mustChangePassword
                 ? 'Mandatory Password Change'
                 : 'Change Password'}

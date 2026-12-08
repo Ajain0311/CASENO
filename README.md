@@ -7,9 +7,11 @@ Multi-tier, non-monetary virtual-coin gaming management platform built as a Verc
 ## Tech Stack
 
 - **Monorepo**: pnpm workspaces + TypeScript (`strict: true`)
-- **Frontend (`apps/web`)**: React 19, Vite 6, Tailwind CSS v4, shadcn/ui-style Radix primitives, Lucide React, React Router, TanStack Query, Zustand, React Hook Form, Zod
+- **Frontend (`apps/web`)**: React 19, Vite 6 (route-level `React.lazy` code-splitting & vendor chunking), Tailwind CSS v4, shadcn/ui-style Radix primitives, Lucide React, local client-side `qrcode` (TOTP MFA QR), React Router, TanStack Query, Zustand, React Hook Form, Zod
 - **Backend (`apps/api`)**: Node.js, Express 5, Prisma ORM, PostgreSQL (Neon serverless-compatible), Pino structured logging, Helmet, CORS, Zod
 - **Shared Packages**: `@caseno/shared`, `@caseno/config`, `@caseno/validation`
+
+See [docs/DESIGN_SYSTEM.md](file:///D:/Projects/CASENO/docs/DESIGN_SYSTEM.md), [docs/UI_UX_AUDIT.md](file:///D:/Projects/CASENO/docs/UI_UX_AUDIT.md), [docs/PERFORMANCE_REPORT.md](file:///D:/Projects/CASENO/docs/PERFORMANCE_REPORT.md), [docs/RESPONSIVE_VERIFICATION.md](file:///D:/Projects/CASENO/docs/RESPONSIVE_VERIFICATION.md), and [docs/ACCESSIBILITY_REPORT.md](file:///D:/Projects/CASENO/docs/ACCESSIBILITY_REPORT.md) for Phase 9 UI/UX, performance, responsiveness, and accessibility documentation.
 
 ## Project Structure
 

@@ -221,3 +221,9 @@ All Phase 8 endpoints remain strictly non-monetary and never create wallet, ledg
 - `POST /api/super-admin/games/initialize-catalog` — Idempotently seeds missing entries for the 6 registered engines without overwriting modified records.
 - `GET /api/super-admin/games/:id/statistics` — Live session status counts and validation failure metrics.
 - `GET /api/super-admin/games/:id/configuration` & `PATCH /api/super-admin/games/:id/configuration` — Inspect version history/presets and save strict Zod-validated parameters incrementing `configVersion`.
+
+---
+
+## Phase 9 Payload & Route Notes
+
+Phase 9 introduced zero breaking API contract changes. Existing list endpoints in `admin-dashboard`, `audit-query`, `super-admin/dashboard`, and `player.service` now omit unused `metadata`/`userAgent` payloads from `audit_logs` list projections, push standard pagination cleanly to PostgreSQL, and parallelize independent aggregates cleanly via `Promise.all`. Full route inventory lives in [ROUTE_INVENTORY.md](file:///D:/Projects/CASENO/docs/ROUTE_INVENTORY.md).

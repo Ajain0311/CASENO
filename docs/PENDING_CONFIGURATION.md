@@ -37,3 +37,6 @@ Per project policy, external cloud service provisioning and production secret co
 ## 5. Upstash Redis Free (Optional)
 - **Status**: Deferred (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` unset).
 - **Current Behavior**: Phase 2–3 rate limiting uses atomic PostgreSQL `rate_limit_buckets`. Evaluate Upstash Redis Free only if high-concurrency serverless traffic later requires offloaded rate-limit/cache counters.
+
+## 6. Phase 9 UI/UX & Asset Policy Notes
+- **No External CDN Assets or Font Fees**: TOTP MFA QR code rendering uses MIT-licensed in-browser `qrcode` (`apps/web`), the inline SVG favicon loads directly from `apps/web/index.html`, and no external SaaS fonts or image CDNs were added. Remaining pending cloud setup stays identical to Sections 1–5 above.

@@ -125,7 +125,14 @@ All TypeScript compilation, static builds, bundle secret-leakage checks, cryptog
 - [ ] Mobile touch/swipe & responsive layout verification across `320px`, `375px`, tablet, desktop viewports, resource cleanup (`requestAnimationFrame`/timers on exit), and lazy chunk loading verification in live authenticated sessions.
 - [ ] Database-level confirmation that completing any Phase 8 game session produces zero changes to `coin_wallets`, `coin_transactions`, or `coin_ledger_entries`.
 
-## 8. Business Analyst Confirmations Pending
+## 8. Phase 9 Database-Dependent & Live Authenticated UI/UX Verification
+- [ ] Verify end-to-end authenticated UI across `/super-admin/*`, `/admin/*`, and `/player/*` at `320px`, `375px`, `768px`, `1280px`, and `1920px` in both dark and light themes with a running backend + PostgreSQL database.
+- [ ] Verify live Super Admin TOTP MFA enrollment (`MfaEnrollPage`) QR scan (`qrcode.toDataURL`), 6-digit code confirmation, recovery code download, and session rotation against live PostgreSQL.
+- [ ] Verify `queryClient.clear()` cross-account isolation by logging in sequentially as `SUPER_ADMIN`, `ADMIN`, and `PLAYER` in the same browser session without residual query data.
+- [ ] Verify live performance & query latency of Phase 9 backend optimizations (`getAdminDashboard`, `getSuperAdminDashboard`, `listAuditLogs`, `getSuperAdminGameConfiguration`, `listPlayerGames`, `backfillMissingUserWallets`, `expireOverdueReturnRequests`) with representative PostgreSQL datasets.
+- [ ] Run automated accessibility (Axe / Lighthouse) and keyboard screen-reader walkthroughs across all authenticated role pages once deployed against live data.
+
+## 9. Business Analyst Confirmations Pending
 - **Effective Hierarchy Suspension Rule**: Confirm with BA whether suspending an `ADMIN` should continue restricting their assigned `PLAYER`s at login/auth time (`PARENT_ADMIN_SUSPENDED`) without altering individual Player `users.status` rows (preserving each Player's own status upon Admin reactivation).
 - **Pending Return Requests During Account Suspension**: Confirm proposed Phase 6 policy that `PENDING` requests belonging to suspended accounts are preserved for audit/monitoring (never deleted) and expire automatically at `expiresAt` to release reserved virtual coins back to `availableBalance`.
 - **Return Processing Mode, Limits & Expiration Defaults**: Confirm initial Phase 6 defaults (`return_request.approval_required = true` / Manual Approval, `min_return_amount = 1`, `max_return_amount = 100,000`, `daily_player_return_limit = 200,000`, `max_pending_per_player = 3`, `player_cancellation_enabled = true`, `expiration_hours = 72`, `max_attachment_size_bytes = 5 MB`, `attachment_retention_days = 90`).

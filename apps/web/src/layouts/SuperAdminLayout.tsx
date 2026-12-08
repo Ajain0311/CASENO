@@ -100,6 +100,12 @@ export function SuperAdminLayout({ children }: { children?: ReactNode }) {
 
   return (
     <div className="flex min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-[var(--radius-md)] focus:bg-[var(--accent-primary)] focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-[var(--accent-primary-foreground)]"
+      >
+        Skip to main content
+      </a>
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/40 lg:hidden"
@@ -166,6 +172,7 @@ export function SuperAdminLayout({ children }: { children?: ReactNode }) {
               <Link
                 key={item.to}
                 to={item.to}
+                aria-current={isActive ? 'page' : undefined}
                 onClick={() => setSidebarOpen(false)}
                 title={sidebarCollapsed ? item.label : undefined}
                 className={cn(
@@ -231,7 +238,9 @@ export function SuperAdminLayout({ children }: { children?: ReactNode }) {
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 lg:p-6">{children}</main>
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 lg:p-6">
+          {children}
+        </main>
       </div>
     </div>
   );

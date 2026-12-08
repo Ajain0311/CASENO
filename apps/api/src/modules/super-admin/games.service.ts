@@ -754,7 +754,17 @@ export async function getSuperAdminGameConfiguration(
   gameId: string,
 ): Promise<SuperAdminGameConfigurationDto> {
   const prisma = requireDatabase();
-  const game = await prisma.gameCatalogItem.findUnique({ where: { id: gameId } });
+  const [game, historyRows] = await Promise.all([
+    prisma.gameCatalogItem.findUnique({ where: { id: gameId } }),
+    prisma.gameConfigurationVersion.findMany({
+      where: { gameId },
+      include: {
+        changedByUser: { select: { username: true } },
+      },
+      orderBy: { version: 'desc' },
+      take: 20,
+    }),
+  ]);
   if (!game) {
     throw new NotFoundAppError('Game catalog entry not found.');
   }
@@ -762,15 +772,6 @@ export async function getSuperAdminGameConfiguration(
   const resolvedEngineKey =
     game.engineKey ?? (isRegisteredGameEngine(game.slug) ? game.slug : null);
   const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
-
-  const historyRows = await prisma.gameConfigurationVersion.findMany({
-    where: { gameId },
-    include: {
-      changedByUser: { select: { username: true } },
-    },
-    orderBy: { version: 'desc' },
-    take: 20,
-  });
 
   return {
     game: toGameCatalogDto(game),

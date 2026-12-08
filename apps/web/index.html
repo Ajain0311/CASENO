@@ -4,6 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CASENO — Virtual Gaming Management Platform</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M16 7l7 4v10l-7 4-7-4V11l7-4z' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E"
+    />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('caseno-theme') || 'dark';
+          var resolved =
+            mode === 'system'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : mode;
+          if (resolved === 'light' || resolved === 'dark') {
+            document.documentElement.classList.add(resolved);
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

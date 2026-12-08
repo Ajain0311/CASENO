@@ -30,7 +30,7 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2 px-4 sm:px-0"
+      className="fixed bottom-4 left-4 right-4 z-50 flex max-w-sm flex-col gap-2 sm:left-auto"
     >
       {toasts.map((toast) => (
         <div
@@ -52,9 +52,9 @@ export function Toaster() {
             type="button"
             aria-label="Dismiss notification"
             onClick={() => dismissToast(toast.id)}
-            className="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)]"
+            className="rounded-[var(--radius-sm)] p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       ))}

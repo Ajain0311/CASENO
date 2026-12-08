@@ -49,6 +49,18 @@ export function computeEffectivePlayerStatus(
   return playerStatus;
 }
 
+export const AUDIT_LOG_ITEM_SELECT = {
+  id: true,
+  actorUserId: true,
+  action: true,
+  targetType: true,
+  targetId: true,
+  requestId: true,
+  ipAddress: true,
+  createdAt: true,
+  actorUser: { select: { username: true } },
+} as const;
+
 export function toAuditLogItemDto(row: {
   id: string;
   actorUserId: string | null;

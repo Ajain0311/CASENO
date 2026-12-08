@@ -11,6 +11,7 @@ import type {
 } from '@caseno/validation';
 import type { AuthContext } from '../../types/express.js';
 import {
+  AUDIT_LOG_ITEM_SELECT,
   computeEffectivePlayerStatus,
   toAuditLogItemDto,
   type RequestActorMeta,
@@ -42,9 +43,8 @@ export async function getAdminDashboard(
   actor: AuthContext,
 ): Promise<AdminDashboardDto> {
   const prisma = requireDatabase();
-  const settings = await getAdminEffectiveSettings();
-
   const [
+    settings,
     playersTotal,
     playersActive,
     playersSuspended,
@@ -52,6 +52,7 @@ export async function getAdminDashboard(
     parentLink,
     ownedPlayerIdsRaw,
   ] = await Promise.all([
+    getAdminEffectiveSettings(),
     prisma.userHierarchy.count({
       where: {
         parentUserId: actor.userId,
@@ -119,7 +120,7 @@ export async function getAdminDashboard(
           },
           orderBy: { createdAt: 'desc' },
           take: 8,
-          include: { actorUser: { select: { username: true } } },
+          select: AUDIT_LOG_ITEM_SELECT,
         })
       : Promise.resolve([]),
     prisma.auditLog.findMany({
@@ -134,7 +135,7 @@ export async function getAdminDashboard(
       },
       orderBy: { createdAt: 'desc' },
       take: 8,
-      include: { actorUser: { select: { username: true } } },
+      select: AUDIT_LOG_ITEM_SELECT,
     }),
   ]);
 
@@ -323,7 +324,7 @@ export async function listAdminActivity(
       orderBy: { createdAt: 'desc' },
       skip,
       take: query.pageSize,
-      include: { actorUser: { select: { username: true } } },
+      select: AUDIT_LOG_ITEM_SELECT,
     }),
   ]);
 

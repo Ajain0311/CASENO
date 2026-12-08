@@ -84,7 +84,9 @@ export function MfaVerifyPage() {
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] text-[var(--accent-primary)]">
               <ShieldCheck className="h-5 w-5" />
             </div>
-            <CardTitle>Multi-Factor Verification</CardTitle>
+            <CardTitle as="h1" className="text-lg">
+              Multi-Factor Verification
+            </CardTitle>
             <CardDescription>
               Enter the 6-digit code from your authenticator app or a one-time recovery
               code to unlock your session.

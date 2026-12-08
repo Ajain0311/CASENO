@@ -23,14 +23,16 @@ export function DevGamesSandboxPage() {
   const configSnapshot = resolveEffectiveEngineConfig(selectedSlug, {}, difficulty);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <main id="main-content" className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge variant="warning">DEV-ONLY ISOLATED SANDBOX</Badge>
             <span className="font-mono text-xs text-[var(--text-muted)]">Score HUD: {score}</span>
           </div>
-          <CardTitle className="text-xl">Phase 8 Playable Game Engine Workbench</CardTitle>
+          <CardTitle as="h1" className="text-xl">
+            Phase 8 Playable Game Engine Workbench
+          </CardTitle>
           <CardDescription>
             Local isolated component verification when no PostgreSQL database is connected.
           </CardDescription>
@@ -113,6 +115,6 @@ export function DevGamesSandboxPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

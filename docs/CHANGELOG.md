@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.9.0] - 2026-12-08 (Phase 9 — UI/UX Audit, Redesign & Performance Optimization)
+
+### Added
+- Created [`docs/ROUTE_INVENTORY.md`](file:///D:/Projects/CASENO/docs/ROUTE_INVENTORY.md), [`docs/UI_UX_AUDIT.md`](file:///D:/Projects/CASENO/docs/UI_UX_AUDIT.md), [`docs/PERFORMANCE_REPORT.md`](file:///D:/Projects/CASENO/docs/PERFORMANCE_REPORT.md), [`docs/RESPONSIVE_VERIFICATION.md`](file:///D:/Projects/CASENO/docs/RESPONSIVE_VERIFICATION.md), and [`docs/ACCESSIBILITY_REPORT.md`](file:///D:/Projects/CASENO/docs/ACCESSIBILITY_REPORT.md).
+- Implemented route-level `React.lazy` code splitting across all 48 routes and 3 role layouts (`SuperAdminLayout`, `AdminLayout`, `PlayerLayout`) with manual vendor chunking in `apps/web/vite.config.ts` (reducing initial entry from `866.76 kB` with Vite warnings to `47.53 kB` + `18.11 kB` with 0 warnings).
+- Added synchronous pre-hydration `caseno-theme` dark/light initialization and inline SVG data-URI favicon in `apps/web/index.html`.
+- Integrated local client-side `qrcode@1.5.4` TOTP QR image rendering and local `.txt` recovery code download in `MfaEnrollPage.tsx`, while removing unused `"zod"` dependency from `apps/web/package.json`.
+
+### Changed & Optimized
+- Completed centralized semantic token contrast tokens in `apps/web/src/styles/theme.css` (`--status-success-fg`, `--status-warning-fg`, `--status-warning-border`, `--status-danger-fg`, `--status-danger-button`, `--status-gold`, `--accent-info`, crisp `#ffffff` button foregrounds on dark/light primary accents) and resolved undefined/low-contrast token uses across `NotificationBell.tsx`, `LandingPage.tsx`, `PlayerAchievementsPage.tsx`, `PlayerGameHistoryPage.tsx`, and `GameLaunchShell.tsx`.
+- Enforced strict cross-account cache isolation via `queryClient.clear()` in `useAuth.ts` and `SessionExpirationListener`, and tuned `QueryProvider` (`staleTime: 30s`, `refetchOnWindowFocus: false`) and `useNotifications` (`60s`, no background polling).
+- Added `#main-content` skip links, `aria-current="page"`, responsive header wrapping, `CardTitle as="h1"` semantic page headings across auth/system routes, and keyboard/screen-reader accessibility polish across shared UI components (`button`, `modal`, `confirm-dialog`, `table`, `states`, `toaster`, `primitives`, `form-controls`).
+- Optimized backend Prisma queries: batched `backfillMissingUserWallets` via `createMany({ skipDuplicates: true })`, eliminated duplicate `getCoinMutationsPolicy` / `getCoinReturnPolicySnapshot` lookups in expiration & coin checks, added explicit `AUDIT_LOG_ITEM_SELECT` projection omitting `metadata`/`userAgent` in list queries, parallelized `getAdminDashboard` and `getSuperAdminGameConfiguration` via `Promise.all`, and pushed standard `listPlayerGames` pagination/count to PostgreSQL.
+- Verified zero horizontal overflow (`scrollWidth <= innerWidth`) and 0 errors across public & sandbox routes (`320px`, `375px`, `1280px`, `1920px`) in headless Google Chrome; documented pending DB-authenticated UI/latency checks in `docs/PENDING_VERIFICATION.md`.
+
 ## [0.8.0] - 2026-12-08 (Phase 8 — Reusable Free-Play Gaming Engine & Six Playable Games)
 
 ### Added

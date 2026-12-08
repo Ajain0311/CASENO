@@ -89,7 +89,7 @@ export function PlayerGameHistoryPage() {
               </CardHeader>
               <CardContent className="flex items-center justify-between text-xs">
                 <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
-                  <Trophy className="h-3.5 w-3.5 text-amber-400" />
+                  <Trophy className="h-3.5 w-3.5 text-[var(--status-gold)]" aria-hidden="true" />
                   Best:{' '}
                   <strong className="font-mono text-[var(--text-primary)]">
                     {Math.max(st.bestVerifiedScore, st.bestReportedScore)}

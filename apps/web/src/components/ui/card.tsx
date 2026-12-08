@@ -24,11 +24,12 @@ export function CardHeader({
 }
 
 export function CardTitle({
+  as: Comp = 'h3',
   className,
   ...props
-}: React.HTMLAttributes<HTMLHeadingElement>) {
+}: React.HTMLAttributes<HTMLHeadingElement> & { as?: 'h1' | 'h2' | 'h3' | 'h4' }) {
   return (
-    <h3
+    <Comp
       className={cn('text-base font-semibold tracking-tight text-[var(--text-primary)]', className)}
       {...props}
     />

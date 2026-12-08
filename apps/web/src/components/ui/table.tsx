@@ -6,7 +6,12 @@ export function Table({
   ...props
 }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)]">
+    <div
+      role="region"
+      aria-label="Data table"
+      tabIndex={0}
+      className="w-full overflow-x-auto rounded-[var(--radius-md)] border border-[var(--border-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+    >
       <table className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   );
@@ -50,7 +55,7 @@ export function TableHead({
   return (
     <th
       className={cn(
-        'h-10 px-4 text-left align-middle text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]',
+        'h-10 whitespace-nowrap px-4 text-left align-middle text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]',
         className,
       )}
       {...props}

@@ -44,7 +44,15 @@ export async function listAuditLogs(
       orderBy: { createdAt: 'desc' },
       skip,
       take: query.pageSize,
-      include: {
+      select: {
+        id: true,
+        actorUserId: true,
+        action: true,
+        targetType: true,
+        targetId: true,
+        requestId: true,
+        ipAddress: true,
+        createdAt: true,
         actorUser: { select: { username: true } },
       },
     }),

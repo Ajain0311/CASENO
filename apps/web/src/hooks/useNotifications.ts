@@ -12,8 +12,9 @@ export function useUnreadNotificationCountQuery(enabled = true) {
     queryKey: ['notifications', 'unread-count'],
     queryFn: fetchUnreadNotificationCount,
     enabled,
-    staleTime: 15_000,
-    refetchInterval: 30_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 }
 

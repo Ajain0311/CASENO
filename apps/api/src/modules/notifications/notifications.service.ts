@@ -53,11 +53,17 @@ export async function createReturnNotificationInTx(
     message: string;
     resourceId: string;
     actionUrl: string;
+    notificationsEnabled?: boolean;
   },
 ): Promise<void> {
-  const policy = await getCoinReturnPolicySnapshot(tx);
-  if (!policy.inAppNotificationsEnabled || !policy.returnNotificationsEnabled) {
+  if (params.notificationsEnabled === false) {
     return;
+  }
+  if (params.notificationsEnabled === undefined) {
+    const policy = await getCoinReturnPolicySnapshot(tx);
+    if (!policy.inAppNotificationsEnabled || !policy.returnNotificationsEnabled) {
+      return;
+    }
   }
 
   await tx.notification.create({

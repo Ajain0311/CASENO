@@ -34,7 +34,7 @@ export function PlayerAchievementsPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            <Award className="h-6 w-6 text-amber-400" />
+            <Award className="h-6 w-6 text-[var(--status-gold)]" aria-hidden="true" />
             Free-Play Achievements
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
@@ -86,7 +86,7 @@ export function PlayerAchievementsPage() {
                   <Badge variant={item.unlocked ? 'success' : 'neutral'}>
                     {item.unlocked ? 'Unlocked' : 'Locked'}
                   </Badge>
-                  <span className="font-mono text-xs font-semibold text-amber-400">
+                  <span className="font-mono text-xs font-semibold text-[var(--status-gold)]">
                     +{item.points} pts
                   </span>
                 </div>

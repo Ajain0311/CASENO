@@ -16,7 +16,7 @@ import {
 import { recordAuditLog, recordAuditLogBestEffort } from '../audit/audit.service.js';
 import { requireDatabase } from '../hierarchy/hierarchy.service.js';
 import { computeRequestFingerprint, parsePositiveBigInt } from './coin-amounts.js';
-import { getCoinPolicySnapshot } from './coin-config.service.js';
+import { getCoinPolicySnapshot, type CoinPolicySnapshot } from './coin-config.service.js';
 import { executeDoubleEntryMovement } from './coin-ledger.engine.js';
 import {
   backfillMissingUserWallets,
@@ -29,11 +29,7 @@ function getUtcDayStart(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-async function assertCoinMutationsAllowed(
-  tx: Parameters<Parameters<ReturnType<typeof requireDatabase>['$transaction']>[0]>[0],
-) {
-  const policy = await getCoinPolicySnapshot(tx);
-
+function assertCoinMutationsAllowed(policy: CoinPolicySnapshot): CoinPolicySnapshot {
   if (policy.maintenanceMode) {
     throw new ServiceUnavailableAppError(
       'Virtual coin operations are paused during platform maintenance mode.',
@@ -82,7 +78,7 @@ export async function issueDemonstrationCoins(
       issuanceReason: input.reason.trim(),
       meta,
       prepareWalletsAndValidate: async (tx) => {
-        const policy = await assertCoinMutationsAllowed(tx);
+        const policy = assertCoinMutationsAllowed(policySnapshot);
         const { issuanceContraWalletId, treasuryWalletId } =
           await ensureSystemWallets(tx);
 
@@ -181,7 +177,7 @@ export async function allocateFromTreasuryToAdmin(
       remarks: input.remarks?.trim() ?? null,
       meta,
       prepareWalletsAndValidate: async (tx) => {
-        const policy = await assertCoinMutationsAllowed(tx);
+        const policy = assertCoinMutationsAllowed(policySnapshot);
         const { treasuryWalletId } = await ensureSystemWallets(tx);
 
         if (amount < policy.minAllocationAmount || amount > policy.maxAllocationAmount) {
@@ -304,7 +300,7 @@ export async function allocateFromAdminToPlayer(
       remarks: input.remarks?.trim() ?? null,
       meta,
       prepareWalletsAndValidate: async (tx) => {
-        const policy = await assertCoinMutationsAllowed(tx);
+        const policy = assertCoinMutationsAllowed(policySnapshot);
 
         if (amount < policy.minAllocationAmount || amount > policy.maxAllocationAmount) {
           throw new ValidationAppError(
@@ -440,7 +436,7 @@ export async function createCompensatingAdjustment(
     relatedTransactionId: input.originalTransactionId,
     meta,
     prepareWalletsAndValidate: async (tx) => {
-      await assertCoinMutationsAllowed(tx);
+      assertCoinMutationsAllowed(policySnapshot);
 
       const original = await tx.coinTransaction.findUnique({
         where: { id: input.originalTransactionId },

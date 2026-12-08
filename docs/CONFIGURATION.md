@@ -51,3 +51,7 @@ Non-overridable security defaults bounded by `SECURITY_BOUNDS`:
 - TOTP MFA policy (`mandatoryForSuperAdminInProduction: true`, 6 digits, 30s period, `windowSteps: 1`, 8 recovery codes, 5-attempt MFA lockout)
 - Serverless rate-limit defaults (`login: 10/60s`, `mfa: 10/60s`, `passwordChange: 10/300s`)
 - Request body & CORS methods/headers policy (`X-CSRF-Token` allowed)
+
+### E. Client Pre-Hydration & Query Defaults (Phase 9)
+- Pre-hydration dark/light theme storage key (`caseno-theme`, defaulting to `dark`) applied before first paint in [`apps/web/index.html`](file:///D:/Projects/CASENO/apps/web/index.html).
+- Centralized frontend React Query cache defaults (`staleTime: 30_000`, `gcTime: 300_000`, `refetchOnWindowFocus: false`) in [`QueryProvider.tsx`](file:///D:/Projects/CASENO/apps/web/src/components/providers/QueryProvider.tsx) with zero server secret exposure.

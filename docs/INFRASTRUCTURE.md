@@ -27,7 +27,7 @@ Phase 1 and initial platform development operate strictly at **$0/month**:
 - **Reconciliation & Return Cleanup (Zero-Cost)**: Phase 5 reconciliation and Phase 6 pending request expiration / unclaimed upload cleanup run lazily on demand and via bounded Super Admin triggers (`POST /api/super-admin/coin-returns/maintenance/cleanup`); optional scheduled cron via Vercel Hobby Cron or GitHub Actions is documented in [COIN_RECONCILIATION.md](file:///D:/Projects/CASENO/docs/COIN_RECONCILIATION.md) and [ATTACHMENT_SECURITY.md](file:///D:/Projects/CASENO/docs/ATTACHMENT_SECURITY.md).
 - **Deferred Provisioning**: See [PENDING_CONFIGURATION.md](file:///D:/Projects/CASENO/docs/PENDING_CONFIGURATION.md) and [PENDING_VERIFICATION.md](file:///D:/Projects/CASENO/docs/PENDING_VERIFICATION.md) for all deferred external service setup and live DB checks.
 
-## 3. Single-Project Vercel Routing
+## 4. Single-Project Vercel Routing
 
 Using one Vercel project (`vercel.json`) avoids cross-domain cookie complexity:
 - `buildCommand`: `pnpm db:generate && pnpm build`
@@ -35,3 +35,9 @@ Using one Vercel project (`vercel.json`) avoids cross-domain cookie complexity:
 - Rewrites:
   - `/api/(.*)` -> `/api/index` (`api/index.ts` -> compiled `apps/api/dist/app.js`)
   - `/((?!api/).*)` -> `/index.html` (supports SPA direct navigation and refresh)
+
+## 5. Phase 9 Serverless Performance & Payload Discipline
+
+- **Frontend Bundle Budgets (`apps/web`)**: Route-level lazy splitting across all 48 routes and isolated vendor chunks eliminate >500 kB Vite warnings and keep mobile first-load script payloads minimal.
+- **Polling & Query Discipline**: `useNotifications` unread badge polling runs every `60s` with `refetchIntervalInBackground: false`; `QueryProvider` defaults (`staleTime: 30s`, `refetchOnWindowFocus: false`) prevent redundant serverless `/api/*` bursts on tab switching.
+- **Prisma Query Projection & Concurrency**: Audit queries select only DTO columns (`AUDIT_LOG_ITEM_SELECT`, omitting `metadata`/`userAgent` in list queries), dashboard queries batch independent counts via `Promise.all`, wallet backfills batch inserts via `createMany({ skipDuplicates: true })`, and return-expiration batches hoist policy reads outside transaction loops. See [PERFORMANCE_REPORT.md](file:///D:/Projects/CASENO/docs/PERFORMANCE_REPORT.md).

@@ -52,8 +52,7 @@ export function useLogoutMutation() {
     mutationFn: logout,
     onSettled: () => {
       setCsrfToken(null);
-      queryClient.removeQueries({ queryKey: AUTH_QUERY_KEY });
-      queryClient.removeQueries({ queryKey: SESSIONS_QUERY_KEY });
+      queryClient.clear();
     },
   });
 }
@@ -83,7 +82,7 @@ export function useRevokeSessionMutation() {
     onSuccess: async (data) => {
       if (data.revokedCurrentSession) {
         setCsrfToken(null);
-        queryClient.removeQueries({ queryKey: AUTH_QUERY_KEY });
+        queryClient.clear();
       } else {
         await queryClient.invalidateQueries({ queryKey: SESSIONS_QUERY_KEY });
       }

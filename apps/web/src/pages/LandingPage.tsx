@@ -53,8 +53,8 @@ export function LandingPage() {
                     className="h-10 w-10 rounded-[var(--radius-md)] object-cover"
                   />
                 ) : (
-                  <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-accent-electric)] text-white">
-                    <Gamepad2 className="h-5 w-5" />
+                  <span className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)]">
+                    <Gamepad2 className="h-5 w-5" aria-hidden="true" />
                   </span>
                 )}
                 <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">

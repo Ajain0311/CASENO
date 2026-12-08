@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import type { RequestActorMeta } from '../../utils/account-helpers.js';
 import { recordAuditLog } from '../audit/audit.service.js';
+import { getCoinReturnPolicySnapshot } from '../coins/coin-config.service.js';
 import { releaseWalletReservationInTx } from '../coins/coin-ledger.engine.js';
 import { createReturnNotificationInTx } from '../notifications/notifications.service.js';
 import { assertValidReturnStatusTransition } from './coin-return-state.js';
@@ -13,6 +14,7 @@ export async function expireReturnRequestInTx(
   tx: Prisma.TransactionClient,
   requestId: string,
   meta: RequestActorMeta,
+  notificationsEnabled?: boolean,
 ): Promise<boolean> {
   const locked = await tx.$queryRaw<
     Array<{
@@ -113,6 +115,7 @@ export async function expireReturnRequestInTx(
       message: `Your pending return request for ${row.amount.toString(10)} VC expired and reserved points were released back to your available balance.`,
       resourceId: row.id,
       actionUrl: `/player/coin-returns/${row.id}`,
+      notificationsEnabled,
     }),
     createReturnNotificationInTx(tx, {
       recipientUserId: row.parent_admin_user_id,
@@ -121,6 +124,7 @@ export async function expireReturnRequestInTx(
       message: `Pending coin return request ${row.reference_code} (${row.amount.toString(10)} VC) expired without review.`,
       resourceId: row.id,
       actionUrl: `/admin/coin-returns/${row.id}`,
+      notificationsEnabled,
     }),
   ]);
 
@@ -149,11 +153,19 @@ export async function expireOverdueReturnRequests(
     select: { id: true },
   });
 
+  if (dueRows.length === 0) {
+    return 0;
+  }
+
+  const policy = await getCoinReturnPolicySnapshot(prisma);
+  const notificationsEnabled =
+    policy.inAppNotificationsEnabled && policy.returnNotificationsEnabled;
+
   let expiredCount = 0;
   for (const candidate of dueRows) {
     try {
       const didExpire = await prisma.$transaction(
-        (tx) => expireReturnRequestInTx(tx, candidate.id, meta),
+        (tx) => expireReturnRequestInTx(tx, candidate.id, meta, notificationsEnabled),
         { isolationLevel: 'Serializable' },
       );
       if (didExpire) {
