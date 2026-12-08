@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.0] - 2026-12-08 (Phase 7 — Complete Player Website & Gaming Lobby)
+
+### Added
+- Activated `BUSINESS_CONFIG_DEFAULTS.gameAvailability.lobbyEnabled: true` and extended `BUSINESS_SETTINGS_DEFINITIONS` (`general.platform_logo_ref`, `general.player_default_theme`, `game.home_sections`, `game.wallet_display_prefs`).
+- Added Phase 7 Prisma models (`GameCategory`, `PlayerGameFavorite`, `PlatformAnnouncement`, `PlayerPreference`), extended `GameCatalogItem` (`isFeatured`, `instructions`, `accessibilityInfo`), created incremental migration `20261208100000_phase7_player_lobby_categories_favorites` (with idempotent category seeding), and created `prisma/privileges/phase7_roles_and_privileges.sql`.
+- Implemented `/api/public-config` (non-sensitive fallback branding/category endpoint), `/api/player/*` (`home`, `games`, `games/:id`, `game-categories`, `favorites`, `profile`, `activity`, `announcements`, `support`), extended `getPlayerWalletOverview` with cumulative `totalReceived`/`totalReturned` totals and recent transactions, and added Super Admin category & announcement CRUD routes.
+- Built centralized Player gaming theme CSS tokens (`--player-surface-hero`, `--player-surface-card`, `--player-accent-electric`) supporting dark/light themes and `reducedMotion` preferences, independent `PlayerLayout` (desktop search/category bar/profile menu/footer + 320px+ mobile 5-tab bar), reusable `GameCard` and Phase 8 `GameLaunchShell`.
+- Implemented complete Player pages (`PlayerLobbyPage`, lazy-loaded `PlayerGamesPage`, `PlayerGameDetailPage`, `PlayerFavoritesPage`, upgraded `PlayerWalletPage`, `PlayerActivityPage`, `PlayerNotificationsPage`, `PlayerProfilePage`, `PlayerSupportPage`), extended `GameCatalogPage` with Categories & Announcements tabs, refreshed `LandingPage` and `LoginPage`, and added `pnpm verify:phase7`.
+- Created `docs/PLAYER_WEBSITE_ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, and `docs/GAME_LAUNCH_ARCHITECTURE.md`.
+
 ## [0.6.0] - 2026-12-07 (Phase 6 — Secure Virtual Coin Return Requests & Private Attachments)
 
 ### Added

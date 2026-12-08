@@ -17,6 +17,7 @@ import {
   superAdminCoinsRouter,
 } from './modules/coins/coins.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
+import { playerRouter } from './modules/player/player.routes.js';
 import { superAdminRouter } from './modules/super-admin/super-admin.routes.js';
 import { systemRouter } from './modules/system/system.routes.js';
 import { createCorsMiddleware } from './security/cors.js';
@@ -53,6 +54,7 @@ export function createApp(): Express {
   app.use('/api/admin', adminRouter);
   app.use('/api/player/wallet', playerWalletRouter);
   app.use('/api/player/coin-returns', playerCoinReturnsRouter);
+  app.use('/api/player', playerRouter);
   app.use('/api/attachments', attachmentsRouter);
   app.use('/api/notifications', notificationsRouter);
 

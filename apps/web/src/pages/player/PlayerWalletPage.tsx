@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Coins, Eye } from 'lucide-react';
-import type { ListCoinTransactionsQuery } from '@caseno/validation';
+import { ArrowDownLeft, ArrowUpRight, Coins, Eye, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import type { ListCoinTransactionsQuery } from '@caseno/validation';
 import { TransactionDetailModal } from '@/components/coins/TransactionDetailModal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Select } from '@/components/ui/form-controls';
 import { Pagination } from '@/components/ui/pagination';
 import { Input } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
@@ -37,6 +38,8 @@ export function PlayerWalletPage() {
     pageSize: 20,
   });
   const [refSearch, setRefSearch] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
 
   const walletQuery = usePlayerWalletOverviewQuery();
@@ -45,13 +48,39 @@ export function PlayerWalletPage() {
 
   const symbol = walletQuery.data?.policy.coinSymbol ?? 'VC';
 
+  const applyTxFilters = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTxFilters((p) => ({
+      ...p,
+      page: 1,
+      referenceCode: refSearch.trim() || undefined,
+      dateFrom: dateFrom ? new Date(`${dateFrom}T00:00:00.000Z`).toISOString() : undefined,
+      dateTo: dateTo ? new Date(`${dateTo}T23:59:59.999Z`).toISOString() : undefined,
+    }));
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">My Virtual Coin Wallet</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Read-only view of your non-monetary virtual points and authorized ledger history.
-        </p>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+            My Virtual Coin Wallet
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Server-authoritative read-only balance and complete ledger history.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm">
+            <Link to="/player/coin-returns/new">
+              <RotateCcw className="h-3.5 w-3.5" />
+              Request Coin Return
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/player/coin-returns">View Return Requests</Link>
+          </Button>
+        </div>
       </div>
 
       {walletQuery.isLoading ? (
@@ -67,137 +96,191 @@ export function PlayerWalletPage() {
           onRetry={() => void walletQuery.refetch()}
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardDescription className="flex items-center gap-1.5">
-                <Coins className="h-4 w-4 text-[var(--accent-player)]" />
-                Available {walletQuery.data.policy.coinDisplayName}
-              </CardDescription>
-              <CardTitle className="font-mono text-2xl">
-                {formatCoinAmount(walletQuery.data.wallet.availableBalance)} {symbol}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs text-[var(--text-secondary)]">
-              <p>{walletQuery.data.policy.nonMonetaryNotice}</p>
-            </CardContent>
-          </Card>
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription className="flex items-center gap-1.5">
+                  <Coins className="h-4 w-4 text-[var(--accent-player)]" />
+                  Available {walletQuery.data.policy.coinDisplayName}
+                </CardDescription>
+                <CardTitle className="font-mono text-2xl">
+                  {formatCoinAmount(walletQuery.data.wallet.availableBalance)} {symbol}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-[var(--text-secondary)]">
+                Spendable non-monetary balance
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardDescription>Total Posted Balance</CardDescription>
-              <CardTitle className="font-mono text-2xl">
-                {formatCoinAmount(walletQuery.data.wallet.balance)} {symbol}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-xs text-[var(--text-secondary)]">
-              <p>
-                Reserved in pending returns:{' '}
-                <span className="font-mono font-medium">
-                  {formatCoinAmount(walletQuery.data.wallet.reservedBalance)} {symbol}
-                </span>
-              </p>
-            </CardContent>
-          </Card>
+            {walletQuery.data.policy.showReservedBreakdown && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardDescription>Reserved in Pending Returns</CardDescription>
+                  <CardTitle className="font-mono text-2xl">
+                    {formatCoinAmount(walletQuery.data.wallet.reservedBalance)} {symbol}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="text-xs text-[var(--text-secondary)]">
+                  Total posted: {formatCoinAmount(walletQuery.data.wallet.balance)} {symbol}
+                </CardContent>
+              </Card>
+            )}
 
-          <Card>
-            <CardHeader>
-              <CardDescription>Return Virtual Coins</CardDescription>
-              <CardTitle className="text-base">
-                {walletQuery.data.parentAdmin
-                  ? `${walletQuery.data.parentAdmin.displayName} (@${walletQuery.data.parentAdmin.username})`
-                  : 'Verified Parent Admin'}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
-              <Button asChild size="sm">
-                <Link to="/player/coin-returns/new">Request Coin Return</Link>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/player/coin-returns">My Returns</Link>
-              </Button>
-            </CardContent>
-          </Card>
+            {walletQuery.data.policy.showReceivedAndReturnedTotals && (
+              <>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription className="flex items-center gap-1">
+                      <ArrowDownLeft className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                      Points Received
+                    </CardDescription>
+                    <CardTitle className="font-mono text-2xl">
+                      {formatCoinAmount(walletQuery.data.summary.totalReceived)} {symbol}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-xs text-[var(--text-secondary)]">
+                    Cumulative verified credits
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardDescription className="flex items-center gap-1">
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[var(--player-accent-electric)]" />
+                      Points Returned
+                    </CardDescription>
+                    <CardTitle className="font-mono text-2xl">
+                      {formatCoinAmount(walletQuery.data.summary.totalReturned)} {symbol}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-xs text-[var(--text-secondary)]">
+                    Parent:{' '}
+                    {walletQuery.data.parentAdmin
+                      ? `@${walletQuery.data.parentAdmin.username}`
+                      : 'Assigned Admin'}
+                  </CardContent>
+                </Card>
+              </>
+            )}
+          </div>
+
+          <p className="text-xs text-[var(--text-secondary)]">
+            {walletQuery.data.policy.nonMonetaryNotice}
+          </p>
         </div>
       )}
 
       <Card>
         <CardHeader className="pb-3">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div>
-              <CardTitle>Transaction History</CardTitle>
-              <CardDescription>
-                All virtual point movements involving your wallet.
-              </CardDescription>
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
+          <div>
+            <CardTitle>Complete Transaction History</CardTitle>
+            <CardDescription>
+              All authorized virtual point debits and credits involving your wallet.
+            </CardDescription>
+          </div>
+          <form
+            onSubmit={applyTxFilters}
+            className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5"
+          >
+            <Input
+              value={refSearch}
+              onChange={(e) => setRefSearch(e.target.value)}
+              placeholder="Reference (TXN-... / RTN-...)..."
+            />
+            <Select
+              aria-label="Transaction type filter"
+              value={txFilters.transactionType ?? ''}
+              onChange={(e) =>
                 setTxFilters((p) => ({
                   ...p,
                   page: 1,
-                  referenceCode: refSearch.trim() || undefined,
-                }));
-              }}
-              className="flex gap-2"
+                  transactionType: (e.target.value ||
+                    undefined) as ListCoinTransactionsQuery['transactionType'],
+                }))
+              }
             >
-              <Input
-                value={refSearch}
-                onChange={(e) => setRefSearch(e.target.value)}
-                placeholder="Search reference..."
-              />
-              <Button type="submit" size="sm" variant="outline">
-                Search
-              </Button>
-            </form>
-          </div>
+              <option value="">All Types</option>
+              <option value="ADMIN_ALLOCATION">Admin Allocation</option>
+              <option value="COIN_RETURN">Coin Return</option>
+              <option value="COMPENSATING_ADJUSTMENT">Compensating Adjustment</option>
+            </Select>
+            <Input
+              type="date"
+              aria-label="From date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+            />
+            <Input
+              type="date"
+              aria-label="To date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+            />
+            <Button type="submit" size="sm" variant="outline">
+              Apply Filters
+            </Button>
+          </form>
         </CardHeader>
+
         <CardContent>
           {txQuery.isLoading ? (
             <LoadingState message="Loading transaction history..." />
-          ) : txQuery.isError ? (
+          ) : txQuery.isError || !txQuery.data ? (
             <ErrorState
-              message="Unable to load transaction history."
+              title="Transactions Unavailable"
+              message={
+                txQuery.error instanceof ApiClientError
+                  ? txQuery.error.message
+                  : 'Unable to load transaction history.'
+              }
               onRetry={() => void txQuery.refetch()}
             />
-          ) : !txQuery.data || txQuery.data.items.length === 0 ? (
+          ) : txQuery.data.items.length === 0 ? (
             <EmptyState
-              title="No virtual coin transactions yet"
-              description="Allocations from your administrator will appear here once issued."
+              title="No matching transactions"
+              description="Virtual coin allocations and coin return settlements will appear here."
             />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Reference</TableHead>
+                    <TableHead>Direction</TableHead>
                     <TableHead>Type</TableHead>
                     <TableHead>Amount</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Inspect</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Timestamp</TableHead>
+                    <TableHead className="text-right">Details</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {txQuery.data.items.map((tx) => {
-                    const isCredit =
-                      tx.destinationWalletId === walletQuery.data?.wallet.id;
+                    const isCredit = tx.destinationAccountType === 'PLAYER';
                     return (
                       <TableRow key={tx.id}>
-                        <TableCell className="font-mono text-xs">
+                        <TableCell className="font-mono text-xs font-medium">
                           {tx.referenceCode}
                         </TableCell>
                         <TableCell>
-                          <Badge variant="neutral">{tx.transactionType}</Badge>
+                          <Badge variant={isCredit ? 'success' : 'neutral'}>
+                            {isCredit ? 'CREDIT (+)' : 'DEBIT (-)'}
+                          </Badge>
                         </TableCell>
-                        <TableCell
-                          className={`font-mono font-semibold ${
-                            isCredit
-                              ? 'text-[var(--status-success)]'
-                              : 'text-[var(--text-primary)]'
-                          }`}
-                        >
+                        <TableCell className="text-xs">
+                          {tx.transactionType.replace(/_/g, ' ')}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs font-semibold">
                           {isCredit ? '+' : '-'}
                           {formatCoinAmount(tx.amount)} {symbol}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={tx.status === 'COMPLETED' ? 'success' : 'danger'}
+                          >
+                            {tx.status}
+                          </Badge>
                         </TableCell>
                         <TableCell className="text-xs text-[var(--text-secondary)]">
                           {new Date(tx.createdAt).toLocaleString()}
@@ -205,11 +288,11 @@ export function PlayerWalletPage() {
                         <TableCell className="text-right">
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant="ghost"
                             onClick={() => setSelectedTxId(tx.id)}
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            Details
+                            Inspect
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -217,17 +300,20 @@ export function PlayerWalletPage() {
                   })}
                 </TableBody>
               </Table>
-              <Pagination
-                pagination={txQuery.data.pagination}
-                onPageChange={(page) => setTxFilters((p) => ({ ...p, page }))}
-              />
+
+              {txQuery.data.pagination && (
+                <Pagination
+                  pagination={txQuery.data.pagination}
+                  onPageChange={(page) => setTxFilters((p) => ({ ...p, page }))}
+                />
+              )}
             </div>
           )}
         </CardContent>
       </Card>
 
       <TransactionDetailModal
-        open={selectedTxId !== null}
+        open={Boolean(selectedTxId)}
         onOpenChange={(open) => {
           if (!open) setSelectedTxId(null);
         }}

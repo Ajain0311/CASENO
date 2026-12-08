@@ -173,3 +173,27 @@ All Phase 6 endpoints enforce authentication, active account status (including `
 - `GET /api/notifications/unread-count` — Fast unread badge count.
 - `POST /api/notifications/:id/read` — Marks single owned notification read.
 - `POST /api/notifications/read-all` — Marks all caller notifications read.
+
+---
+
+## Player Website, Lobby, Favorites & Public Config Endpoints (Phase 7)
+
+### Public Non-Sensitive Overview
+- `GET /api/public-config` — Returns public branding (`platformName`, `platformDescription`, `brandingNotice`, `platformLogoRef`, `defaultTheme`, `playerDefaultTheme`, `maintenanceMode`) and enabled public categories without requiring DB connectivity (falls back cleanly to `APP_CONFIG` defaults). Never exposes private settings, users, or wallets.
+
+### Player Website Endpoints (`/api/player/*`)
+All endpoints enforce `requireAuth`, `requireActiveAccount`, `requireRole('PLAYER')`, `requireMfaVerified`, `requirePasswordChanged`, CSRF on mutations, strict `.strict()` Zod validation, and rate limiting:
+- `GET /api/player/home` — Consolidated Player Home view (branding, preferences, wallet available/reserved balances, unread notification count, active announcements, categories, featured/new/favorite games, home section visibility).
+- `GET /api/player/game-categories` — Enabled categories ordered by `displayOrder` with enabled game counts.
+- `GET /api/player/games` — Server-paginated, searchable, filterable (`category`, `difficulty`, `availability`, `featuredOnly`), sortable game catalog (enabled titles only, `isPlayable: false`).
+- `GET /api/player/games/:id` — Single enabled game detail by UUID or slug with category details, instructions, accessibility info, and fairness notice.
+- `GET /api/player/favorites` — Paginated favorite enabled games owned by authenticated Player.
+- `POST /api/player/favorites/:gameId` & `DELETE /api/player/favorites/:gameId` — Duplicate-safe Player favorite management.
+- `GET /api/player/profile` & `PATCH /api/player/profile` — View profile/parent Admin/preferences; edit only permitted fields (`displayName`, `email`, `mobileNumber`, `themePreference`, `language`, `reducedMotion`).
+- `GET /api/player/activity` — Unified paginated Player activity timeline across security audits, wallet transactions, coin returns, and notifications.
+- `GET /api/player/announcements` — Active, scheduled platform announcements.
+- `GET /api/player/support` — Configured support contact details, non-monetary FAQs, coin return guide, and security guidance.
+
+### Super Admin Catalog Extensions (`/api/super-admin/*`)
+- `GET/POST /api/super-admin/game-categories`, `PATCH /api/super-admin/game-categories/reorder`, `PATCH /api/super-admin/game-categories/:id`
+- `GET/POST /api/super-admin/announcements`, `PATCH/DELETE /api/super-admin/announcements/:id`

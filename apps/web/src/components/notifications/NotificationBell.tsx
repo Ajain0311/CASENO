@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import {
@@ -10,7 +10,7 @@ import {
   useUnreadNotificationCountQuery,
 } from '@/hooks/useNotifications';
 
-export function NotificationBell() {
+export function NotificationBell({ viewAllHref }: { viewAllHref?: string } = {}) {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const unreadQuery = useUnreadNotificationCountQuery(true);
@@ -45,20 +45,27 @@ export function NotificationBell() {
         description="Updates on your virtual coin return requests and account activity."
       >
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-[var(--text-secondary)]">
               {unreadCount} unread notification{unreadCount === 1 ? '' : 's'}
             </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={unreadCount === 0 || markAllMutation.isPending}
-              onClick={() => void markAllMutation.mutateAsync()}
-            >
-              <CheckCheck className="h-3.5 w-3.5" />
-              Mark all read
-            </Button>
+            <div className="flex items-center gap-2">
+              {viewAllHref && (
+                <Button asChild variant="ghost" size="sm" onClick={() => setOpen(false)}>
+                  <Link to={viewAllHref}>View all</Link>
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={unreadCount === 0 || markAllMutation.isPending}
+                onClick={() => void markAllMutation.mutateAsync()}
+              >
+                <CheckCheck className="h-3.5 w-3.5" />
+                Mark all read
+              </Button>
+            </div>
           </div>
 
           {listQuery.isLoading ? (

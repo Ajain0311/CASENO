@@ -29,8 +29,13 @@ PostgreSQL via Prisma ORM, compatible with Neon Serverless PostgreSQL (`DATABASE
 21. **`coin_reservations`**: 1:1 reservation lock per pending manual request (`ACTIVE`, `CONSUMED`, `RELEASED`) paired with `coin_wallets.reserved_balance` and `trg_prevent_reservation_double_settlement`.
 22. **`temporary_upload_sessions` & `attachments`**: Staged direct-to-storage upload metadata (`mime_type`, `byte_size`, `width`, `height`, `sha256_checksum`, `exif_stripped`) with 1:1 attachment uniqueness and `trg_prevent_attached_attachment_tampering`.
 23. **`notifications`**: User-scoped in-app notifications (`RETURN_REQUEST_*` events) indexed by `(recipient_user_id, is_read, created_at)`.
+24. **`game_categories`** (Phase 7): Configurable ordered free-play game categories (`slug`, `name`, `description`, `icon_key`, `display_order`, `is_enabled`) pre-seeded with `card`, `puzzle`, `arcade`, `strategy`, `board`, `memory`, `number`, and `casual`.
+25. **`player_game_favorites`** (Phase 7): Player-specific favorite game bindings with unique constraint `(player_user_id, game_id)` and cascading cleanup.
+26. **`platform_announcements`** (Phase 7): Time-windowed plain-text platform announcements (`INFO`, `NOTICE`, `MAINTENANCE`) managed by Super Admin.
+27. **`player_preferences`** (Phase 7): Per-Player persisted UI preferences (`theme_preference`, `language`, `reduced_motion`).
+28. **`game_catalog` extensions** (Phase 7): Adds `is_featured`, `instructions`, and `accessibility_info` while keeping `is_playable` locked `false` until Phase 8.
 
-See [COIN_LEDGER_ARCHITECTURE.md](file:///D:/Projects/CASENO/docs/COIN_LEDGER_ARCHITECTURE.md), [COIN_RETURN_WORKFLOW.md](file:///D:/Projects/CASENO/docs/COIN_RETURN_WORKFLOW.md), [ATTACHMENT_SECURITY.md](file:///D:/Projects/CASENO/docs/ATTACHMENT_SECURITY.md), and [DATABASE_PRIVILEGES.md](file:///D:/Projects/CASENO/docs/DATABASE_PRIVILEGES.md) for the implemented double-entry constraints, reservation model, and role privilege scripts.
+See [COIN_LEDGER_ARCHITECTURE.md](file:///D:/Projects/CASENO/docs/COIN_LEDGER_ARCHITECTURE.md), [COIN_RETURN_WORKFLOW.md](file:///D:/Projects/CASENO/docs/COIN_RETURN_WORKFLOW.md), [ATTACHMENT_SECURITY.md](file:///D:/Projects/CASENO/docs/ATTACHMENT_SECURITY.md), [PLAYER_WEBSITE_ARCHITECTURE.md](file:///D:/Projects/CASENO/docs/PLAYER_WEBSITE_ARCHITECTURE.md), and [DATABASE_PRIVILEGES.md](file:///D:/Projects/CASENO/docs/DATABASE_PRIVILEGES.md) for full details.
 
 ## 2. Separate Runtime vs Migration Privileges
 

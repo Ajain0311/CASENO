@@ -565,7 +565,15 @@ export async function getPlayerWalletOverview(
     return w.id;
   });
 
-  const [policy, wallet, parentLink] = await Promise.all([
+  const [
+    policy,
+    wallet,
+    parentLink,
+    walletDisplaySetting,
+    receivedAgg,
+    returnedAgg,
+    recentTxRows,
+  ] = await Promise.all([
     getCoinPolicySnapshot(prisma),
     prisma.coinWallet.findUniqueOrThrow({
       where: { id: walletId },
@@ -583,7 +591,38 @@ export async function getPlayerWalletOverview(
         },
       },
     }),
+    prisma.systemSetting.findUnique({
+      where: { key: 'game.wallet_display_prefs' },
+      select: { value: true },
+    }),
+    prisma.coinLedgerEntry.aggregate({
+      where: { walletId, direction: 'CREDIT' },
+      _sum: { amount: true },
+    }),
+    prisma.coinTransaction.aggregate({
+      where: {
+        sourceWalletId: walletId,
+        transactionType: 'COIN_RETURN',
+        status: 'COMPLETED',
+      },
+      _sum: { amount: true },
+    }),
+    prisma.coinTransaction.findMany({
+      where: {
+        OR: [{ sourceWalletId: walletId }, { destinationWalletId: walletId }],
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+      include: TX_SUMMARY_INCLUDE,
+    }),
   ]);
+
+  const prefsObj =
+    walletDisplaySetting?.value &&
+    typeof walletDisplaySetting.value === 'object' &&
+    !Array.isArray(walletDisplaySetting.value)
+      ? (walletDisplaySetting.value as Record<string, unknown>)
+      : {};
 
   return {
     policy: {
@@ -591,8 +630,16 @@ export async function getPlayerWalletOverview(
       coinSymbol: policy.coinSymbol,
       nonMonetaryNotice:
         'Virtual coins are non-purchasable, non-redeemable demonstration points for free-play mechanics only.',
+      showReservedBreakdown: prefsObj.showReservedBreakdown !== false,
+      showDailyReturnQuota: prefsObj.showDailyReturnQuota !== false,
+      showReceivedAndReturnedTotals: prefsObj.showReceivedAndReturnedTotals !== false,
     },
     wallet: toCoinWalletDto(wallet),
+    summary: {
+      totalReceived: (receivedAgg._sum.amount ?? 0n).toString(10),
+      totalReturned: (returnedAgg._sum.amount ?? 0n).toString(10),
+    },
+    recentTransactions: recentTxRows.map((r) => toCoinTransactionDto(r)),
     parentAdmin: parentLink?.parentUser ?? null,
   };
 }

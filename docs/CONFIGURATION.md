@@ -34,11 +34,11 @@ Centralized configuration lives in `packages/config` (`@caseno/config`) with str
 
 ### C. Database-Backed Business Configuration Registry (`packages/config/src/settings-registry.ts` & `business-defaults.ts`)
 Typed registry (`BUSINESS_SETTINGS_DEFINITIONS` / `BUSINESS_SETTINGS_MAP`) backing `system_settings` and `system_setting_history` with Zod validation, min/max bounds, allowed values, public/private visibility, versioned concurrency control (`expectedVersion`), and audit logging:
-- **General (`general.*`)**: `platform_name`, `platform_description`, `branding_notice`, `default_theme`, `default_language`, `timezone`, `maintenance_mode`, `support_contact`
+- **General (`general.*`)**: `platform_name`, `platform_description`, `branding_notice`, `platform_logo_ref`, `default_theme`, `player_default_theme`, `default_language`, `timezone`, `maintenance_mode`, `support_contact`
 - **Account (`account.*`)**: `max_players_per_admin`, `creation_enabled`, `min_username_length`, `max_username_length`, `default_player_status`
 - **Virtual Coin (`virtual_coin.*`, active in Phase 5)**: `display_name`, `symbol`, `module_enabled`, `min_allocation_amount`, `max_allocation_amount`, `min_return_amount`, `max_return_amount`, `daily_admin_allocation_limit`, `daily_super_admin_allocation_limit`, `max_demonstration_supply`, `max_issuance_per_operation`, `daily_super_admin_issuance_limit`
 - **Return Request (`return_request.*`, active in Phase 6)**: `module_enabled`, `approval_required`, `daily_player_return_limit`, `max_pending_per_player`, `player_cancellation_enabled`, `attachment_required`, `remarks_required`, `max_attachment_size_bytes` (default 5 MB, hard cap 10 MB), `allowed_image_formats`, `expiration_hours`, `attachment_retention_days`
-- **Game (`game.*`, versioned for Phase 8 sessions)**: `lobby_enabled`, `default_difficulty`, `available_difficulties`, `max_session_duration_minutes`, `feature_flags`, `instructions_notice`, `transparent_mechanics_notice`
+- **Game (`game.*`, lobby active in Phase 7; engines Phase 8)**: `lobby_enabled`, `default_difficulty`, `available_difficulties`, `max_session_duration_minutes`, `feature_flags`, `instructions_notice`, `transparent_mechanics_notice`, `home_sections`, `wallet_display_prefs`
 - **Notification (`notification.*`)**: `in_app_enabled`, `account_activity_enabled`, `return_request_enabled`, `admin_announcement`
 
 Unregistered setting keys are rejected, and private settings are never exposed on public endpoints.

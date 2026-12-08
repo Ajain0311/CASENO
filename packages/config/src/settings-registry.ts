@@ -133,11 +133,45 @@ export const BUSINESS_SETTINGS_DEFINITIONS = [
     category: 'general',
     valueType: 'string',
     defaultValue: 'Contact your assigned administrator for account support.',
-    schema: z.string().trim().min(4).max(200),
+    schema: z.string().trim().max(200),
     isPublic: true,
     editable: true,
     versioned: false,
     description: 'Support instructions displayed to platform users.',
+  },
+  {
+    key: 'general.platform_logo_ref',
+    label: 'Platform Logo Reference',
+    category: 'general',
+    valueType: 'string',
+    defaultValue: '',
+    schema: z
+      .string()
+      .trim()
+      .max(240)
+      .refine(
+        (v) =>
+          v === '' ||
+          (/^https?:\/\/[^\s<>"]+$/i.test(v) || /^\/[a-zA-Z0-9._/-]+$/.test(v)),
+        'Logo reference must be an empty string, relative /path, or http(s) URL without HTML characters.',
+      ),
+    isPublic: true,
+    editable: true,
+    versioned: false,
+    description: 'Optional external or relative logo URL rendered in public and Player headers.',
+  },
+  {
+    key: 'general.player_default_theme',
+    label: 'Player Website Default Theme',
+    category: 'general',
+    valueType: 'string',
+    defaultValue: 'dark',
+    schema: z.enum(THEME_VALUES),
+    allowedValues: THEME_VALUES,
+    isPublic: true,
+    editable: true,
+    versioned: false,
+    description: 'Default theme mode proposed for new Player sessions (dark recommended).',
   },
 
   // --- Account Settings ---
@@ -607,6 +641,41 @@ export const BUSINESS_SETTINGS_DEFINITIONS = [
     editable: true,
     versioned: true,
     description: 'Fairness disclosure displayed alongside free-play difficulty selectors.',
+  },
+  {
+    key: 'game.home_sections',
+    label: 'Player Home Section Visibility',
+    category: 'game',
+    valueType: 'json_object',
+    defaultValue: {
+      showFeatured: true,
+      showCategories: true,
+      showNewGames: true,
+      showFavorites: true,
+      showRecentlyPlayed: true,
+      showAnnouncements: true,
+    },
+    schema: z.record(z.string().min(1).max(50), z.boolean()),
+    isPublic: false,
+    editable: true,
+    versioned: false,
+    description: 'Controls visibility of sections on the Player Home page.',
+  },
+  {
+    key: 'game.wallet_display_prefs',
+    label: 'Player Wallet Display Preferences',
+    category: 'game',
+    valueType: 'json_object',
+    defaultValue: {
+      showReservedBreakdown: true,
+      showDailyReturnQuota: true,
+      showReceivedAndReturnedTotals: true,
+    },
+    schema: z.record(z.string().min(1).max(50), z.boolean()),
+    isPublic: false,
+    editable: true,
+    versioned: false,
+    description: 'Controls non-monetary summary breakdowns displayed in the Player wallet.',
   },
 
   // --- Notification Settings ---

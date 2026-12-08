@@ -1,157 +1,374 @@
-import type { ReactNode } from 'react';
-import { ArrowLeftRight, Coins, Gamepad2, KeyRound, Laptop, LogOut } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Activity,
+  ChevronDown,
+  Coins,
+  Gamepad2,
+  Heart,
+  HelpCircle,
+  Home,
+  KeyRound,
+  Laptop,
+  LayoutGrid,
+  LogOut,
+  Search,
+  User,
+  Wallet,
+} from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/primitives';
 import { webConfig } from '@/config/env';
-import { useLogoutMutation } from '@/hooks/useAuth';
+import { useCurrentUser, useLogoutMutation } from '@/hooks/useAuth';
 import { usePlayerWalletOverviewQuery } from '@/hooks/useCoins';
+import { usePlayerGameCategoriesQuery, usePlayerHomeQuery } from '@/hooks/usePlayer';
+import { cn } from '@/lib/utils';
 import { formatCoinAmount } from '@/services/coins.service';
+
+const DESKTOP_NAV = [
+  { to: '/player', label: 'Home', exact: true },
+  { to: '/player/games', label: 'Games' },
+  { to: '/player/favorites', label: 'Favorites' },
+  { to: '/player/wallet', label: 'Wallet' },
+  { to: '/player/coin-returns', label: 'Returns' },
+  { to: '/player/activity', label: 'Activity' },
+  { to: '/player/support', label: 'Support' },
+] as const;
 
 export function PlayerLayout({ children }: { children?: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { data: authData } = useCurrentUser();
+  const homeQuery = usePlayerHomeQuery();
   const walletQuery = usePlayerWalletOverviewQuery();
+  const categoriesQuery = usePlayerGameCategoriesQuery();
   const logoutMutation = useLogoutMutation();
 
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showCategoriesBar, setShowCategoriesBar] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
+  // Sync persisted user reduced-motion preference onto root element cleanly
+  useEffect(() => {
+    const reduced = homeQuery.data?.player.preferences.reducedMotion ?? false;
+    if (reduced) {
+      document.documentElement.setAttribute('data-reduced-motion', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-reduced-motion');
+    }
+    return () => {
+      document.documentElement.removeAttribute('data-reduced-motion');
+    };
+  }, [homeQuery.data?.player.preferences.reducedMotion]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchTerm.trim();
+    navigate(
+      trimmed ? `/player/games?search=${encodeURIComponent(trimmed)}` : '/player/games',
+    );
+  };
+
   const handleLogout = async () => {
+    setProfileMenuOpen(false);
     await logoutMutation.mutateAsync();
     navigate('/login', { replace: true });
   };
 
-  const symbol = walletQuery.data?.policy.coinSymbol ?? 'VC';
-  const balanceText = walletQuery.data
-    ? `${formatCoinAmount(walletQuery.data.wallet.availableBalance)} ${symbol}`
-    : `— ${symbol}`;
+  const symbol = walletQuery.data?.policy.coinSymbol ?? homeQuery.data?.coinSymbol ?? 'VC';
+  const availableRaw =
+    walletQuery.data?.wallet.availableBalance ?? homeQuery.data?.wallet.availableBalance;
+  const balanceText = availableRaw ? `${formatCoinAmount(availableRaw)} ${symbol}` : `— ${symbol}`;
+  const platformName = homeQuery.data?.branding.platformName ?? webConfig.appName;
+  const logoRef = homeQuery.data?.branding.logoRef;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-4">
-            <Link to="/player" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent-player)] text-[var(--accent-player-foreground)]">
-                <Gamepad2 className="h-4 w-4" />
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <Link to="/player" className="flex shrink-0 items-center gap-2">
+              {logoRef ? (
+                <img
+                  src={logoRef}
+                  alt={platformName}
+                  className="h-8 w-8 rounded-[var(--radius-md)] object-cover"
+                />
+              ) : (
+                <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-accent-electric)] text-white shadow-sm">
+                  <Gamepad2 className="h-4 w-4" />
+                </span>
+              )}
+              <span className="text-sm font-bold tracking-tight sm:text-base">
+                {platformName}
               </span>
-              <span className="font-semibold tracking-tight">{webConfig.appName}</span>
             </Link>
-            <Badge variant="neutral" className="hidden md:inline-flex">
-              Free-Play Lobby
-            </Badge>
-            <nav className="hidden items-center gap-3 text-xs font-medium sm:flex">
-              <Link
-                to="/player"
-                className={
-                  location.pathname === '/player'
-                    ? 'text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }
+
+            <nav
+              aria-label="Player desktop navigation"
+              className="hidden items-center gap-1 lg:flex"
+            >
+              {DESKTOP_NAV.map((item) => {
+                const active =
+                  'exact' in item && item.exact
+                    ? location.pathname === item.to
+                    : location.pathname.startsWith(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={cn(
+                      'rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors',
+                      active
+                        ? 'bg-[var(--player-surface-interactive)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => setShowCategoriesBar((v) => !v)}
+                aria-expanded={showCategoriesBar}
+                className="flex items-center gap-1 rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]"
               >
-                Lobby
-              </Link>
-              <Link
-                to="/player/wallet"
-                className={
-                  location.pathname.startsWith('/player/wallet')
-                    ? 'text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }
-              >
-                Wallet
-              </Link>
-              <Link
-                to="/player/coin-returns"
-                className={
-                  location.pathname.startsWith('/player/coin-returns')
-                    ? 'text-[var(--text-primary)]'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }
-              >
-                Coin Returns
-              </Link>
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Categories
+              </button>
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="hidden max-w-xs flex-1 items-center md:flex"
+            role="search"
+          >
+            <div className="relative w-full">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+              <Input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search games..."
+                aria-label="Search free-play games"
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+          </form>
+
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <Link
               to="/player/wallet"
-              className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-3 py-1 font-mono text-xs font-semibold text-[var(--text-primary)]"
-              title="Read-only virtual coin balance"
+              className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--player-surface-interactive)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--player-accent-electric)] sm:px-3 sm:text-xs"
+              title="Available virtual coin balance"
             >
-              <Coins className="h-3.5 w-3.5 text-[var(--accent-player)]" />
-              <span>{balanceText}</span>
+              <Coins className="h-3.5 w-3.5 shrink-0 text-[var(--accent-player)]" />
+              <span className="truncate">{balanceText}</span>
             </Link>
-            <Link
-              to="/sessions"
-              className="hidden text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:inline"
-            >
-              Sessions
-            </Link>
-            <Link
-              to="/change-password"
-              className="hidden text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:inline"
-            >
-              Password
-            </Link>
-            <NotificationBell />
+
+            <NotificationBell viewAllHref="/player/notifications" />
             <ThemeToggle />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void handleLogout()}
-              disabled={logoutMutation.isPending}
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Sign Out</span>
-            </Button>
+
+            <div className="relative hidden sm:block">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-expanded={profileMenuOpen}
+                onClick={() => setProfileMenuOpen((v) => !v)}
+                className="gap-1.5"
+              >
+                <User className="h-3.5 w-3.5" />
+                <span className="max-w-[96px] truncate">
+                  {authData?.user.displayName ?? authData?.user.username ?? 'Profile'}
+                </span>
+                <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
+              </Button>
+
+              {profileMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-1.5 w-52 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 shadow-lg"
+                >
+                  <Link
+                    to="/player/profile"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <User className="h-3.5 w-3.5" />
+                    Profile & Theme
+                  </Link>
+                  <Link
+                    to="/player/favorites"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <Heart className="h-3.5 w-3.5" />
+                    Favorite Games
+                  </Link>
+                  <Link
+                    to="/sessions"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <Laptop className="h-3.5 w-3.5" />
+                    Active Sessions
+                  </Link>
+                  <Link
+                    to="/change-password"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" />
+                    Change Password
+                  </Link>
+                  <Link
+                    to="/player/support"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-xs hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <HelpCircle className="h-3.5 w-3.5" />
+                    Help & Rules
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    disabled={logoutMutation.isPending}
+                    className="mt-1 flex w-full items-center gap-2 rounded-[var(--radius-md)] border-t border-[var(--border-subtle)] px-2.5 py-2 text-left text-xs text-[var(--status-danger)] hover:bg-[var(--bg-surface-muted)]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
+
+        {showCategoriesBar && categoriesQuery.data && categoriesQuery.data.length > 0 && (
+          <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60">
+            <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6">
+              <Link
+                to="/player/games"
+                onClick={() => setShowCategoriesBar(false)}
+                className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs font-medium hover:border-[var(--player-accent-electric)]"
+              >
+                All Categories
+              </Link>
+              {categoriesQuery.data.map((cat) => (
+                <Link
+                  key={cat.id}
+                  to={`/player/games?category=${encodeURIComponent(cat.slug)}`}
+                  onClick={() => setShowCategoriesBar(false)}
+                  className="shrink-0 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--player-accent-electric)] hover:text-[var(--text-primary)]"
+                >
+                  {cat.name}
+                  {typeof cat.gameCount === 'number' ? ` (${cat.gameCount})` : ''}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-20 sm:px-6 sm:pb-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 pb-24 sm:px-6 sm:pb-10">
         {children}
       </main>
 
+      <footer className="hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-5 sm:block">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 text-xs text-[var(--text-secondary)]">
+          <div className="space-y-0.5">
+            <p className="font-semibold text-[var(--text-primary)]">{platformName}</p>
+            <p>
+              {homeQuery.data?.branding.nonMonetaryNotice ??
+                'Virtual coins are non-purchasable and non-redeemable free-play units.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/player/games" className="hover:text-[var(--text-primary)]">
+              Game Lobby
+            </Link>
+            <Link to="/player/coin-returns" className="hover:text-[var(--text-primary)]">
+              Coin Returns
+            </Link>
+            <Link to="/player/notifications" className="hover:text-[var(--text-primary)]">
+              Notifications
+            </Link>
+            <Link to="/player/support" className="hover:text-[var(--text-primary)]">
+              Help & Rules
+            </Link>
+          </div>
+        </div>
+      </footer>
+
       <nav
         aria-label="Player mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2 sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 py-1.5 backdrop-blur-sm sm:hidden"
       >
         <Link
           to="/player"
-          className="flex flex-col items-center gap-0.5 text-[11px] text-[var(--text-secondary)]"
+          className={cn(
+            'flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px]',
+            location.pathname === '/player'
+              ? 'font-semibold text-[var(--player-accent-electric)]'
+              : 'text-[var(--text-secondary)]',
+          )}
+        >
+          <Home className="h-4 w-4" />
+          <span>Home</span>
+        </Link>
+        <Link
+          to="/player/games"
+          className={cn(
+            'flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px]',
+            location.pathname.startsWith('/player/games')
+              ? 'font-semibold text-[var(--player-accent-electric)]'
+              : 'text-[var(--text-secondary)]',
+          )}
         >
           <Gamepad2 className="h-4 w-4" />
-          <span>Lobby</span>
+          <span>Games</span>
         </Link>
         <Link
           to="/player/wallet"
-          className="flex flex-col items-center gap-0.5 text-[11px] text-[var(--text-secondary)]"
+          className={cn(
+            'flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px]',
+            location.pathname.startsWith('/player/wallet') ||
+              location.pathname.startsWith('/player/coin-returns')
+              ? 'font-semibold text-[var(--player-accent-electric)]'
+              : 'text-[var(--text-secondary)]',
+          )}
         >
-          <Coins className="h-4 w-4" />
+          <Wallet className="h-4 w-4" />
           <span>Wallet</span>
         </Link>
         <Link
-          to="/player/coin-returns"
-          className="flex flex-col items-center gap-0.5 text-[11px] text-[var(--text-secondary)]"
+          to="/player/activity"
+          className={cn(
+            'flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px]',
+            location.pathname.startsWith('/player/activity')
+              ? 'font-semibold text-[var(--player-accent-electric)]'
+              : 'text-[var(--text-secondary)]',
+          )}
         >
-          <ArrowLeftRight className="h-4 w-4" />
-          <span>Returns</span>
+          <Activity className="h-4 w-4" />
+          <span>Activity</span>
         </Link>
         <Link
-          to="/sessions"
-          className="flex flex-col items-center gap-0.5 text-[11px] text-[var(--text-secondary)]"
+          to="/player/profile"
+          className={cn(
+            'flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-[10px]',
+            location.pathname.startsWith('/player/profile')
+              ? 'font-semibold text-[var(--player-accent-electric)]'
+              : 'text-[var(--text-secondary)]',
+          )}
         >
-          <Laptop className="h-4 w-4" />
-          <span>Sessions</span>
-        </Link>
-        <Link
-          to="/change-password"
-          className="flex flex-col items-center gap-0.5 text-[11px] text-[var(--text-secondary)]"
-        >
-          <KeyRound className="h-4 w-4" />
-          <span>Password</span>
+          <User className="h-4 w-4" />
+          <span>Profile</span>
         </Link>
       </nav>
     </div>

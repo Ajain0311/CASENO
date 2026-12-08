@@ -76,6 +76,7 @@ CASENO/
 - `pnpm verify:phase4` — Run Phase 4 strict schema, effective status, and fail-closed Admin API verification
 - `pnpm verify:phase5` — Run Phase 5 BigInt serialization, fingerprinting, hash-chain, and fail-closed coin API verification
 - `pnpm verify:phase6` — Run Phase 6 return state-machine, attachment magic-byte/pixel-bomb, fail-closed storage, and fail-closed API verification
+- `pnpm verify:phase7` — Run Phase 7 Player branding/config, strict profile/catalog schemas, `/api/public-config`, and fail-closed Player API verification
 
 ## Deferred Configuration & Verification
 

@@ -21,6 +21,12 @@
 
   --accent-player: #0f766e;
   --accent-player-foreground: #ffffff;
+  --player-accent-electric: #4f46e5;
+  --player-accent-electric-hover: #4338ca;
+  --player-surface-hero: #eef2ff;
+  --player-surface-card: #ffffff;
+  --player-surface-interactive: #f8fafc;
+  --player-border-glow: rgba(79, 70, 229, 0.25);
 
   --status-success: #15803d;
   --status-success-bg: #dcfce7;
@@ -56,6 +62,12 @@
 
   --accent-player: #14b8a6;
   --accent-player-foreground: #042f2e;
+  --player-accent-electric: #818cf8;
+  --player-accent-electric-hover: #a5b4fc;
+  --player-surface-hero: #0e1526;
+  --player-surface-card: #121a2d;
+  --player-surface-interactive: #17223a;
+  --player-border-glow: rgba(129, 140, 248, 0.3);
 
   --status-success: #4ade80;
   --status-success-bg: rgba(21, 128, 61, 0.22);

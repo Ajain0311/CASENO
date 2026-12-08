@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import { Gamepad2, KeyRound, ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { loginSchema, type LoginInput } from '@caseno/validation';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -102,12 +103,18 @@ export function LoginPage() {
 
         <Card>
           <CardHeader>
-            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] text-[var(--accent-primary)]">
-              <KeyRound className="h-5 w-5" />
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-surface-interactive)] text-[var(--player-accent-electric)]">
+                <KeyRound className="h-5 w-5" />
+              </div>
+              <Badge variant="neutral" className="gap-1">
+                <Gamepad2 className="h-3 w-3" />
+                Free-Play Access
+              </Badge>
             </div>
             <CardTitle>Sign in to CASENO</CardTitle>
             <CardDescription>
-              Enter your assigned username and password to continue.
+              Enter your administrator-issued username and password. Public registration is disabled.
             </CardDescription>
           </CardHeader>
 

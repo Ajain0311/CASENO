@@ -8,18 +8,23 @@ import {
 import { SECURITY_POLICY } from '@caseno/config';
 import {
   createAdminSchema,
+  createAnnouncementSchema,
   createGameCatalogSchema,
+  createGameCategorySchema,
   idParamSchema,
   listAdminsQuerySchema,
   listAuditLogsQuerySchema,
   listPlayersQuerySchema,
+  reorderGameCategoriesSchema,
   reorderGamesSchema,
   resetAdminPasswordSchema,
   settingKeyParamSchema,
   suspendAccountSchema,
   updateAdminProfileSchema,
+  updateAnnouncementSchema,
   updateBusinessSettingSchema,
   updateGameCatalogSchema,
+  updateGameCategorySchema,
 } from '@caseno/validation';
 import {
   getClientIp,
@@ -47,10 +52,18 @@ import { getAuditLogDetail, listAuditLogs } from './audit-query.service.js';
 import { getSuperAdminDashboard } from './dashboard.service.js';
 import {
   createGameCatalogEntry,
+  createGameCategory,
+  createPlatformAnnouncement,
+  deletePlatformAnnouncement,
   listGameCatalog,
+  listGameCategories,
+  listPlatformAnnouncements,
   reorderGameCatalog,
+  reorderGameCategories,
   setGameCatalogEnabled,
   updateGameCatalogEntry,
+  updateGameCategory,
+  updatePlatformAnnouncement,
 } from './games.service.js';
 import {
   activatePlayerAccount,
@@ -395,6 +408,96 @@ superAdminRouter.post(
       getMeta(req),
     );
     sendSuccess(req, res, item, 200);
+  },
+);
+
+// --- Game Categories (Phase 7) ---
+superAdminRouter.get('/game-categories', async (req, res) => {
+  const items = await listGameCategories();
+  sendSuccess(req, res, { items }, 200);
+});
+
+superAdminRouter.post(
+  '/game-categories',
+  rateLimitSuperAdminWrites,
+  validateRequest({ body: createGameCategorySchema }),
+  async (req, res) => {
+    const item = await createGameCategory(getActor(req), req.body, getMeta(req));
+    sendSuccess(req, res, item, 201);
+  },
+);
+
+superAdminRouter.patch(
+  '/game-categories/reorder',
+  rateLimitSuperAdminWrites,
+  validateRequest({ body: reorderGameCategoriesSchema }),
+  async (req, res) => {
+    const items = await reorderGameCategories(
+      getActor(req),
+      req.body.orderedIds,
+      getMeta(req),
+    );
+    sendSuccess(req, res, { items }, 200);
+  },
+);
+
+superAdminRouter.patch(
+  '/game-categories/:id',
+  rateLimitSuperAdminWrites,
+  validateRequest({ params: idParamSchema, body: updateGameCategorySchema }),
+  async (req, res) => {
+    const item = await updateGameCategory(
+      getActor(req),
+      String(req.params.id),
+      req.body,
+      getMeta(req),
+    );
+    sendSuccess(req, res, item, 200);
+  },
+);
+
+// --- Platform Announcements (Phase 7) ---
+superAdminRouter.get('/announcements', async (req, res) => {
+  const items = await listPlatformAnnouncements();
+  sendSuccess(req, res, { items }, 200);
+});
+
+superAdminRouter.post(
+  '/announcements',
+  rateLimitSuperAdminWrites,
+  validateRequest({ body: createAnnouncementSchema }),
+  async (req, res) => {
+    const item = await createPlatformAnnouncement(getActor(req), req.body, getMeta(req));
+    sendSuccess(req, res, item, 201);
+  },
+);
+
+superAdminRouter.patch(
+  '/announcements/:id',
+  rateLimitSuperAdminWrites,
+  validateRequest({ params: idParamSchema, body: updateAnnouncementSchema }),
+  async (req, res) => {
+    const item = await updatePlatformAnnouncement(
+      getActor(req),
+      String(req.params.id),
+      req.body,
+      getMeta(req),
+    );
+    sendSuccess(req, res, item, 200);
+  },
+);
+
+superAdminRouter.delete(
+  '/announcements/:id',
+  rateLimitSuperAdminWrites,
+  validateRequest({ params: idParamSchema }),
+  async (req, res) => {
+    const data = await deletePlatformAnnouncement(
+      getActor(req),
+      String(req.params.id),
+      getMeta(req),
+    );
+    sendSuccess(req, res, data, 200);
   },
 );
 

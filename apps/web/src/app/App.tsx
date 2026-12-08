@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { ROLE_NAMES } from '@caseno/shared';
@@ -6,6 +6,7 @@ import { ProtectedRouteGuard } from '@/components/common/ProtectedRouteGuard';
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { ThemeProvider } from '@/components/providers/ThemeProvider';
+import { LoadingState } from '@/components/ui/states';
 import { Toaster } from '@/components/ui/toaster';
 import { AUTH_QUERY_KEY, SESSIONS_QUERY_KEY } from '@/hooks/useAuth';
 import { AdminLayout } from '@/layouts/AdminLayout';
@@ -33,6 +34,42 @@ import { PlayerCoinReturnNewPage } from '@/pages/player/PlayerCoinReturnNewPage'
 import { PlayerCoinReturnsPage } from '@/pages/player/PlayerCoinReturnsPage';
 import { PlayerLobbyPage } from '@/pages/player/PlayerLobbyPage';
 import { PlayerWalletPage } from '@/pages/player/PlayerWalletPage';
+
+const PlayerGamesPage = lazy(() =>
+  import('@/pages/player/PlayerGamesPage').then((m) => ({
+    default: m.PlayerGamesPage,
+  })),
+);
+const PlayerGameDetailPage = lazy(() =>
+  import('@/pages/player/PlayerGameDetailPage').then((m) => ({
+    default: m.PlayerGameDetailPage,
+  })),
+);
+const PlayerFavoritesPage = lazy(() =>
+  import('@/pages/player/PlayerFavoritesPage').then((m) => ({
+    default: m.PlayerFavoritesPage,
+  })),
+);
+const PlayerActivityPage = lazy(() =>
+  import('@/pages/player/PlayerActivityPage').then((m) => ({
+    default: m.PlayerActivityPage,
+  })),
+);
+const PlayerNotificationsPage = lazy(() =>
+  import('@/pages/player/PlayerNotificationsPage').then((m) => ({
+    default: m.PlayerNotificationsPage,
+  })),
+);
+const PlayerProfilePage = lazy(() =>
+  import('@/pages/player/PlayerProfilePage').then((m) => ({
+    default: m.PlayerProfilePage,
+  })),
+);
+const PlayerSupportPage = lazy(() =>
+  import('@/pages/player/PlayerSupportPage').then((m) => ({
+    default: m.PlayerSupportPage,
+  })),
+);
 import { SessionsPage } from '@/pages/SessionsPage';
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage';
 import { AdminDetailPage } from '@/pages/super-admin/AdminDetailPage';
@@ -178,16 +215,25 @@ export function App() {
                 element={
                   <ProtectedRouteGuard requiredRole={ROLE_NAMES.PLAYER}>
                     <PlayerLayout>
-                      <Outlet />
+                      <Suspense fallback={<LoadingState message="Loading page..." />}>
+                        <Outlet />
+                      </Suspense>
                     </PlayerLayout>
                   </ProtectedRouteGuard>
                 }
               >
                 <Route index element={<PlayerLobbyPage />} />
+                <Route path="games" element={<PlayerGamesPage />} />
+                <Route path="games/:id" element={<PlayerGameDetailPage />} />
+                <Route path="favorites" element={<PlayerFavoritesPage />} />
                 <Route path="wallet" element={<PlayerWalletPage />} />
                 <Route path="coin-returns" element={<PlayerCoinReturnsPage />} />
                 <Route path="coin-returns/new" element={<PlayerCoinReturnNewPage />} />
                 <Route path="coin-returns/:id" element={<PlayerCoinReturnDetailPage />} />
+                <Route path="activity" element={<PlayerActivityPage />} />
+                <Route path="notifications" element={<PlayerNotificationsPage />} />
+                <Route path="profile" element={<PlayerProfilePage />} />
+                <Route path="support" element={<PlayerSupportPage />} />
               </Route>
 
               <Route path="*" element={<NotFoundPage />} />

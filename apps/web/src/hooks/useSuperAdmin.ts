@@ -1,20 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   CreateAdminInput,
+  CreateAnnouncementInput,
   CreateGameCatalogInput,
+  CreateGameCategoryInput,
   ListAdminsQuery,
   ListAuditLogsQuery,
   ListPlayersQuery,
   ResetAdminPasswordInput,
   UpdateAdminProfileInput,
+  UpdateAnnouncementInput,
   UpdateBusinessSettingInput,
   UpdateGameCatalogInput,
+  UpdateGameCategoryInput,
 } from '@caseno/validation';
 import {
   activateAdmin,
   activatePlayer,
   createAdmin,
   createGameCatalog,
+  createSuperAdminAnnouncement,
+  createSuperAdminGameCategory,
+  deleteSuperAdminAnnouncement,
   fetchAdminDetail,
   fetchAdmins,
   fetchAuditLogDetail,
@@ -24,9 +31,12 @@ import {
   fetchGlobalPlayerDetail,
   fetchGlobalPlayers,
   fetchSettingHistory,
+  fetchSuperAdminAnnouncements,
   fetchSuperAdminDashboard,
+  fetchSuperAdminGameCategories,
   fetchSuperAdminSecurityOverview,
   reorderGames,
+  reorderSuperAdminGameCategories,
   resetAdminPassword,
   resetBusinessSetting,
   revokeAdminSessions,
@@ -37,6 +47,8 @@ import {
   updateAdminProfile,
   updateBusinessSetting,
   updateGameCatalog,
+  updateSuperAdminAnnouncement,
+  updateSuperAdminGameCategory,
 } from '@/services/super-admin.service';
 
 export function useSuperAdminDashboardQuery() {
@@ -281,5 +293,92 @@ export function useSuperAdminSecurityQuery() {
   return useQuery({
     queryKey: ['super-admin', 'security'],
     queryFn: fetchSuperAdminSecurityOverview,
+  });
+}
+
+export function useSuperAdminGameCategoriesQuery() {
+  return useQuery({
+    queryKey: ['super-admin', 'game-categories'],
+    queryFn: fetchSuperAdminGameCategories,
+  });
+}
+
+export function useCreateGameCategoryMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateGameCategoryInput) => createSuperAdminGameCategory(input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['super-admin', 'game-categories'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'game-categories'] });
+    },
+  });
+}
+
+export function useUpdateGameCategoryMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      categoryId,
+      input,
+    }: {
+      categoryId: string;
+      input: UpdateGameCategoryInput;
+    }) => updateSuperAdminGameCategory(categoryId, input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['super-admin', 'game-categories'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'game-categories'] });
+    },
+  });
+}
+
+export function useReorderGameCategoriesMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderedIds: string[]) => reorderSuperAdminGameCategories(orderedIds),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['super-admin', 'game-categories'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'game-categories'] });
+    },
+  });
+}
+
+export function useSuperAdminAnnouncementsQuery() {
+  return useQuery({
+    queryKey: ['super-admin', 'announcements'],
+    queryFn: fetchSuperAdminAnnouncements,
+  });
+}
+
+export function useCreateAnnouncementMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateAnnouncementInput) => createSuperAdminAnnouncement(input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['super-admin', 'announcements'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'home'] });
+    },
+  });
+}
+
+export function useUpdateAnnouncementMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateAnnouncementInput }) =>
+      updateSuperAdminAnnouncement(id, input),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['super-admin', 'announcements'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'home'] });
+    },
+  });
+}
+
+export function useDeleteAnnouncementMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteSuperAdminAnnouncement(id),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['super-admin', 'announcements'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'home'] });
+    },
   });
 }

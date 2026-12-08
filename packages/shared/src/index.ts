@@ -322,9 +322,12 @@ export interface GameCatalogItemDto {
   slug: string;
   category: string;
   description: string | null;
+  instructions: string | null;
+  accessibilityInfo: string | null;
   thumbnailRef: string | null;
   displayOrder: number;
   isEnabled: boolean;
+  isFeatured: boolean;
   isPlayable: false;
   maintenanceMode: boolean;
   supportedDifficulties: FreePlayDifficulty[];
@@ -663,8 +666,16 @@ export interface PlayerWalletOverviewDto {
     coinDisplayName: string;
     coinSymbol: string;
     nonMonetaryNotice: string;
+    showReservedBreakdown: boolean;
+    showDailyReturnQuota: boolean;
+    showReceivedAndReturnedTotals: boolean;
   };
   wallet: CoinWalletDto;
+  summary: {
+    totalReceived: string;
+    totalReturned: string;
+  };
+  recentTransactions: CoinTransactionDto[];
   parentAdmin: {
     id: string;
     username: string;
@@ -876,4 +887,162 @@ export interface SuperAdminCoinReturnOverviewDto {
     cancelled: number;
     expired: number;
   };
+}
+
+/**
+ * Phase 7 — Player Website, Game Lobby Categories, Favorites, Announcements & Preferences
+ */
+export interface GameCategoryDto {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  iconKey: string | null;
+  displayOrder: number;
+  isEnabled: boolean;
+  gameCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AnnouncementSeverity = 'INFO' | 'NOTICE' | 'MAINTENANCE';
+
+export interface PlatformAnnouncementDto {
+  id: string;
+  title: string;
+  body: string;
+  severity: AnnouncementSeverity;
+  isActive: boolean;
+  startsAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PlayerGameAvailabilityState =
+  | 'PLAYABLE'
+  | 'COMING_SOON'
+  | 'MAINTENANCE'
+  | 'DISABLED';
+
+export interface PlayerGameCardDto extends GameCatalogItemDto {
+  categoryName: string | null;
+  isFavorite: boolean;
+  availabilityState: PlayerGameAvailabilityState;
+}
+
+export interface PlayerGameDetailDto extends PlayerGameCardDto {
+  categoryDetails: GameCategoryDto | null;
+  instructionsNotice: string;
+  transparentMechanicsNotice: string;
+  maxSessionDurationMinutes: number;
+}
+
+export interface PlayerPreferenceDto {
+  themePreference: 'light' | 'dark' | 'system';
+  language: 'en';
+  reducedMotion: boolean;
+}
+
+export interface PlayerProfileDto {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  mobileNumber: string | null;
+  status: AccountStatus;
+  effectiveStatus: EffectiveAccountStatus;
+  lastLoginAt: string | null;
+  createdAt: string;
+  parentAdmin: {
+    id: string;
+    username: string;
+    displayName: string;
+  } | null;
+  preferences: PlayerPreferenceDto;
+}
+
+export type PlayerActivityKind =
+  | 'SECURITY'
+  | 'WALLET_TRANSACTION'
+  | 'COIN_RETURN'
+  | 'NOTIFICATION';
+
+export interface PlayerActivityItemDto {
+  id: string;
+  kind: PlayerActivityKind;
+  title: string;
+  description: string;
+  referenceCode: string | null;
+  amount: string | null;
+  statusLabel: string | null;
+  actionUrl: string | null;
+  createdAt: string;
+}
+
+export interface PlayerHomeDto {
+  branding: {
+    platformName: string;
+    platformTagline: string;
+    logoRef: string | null;
+    nonMonetaryNotice: string;
+    defaultTheme: 'light' | 'dark' | 'system';
+  };
+  player: {
+    id: string;
+    username: string;
+    displayName: string;
+    preferences: PlayerPreferenceDto;
+  };
+  wallet: CoinWalletDto;
+  coinSymbol: string;
+  coinDisplayName: string;
+  unreadNotificationCount: number;
+  lobbyEnabled: boolean;
+  maintenanceMode: boolean;
+  homeSections: {
+    showFeatured: boolean;
+    showCategories: boolean;
+    showNewGames: boolean;
+    showFavorites: boolean;
+    showRecentlyPlayed: boolean;
+    showAnnouncements: boolean;
+  };
+  announcements: PlatformAnnouncementDto[];
+  bannerAnnouncement: string | null;
+  categories: GameCategoryDto[];
+  featuredGames: PlayerGameCardDto[];
+  newGames: PlayerGameCardDto[];
+  favoriteGames: PlayerGameCardDto[];
+  allGamesCount: number;
+}
+
+export interface PlayerSupportDto {
+  isConfigured: boolean;
+  supportContact: string | null;
+  platformName: string;
+  nonMonetaryNotice: string;
+  instructionsNotice: string;
+  transparentMechanicsNotice: string;
+  faqs: Array<{
+    question: string;
+    answer: string;
+  }>;
+  coinReturnGuide: string[];
+  securityGuidance: string[];
+}
+
+export interface PublicPlatformOverviewDto {
+  platformName: string;
+  platformDescription: string;
+  brandingNotice: string;
+  platformLogoRef: string | null;
+  defaultTheme: 'light' | 'dark' | 'system';
+  playerDefaultTheme: 'light' | 'dark' | 'system';
+  maintenanceMode: boolean;
+  categories: Array<{
+    slug: string;
+    name: string;
+    description: string | null;
+  }>;
 }

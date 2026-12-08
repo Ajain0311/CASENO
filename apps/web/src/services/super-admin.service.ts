@@ -6,9 +6,11 @@ import type {
   BusinessSettingItemDto,
   CreateAdminResultDto,
   GameCatalogItemDto,
+  GameCategoryDto,
   GlobalPlayerDetailDto,
   GlobalPlayerSummaryDto,
   PaginationMeta,
+  PlatformAnnouncementDto,
   ResetAdminPasswordResultDto,
   SettingHistoryItemDto,
   SuperAdminDashboardDto,
@@ -16,14 +18,18 @@ import type {
 } from '@caseno/shared';
 import type {
   CreateAdminInput,
+  CreateAnnouncementInput,
   CreateGameCatalogInput,
+  CreateGameCategoryInput,
   ListAdminsQuery,
   ListAuditLogsQuery,
   ListPlayersQuery,
   ResetAdminPasswordInput,
   UpdateAdminProfileInput,
+  UpdateAnnouncementInput,
   UpdateBusinessSettingInput,
   UpdateGameCatalogInput,
+  UpdateGameCategoryInput,
 } from '@caseno/validation';
 import { apiRequest, apiRequestWithMeta } from './api-client';
 
@@ -242,4 +248,71 @@ export function fetchAuditLogDetail(auditId: string): Promise<AuditLogDetailDto>
 
 export function fetchSuperAdminSecurityOverview(): Promise<SuperAdminSecurityOverviewDto> {
   return apiRequest<SuperAdminSecurityOverviewDto>('/super-admin/security');
+}
+
+export async function fetchSuperAdminGameCategories(): Promise<GameCategoryDto[]> {
+  const data = await apiRequest<{ items: GameCategoryDto[] }>('/super-admin/game-categories');
+  return data.items;
+}
+
+export function createSuperAdminGameCategory(
+  input: CreateGameCategoryInput,
+): Promise<GameCategoryDto> {
+  return apiRequest<GameCategoryDto>('/super-admin/game-categories', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function updateSuperAdminGameCategory(
+  categoryId: string,
+  input: UpdateGameCategoryInput,
+): Promise<GameCategoryDto> {
+  return apiRequest<GameCategoryDto>(
+    `/super-admin/game-categories/${encodeURIComponent(categoryId)}`,
+    { method: 'PATCH', body: input },
+  );
+}
+
+export async function reorderSuperAdminGameCategories(
+  orderedIds: string[],
+): Promise<GameCategoryDto[]> {
+  const data = await apiRequest<{ items: GameCategoryDto[] }>(
+    '/super-admin/game-categories/reorder',
+    { method: 'PATCH', body: { orderedIds } },
+  );
+  return data.items;
+}
+
+export async function fetchSuperAdminAnnouncements(): Promise<PlatformAnnouncementDto[]> {
+  const data = await apiRequest<{ items: PlatformAnnouncementDto[] }>(
+    '/super-admin/announcements',
+  );
+  return data.items;
+}
+
+export function createSuperAdminAnnouncement(
+  input: CreateAnnouncementInput,
+): Promise<PlatformAnnouncementDto> {
+  return apiRequest<PlatformAnnouncementDto>('/super-admin/announcements', {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function updateSuperAdminAnnouncement(
+  id: string,
+  input: UpdateAnnouncementInput,
+): Promise<PlatformAnnouncementDto> {
+  return apiRequest<PlatformAnnouncementDto>(
+    `/super-admin/announcements/${encodeURIComponent(id)}`,
+    { method: 'PATCH', body: input },
+  );
+}
+
+export function deleteSuperAdminAnnouncement(id: string): Promise<{ deleted: true }> {
+  return apiRequest<{ deleted: true }>(
+    `/super-admin/announcements/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  );
 }

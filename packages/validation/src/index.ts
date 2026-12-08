@@ -280,9 +280,12 @@ export const createGameCatalogSchema = z.object({
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens.'),
   category: z.string().trim().min(2).max(60),
   description: z.string().trim().max(1000).nullable().optional(),
+  instructions: z.string().trim().max(3000).nullable().optional(),
+  accessibilityInfo: z.string().trim().max(500).nullable().optional(),
   thumbnailRef: z.string().trim().max(500).nullable().optional(),
   displayOrder: z.number().int().min(0).max(10000).default(0),
   isEnabled: z.boolean().default(false),
+  isFeatured: z.boolean().default(false),
   maintenanceMode: z.boolean().default(false),
   supportedDifficulties: z.array(difficultyEnum).min(1).max(3).default(['standard']),
   gameConfig: safeGameConfigSchema.default({}),
@@ -294,8 +297,11 @@ export const updateGameCatalogSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   category: z.string().trim().min(2).max(60).optional(),
   description: z.string().trim().max(1000).nullable().optional(),
+  instructions: z.string().trim().max(3000).nullable().optional(),
+  accessibilityInfo: z.string().trim().max(500).nullable().optional(),
   thumbnailRef: z.string().trim().max(500).nullable().optional(),
   displayOrder: z.number().int().min(0).max(10000).optional(),
+  isFeatured: z.boolean().optional(),
   maintenanceMode: z.boolean().optional(),
   supportedDifficulties: z.array(difficultyEnum).min(1).max(3).optional(),
   gameConfig: safeGameConfigSchema.optional(),
@@ -689,5 +695,126 @@ export const listNotificationsQuerySchema = paginationQuerySchema.extend({
 });
 
 export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema>;
+
+// =============================================================================
+// Phase 7 — Player Website, Game Lobby, Categories, Favorites & Preferences
+// =============================================================================
+
+export const gameIdOrSlugParamSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .regex(/^[a-z0-9-]+$/i, 'Invalid game identifier or slug.'),
+});
+
+export const gameIdParamSchema = z.object({
+  gameId: uuidSchema,
+});
+
+export const listPlayerGamesQuerySchema = paginationQuerySchema.extend({
+  search: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(60).optional(),
+  difficulty: difficultyEnum.optional(),
+  availability: z.enum(['all', 'playable', 'coming_soon', 'maintenance']).default('all'),
+  featuredOnly: z
+    .preprocess((val) => {
+      if (val === 'true' || val === true) return true;
+      if (val === 'false' || val === false) return false;
+      return undefined;
+    }, z.boolean().optional()),
+  sortBy: z.enum(['displayOrder', 'name', 'newest']).default('displayOrder'),
+});
+
+export type ListPlayerGamesQuery = z.infer<typeof listPlayerGamesQuerySchema>;
+
+export const updateOwnPlayerProfileSchema = z
+  .object({
+    displayName: z
+      .string()
+      .trim()
+      .min(2, 'Display name must be at least 2 characters.')
+      .max(120, 'Display name cannot exceed 120 characters.')
+      .optional(),
+    email: optionalTrimmedEmail,
+    mobileNumber: optionalMobileSchema,
+    themePreference: z.enum(['light', 'dark', 'system']).optional(),
+    language: z.enum(['en']).optional(),
+    reducedMotion: z.boolean().optional(),
+  })
+  .strict();
+
+export type UpdateOwnPlayerProfileInput = z.infer<typeof updateOwnPlayerProfileSchema>;
+
+export const listPlayerActivityQuerySchema = paginationQuerySchema.extend({
+  kind: z.enum(['SECURITY', 'WALLET_TRANSACTION', 'COIN_RETURN', 'NOTIFICATION']).optional(),
+});
+
+export type ListPlayerActivityQuery = z.infer<typeof listPlayerActivityQuerySchema>;
+
+export const createGameCategorySchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(60)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens.'),
+    name: z.string().trim().min(2).max(80),
+    description: z.string().trim().max(300).nullable().optional(),
+    iconKey: z.string().trim().max(40).nullable().optional(),
+    displayOrder: z.number().int().min(0).max(1000).default(0),
+    isEnabled: z.boolean().default(true),
+  })
+  .strict();
+
+export type CreateGameCategoryInput = z.infer<typeof createGameCategorySchema>;
+
+export const updateGameCategorySchema = z
+  .object({
+    name: z.string().trim().min(2).max(80).optional(),
+    description: z.string().trim().max(300).nullable().optional(),
+    iconKey: z.string().trim().max(40).nullable().optional(),
+    displayOrder: z.number().int().min(0).max(1000).optional(),
+    isEnabled: z.boolean().optional(),
+  })
+  .strict();
+
+export type UpdateGameCategoryInput = z.infer<typeof updateGameCategorySchema>;
+
+export const reorderGameCategoriesSchema = z
+  .object({
+    orderedIds: z.array(uuidSchema).min(1).max(100),
+  })
+  .strict();
+
+export type ReorderGameCategoriesInput = z.infer<typeof reorderGameCategoriesSchema>;
+
+export const createAnnouncementSchema = z
+  .object({
+    title: z.string().trim().min(3).max(160),
+    body: z.string().trim().min(5).max(1000),
+    severity: z.enum(['INFO', 'NOTICE', 'MAINTENANCE']).default('INFO'),
+    isActive: z.boolean().default(true),
+    startsAt: z.string().datetime().nullable().optional(),
+    expiresAt: z.string().datetime().nullable().optional(),
+  })
+  .strict();
+
+export type CreateAnnouncementInput = z.infer<typeof createAnnouncementSchema>;
+
+export const updateAnnouncementSchema = z
+  .object({
+    title: z.string().trim().min(3).max(160).optional(),
+    body: z.string().trim().min(5).max(1000).optional(),
+    severity: z.enum(['INFO', 'NOTICE', 'MAINTENANCE']).optional(),
+    isActive: z.boolean().optional(),
+    startsAt: z.string().datetime().nullable().optional(),
+    expiresAt: z.string().datetime().nullable().optional(),
+  })
+  .strict();
+
+export type UpdateAnnouncementInput = z.infer<typeof updateAnnouncementSchema>;
 
 export { z };

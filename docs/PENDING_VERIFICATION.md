@@ -89,7 +89,28 @@ All TypeScript compilation, static builds, bundle secret-leakage checks, cryptog
 - [ ] Ledger reconciliation (`POST /api/super-admin/coins/reconciliation/run`) verified after return completion, verifying `balance`, `reserved_balance`, and `settlement_transaction_id`.
 - [ ] Notification ownership isolation verified (`GET /api/notifications`, `POST /api/notifications/:id/read` reject cross-user access with `404`).
 
-## 6. Business Analyst Confirmations Pending
+## 6. Phase 7 Database-Dependent & Authenticated Browser Verification
+- [ ] Apply migration `20261208100000_phase7_player_lobby_categories_favorites` and privilege script `prisma/privileges/phase7_roles_and_privileges.sql`.
+- [ ] Player login and role-based redirection (`PLAYER` redirects to `/player` and enforces `mustChangePassword`).
+- [ ] Player wallet ownership (`GET /api/player/wallet` returns only caller's `balance`, `reservedBalance`, `availableBalance`, `totalReceived`, `totalReturned`).
+- [ ] Transaction history isolation (`GET /api/player/wallet/transactions` exposes only caller wallet movements).
+- [ ] Favorite game persistence (`POST /api/player/favorites/:gameId` and `DELETE /api/player/favorites/:gameId` persist across page reloads).
+- [ ] Favorite game duplicate prevention (`player_game_favorites_player_user_id_game_id_key` prevents duplicate favorites cleanly).
+- [ ] Game catalog availability enforcement (`isEnabled = false` games excluded; `maintenanceMode = true` marked Maintenance; unimplemented `isPlayable = false` marked Coming Soon).
+- [ ] Disabled game launch rejection (`GET /api/player/games/:id` returns `404` for disabled games or disabled categories).
+- [ ] Player profile ownership (`GET/PATCH /api/player/profile` reads/updates only authenticated caller profile & `player_preferences`).
+- [ ] Unknown profile field rejection (`PATCH /api/player/profile` rejects `username`, `role`, `status`, `balance`, `parentUserId` with `400`).
+- [ ] Notification isolation (`GET /api/notifications`, `POST /api/notifications/:id/read`, `/player/notifications` strictly isolated per recipient).
+- [ ] Coin return integration inside Player portal (`/player/coin-returns/new`, `/player/coin-returns`, `/player/coin-returns/:id`).
+- [ ] Private attachment access inside Player portal (`AttachmentPreviewButton` + `GET /api/attachments/:id/access` ownership enforcement).
+- [ ] Configuration persistence (`general.platform_logo_ref`, `general.player_default_theme`, `game.home_sections`, `game.wallet_display_prefs`, categories, announcements persisted in PostgreSQL).
+- [ ] Maintenance restrictions (`general.maintenance_mode` reflects cleanly on Player Home & blocks coin return submissions).
+- [ ] Suspended Player access rejection (`status !== 'ACTIVE'` blocked across all `/api/player/*` endpoints).
+- [ ] Parent Admin suspension enforcement (`PARENT_ADMIN_SUSPENDED` blocks Player login and API access cleanly).
+- [ ] Responsive authenticated screen verification across `320px`, `375px`, `390px`, tablet, standard desktop, and large desktop viewports in light & dark themes.
+- [ ] Large integer balance display correctness (`64-bit BIGINT` balances formatted cleanly without JavaScript float truncation).
+
+## 7. Business Analyst Confirmations Pending
 - **Effective Hierarchy Suspension Rule**: Confirm with BA whether suspending an `ADMIN` should continue restricting their assigned `PLAYER`s at login/auth time (`PARENT_ADMIN_SUSPENDED`) without altering individual Player `users.status` rows (preserving each Player's own status upon Admin reactivation).
 - **Pending Return Requests During Account Suspension**: Confirm proposed Phase 6 policy that `PENDING` requests belonging to suspended accounts are preserved for audit/monitoring (never deleted) and expire automatically at `expiresAt` to release reserved virtual coins back to `availableBalance`.
 - **Return Processing Mode, Limits & Expiration Defaults**: Confirm initial Phase 6 defaults (`return_request.approval_required = true` / Manual Approval, `min_return_amount = 1`, `max_return_amount = 100,000`, `daily_player_return_limit = 200,000`, `max_pending_per_player = 3`, `player_cancellation_enabled = true`, `expiration_hours = 72`, `max_attachment_size_bytes = 5 MB`, `attachment_retention_days = 90`).

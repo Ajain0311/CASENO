@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowDown, ArrowUp, Edit2, Gamepad2, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Edit2, Gamepad2, Megaphone, Plus, Star, Tags, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import type { FreePlayDifficulty, GameCatalogItemDto } from '@caseno/shared';
+import type { AnnouncementSeverity, FreePlayDifficulty, GameCatalogItemDto } from '@caseno/shared';
 import {
   createGameCatalogSchema,
   type CreateGameCatalogInput,
@@ -16,7 +16,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Textarea } from '@/components/ui/form-controls';
+import { Select, Textarea } from '@/components/ui/form-controls';
 import { Modal } from '@/components/ui/modal';
 import { Input, Label } from '@/components/ui/primitives';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
@@ -29,11 +29,19 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import {
+  useCreateAnnouncementMutation,
   useCreateGameCatalogMutation,
+  useCreateGameCategoryMutation,
+  useDeleteAnnouncementMutation,
   useGameCatalogQuery,
+  useReorderGameCategoriesMutation,
   useReorderGamesMutation,
+  useSuperAdminAnnouncementsQuery,
+  useSuperAdminGameCategoriesQuery,
   useToggleGameEnabledMutation,
+  useUpdateAnnouncementMutation,
   useUpdateGameCatalogMutation,
+  useUpdateGameCategoryMutation,
 } from '@/hooks/useSuperAdmin';
 import { ApiClientError } from '@/services/api-client';
 import { useAppStore } from '@/stores/useAppStore';
@@ -48,6 +56,7 @@ export function GameCatalogPage() {
   const toggleMutation = useToggleGameEnabledMutation();
   const reorderMutation = useReorderGamesMutation();
 
+  const [activeTab, setActiveTab] = useState<'games' | 'categories' | 'announcements'>('games');
   const [createOpen, setCreateOpen] = useState(false);
   const [editingGame, setEditingGame] = useState<GameCatalogItemDto | null>(null);
   const [selectedDifficulties, setSelectedDifficulties] = useState<FreePlayDifficulty[]>([
@@ -57,7 +66,26 @@ export function GameCatalogPage() {
   const [editName, setEditName] = useState('');
   const [editCategory, setEditCategory] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editInstructions, setEditInstructions] = useState('');
+  const [editAccessibility, setEditAccessibility] = useState('');
+  const [editFeatured, setEditFeatured] = useState(false);
   const [editMaintenance, setEditMaintenance] = useState(false);
+
+  const categoriesQuery = useSuperAdminGameCategoriesQuery();
+  const createCatMutation = useCreateGameCategoryMutation();
+  const updateCatMutation = useUpdateGameCategoryMutation();
+  const reorderCatMutation = useReorderGameCategoriesMutation();
+  const [catSlug, setCatSlug] = useState('');
+  const [catName, setCatName] = useState('');
+  const [catDesc, setCatDesc] = useState('');
+
+  const announcementsQuery = useSuperAdminAnnouncementsQuery();
+  const createAnnMutation = useCreateAnnouncementMutation();
+  const updateAnnMutation = useUpdateAnnouncementMutation();
+  const deleteAnnMutation = useDeleteAnnouncementMutation();
+  const [annTitle, setAnnTitle] = useState('');
+  const [annBody, setAnnBody] = useState('');
+  const [annSeverity, setAnnSeverity] = useState<AnnouncementSeverity>('INFO');
 
   const createForm = useForm<CreateGameCatalogInput>({
     resolver: zodResolver(createGameCatalogSchema),
@@ -92,6 +120,9 @@ export function GameCatalogPage() {
     setEditName(game.name);
     setEditCategory(game.category);
     setEditDescription(game.description ?? '');
+    setEditInstructions(game.instructions ?? '');
+    setEditAccessibility(game.accessibilityInfo ?? '');
+    setEditFeatured(game.isFeatured);
     setEditMaintenance(game.maintenanceMode);
     setSelectedDifficulties(game.supportedDifficulties);
   };
@@ -105,6 +136,9 @@ export function GameCatalogPage() {
         name: editName,
         category: editCategory,
         description: editDescription || null,
+        instructions: editInstructions || null,
+        accessibilityInfo: editAccessibility || null,
+        isFeatured: editFeatured,
         maintenanceMode: editMaintenance,
         supportedDifficulties: selectedDifficulties.length
           ? selectedDifficulties
@@ -117,6 +151,19 @@ export function GameCatalogPage() {
       variant: 'success',
     });
     setEditingGame(null);
+  };
+
+  const moveCategory = async (index: number, direction: -1 | 1) => {
+    const items = categoriesQuery.data;
+    if (!items) return;
+    const target = index + direction;
+    if (target < 0 || target >= items.length) return;
+    const reordered = [...items];
+    const [moved] = reordered.splice(index, 1);
+    if (!moved) return;
+    reordered.splice(target, 0, moved);
+    await reorderCatMutation.mutateAsync(reordered.map((c) => c.id));
+    pushToast({ title: 'Category order updated', variant: 'success' });
   };
 
   const moveGame = async (index: number, direction: -1 | 1) => {
@@ -160,7 +207,278 @@ export function GameCatalogPage() {
         </Button>
       </div>
 
-      <Card>
+      <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
+        <Button
+          size="sm"
+          variant={activeTab === 'games' ? 'primary' : 'ghost'}
+          onClick={() => setActiveTab('games')}
+        >
+          <Gamepad2 className="h-3.5 w-3.5" />
+          Games Catalog
+        </Button>
+        <Button
+          size="sm"
+          variant={activeTab === 'categories' ? 'primary' : 'ghost'}
+          onClick={() => setActiveTab('categories')}
+        >
+          <Tags className="h-3.5 w-3.5" />
+          Categories
+        </Button>
+        <Button
+          size="sm"
+          variant={activeTab === 'announcements' ? 'primary' : 'ghost'}
+          onClick={() => setActiveTab('announcements')}
+        >
+          <Megaphone className="h-3.5 w-3.5" />
+          Player Announcements
+        </Button>
+      </div>
+
+      {activeTab === 'categories' && (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Add Game Category</CardTitle>
+              <CardDescription>
+                Categories shown on Player Home and Lobby filters.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await createCatMutation.mutateAsync({
+                    slug: catSlug.trim().toLowerCase(),
+                    name: catName.trim(),
+                    description: catDesc.trim() || null,
+                    displayOrder: (categoriesQuery.data?.length ?? 0) + 1,
+                    isEnabled: true,
+                  });
+                  setCatSlug('');
+                  setCatName('');
+                  setCatDesc('');
+                  pushToast({ title: 'Category created', variant: 'success' });
+                }}
+                className="grid gap-3 sm:grid-cols-4"
+              >
+                <Input
+                  placeholder="slug (e.g. dice)"
+                  value={catSlug}
+                  onChange={(e) => setCatSlug(e.target.value)}
+                  required
+                />
+                <Input
+                  placeholder="Display Name"
+                  value={catName}
+                  onChange={(e) => setCatName(e.target.value)}
+                  required
+                />
+                <Input
+                  placeholder="Short description"
+                  value={catDesc}
+                  onChange={(e) => setCatDesc(e.target.value)}
+                />
+                <Button type="submit" size="sm" disabled={createCatMutation.isPending}>
+                  Add Category
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Configured Categories</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {categoriesQuery.isLoading ? (
+                <LoadingState message="Loading categories..." />
+              ) : !categoriesQuery.data || categoriesQuery.data.length === 0 ? (
+                <EmptyState title="No categories configured" description="Add categories above." />
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Slug</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {categoriesQuery.data.map((cat, index) => (
+                      <TableRow key={cat.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7"
+                              disabled={index === 0 || reorderCatMutation.isPending}
+                              onClick={() => void moveCategory(index, -1)}
+                              aria-label="Move category up"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7"
+                              disabled={
+                                index === categoriesQuery.data.length - 1 ||
+                                reorderCatMutation.isPending
+                              }
+                              onClick={() => void moveCategory(index, 1)}
+                              aria-label="Move category down"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-medium">{cat.name}</TableCell>
+                        <TableCell className="font-mono text-xs">{cat.slug}</TableCell>
+                        <TableCell>
+                          <Badge variant={cat.isEnabled ? 'success' : 'neutral'}>
+                            {cat.isEnabled ? 'Enabled' : 'Disabled'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              void updateCatMutation.mutateAsync({
+                                categoryId: cat.id,
+                                input: { isEnabled: !cat.isEnabled },
+                              })
+                            }
+                          >
+                            {cat.isEnabled ? 'Disable' : 'Enable'}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'announcements' && (
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Publish Plain-Text Player Announcement</CardTitle>
+              <CardDescription>
+                Shown safely in the Player Home announcements section without arbitrary HTML.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await createAnnMutation.mutateAsync({
+                    title: annTitle.trim(),
+                    body: annBody.trim(),
+                    severity: annSeverity,
+                    isActive: true,
+                  });
+                  setAnnTitle('');
+                  setAnnBody('');
+                  pushToast({ title: 'Announcement created', variant: 'success' });
+                }}
+                className="space-y-3"
+              >
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Input
+                    placeholder="Announcement title"
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    required
+                    className="sm:col-span-2"
+                  />
+                  <Select
+                    aria-label="Severity"
+                    value={annSeverity}
+                    onChange={(e) => setAnnSeverity(e.target.value as AnnouncementSeverity)}
+                  >
+                    <option value="INFO">INFO</option>
+                    <option value="NOTICE">NOTICE</option>
+                    <option value="MAINTENANCE">MAINTENANCE</option>
+                  </Select>
+                </div>
+                <Textarea
+                  rows={2}
+                  placeholder="Plain-text announcement body..."
+                  value={annBody}
+                  onChange={(e) => setAnnBody(e.target.value)}
+                  required
+                />
+                <Button type="submit" size="sm" disabled={createAnnMutation.isPending}>
+                  Publish Announcement
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Announcements History</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2.5">
+              {announcementsQuery.isLoading ? (
+                <LoadingState message="Loading announcements..." />
+              ) : !announcementsQuery.data || announcementsQuery.data.length === 0 ? (
+                <EmptyState title="No announcements" description="Create an announcement above." />
+              ) : (
+                announcementsQuery.data.map((ann) => (
+                  <div
+                    key={ann.id}
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] p-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant={ann.isActive ? 'success' : 'neutral'}>
+                          {ann.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                        <Badge variant="neutral">{ann.severity}</Badge>
+                        <span className="text-xs font-semibold">{ann.title}</span>
+                      </div>
+                      <p className="text-xs text-[var(--text-secondary)]">{ann.body}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void updateAnnMutation.mutateAsync({
+                            id: ann.id,
+                            input: { isActive: !ann.isActive },
+                          })
+                        }
+                      >
+                        {ann.isActive ? 'Deactivate' : 'Activate'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label="Delete announcement"
+                        onClick={() => void deleteAnnMutation.mutateAsync(ann.id)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-[var(--status-danger)]" />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === 'games' && <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Gamepad2 className="h-4 w-4 text-[var(--accent-primary)]" />
@@ -253,6 +571,12 @@ export function GameCatalogPage() {
                         <Badge variant={game.isEnabled ? 'success' : 'neutral'}>
                           {game.isEnabled ? 'Enabled' : 'Disabled'}
                         </Badge>
+                        {game.isFeatured && (
+                          <Badge variant="success" className="gap-1">
+                            <Star className="h-3 w-3" />
+                            Featured
+                          </Badge>
+                        )}
                         <Badge variant="warning">Engine: Phase 8</Badge>
                       </div>
                     </TableCell>
@@ -291,7 +615,7 @@ export function GameCatalogPage() {
             </Table>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Create Game Modal */}
       <Modal
@@ -426,14 +750,44 @@ export function GameCatalogPage() {
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={editMaintenance}
-              onChange={(e) => setEditMaintenance(e.target.checked)}
+          <div className="space-y-1">
+            <Label htmlFor="edit-game-inst">Player Instructions</Label>
+            <Textarea
+              id="edit-game-inst"
+              rows={2}
+              value={editInstructions}
+              onChange={(e) => setEditInstructions(e.target.value)}
             />
-            Maintenance Mode
-          </label>
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="edit-game-a11y">Accessibility Information</Label>
+            <Input
+              id="edit-game-a11y"
+              value={editAccessibility}
+              onChange={(e) => setEditAccessibility(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-4">
+            <label className="flex cursor-pointer items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={editFeatured}
+                onChange={(e) => setEditFeatured(e.target.checked)}
+              />
+              Featured on Player Home
+            </label>
+
+            <label className="flex cursor-pointer items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={editMaintenance}
+                onChange={(e) => setEditMaintenance(e.target.checked)}
+              />
+              Maintenance Mode
+            </label>
+          </div>
 
           <div className="flex justify-end gap-2">
             <Button
