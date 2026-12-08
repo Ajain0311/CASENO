@@ -294,7 +294,7 @@ export async function createAdminPlayer(
     });
 
     return player;
-  });
+  }, { timeout: 15_000 });
 
   return {
     player: {

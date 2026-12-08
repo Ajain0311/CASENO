@@ -62,37 +62,38 @@ export function requireDatabase(): PrismaClient {
  * Idempotently seeds canonical roles, permission keys, and role-permission mappings.
  */
 export async function ensureRolesAndPermissionsSeeded(db: DbClient): Promise<void> {
-  const roleMap = new Map<RoleType, string>();
-
-  for (const roleName of [
+  const roleNames = [
     ROLE_NAMES.SUPER_ADMIN,
     ROLE_NAMES.ADMIN,
     ROLE_NAMES.PLAYER,
-  ] as RoleType[]) {
-    const role = await db.role.upsert({
-      where: { name: roleName },
-      update: { description: ROLE_DESCRIPTIONS[roleName] },
-      create: {
-        name: roleName,
-        description: ROLE_DESCRIPTIONS[roleName],
-      },
-    });
-    roleMap.set(roleName, role.id);
-  }
+  ] as RoleType[];
 
-  const permissionMap = new Map<string, string>();
-  for (const permKey of Object.values(PERMISSION_KEYS)) {
-    const perm = await db.permission.upsert({
-      where: { key: permKey },
-      update: {},
-      create: {
-        key: permKey,
-        description: `Platform permission: ${permKey}`,
-      },
-    });
-    permissionMap.set(permKey, perm.id);
-  }
+  await db.role.createMany({
+    data: roleNames.map((roleName) => ({
+      name: roleName,
+      description: ROLE_DESCRIPTIONS[roleName],
+    })),
+    skipDuplicates: true,
+  });
 
+  const permKeys = Object.values(PERMISSION_KEYS);
+  await db.permission.createMany({
+    data: permKeys.map((permKey) => ({
+      key: permKey,
+      description: `Platform permission: ${permKey}`,
+    })),
+    skipDuplicates: true,
+  });
+
+  const [roles, permissions] = await Promise.all([
+    db.role.findMany({ where: { name: { in: roleNames } }, select: { id: true, name: true } }),
+    db.permission.findMany({ where: { key: { in: permKeys } }, select: { id: true, key: true } }),
+  ]);
+
+  const roleMap = new Map(roles.map((r) => [r.name as RoleType, r.id]));
+  const permissionMap = new Map(permissions.map((p) => [p.key, p.id]));
+
+  const links: Array<{ roleId: string; permissionId: string }> = [];
   for (const [roleName, keys] of Object.entries(ROLE_PERMISSION_MATRIX) as Array<
     [RoleType, PermissionKey[]]
   >) {
@@ -102,15 +103,15 @@ export async function ensureRolesAndPermissionsSeeded(db: DbClient): Promise<voi
     for (const key of keys) {
       const permissionId = permissionMap.get(key);
       if (!permissionId) continue;
-
-      await db.rolePermission.upsert({
-        where: {
-          roleId_permissionId: { roleId, permissionId },
-        },
-        update: {},
-        create: { roleId, permissionId },
-      });
+      links.push({ roleId, permissionId });
     }
+  }
+
+  if (links.length > 0) {
+    await db.rolePermission.createMany({
+      data: links,
+      skipDuplicates: true,
+    });
   }
 }
 

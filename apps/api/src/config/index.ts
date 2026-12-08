@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import './load-env.js';
 import { parseServerEnv, type ServerEnv } from '@caseno/config/server';
 
 let cachedEnv: ServerEnv | null = null;

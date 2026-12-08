@@ -70,6 +70,22 @@ function isRetryablePgConflict(error: unknown): boolean {
   return pgCode === '40001' || pgCode === '40P01' || pgCode === 'P2034';
 }
 
+/**
+ * Acquires deterministic UUID-sorted row-level FOR UPDATE locks on `coin_wallets`
+ * via the narrowly scoped SECURITY DEFINER function `public.caseno_lock_coin_wallets`,
+ * keeping direct arbitrary `UPDATE` privilege revoked from the runtime role.
+ */
+async function lockCoinWalletsInTx(
+  tx: Prisma.TransactionClient,
+  walletIds: string[],
+): Promise<LockedWalletRow[]> {
+  const orderedIds = [...new Set(walletIds)].sort((a, b) => a.localeCompare(b));
+  return tx.$queryRaw<LockedWalletRow[]>`
+    SELECT "id", "account_type", "balance", "reserved_balance", "version"
+    FROM public.caseno_lock_coin_wallets(${orderedIds}::uuid[])
+  `;
+}
+
 const TRANSACTION_DETAIL_INCLUDE = {
   actorUser: { select: { username: true } },
   sourceWallet: {
@@ -160,18 +176,10 @@ export async function executeDoubleEntryMovement(
           }
 
           // 3. Deterministic UUID-ordered FOR UPDATE locks prevent deadlocks
-          const orderedIds = [
+          const lockedRows = await lockCoinWalletsInTx(tx, [
             prepared.sourceWalletId,
             prepared.destinationWalletId,
-          ].sort((a, b) => a.localeCompare(b));
-
-          const lockedRows = await tx.$queryRaw<LockedWalletRow[]>`
-            SELECT "id", "account_type"::text AS "account_type", "balance", "reserved_balance", "version"
-            FROM "coin_wallets"
-            WHERE "id" IN (${orderedIds[0]}::uuid, ${orderedIds[1]}::uuid)
-            ORDER BY "id" ASC
-            FOR UPDATE
-          `;
+          ]);
 
           const sourceWallet = lockedRows.find(
             (w) => w.id === prepared.sourceWalletId,
@@ -433,7 +441,7 @@ export async function executeDoubleEntryMovement(
 
           return toCoinTransactionDetailDto(persisted, false);
         },
-        { isolationLevel: 'Serializable' },
+        { isolationLevel: 'Serializable', timeout: 15_000 },
       );
     } catch (error) {
       if (isRetryablePgConflict(error) && attempt < MAX_SERIALIZATION_RETRIES) {
@@ -465,12 +473,7 @@ export async function reserveWalletBalanceInTx(
     throw new ValidationAppError('Reservation amount must be positive.');
   }
 
-  const lockedRows = await tx.$queryRaw<LockedWalletRow[]>`
-    SELECT "id", "account_type"::text AS "account_type", "balance", "reserved_balance", "version"
-    FROM "coin_wallets"
-    WHERE "id" = ${params.walletId}::uuid
-    FOR UPDATE
-  `;
+  const lockedRows = await lockCoinWalletsInTx(tx, [params.walletId]);
 
   const wallet = lockedRows[0];
   if (!wallet) {
@@ -549,12 +552,7 @@ export async function releaseWalletReservationInTx(
     );
   }
 
-  const lockedWallets = await tx.$queryRaw<LockedWalletRow[]>`
-    SELECT "id", "account_type"::text AS "account_type", "balance", "reserved_balance", "version"
-    FROM "coin_wallets"
-    WHERE "id" = ${reservation.wallet_id}::uuid
-    FOR UPDATE
-  `;
+  const lockedWallets = await lockCoinWalletsInTx(tx, [reservation.wallet_id]);
 
   const wallet = lockedWallets[0];
   if (!wallet) {

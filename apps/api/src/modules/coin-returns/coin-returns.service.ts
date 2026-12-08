@@ -803,7 +803,7 @@ export async function submitCoinReturnRequest(
         include: REQUEST_DETAIL_INCLUDE,
       });
     },
-    { isolationLevel: 'Serializable' },
+    { isolationLevel: 'Serializable', timeout: 15_000 },
   );
 
   return toCoinReturnRequestDetailDto(persisted);
@@ -853,7 +853,7 @@ export async function approveCoinReturnRequest(
   if (preCheck.status === 'PENDING' && preCheck.expiresAt <= new Date()) {
     await prisma.$transaction(
       (tx) => expireReturnRequestInTx(tx, requestId, meta),
-      { isolationLevel: 'Serializable' },
+      { isolationLevel: 'Serializable', timeout: 15_000 },
     );
     throw new ConflictAppError(
       'This coin return request has expired and its reserved coins were released.',
@@ -1190,7 +1190,7 @@ export async function rejectCoinReturnRequest(
         include: REQUEST_DETAIL_INCLUDE,
       });
     },
-    { isolationLevel: 'Serializable' },
+    { isolationLevel: 'Serializable', timeout: 15_000 },
   );
 
   return toCoinReturnRequestDetailDto(updated);
@@ -1335,7 +1335,7 @@ export async function cancelCoinReturnRequest(
         include: REQUEST_DETAIL_INCLUDE,
       });
     },
-    { isolationLevel: 'Serializable' },
+    { isolationLevel: 'Serializable', timeout: 15_000 },
   );
 
   return toCoinReturnRequestDetailDto(updated);
@@ -1446,7 +1446,7 @@ export async function getScopedCoinReturnDetail(
   try {
     await prisma.$transaction(
       (tx) => expireReturnRequestInTx(tx, requestId, meta),
-      { isolationLevel: 'Serializable' },
+      { isolationLevel: 'Serializable', timeout: 15_000 },
     );
   } catch {
     // Non-fatal if locked concurrently

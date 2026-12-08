@@ -6,12 +6,15 @@ node_modules/
 dist/
 build/
 .vercel/
+.neon
 *.tsbuildinfo
 
 # Environment files
 .env
 .env.local
+.env.test
 .env.*.local
+!.env.example
 
 # Logs
 logs/
@@ -30,3 +33,6 @@ Thumbs.db
 # Prisma generated local artifacts (keep schema & migrations tracked)
 prisma/*.db
 prisma/*.db-journal
+
+.vercel
+.env*

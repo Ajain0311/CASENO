@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../config/load-env.js';
 import { initializeDefaultGamesCatalog } from '../modules/gaming/catalog-seed.service.js';
 
 async function main(): Promise<void> {

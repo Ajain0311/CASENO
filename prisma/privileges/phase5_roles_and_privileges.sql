@@ -122,6 +122,45 @@ $$;
 REVOKE ALL ON FUNCTION public.caseno_apply_wallet_delta(UUID, INTEGER, BIGINT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.caseno_apply_wallet_delta(UUID, INTEGER, BIGINT) TO caseno_runtime;
 
+-- Narrowly scoped SECURITY DEFINER helper to acquire deterministic FOR UPDATE locks on coin_wallets
+-- without granting direct arbitrary UPDATE privilege on public.coin_wallets to caseno_runtime.
+CREATE OR REPLACE FUNCTION public.caseno_lock_coin_wallets(
+  p_wallet_ids UUID[]
+)
+RETURNS TABLE (
+  "id" UUID,
+  "account_type" TEXT,
+  "balance" BIGINT,
+  "reserved_balance" BIGINT,
+  "version" INTEGER
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF p_wallet_ids IS NULL OR cardinality(p_wallet_ids) = 0 THEN
+    RAISE EXCEPTION 'Invalid arguments for caseno_lock_coin_wallets'
+      USING ERRCODE = '22023';
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    w."id",
+    w."account_type"::text AS "account_type",
+    w."balance",
+    w."reserved_balance",
+    w."version"
+  FROM public."coin_wallets" w
+  WHERE w."id" = ANY(p_wallet_ids)
+  ORDER BY w."id" ASC
+  FOR UPDATE;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.caseno_lock_coin_wallets(UUID[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.caseno_lock_coin_wallets(UUID[]) TO caseno_runtime;
+
 -- 6. Read-only reporting role (excludes sensitive auth credentials & secrets tables)
 GRANT SELECT ON TABLE
   public.roles,

@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../config/load-env.js';
 import { Writable } from 'node:stream';
 import readline from 'node:readline';
 import { passwordPolicySchema, usernameSchema } from '@caseno/validation';
@@ -158,7 +158,7 @@ async function main(): Promise<void> {
 
       return user;
     },
-    { isolationLevel: 'Serializable' },
+    { isolationLevel: 'Serializable', timeout: 15_000 },
   );
 
   console.log(

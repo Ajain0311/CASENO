@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.10.0] - 2026-12-08 (Phase 10 — Infrastructure Configuration, Security Audit & Live Database Verification)
+
+### Added & Configured
+- Linked Neon project `round-base-87547825` (`org-fancy-boat-70798700`) and created isolated testing branch `caseno-test` (`br-winter-pond-bij38kjr`, PostgreSQL 18).
+- Applied all 7 Prisma migrations and `phase5`–`phase8` least-privilege SQL scripts to `caseno-test`, verifying `caseno_runtime` and `caseno_readonly` role boundaries.
+- Added `public.caseno_lock_coin_wallets(UUID[])` (`SECURITY DEFINER`, `search_path=pg_catalog, public`) in `prisma/privileges/phase5_roles_and_privileges.sql` and routed `coin-ledger.engine.ts` `FOR UPDATE` locking through `lockCoinWalletsInTx` so `caseno_runtime` never needs direct table `UPDATE` privileges on `coin_wallets`.
+- Added monorepo root-aware env loader `apps/api/src/config/load-env.ts` and fixed WAN interactive transaction timeouts in `hierarchy.service.ts` (batched `createMany`), `admin-players.service.ts`, `coin-ledger.engine.ts`, and `coin-returns.service.ts`.
+- Linked Vercel Hobby project `caseno` (`prj_LvoulMF8GoQpH3RArK7OvkxEsUsp`) and configured separated `development`, `preview`, and `production` environment variables cleanly without exposing secrets or deploying publicly.
+- Created [`SERVER_INFRA_CREDENTIALS.md`](file:///D:/Projects/CASENO/SERVER_INFRA_CREDENTIALS.md) and [`docs/DEPLOYMENT_CHECKLIST.md`](file:///D:/Projects/CASENO/docs/DEPLOYMENT_CHECKLIST.md), and passed all 9 live Phase 10 integration/security/concurrency/ledger/return/gaming suites on `caseno-test`.
+
 ## [0.9.0] - 2026-12-08 (Phase 9 — UI/UX Audit, Redesign & Performance Optimization)
 
 ### Added
