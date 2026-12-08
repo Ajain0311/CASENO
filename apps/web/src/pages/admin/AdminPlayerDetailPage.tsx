@@ -233,11 +233,16 @@ export function AdminPlayerDetailPage() {
                 Virtual Coins & Returns
               </CardTitle>
               <CardDescription>
-                Phase {player.virtualCoinSummary.targetPhase}–6 Integration
+                Manage player coin allocations and return requests
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-xs text-[var(--text-secondary)]">
-              {player.virtualCoinSummary.notice}
+            <CardContent className="flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
+              <Link to="/admin/coins" className="font-medium text-[var(--accent-primary)] hover:underline">
+                Open Coin Allocations
+              </Link>
+              <Link to="/admin/coin-returns" className="font-medium text-[var(--accent-primary)] hover:underline">
+                Open Return Queue
+              </Link>
             </CardContent>
           </Card>
 

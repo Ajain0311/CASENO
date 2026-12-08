@@ -20,11 +20,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useSuperAdminCoinOverviewQuery } from '@/hooks/useCoins';
 import { useSuperAdminDashboardQuery } from '@/hooks/useSuperAdmin';
+import { formatCoinAmount } from '@/services/coins.service';
 import { ApiClientError } from '@/services/api-client';
 
 export function SuperAdminDashboardPage() {
   const query = useSuperAdminDashboardQuery();
+  const coinOverview = useSuperAdminCoinOverviewQuery();
 
   if (query.isLoading) {
     return (
@@ -130,10 +133,26 @@ export function SuperAdminDashboardPage() {
               <Coins className="h-3.5 w-3.5" />
               Virtual Coin Ledger
             </CardDescription>
-            <CardTitle className="text-base">Phase {data.virtualCoinSummary.targetPhase} Integration</CardTitle>
+            <CardTitle className="text-base tabular-nums">
+              {coinOverview.data
+                ? `${formatCoinAmount(coinOverview.data.supply.treasuryBalance)} ${coinOverview.data.policy.coinSymbol}`
+                : 'Active'}
+            </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-[var(--text-secondary)]">
-            {data.virtualCoinSummary.notice}
+          <CardContent className="space-y-2 text-xs text-[var(--text-secondary)]">
+            <p>
+              {coinOverview.data
+                ? `Issued: ${formatCoinAmount(coinOverview.data.supply.totalIssuedSupply)} ${coinOverview.data.policy.coinSymbol} • Circulating: ${formatCoinAmount(coinOverview.data.supply.totalCirculatingBalance)} ${coinOverview.data.policy.coinSymbol}`
+                : 'Double-entry virtual coin ledger and return monitoring active.'}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link to="/super-admin/coins" className="font-medium text-[var(--accent-primary)] hover:underline">
+                Manage Coins
+              </Link>
+              <Link to="/super-admin/coin-returns" className="font-medium text-[var(--accent-primary)] hover:underline">
+                Coin Returns
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </section>

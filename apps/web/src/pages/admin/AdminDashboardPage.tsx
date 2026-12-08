@@ -21,10 +21,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useAdminDashboardQuery } from '@/hooks/useAdmin';
+import { useAdminCoinOverviewQuery } from '@/hooks/useCoins';
+import { formatCoinAmount } from '@/services/coins.service';
 import { ApiClientError } from '@/services/api-client';
 
 export function AdminDashboardPage() {
   const query = useAdminDashboardQuery();
+  const coinOverview = useAdminCoinOverviewQuery();
 
   if (query.isLoading) {
     return (
@@ -139,14 +142,28 @@ export function AdminDashboardPage() {
           <CardHeader>
             <CardDescription className="flex items-center gap-1.5">
               <Coins className="h-3.5 w-3.5" />
-              Virtual Coin Modules
+              Virtual Coin Balance
             </CardDescription>
-            <CardTitle className="text-base">
-              Phase {data.virtualCoinSummary.targetPhase}–6
+            <CardTitle className="text-base tabular-nums">
+              {coinOverview.data
+                ? `${formatCoinAmount(coinOverview.data.ownWallet.balance)} ${coinOverview.data.policy.coinSymbol}`
+                : 'Active'}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-xs text-[var(--text-secondary)]">
-            {data.virtualCoinSummary.notice}
+          <CardContent className="space-y-2 text-xs text-[var(--text-secondary)]">
+            <p>
+              {coinOverview.data
+                ? `Assigned Players Total: ${formatCoinAmount(coinOverview.data.assignedPlayersTotalBalance)} ${coinOverview.data.policy.coinSymbol}`
+                : 'Virtual coin allocations and return approvals active.'}
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link to="/admin/coins" className="font-medium text-[var(--accent-primary)] hover:underline">
+                Allocate Coins
+              </Link>
+              <Link to="/admin/coin-returns" className="font-medium text-[var(--accent-primary)] hover:underline">
+                Return Queue
+              </Link>
+            </div>
           </CardContent>
         </Card>
       </section>
