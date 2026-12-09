@@ -1,51 +1,11 @@
 import {
-  BRICK_BREAKER_CATALOG_SEED,
-  BRICK_BREAKER_DIFFICULTY_PRESETS,
-  BRICK_BREAKER_ENGINE_VERSION,
-  sanitizeBrickBreakerConfig,
-  validateAndScoreBrickBreaker,
-  type BrickBreakerSubmissionPayload,
-} from './engines/brick-breaker.js';
-import {
-  MEMORY_MATCH_CATALOG_SEED,
-  MEMORY_MATCH_DIFFICULTY_PRESETS,
-  MEMORY_MATCH_ENGINE_VERSION,
-  sanitizeMemoryMatchConfig,
-  validateAndScoreMemoryMatch,
-  type MemoryMatchSubmissionPayload,
-} from './engines/memory-match.js';
-import {
-  PUZZLE_2048_CATALOG_SEED,
-  PUZZLE_2048_DIFFICULTY_PRESETS,
-  PUZZLE_2048_ENGINE_VERSION,
-  sanitizePuzzle2048Config,
-  validateAndScorePuzzle2048,
-  type Puzzle2048SubmissionPayload,
-} from './engines/puzzle-2048.js';
-import {
-  SNAKE_CATALOG_SEED,
-  SNAKE_DIFFICULTY_PRESETS,
-  SNAKE_ENGINE_VERSION,
-  sanitizeSnakeConfig,
-  validateAndScoreSnake,
-  type SnakeSubmissionPayload,
-} from './engines/snake.js';
-import {
-  SOLITAIRE_CATALOG_SEED,
-  SOLITAIRE_DIFFICULTY_PRESETS,
-  SOLITAIRE_ENGINE_VERSION,
-  sanitizeSolitaireConfig,
-  validateAndScoreSolitaire,
-  type SolitaireSubmissionPayload,
-} from './engines/solitaire.js';
-import {
-  TIC_TAC_TOE_CATALOG_SEED,
-  TIC_TAC_TOE_DIFFICULTY_PRESETS,
-  TIC_TAC_TOE_ENGINE_VERSION,
-  sanitizeTicTacToeConfig,
-  validateAndScoreTicTacToe,
-  type TicTacToeSubmissionPayload,
-} from './engines/tic-tac-toe.js';
+  OCEAN_HUNTER_CATALOG_SEED,
+  OCEAN_HUNTER_DIFFICULTY_PRESETS,
+  OCEAN_HUNTER_ENGINE_VERSION,
+  sanitizeOceanHunterConfig,
+  validateAndScoreOceanHunter,
+  type OceanHunterSubmissionPayload,
+} from './engines/ocean-hunter.js';
 import {
   normalizeDifficultyLabel,
   type CanonicalDifficulty,
@@ -65,65 +25,15 @@ export interface RegisteredGameEngineSpec {
 }
 
 export const GAME_ENGINE_REGISTRY: Record<GameEngineId, RegisteredGameEngineSpec> = {
-  solitaire: {
-    seed: SOLITAIRE_CATALOG_SEED,
-    engineVersion: SOLITAIRE_ENGINE_VERSION,
-    difficultyPresets: SOLITAIRE_DIFFICULTY_PRESETS as unknown as Record<
+  'ocean-hunter': {
+    seed: OCEAN_HUNTER_CATALOG_SEED,
+    engineVersion: OCEAN_HUNTER_ENGINE_VERSION,
+    difficultyPresets: OCEAN_HUNTER_DIFFICULTY_PRESETS as unknown as Record<
       CanonicalDifficulty,
       Record<string, unknown>
     >,
     sanitizeConfig: (raw, diff) =>
-      sanitizeSolitaireConfig(raw, diff) as unknown as Record<string, unknown>,
-  },
-  'puzzle-2048': {
-    seed: PUZZLE_2048_CATALOG_SEED,
-    engineVersion: PUZZLE_2048_ENGINE_VERSION,
-    difficultyPresets: PUZZLE_2048_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizePuzzle2048Config(raw, diff) as unknown as Record<string, unknown>,
-  },
-  snake: {
-    seed: SNAKE_CATALOG_SEED,
-    engineVersion: SNAKE_ENGINE_VERSION,
-    difficultyPresets: SNAKE_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeSnakeConfig(raw, diff) as unknown as Record<string, unknown>,
-  },
-  'memory-match': {
-    seed: MEMORY_MATCH_CATALOG_SEED,
-    engineVersion: MEMORY_MATCH_ENGINE_VERSION,
-    difficultyPresets: MEMORY_MATCH_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeMemoryMatchConfig(raw, diff) as unknown as Record<string, unknown>,
-  },
-  'tic-tac-toe': {
-    seed: TIC_TAC_TOE_CATALOG_SEED,
-    engineVersion: TIC_TAC_TOE_ENGINE_VERSION,
-    difficultyPresets: TIC_TAC_TOE_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeTicTacToeConfig(raw, diff) as unknown as Record<string, unknown>,
-  },
-  'brick-breaker': {
-    seed: BRICK_BREAKER_CATALOG_SEED,
-    engineVersion: BRICK_BREAKER_ENGINE_VERSION,
-    difficultyPresets: BRICK_BREAKER_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeBrickBreakerConfig(raw, diff) as unknown as Record<string, unknown>,
+      sanitizeOceanHunterConfig(raw, diff) as unknown as Record<string, unknown>,
   },
 };
 
@@ -163,44 +73,11 @@ export function validateAndScoreSession(params: {
 }): GameValidationOutcome {
   const diff = normalizeDifficultyLabel(params.difficulty);
   switch (params.engineKey) {
-    case 'solitaire':
-      return validateAndScoreSolitaire(
+    case 'ocean-hunter':
+      return validateAndScoreOceanHunter(
         params.seed,
-        sanitizeSolitaireConfig(params.configSnapshot, diff),
-        params.payload as unknown as SolitaireSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'puzzle-2048':
-      return validateAndScorePuzzle2048(
-        params.seed,
-        sanitizePuzzle2048Config(params.configSnapshot, diff),
-        params.payload as unknown as Puzzle2048SubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'snake':
-      return validateAndScoreSnake(
-        sanitizeSnakeConfig(params.configSnapshot, diff),
-        params.payload as unknown as SnakeSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'memory-match':
-      return validateAndScoreMemoryMatch(
-        params.seed,
-        sanitizeMemoryMatchConfig(params.configSnapshot, diff),
-        params.payload as unknown as MemoryMatchSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'tic-tac-toe':
-      return validateAndScoreTicTacToe(
-        params.seed,
-        sanitizeTicTacToeConfig(params.configSnapshot, diff),
-        params.payload as unknown as TicTacToeSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'brick-breaker':
-      return validateAndScoreBrickBreaker(
-        sanitizeBrickBreakerConfig(params.configSnapshot, diff),
-        params.payload as unknown as BrickBreakerSubmissionPayload,
+        sanitizeOceanHunterConfig(params.configSnapshot, diff),
+        params.payload as unknown as OceanHunterSubmissionPayload,
         params.authoritativeElapsedSeconds,
       );
   }

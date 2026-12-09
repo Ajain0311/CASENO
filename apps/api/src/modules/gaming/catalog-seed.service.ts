@@ -3,6 +3,7 @@ import { getSettingDefinition } from '@caseno/config';
 import {
   GAME_ENGINE_REGISTRY,
   REGISTERED_GAME_SEEDS,
+  RETIRED_GAME_ENGINE_SLUGS,
 } from '@caseno/shared/gaming';
 import type { AuthContext } from '../../types/express.js';
 import type { RequestActorMeta } from '../../utils/account-helpers.js';
@@ -39,6 +40,19 @@ export async function initializeDefaultGamesCatalog(
         : 60;
 
   await prisma.$transaction(async (tx) => {
+    // Safely deactivate retired casual games while preserving historical records
+    await tx.gameCatalogItem.updateMany({
+      where: {
+        slug: { in: [...RETIRED_GAME_ENGINE_SLUGS] },
+      },
+      data: {
+        isEnabled: false,
+        isPlayable: false,
+        isFeatured: false,
+        updatedByUserId: actor?.userId ?? null,
+      },
+    });
+
     for (const seed of REGISTERED_GAME_SEEDS) {
       const existing = await tx.gameCatalogItem.findUnique({
         where: { slug: seed.slug },

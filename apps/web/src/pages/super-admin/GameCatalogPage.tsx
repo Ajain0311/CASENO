@@ -21,6 +21,8 @@ import {
   type CreateGameCatalogInput,
 } from '@caseno/validation';
 import { Badge } from '@/components/ui/badge';
+import { sanitizeOceanHunterConfig, type OceanHunterConfig } from '@caseno/shared/gaming';
+import { TypedGameConfigForm } from '@/components/super-admin/TypedGameConfigForm';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -79,9 +81,24 @@ export function GameCatalogPage() {
   const [configGameId, setConfigGameId] = useState<string | null>(null);
   const statsQuery = useSuperAdminGameStatisticsQuery(statsGameId);
   const configQuery = useSuperAdminGameConfigurationQuery(configGameId);
+  const [cfgEnabled, setCfgEnabled] = useState(true);
   const [cfgPlayable, setCfgPlayable] = useState(false);
+  const [cfgFeatured, setCfgFeatured] = useState(false);
+  const [cfgMaintenance, setCfgMaintenance] = useState(false);
   const [cfgAchievements, setCfgAchievements] = useState(true);
-  const [cfgJsonText, setCfgJsonText] = useState('{}');
+  const [cfgDisplayOrder, setCfgDisplayOrder] = useState(1);
+  const [cfgMaxSessionMinutes, setCfgMaxSessionMinutes] = useState(30);
+  const [cfgInstructions, setCfgInstructions] = useState('');
+  const [cfgThumbnailRef, setCfgThumbnailRef] = useState('');
+  const [cfgDifficulties, setCfgDifficulties] = useState<FreePlayDifficulty[]>([
+    'easy',
+    'medium',
+    'hard',
+    'expert',
+  ]);
+  const [cfgTypedConfig, setCfgTypedConfig] = useState<OceanHunterConfig>(() =>
+    sanitizeOceanHunterConfig({}, 'medium'),
+  );
   const [cfgReason, setCfgReason] = useState('');
 
   const [activeTab, setActiveTab] = useState<'games' | 'categories' | 'announcements'>('games');
@@ -183,9 +200,21 @@ export function GameCatalogPage() {
 
   const openConfigModal = (game: GameCatalogItemDto) => {
     setConfigGameId(game.id);
+    setCfgEnabled(game.isEnabled);
     setCfgPlayable(game.isPlayable);
+    setCfgFeatured(game.isFeatured);
+    setCfgMaintenance(game.maintenanceMode);
     setCfgAchievements(game.achievementsEnabled);
-    setCfgJsonText(JSON.stringify(game.gameConfig ?? {}, null, 2));
+    setCfgDisplayOrder(game.displayOrder);
+    setCfgMaxSessionMinutes(30);
+    setCfgInstructions(game.instructions ?? '');
+    setCfgThumbnailRef(game.thumbnailRef ?? '');
+    setCfgDifficulties(
+      game.supportedDifficulties.length > 0
+        ? game.supportedDifficulties
+        : ['easy', 'medium', 'hard', 'expert'],
+    );
+    setCfgTypedConfig(sanitizeOceanHunterConfig(game.gameConfig ?? {}, 'medium'));
     setCfgReason('');
   };
 
@@ -961,19 +990,26 @@ export function GameCatalogPage() {
               e.preventDefault();
               if (!configGameId) return;
               try {
-                const parsedJson = JSON.parse(cfgJsonText) as Record<string, unknown>;
                 await updateConfigMutation.mutateAsync({
                   gameId: configGameId,
                   input: {
+                    isEnabled: cfgEnabled,
                     isPlayable: cfgPlayable,
+                    isFeatured: cfgFeatured,
+                    maintenanceMode: cfgMaintenance,
                     achievementsEnabled: cfgAchievements,
-                    gameConfig: parsedJson,
+                    displayOrder: cfgDisplayOrder,
+                    maxSessionDurationMinutes: cfgMaxSessionMinutes,
+                    supportedDifficulties: cfgDifficulties,
+                    instructions: cfgInstructions.trim() || null,
+                    thumbnailRef: cfgThumbnailRef.trim() || null,
+                    gameConfig: cfgTypedConfig as unknown as Record<string, unknown>,
                     ...(cfgReason.trim().length >= 3 ? { changeReason: cfgReason.trim() } : {}),
                   },
                 });
                 pushToast({
                   title: 'Engine configuration updated',
-                  description: 'Immutable configuration version saved.',
+                  description: 'Immutable configuration version saved and audited.',
                   variant: 'success',
                 });
                 setConfigGameId(null);
@@ -981,7 +1017,7 @@ export function GameCatalogPage() {
                 pushToast({
                   title: 'Configuration error',
                   description:
-                    err instanceof Error ? err.message : 'Invalid JSON configuration parameters.',
+                    err instanceof Error ? err.message : 'Invalid configuration parameters.',
                   variant: 'danger',
                 });
               }
@@ -999,7 +1035,15 @@ export function GameCatalogPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-4">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={cfgEnabled}
+                  onChange={(e) => setCfgEnabled(e.target.checked)}
+                />
+                Enabled in Catalog
+              </label>
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -1012,6 +1056,22 @@ export function GameCatalogPage() {
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
+                  checked={cfgFeatured}
+                  onChange={(e) => setCfgFeatured(e.target.checked)}
+                />
+                Featured Banner
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={cfgMaintenance}
+                  onChange={(e) => setCfgMaintenance(e.target.checked)}
+                />
+                Maintenance Mode
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
                   checked={cfgAchievements}
                   onChange={(e) => setCfgAchievements(e.target.checked)}
                 />
@@ -1019,9 +1079,77 @@ export function GameCatalogPage() {
               </label>
             </div>
 
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="cfg-display-order">Display Order</Label>
+                <Input
+                  id="cfg-display-order"
+                  type="number"
+                  min={0}
+                  max={10000}
+                  value={cfgDisplayOrder}
+                  onChange={(e) => setCfgDisplayOrder(Number(e.target.value) || 0)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="cfg-max-session-min">Max Session (minutes)</Label>
+                <Input
+                  id="cfg-max-session-min"
+                  type="number"
+                  min={1}
+                  max={240}
+                  value={cfgMaxSessionMinutes}
+                  onChange={(e) => setCfgMaxSessionMinutes(Number(e.target.value) || 30)}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <Label>Supported Difficulty Levels</Label>
+              <div className="flex flex-wrap gap-3">
+                {(['easy', 'medium', 'hard', 'expert'] as FreePlayDifficulty[]).map((diff) => (
+                  <label key={diff} className="flex items-center gap-1.5 capitalize">
+                    <input
+                      type="checkbox"
+                      checked={cfgDifficulties.includes(diff)}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setCfgDifficulties((prev) => [...prev, diff]);
+                        } else if (cfgDifficulties.length > 1) {
+                          setCfgDifficulties((prev) => prev.filter((d) => d !== diff));
+                        }
+                      }}
+                    />
+                    {diff}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label htmlFor="cfg-artwork">Artwork URL / Path</Label>
+                <Input
+                  id="cfg-artwork"
+                  placeholder="/artwork/ocean-hunter-banner.svg"
+                  value={cfgThumbnailRef}
+                  onChange={(e) => setCfgThumbnailRef(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="cfg-instructions">Player Instructions</Label>
+                <Input
+                  id="cfg-instructions"
+                  placeholder="How to play..."
+                  value={cfgInstructions}
+                  onChange={(e) => setCfgInstructions(e.target.value)}
+                />
+              </div>
+            </div>
+
             {configQuery.data.engineSpec.registered && (
               <div className="space-y-1">
-                <p className="text-[var(--text-muted)]">Load Preset JSON:</p>
+                <p className="text-[var(--text-muted)]">Load Difficulty Preset into Form:</p>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(configQuery.data.engineSpec.presets).map(([diff, preset]) => (
                     <Button
@@ -1030,7 +1158,14 @@ export function GameCatalogPage() {
                       size="sm"
                       variant="outline"
                       className="capitalize"
-                      onClick={() => setCfgJsonText(JSON.stringify(preset, null, 2))}
+                      onClick={() =>
+                        setCfgTypedConfig(
+                          sanitizeOceanHunterConfig(
+                            preset as Record<string, unknown>,
+                            diff,
+                          ),
+                        )
+                      }
                     >
                       {diff}
                     </Button>
@@ -1039,16 +1174,7 @@ export function GameCatalogPage() {
               </div>
             )}
 
-            <div className="space-y-1">
-              <Label htmlFor="cfg-json">Validated Engine Parameters (JSON)</Label>
-              <Textarea
-                id="cfg-json"
-                rows={5}
-                className="font-mono text-xs"
-                value={cfgJsonText}
-                onChange={(e) => setCfgJsonText(e.target.value)}
-              />
-            </div>
+            <TypedGameConfigForm value={cfgTypedConfig} onChange={setCfgTypedConfig} />
 
             <div className="space-y-1">
               <Label htmlFor="cfg-reason">Audit Change Reason</Label>

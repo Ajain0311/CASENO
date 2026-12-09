@@ -92,6 +92,11 @@ export function PlayerLobbyPage() {
                 </Link>
               </Button>
               <Button asChild size="sm" variant="outline">
+                <Link to="/player/game-history">
+                  Game History
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
                 <Link to="/player/coin-returns/new">
                   <RotateCcw className="h-3.5 w-3.5" />
                   Request Coin Return
@@ -130,6 +135,56 @@ export function PlayerLobbyPage() {
           </div>
         </div>
       </section>
+
+      {data.featuredGames[0] ? (
+        <section
+          aria-label="Featured Arcade Spotlight"
+          className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12">
+            <div className="relative aspect-[16/9] lg:col-span-7 lg:aspect-auto lg:min-h-[240px]">
+              <img
+                src={
+                  data.featuredGames[0].thumbnailRef ??
+                  (data.featuredGames[0].slug === 'ocean-hunter'
+                    ? '/artwork/ocean-hunter-banner.svg'
+                    : '/artwork/ocean-hunter-banner.svg')
+                }
+                alt={`${data.featuredGames[0].name} featured banner`}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:col-span-5">
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="success">Featured Arcade</Badge>
+                  <Badge variant="neutral">
+                    {data.featuredGames[0].categoryName ?? data.featuredGames[0].category}
+                  </Badge>
+                </div>
+                <h2 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
+                  {data.featuredGames[0].name}
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+                  {data.featuredGames[0].description}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild size="sm">
+                  <Link to={`/player/games/${data.featuredGames[0].slug}`}>
+                    <Gamepad2 className="h-4 w-4" />
+                    Play {data.featuredGames[0].name}
+                  </Link>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/player/achievements">Achievements</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {data.homeSections.showAnnouncements &&
         (data.bannerAnnouncement || data.announcements.length > 0) && (

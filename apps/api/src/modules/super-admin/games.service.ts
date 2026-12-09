@@ -885,8 +885,20 @@ export async function updateSuperAdminGameConfiguration(
         ...(input.achievementsEnabled !== undefined
           ? { achievementsEnabled: input.achievementsEnabled }
           : {}),
+        ...(input.displayOrder !== undefined
+          ? { displayOrder: input.displayOrder }
+          : {}),
+        ...(input.description !== undefined
+          ? { description: input.description }
+          : {}),
         ...(input.instructions !== undefined
           ? { instructions: input.instructions }
+          : {}),
+        ...(input.accessibilityInfo !== undefined
+          ? { accessibilityInfo: input.accessibilityInfo }
+          : {}),
+        ...(input.thumbnailRef !== undefined
+          ? { thumbnailRef: input.thumbnailRef }
           : {}),
         ...(resolvedEngineKey ? { engineKey: resolvedEngineKey } : {}),
         ...(engineSpec ? { engineVersion: engineSpec.engineVersion } : {}),
@@ -905,7 +917,7 @@ export async function updateSuperAdminGameConfiguration(
         engineVersion: engineSpec?.engineVersion ?? '0.0.0',
         supportedDifficulties: nextSupported as Prisma.InputJsonValue,
         gameConfig: sanitizedConfig as Prisma.InputJsonValue,
-        maxSessionDurationMinutes: 60,
+        maxSessionDurationMinutes: input.maxSessionDurationMinutes ?? 60,
         achievementsEnabled: updated.achievementsEnabled,
         changedByUserId: actor.userId,
         changeReason: input.changeReason ?? 'Super Admin updated game configuration.',

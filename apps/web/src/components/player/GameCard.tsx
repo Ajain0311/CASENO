@@ -18,12 +18,12 @@ export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardPr
   return (
     <article className="group flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] transition-all duration-150 hover:border-[var(--player-accent-electric)]">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--player-surface-interactive)]">
-        {game.thumbnailRef ? (
+        {game.thumbnailRef || game.slug === 'ocean-hunter' ? (
           <img
-            src={game.thumbnailRef}
+            src={game.thumbnailRef ?? '/artwork/ocean-hunter-banner.svg'}
             alt={`${game.name} artwork`}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">

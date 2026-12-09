@@ -9,13 +9,11 @@ export type LazyGameComponent = LazyExoticComponent<ComponentType<GameEngineProp
  * Ensures each playable engine ships in its own independent chunk and is never
  * bundled into the initial Player website entrypoint.
  */
-const CLIENT_GAME_LOADERS: Record<GameEngineId, () => Promise<{ default: ComponentType<GameEngineProps> }>> = {
-  solitaire: () => import('../solitaire/SolitaireGame'),
-  'puzzle-2048': () => import('../puzzle-2048/Puzzle2048Game'),
-  snake: () => import('../snake/SnakeGame'),
-  'memory-match': () => import('../memory-match/MemoryMatchGame'),
-  'tic-tac-toe': () => import('../tic-tac-toe/TicTacToeGame'),
-  'brick-breaker': () => import('../brick-breaker/BrickBreakerGame'),
+const CLIENT_GAME_LOADERS: Record<
+  GameEngineId,
+  () => Promise<{ default: ComponentType<GameEngineProps> }>
+> = {
+  'ocean-hunter': () => import('../ocean-hunter/OceanHunterGame'),
 };
 
 const cachedComponents = new Map<GameEngineId, LazyGameComponent>();

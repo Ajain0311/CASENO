@@ -37,13 +37,16 @@ export function normalizeDifficultyLabel(
   }
 }
 
-export type GameEngineId =
-  | 'solitaire'
-  | 'puzzle-2048'
-  | 'snake'
-  | 'memory-match'
-  | 'tic-tac-toe'
-  | 'brick-breaker';
+export type GameEngineId = 'ocean-hunter';
+
+export const RETIRED_GAME_ENGINE_SLUGS = [
+  'solitaire',
+  'puzzle-2048',
+  'snake',
+  'memory-match',
+  'tic-tac-toe',
+  'brick-breaker',
+] as const;
 
 export type GameValidationMode = 'DETERMINISTIC_REPLAY' | 'BOUNDED_ARCADE';
 

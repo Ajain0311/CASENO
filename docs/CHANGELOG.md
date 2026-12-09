@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.0] - 2026-12-09 (Ocean Hunter Arcade, Universal Typed Game Configuration & Premium Lobby)
+
+### Added & Changed
+- **Retired Legacy Casual Games**: Safely deactivated `solitaire`, `puzzle-2048`, `snake`, `memory-match`, `tic-tac-toe`, and `brick-breaker` in `game_catalog` (`isEnabled: false`, `isPlayable: false`, `isFeatured: false`) via `catalog-seed.service.ts` while preserving all historical session, result, and stats records; removed obsolete frontend and shared engine modules.
+- **Ocean Hunter Phaser Engine**: Implemented `OceanHunterGame.tsx`, `OceanHunterScene.ts`, `ocean-textures.ts`, and `ocean-audio.ts` using `phaser@4.2.1` (lazy-loaded in its own Vite chunk) with 6 animated fish species, Leviathan Kraken boss battles, level progression, cannon power/multi-shot controls, Web Audio SFX + ambient music, mobile touch/desktop mouse/keyboard support, fullscreen, and pause/resume/exit lifecycle.
+- **Universal Typed Game Configuration**: Added `oceanHunterConfigSchema` in `@caseno/validation`, `sanitizeOceanHunterConfig` & `validateAndScoreOceanHunter` in `@caseno/shared/gaming`, `TypedGameConfigForm.tsx`, and updated `GameCatalogPage.tsx` + `super-admin/games.service.ts` to replace raw JSON editing with validated, versioned, audited typed forms.
+- **Premium Lobby & Artwork**: Added `/artwork/ocean-hunter-banner.svg` and the Featured Arcade Spotlight hero banner in `PlayerLobbyPage.tsx` and `GameCard.tsx` while keeping gameplay strictly non-monetary (`walletSettlementEnabled: false`).
+
 ## [0.10.0] - 2026-12-08 (Phase 10 — Infrastructure Configuration, Security Audit & Live Database Verification)
 
 ### Added & Configured

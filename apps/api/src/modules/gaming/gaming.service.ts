@@ -16,10 +16,6 @@ import type {
 } from '@caseno/shared';
 import {
   ALLOWED_GAME_SESSION_TRANSITIONS,
-  create2048SessionRunner,
-  createMemoryMatchDeck,
-  createSolitaireInitialState,
-  generateSnakeObstacles,
   getRegisteredGameEngine,
   isRegisteredGameEngine,
   normalizeDifficultyLabel,
@@ -28,10 +24,7 @@ import {
   type CanonicalDifficulty,
   type GameEngineId,
   type GameSessionStatus,
-  type MemoryMatchConfig,
-  type Puzzle2048Config,
-  type SnakeConfig,
-  type TicTacToeConfig,
+  type OceanHunterConfig,
 } from '@caseno/shared/gaming';
 import {
   perGameCompletionSchemas,
@@ -168,55 +161,18 @@ function toGameSessionDto(row: {
 
 function buildEngineInitPayload(
   engineKey: GameEngineId,
-  initSeed: string,
+  _initSeed: string,
   configSnapshot: Record<string, unknown>,
 ): Record<string, unknown> {
   switch (engineKey) {
-    case 'solitaire': {
-      const state = createSolitaireInitialState(initSeed);
+    case 'ocean-hunter': {
+      const cfg = configSnapshot as unknown as OceanHunterConfig;
       return {
-        stockCount: state.stock.length,
-        tableauTopRanks: state.tableau.map((col) => col[col.length - 1]?.rank ?? 0),
-      };
-    }
-    case 'puzzle-2048': {
-      const cfg = configSnapshot as unknown as Puzzle2048Config;
-      const runner = create2048SessionRunner(initSeed, cfg);
-      return {
-        initialBoard: runner.getState().board,
-      };
-    }
-    case 'memory-match': {
-      const cfg = configSnapshot as unknown as MemoryMatchConfig;
-      const deck = createMemoryMatchDeck(initSeed, cfg.pairCount);
-      return {
-        totalCards: deck.length,
-      };
-    }
-    case 'snake': {
-      const cfg = configSnapshot as unknown as SnakeConfig;
-      const safeCenter = {
-        x: Math.floor(cfg.gridWidth / 2),
-        y: Math.floor(cfg.gridHeight / 2),
-      };
-      const obstacles = generateSnakeObstacles(initSeed, cfg, safeCenter);
-      return {
-        obstacleCount: obstacles.length,
-        obstacles,
-      };
-    }
-    case 'tic-tac-toe': {
-      const cfg = configSnapshot as unknown as TicTacToeConfig;
-      return {
-        aiLevel: cfg.aiLevel,
-        playerMark: cfg.playerMark,
-        firstTurn: cfg.firstTurn,
-      };
-    }
-    case 'brick-breaker': {
-      return {
-        layout: configSnapshot.brickLayout,
-        levelCount: configSnapshot.levelCount,
+        practiceCreditsPerSession: cfg.practiceCreditsPerSession,
+        sessionDurationSeconds: cfg.sessionDurationSeconds,
+        maxLevels: cfg.maxLevels,
+        bossEnabled: cfg.bossEnabled,
+        speciesCount: Array.isArray(cfg.fishSpecies) ? cfg.fishSpecies.length : 0,
       };
     }
   }

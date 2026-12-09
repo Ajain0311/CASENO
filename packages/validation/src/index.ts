@@ -269,82 +269,52 @@ const difficultyEnum = z.enum([
   'expert',
 ]);
 
-export const gameEngineKeyEnum = z.enum([
-  'solitaire',
-  'puzzle-2048',
-  'snake',
-  'memory-match',
-  'tic-tac-toe',
-  'brick-breaker',
-]);
+export const gameEngineKeyEnum = z.enum(['ocean-hunter']);
 
-export const solitaireConfigSchema = z
+export const oceanHunterFishSpeciesSchema = z
   .object({
-    drawCount: z.union([z.literal(1), z.literal(3)]).optional(),
-    showTimer: z.boolean().optional(),
-    hintEnabled: z.boolean().optional(),
-    undoEnabled: z.boolean().optional(),
+    id: z.string().trim().min(2).max(40).regex(/^[a-z0-9-]+$/),
+    name: z.string().trim().min(2).max(60),
+    tier: z.enum(['small', 'medium', 'large', 'rare']),
+    speed: z.number().int().min(30).max(400),
+    durabilityHp: z.number().int().min(1).max(100),
+    scoreValue: z.number().int().min(5).max(5000),
+    spawnWeight: z.number().int().min(1).max(100),
+    radius: z.number().int().min(10).max(80),
   })
   .strict();
 
-export const puzzle2048ConfigSchema = z
+export const oceanHunterConfigSchema = z
   .object({
-    gridSize: z.union([z.literal(4), z.literal(5), z.literal(6)]).optional(),
-    targetTile: z
-      .union([z.literal(512), z.literal(1024), z.literal(2048), z.literal(4096)])
-      .optional(),
-    initialTileCount: z.union([z.literal(2), z.literal(3)]).optional(),
-    allowContinueAfterTarget: z.boolean().optional(),
-  })
-  .strict();
-
-export const snakeConfigSchema = z
-  .object({
-    gridWidth: z.number().int().min(12).max(32).optional(),
-    gridHeight: z.number().int().min(12).max(32).optional(),
-    initialSpeedMs: z.number().int().min(70).max(260).optional(),
-    minSpeedMs: z.number().int().min(45).max(180).optional(),
-    progressiveSpeed: z.boolean().optional(),
-    obstaclesEnabled: z.boolean().optional(),
-    obstacleCount: z.number().int().min(0).max(24).optional(),
-  })
-  .strict();
-
-export const memoryMatchConfigSchema = z
-  .object({
-    pairCount: z
-      .union([
-        z.literal(4),
-        z.literal(6),
-        z.literal(8),
-        z.literal(10),
-        z.literal(12),
-      ])
-      .optional(),
-    cardTheme: z.enum(['symbols', 'geometric', 'space', 'nature']).optional(),
-    previewDurationMs: z
-      .union([z.literal(0), z.literal(1500), z.literal(3000), z.literal(5000)])
-      .optional(),
-    timeLimitSeconds: z.number().int().min(30).max(600).optional(),
-  })
-  .strict();
-
-export const ticTacToeConfigSchema = z
-  .object({
-    aiLevel: z.enum(['easy', 'medium', 'hard']).optional(),
-    playerMark: z.enum(['X', 'O']).optional(),
-    firstTurn: z.enum(['player', 'computer']).optional(),
-    boardSize: z.literal(3).optional(),
-  })
-  .strict();
-
-export const brickBreakerConfigSchema = z
-  .object({
-    ballSpeed: z.number().int().min(200).max(620).optional(),
-    paddleWidth: z.number().int().min(56).max(160).optional(),
-    lives: z.number().int().min(1).max(5).optional(),
-    brickLayout: z.enum(['classic', 'fortress', 'pyramid', 'tunnel']).optional(),
-    levelCount: z.number().int().min(1).max(5).optional(),
+    freePracticeAllowance: z.number().int().min(0).max(100000).optional(),
+    practiceCreditsPerSession: z.number().int().min(100).max(50000).optional(),
+    walletSettlementEnabled: z.literal(false).optional(),
+    sessionDurationSeconds: z.number().int().min(30).max(900).optional(),
+    maxShotsPerMinute: z.number().int().min(30).max(600).optional(),
+    cooldownSeconds: z.number().int().min(0).max(120).optional(),
+    cannonPower: z.number().int().min(1).max(5).optional(),
+    projectileSpeed: z.number().int().min(250).max(1400).optional(),
+    fireRateMs: z.number().int().min(100).max(1000).optional(),
+    projectileCost: z.number().int().min(1).max(100).optional(),
+    multiShotEnabled: z.boolean().optional(),
+    autoAimAssistEnabled: z.boolean().optional(),
+    bossEnabled: z.boolean().optional(),
+    bossSpawnIntervalSeconds: z.number().int().min(20).max(300).optional(),
+    bossName: z.string().trim().min(2).max(60).optional(),
+    bossHp: z.number().int().min(10).max(500).optional(),
+    bossSpeed: z.number().int().min(20).max(220).optional(),
+    bossScoreValue: z.number().int().min(200).max(25000).optional(),
+    levelDurationSeconds: z.number().int().min(15).max(300).optional(),
+    maxLevels: z.number().int().min(1).max(20).optional(),
+    difficultySpeedMultiplier: z.number().min(0.5).max(2.5).optional(),
+    comboMultiplierCap: z.number().int().min(1).max(10).optional(),
+    graphicsQuality: z.enum(['low', 'medium', 'high']).optional(),
+    particlesEnabled: z.boolean().optional(),
+    screenShakeEnabled: z.boolean().optional(),
+    soundEffectsEnabled: z.boolean().optional(),
+    backgroundMusicEnabled: z.boolean().optional(),
+    masterVolume: z.number().min(0).max(1).optional(),
+    fishSpecies: z.array(oceanHunterFishSpeciesSchema).min(1).max(12).optional(),
   })
   .strict();
 
@@ -358,12 +328,7 @@ const legacySafeGameConfigSchema = z
   .strict();
 
 export const perGameConfigSchemas: Record<string, z.ZodTypeAny> = {
-  solitaire: solitaireConfigSchema,
-  'puzzle-2048': puzzle2048ConfigSchema,
-  snake: snakeConfigSchema,
-  'memory-match': memoryMatchConfigSchema,
-  'tic-tac-toe': ticTacToeConfigSchema,
-  'brick-breaker': brickBreakerConfigSchema,
+  'ocean-hunter': oceanHunterConfigSchema,
 };
 
 export const createGameCatalogSchema = z.object({
@@ -388,12 +353,7 @@ export const createGameCatalogSchema = z.object({
   maintenanceMode: z.boolean().default(false),
   supportedDifficulties: z.array(difficultyEnum).min(1).max(4).default(['standard']),
   gameConfig: z.union([
-    solitaireConfigSchema,
-    puzzle2048ConfigSchema,
-    snakeConfigSchema,
-    memoryMatchConfigSchema,
-    ticTacToeConfigSchema,
-    brickBreakerConfigSchema,
+    oceanHunterConfigSchema,
     legacySafeGameConfigSchema,
   ]).default({}),
 });
@@ -1086,9 +1046,14 @@ export const updateGameConfigurationSchema = z
     isFeatured: z.boolean().optional(),
     maintenanceMode: z.boolean().optional(),
     achievementsEnabled: z.boolean().optional(),
+    displayOrder: z.number().int().min(0).max(10000).optional(),
+    maxSessionDurationMinutes: z.number().int().min(1).max(240).optional(),
     supportedDifficulties: z.array(difficultyEnum).min(1).max(4).optional(),
     gameConfig: z.record(z.string().min(1).max(64), z.unknown()).optional(),
+    description: z.string().trim().max(1000).nullable().optional(),
     instructions: z.string().trim().max(3000).nullable().optional(),
+    accessibilityInfo: z.string().trim().max(500).nullable().optional(),
+    thumbnailRef: z.string().trim().max(500).nullable().optional(),
     changeReason: z.string().trim().min(3).max(255).optional(),
   })
   .strict();

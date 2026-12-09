@@ -1,0 +1,231 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as Phaser from 'phaser';
+import { Crosshair, Flame, ShieldAlert, Sparkles, Timer, Zap } from 'lucide-react';
+import { sanitizeOceanHunterConfig } from '@caseno/shared/gaming';
+import { Button } from '@/components/ui/button';
+import type { GameEngineProps } from '../core/types';
+import { OceanHunterScene, type OceanHunterHudSnapshot } from './OceanHunterScene';
+import { oceanAudio } from './ocean-audio';
+
+export default function OceanHunterGame({
+  seed,
+  difficulty,
+  configSnapshot,
+  paused,
+  muted,
+  reducedMotion = false,
+  onScoreChange,
+  onComplete,
+}: GameEngineProps) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<OceanHunterScene | null>(null);
+  const onScoreRef = useRef(onScoreChange);
+  const onCompleteRef = useRef(onComplete);
+  onScoreRef.current = onScoreChange;
+  onCompleteRef.current = onComplete;
+
+  const config = useMemo(
+    () => sanitizeOceanHunterConfig(configSnapshot, difficulty),
+    [configSnapshot, difficulty],
+  );
+
+  const [power, setPower] = useState(() => Math.min(3, Math.max(1, config.cannonPower)));
+  const [multiShot, setMultiShot] = useState(false);
+  const [hud, setHud] = useState<OceanHunterHudSnapshot>({
+    score: 0,
+    practiceCredits: config.practiceCreditsPerSession,
+    level: 1,
+    maxLevels: config.maxLevels,
+    timeRemainingSeconds: config.sessionDurationSeconds,
+    combo: 1,
+    shotsFired: 0,
+    shotsHit: 0,
+    totalCaptured: 0,
+    bossesDefeated: 0,
+    bossActive: null,
+  });
+
+  useEffect(() => {
+    const container = hostRef.current;
+    if (!container) return;
+
+    const scene = new OceanHunterScene({
+      config,
+      seed,
+      initialMuted: muted,
+      initialPaused: paused,
+      reducedMotion,
+      onHudUpdate: (snapshot) => setHud(snapshot),
+      onScoreChange: (score) => onScoreRef.current(score),
+      onComplete: (payload) => onCompleteRef.current(payload),
+    });
+    sceneRef.current = scene;
+
+    const game = new Phaser.Game({
+      type: config.graphicsQuality === 'low' ? Phaser.CANVAS : Phaser.AUTO,
+      parent: container,
+      width: 960,
+      height: 560,
+      backgroundColor: '#03192b',
+      scale: {
+        mode: Phaser.Scale.FIT,
+        autoCenter: Phaser.Scale.CENTER_BOTH,
+      },
+      render: {
+        antialias: config.graphicsQuality !== 'low',
+        powerPreference: config.graphicsQuality === 'low' ? 'low-power' : 'high-performance',
+      },
+      scene: [scene],
+    });
+
+    return () => {
+      oceanAudio.stopAmbientMusic();
+      sceneRef.current = null;
+      game.destroy(true);
+    };
+  }, [config, seed, reducedMotion]);
+
+  useEffect(() => {
+    sceneRef.current?.setPaused(paused);
+  }, [paused]);
+
+  useEffect(() => {
+    sceneRef.current?.setMuted(muted);
+  }, [muted]);
+
+  useEffect(() => {
+    sceneRef.current?.setPowerMultiplier(power);
+  }, [power]);
+
+  useEffect(() => {
+    sceneRef.current?.setMultiShot(multiShot);
+  }, [multiShot]);
+
+  const mins = Math.floor(hud.timeRemainingSeconds / 60);
+  const secs = String(hud.timeRemainingSeconds % 60).padStart(2, '0');
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Top Arcade Telemetry Bar */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Practice Credits</p>
+          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
+            {hud.practiceCredits.toLocaleString()}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Wave / Level</p>
+          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
+            {hud.level} / {hud.maxLevels}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
+          <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            <Timer className="h-3 w-3" /> Time Left
+          </p>
+          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
+            {mins}:{secs}
+          </p>
+        </div>
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
+          <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            <Flame className="h-3 w-3" /> Combo
+          </p>
+          <p className="font-mono text-base font-bold text-[var(--accent-primary)]">
+            {hud.combo}x
+          </p>
+        </div>
+        <div className="col-span-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2 sm:col-span-1">
+          <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            <Sparkles className="h-3 w-3" /> Captured
+          </p>
+          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
+            {hud.totalCaptured} {hud.bossesDefeated > 0 ? `(${hud.bossesDefeated} Boss)` : ''}
+          </p>
+        </div>
+      </div>
+
+      {/* Boss HP Bar */}
+      {hud.bossActive ? (
+        <div className="rounded-lg border border-[var(--status-danger)]/40 bg-[var(--status-danger-bg)] px-3 py-2">
+          <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[var(--status-danger)]">
+            <span className="flex items-center gap-1.5">
+              <ShieldAlert className="h-4 w-4" /> BOSS: {hud.bossActive.name}
+            </span>
+            <span className="font-mono">
+              {hud.bossActive.hp} / {hud.bossActive.maxHp} HP
+            </span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
+            <div
+              className="h-full bg-[var(--status-danger)] transition-all duration-150"
+              style={{
+                width: `${Math.max(0, Math.min(100, (hud.bossActive.hp / hud.bossActive.maxHp) * 100))}%`,
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {/* Phaser Canvas Host */}
+      <div className="relative overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#03192b] shadow-inner">
+        <div
+          ref={hostRef}
+          className="aspect-[16/9] w-full touch-none select-none"
+          aria-label="Ocean Hunter underwater arcade canvas"
+        />
+        {paused ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#03192b]/75 backdrop-blur-sm">
+            <div className="rounded-xl border border-white/15 bg-slate-900/90 px-6 py-4 text-center text-white">
+              <p className="text-lg font-bold">Dive Paused</p>
+              <p className="mt-1 text-xs text-slate-300">Press Resume in the header to continue hunting.</p>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Cannon & Session Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
+            <Crosshair className="h-3.5 w-3.5" /> Cannon Power:
+          </span>
+          {[1, 2, 3].map((lvl) => (
+            <Button
+              key={lvl}
+              size="sm"
+              variant={power === lvl ? 'primary' : 'outline'}
+              onClick={() => setPower(lvl)}
+            >
+              {lvl}x
+            </Button>
+          ))}
+          {config.multiShotEnabled ? (
+            <Button
+              size="sm"
+              variant={multiShot ? 'primary' : 'outline'}
+              onClick={() => setMultiShot((v) => !v)}
+            >
+              <Zap className="mr-1 h-3.5 w-3.5" />
+              Spread {multiShot ? 'ON' : 'OFF'}
+            </Button>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-[var(--text-muted)]">
+            Tap/Click or Arrow Keys + Space to fire
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => sceneRef.current?.finishEarly()}
+          >
+            Finish & Submit Score
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

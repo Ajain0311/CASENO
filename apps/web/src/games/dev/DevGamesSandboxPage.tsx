@@ -12,7 +12,7 @@ import { getLazyGameComponent } from '@/games/registry/game-client-registry';
  * Never interacts with production auth, wallets, or backend persistence.
  */
 export function DevGamesSandboxPage() {
-  const [selectedSlug, setSelectedSlug] = useState<GameEngineId>('tic-tac-toe');
+  const [selectedSlug, setSelectedSlug] = useState<GameEngineId>('ocean-hunter');
   const [difficulty, setDifficulty] = useState<CanonicalDifficulty>('medium');
   const [seed, setSeed] = useState('dev-sandbox-seed-01');
   const [paused, setPaused] = useState(false);

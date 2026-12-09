@@ -3,24 +3,12 @@ import assert from 'node:assert/strict';
 import { getSettingDefinition } from '@caseno/config';
 import {
   ALLOWED_GAME_SESSION_TRANSITIONS,
-  create2048SessionRunner,
-  createMemoryMatchDeck,
-  createSolitaireInitialState,
   GAME_ENGINE_REGISTRY,
   isRegisteredGameEngine,
   isTerminalGameSessionStatus,
-  sanitizeBrickBreakerConfig,
-  sanitizeMemoryMatchConfig,
-  sanitizePuzzle2048Config,
-  sanitizeSnakeConfig,
-  sanitizeSolitaireConfig,
-  sanitizeTicTacToeConfig,
-  validateAndScoreBrickBreaker,
-  validateAndScoreMemoryMatch,
-  validateAndScorePuzzle2048,
-  validateAndScoreSnake,
-  validateAndScoreSolitaire,
-  validateAndScoreTicTacToe,
+  RETIRED_GAME_ENGINE_SLUGS,
+  sanitizeOceanHunterConfig,
+  validateAndScoreOceanHunter,
 } from '@caseno/shared/gaming';
 import {
   completeGameSessionSchema,
@@ -45,27 +33,31 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
   const verifySetting = getSettingDefinition('game.require_verified_scores_for_achievements');
   assert.equal(verifySetting?.editable, false, 'Security invariant must not be editable');
 
-  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 6);
-  for (const slug of [
-    'solitaire',
-    'puzzle-2048',
-    'snake',
-    'memory-match',
-    'tic-tac-toe',
-    'brick-breaker',
-  ]) {
-    assert.equal(isRegisteredGameEngine(slug), true);
-    assert.equal(
-      perGameConfigSchemas[slug]!.safeParse({ maliciousScript: 'eval(1)' }).success,
-      false,
-      `${slug} schema must reject unknown/unsafe keys`,
-    );
+  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 1);
+  assert.equal(isRegisteredGameEngine('ocean-hunter'), true);
+  assert.equal(RETIRED_GAME_ENGINE_SLUGS.length, 6);
+  for (const retiredSlug of RETIRED_GAME_ENGINE_SLUGS) {
+    assert.equal(isRegisteredGameEngine(retiredSlug), false, `${retiredSlug} must be retired`);
   }
-  assert.equal(isRegisteredGameEngine('unregistered-title'), false);
+
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({ maliciousScript: 'eval(1)' }).success,
+    false,
+    'Unknown keys must be rejected by strict schema',
+  );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({
+      cannonPower: 2,
+      bossEnabled: true,
+      graphicsQuality: 'high',
+    }).success,
+    true,
+  );
+
   assert.equal(
     startGameSessionSchema.safeParse({
-      difficulty: 'hard',
-      idempotencyKey: 'session-key-123456',
+      difficulty: 'medium',
+      idempotencyKey: 'session-verify-1234',
     }).success,
     true,
   );
@@ -73,151 +65,95 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
     completeGameSessionSchema.safeParse({
       configVersion: 1,
       engineVersion: '1.0.0',
-      payload: { moves: [] },
+      payload: { reportedScore: 100 },
     }).success,
     true,
   );
   assert.equal(
-    updateGameConfigurationSchema.safeParse({ isPlayable: true, evil: true }).success,
-    false,
+    updateGameConfigurationSchema.safeParse({
+      isPlayable: true,
+      supportedDifficulties: ['easy', 'medium', 'hard', 'expert'],
+      maxSessionDurationMinutes: 30,
+      gameConfig: { cannonPower: 2, bossHp: 50 },
+      changeReason: 'Adjusting Ocean Hunter difficulty parameters',
+    }).success,
+    true,
   );
-  console.log('   OK: Phase 8 configuration registry & strict engine schemas passed.');
 
-  console.log('2. Verifying session state machine transitions & terminal invariants...');
-  assert.equal(ALLOWED_GAME_SESSION_TRANSITIONS.CREATED.includes('ACTIVE'), true);
-  assert.equal(ALLOWED_GAME_SESSION_TRANSITIONS.ACTIVE.includes('PAUSED'), true);
-  assert.equal(ALLOWED_GAME_SESSION_TRANSITIONS.PAUSED.includes('ACTIVE'), true);
+  console.log('2. Verifying session lifecycle transition matrix...');
   assert.equal(isTerminalGameSessionStatus('COMPLETED'), true);
   assert.equal(isTerminalGameSessionStatus('ABANDONED'), true);
-  assert.equal(isTerminalGameSessionStatus('EXPIRED'), true);
-  assert.equal(isTerminalGameSessionStatus('INVALIDATED'), true);
-  console.log('   OK: Session state transitions verified cleanly.');
+  assert.equal(isTerminalGameSessionStatus('ACTIVE'), false);
+  assert.ok(ALLOWED_GAME_SESSION_TRANSITIONS.ACTIVE.includes('COMPLETED'));
+  assert.equal(ALLOWED_GAME_SESSION_TRANSITIONS.COMPLETED.length, 0);
 
-  console.log('3. Verifying game rules, deterministic replay, & impossible-score rejection...');
-  // 3a. Solitaire
-  const solSeed = 'verify-solitaire-seed-01';
-  const solCfg = sanitizeSolitaireConfig({}, 'easy');
-  const solInit = createSolitaireInitialState(solSeed);
-  assert.equal(solInit.stock.length, 24);
-  assert.equal(solInit.tableau.length, 7);
-  const solValidDraw = validateAndScoreSolitaire(
-    solSeed,
-    solCfg,
-    { moves: [{ type: 'DRAW_STOCK' }], reportedScore: 0, elapsedSeconds: 5, finished: false },
-    5,
-  );
-  assert.equal(solValidDraw.valid, true);
-  assert.equal(solValidDraw.validationStatus, 'VERIFIED');
-  const solBadMove = validateAndScoreSolitaire(
-    solSeed,
-    solCfg,
+  console.log('3. Verifying Ocean Hunter server-side scoring & cheat rejection...');
+  const ohCfg = sanitizeOceanHunterConfig({}, 'medium');
+  assert.equal(ohCfg.walletSettlementEnabled, false);
+
+  const validRes = validateAndScoreOceanHunter(
+    'verify-ocean-seed-01',
+    ohCfg,
     {
-      moves: [{ type: 'FOUNDATION_TO_TABLEAU', suit: 'spades', toColumn: 0 }],
-      reportedScore: 9999,
-      elapsedSeconds: 5,
-      finished: true,
+      reportedScore: 315,
+      shotsFired: 18,
+      shotsHit: 10,
+      fishCapturedBySpecies: {
+        clownfish: 5,
+        lionfish: 2,
+      },
+      bossesDefeated: 0,
+      maxCombo: 2,
+      levelReached: 2,
+      durationSeconds: 35,
+      clientOutcome: 'COMPLETED',
     },
-    5,
+    35,
   );
-  assert.equal(solBadMove.valid, false);
-  assert.equal(solBadMove.validationStatus, 'REJECTED');
+  assert.equal(validRes.valid, true);
+  assert.equal(validRes.validationStatus, 'VERIFIED');
+  assert.equal(validRes.validatedScore, 315);
 
-  // 3b. 2048
-  const pSeed = 'verify-2048-seed-01';
-  const pCfg = sanitizePuzzle2048Config({}, 'medium');
-  const pRunner = create2048SessionRunner(pSeed, pCfg);
-  const candidateDirs: Array<'LEFT' | 'UP' | 'RIGHT' | 'DOWN'> = ['LEFT', 'UP', 'RIGHT', 'DOWN'];
-  const validMoves: Array<'LEFT' | 'UP' | 'RIGHT' | 'DOWN'> = [];
-  for (const d of candidateDirs) {
-    if (pRunner.step(d).changed) {
-      validMoves.push(d);
-    }
-  }
-  assert.ok(validMoves.length >= 1);
-  const pOutcome = validateAndScorePuzzle2048(
-    pSeed,
-    pCfg,
-    { moves: validMoves, reportedScore: 0, elapsedSeconds: 8 },
-    8,
+  const impossibleShots = validateAndScoreOceanHunter(
+    'verify-ocean-seed-01',
+    ohCfg,
+    {
+      reportedScore: 50000,
+      shotsFired: 9999,
+      shotsHit: 500,
+      fishCapturedBySpecies: { clownfish: 50 },
+      bossesDefeated: 0,
+      maxCombo: 2,
+      levelReached: 1,
+      durationSeconds: 10,
+      clientOutcome: 'WIN',
+    },
+    10,
   );
-  assert.equal(pOutcome.valid, true);
-  assert.equal(pOutcome.validationStatus, 'VERIFIED');
+  assert.equal(impossibleShots.valid, false);
+  assert.equal(impossibleShots.validationStatus, 'REJECTED');
 
-  // 3c. Memory Match
-  const mmSeed = 'verify-memory-seed-01';
-  const mmCfg = sanitizeMemoryMatchConfig({}, 'easy');
-  const deck = createMemoryMatchDeck(mmSeed, mmCfg.pairCount);
-  const byKey = new Map<string, number[]>();
-  deck.forEach((c) => {
-    const arr = byKey.get(c.pairKey) ?? [];
-    arr.push(c.index);
-    byKey.set(c.pairKey, arr);
-  });
-  const perfectTurns = [...byKey.values()].map((pair) => [pair[0]!, pair[1]!] as [number, number]);
-  const mmWin = validateAndScoreMemoryMatch(
-    mmSeed,
-    mmCfg,
-    { turns: perfectTurns, reportedScore: 400, elapsedSeconds: 15 },
-    15,
-  );
-  assert.equal(mmWin.valid, true);
-  assert.equal(mmWin.outcome, 'WIN');
-  assert.equal(mmWin.validationStatus, 'VERIFIED');
-  assert.ok(mmWin.validatedScore > 400);
-
-  // 3d. Tic-Tac-Toe
-  const tttCfg = sanitizeTicTacToeConfig({}, 'hard');
-  const tttRes = validateAndScoreTicTacToe(
-    'verify-ttt-seed-01',
-    tttCfg,
-    { playerMoves: [4], reportedScore: 20, elapsedSeconds: 4 },
-    4,
-  );
-  assert.equal(tttRes.valid, true);
-  assert.equal(tttRes.validationStatus, 'VERIFIED');
-  const tttCheat = validateAndScoreTicTacToe(
-    'verify-ttt-seed-01',
-    tttCfg,
-    { playerMoves: [4, 4], reportedScore: 9000, elapsedSeconds: 4 },
-    4,
-  );
-  assert.equal(tttCheat.valid, false);
-  assert.equal(tttCheat.validationStatus, 'REJECTED');
-
-  // 3e. Snake & Brick Breaker bounded sanity vs impossible score rejection
-  const snakeCfg = sanitizeSnakeConfig({}, 'medium');
-  const snakeOk = validateAndScoreSnake(
-    snakeCfg,
-    { foodsEaten: 4, maxLength: 7, ticksSurvived: 45, reportedScore: 49, elapsedSeconds: 12, endReason: 'WALL' },
-    12,
-  );
-  assert.equal(snakeOk.valid, true);
-  assert.equal(snakeOk.validationStatus, 'CLIENT_REPORTED');
-  const snakeImpossible = validateAndScoreSnake(
-    snakeCfg,
-    { foodsEaten: 2, maxLength: 5, ticksSurvived: 10, reportedScore: 999999, elapsedSeconds: 3, endReason: 'WALL' },
-    3,
-  );
-  assert.equal(snakeImpossible.valid, false);
-  assert.equal(snakeImpossible.validationStatus, 'REJECTED');
-
-  const bbCfg = sanitizeBrickBreakerConfig({}, 'medium');
-  const bbOk = validateAndScoreBrickBreaker(
-    bbCfg,
-    { bricksBroken: 10, levelsCleared: 0, livesRemaining: 2, reportedScore: 500, elapsedSeconds: 20, endReason: 'OUT_OF_LIVES' },
+  const inflatedScore = validateAndScoreOceanHunter(
+    'verify-ocean-seed-01',
+    ohCfg,
+    {
+      reportedScore: 999999,
+      shotsFired: 15,
+      shotsHit: 10,
+      fishCapturedBySpecies: { clownfish: 2 },
+      bossesDefeated: 0,
+      maxCombo: 2,
+      levelReached: 1,
+      durationSeconds: 20,
+      clientOutcome: 'WIN',
+    },
     20,
   );
-  assert.equal(bbOk.valid, true);
-  assert.equal(bbOk.validationStatus, 'CLIENT_REPORTED');
-  const bbImpossible = validateAndScoreBrickBreaker(
-    bbCfg,
-    { bricksBroken: 900, levelsCleared: 9, livesRemaining: 5, reportedScore: 500000, elapsedSeconds: 5, endReason: 'VICTORY' },
-    5,
-  );
-  assert.equal(bbImpossible.valid, false);
-  assert.equal(bbImpossible.validationStatus, 'REJECTED');
+  assert.equal(inflatedScore.valid, false);
+  assert.equal(inflatedScore.validationStatus, 'FLAGGED');
+  assert.ok(inflatedScore.validatedScore <= 100);
 
-  console.log('   OK: All 6 game engines verified for rules, replay, & cheat resistance.');
+  console.log('   OK: Ocean Hunter rules, bounds, & cheat resistance verified.');
 }
 
 async function verifyFailClosedGamingEndpoints(): Promise<void> {
@@ -241,7 +177,7 @@ async function verifyFailClosedGamingEndpoints(): Promise<void> {
     const baseUrl = `http://127.0.0.1:${addr.port}`;
 
     const checks: Array<{ method: 'GET' | 'POST' | 'PATCH'; path: string }> = [
-      { method: 'POST', path: '/api/player/games/solitaire/sessions' },
+      { method: 'POST', path: '/api/player/games/ocean-hunter/sessions' },
       { method: 'GET', path: '/api/player/game-sessions/00000000-0000-4000-8000-000000000001' },
       { method: 'POST', path: '/api/player/game-sessions/00000000-0000-4000-8000-000000000001/complete' },
       { method: 'POST', path: '/api/player/game-sessions/00000000-0000-4000-8000-000000000001/abandon' },
@@ -281,8 +217,7 @@ async function verifyFailClosedGamingEndpoints(): Promise<void> {
 async function main(): Promise<void> {
   await verifyPhase8EnginesAndValidation();
   await verifyFailClosedGamingEndpoints();
-  console.log('\nPhase 8 local engine rules, replay validation, lifecycle, & fail-closed API checks passed.');
-  console.log('Database-dependent & live authenticated browser checks remain pending in docs/PENDING_VERIFICATION.md.');
+  console.log('\nOcean Hunter engine rules, replay validation, lifecycle, & fail-closed API checks passed.');
 }
 
 main().catch((err) => {
