@@ -1,3 +1,4 @@
+import { neon } from 'files-sdk/neon';
 import { getServerEnv } from '../../config/index.js';
 import { ServiceUnavailableAppError } from '../../utils/errors.js';
 
@@ -253,8 +254,111 @@ class SupabasePrivateStorageProvider implements AttachmentStorageProvider {
   }
 }
 
+class NeonPrivateStorageProvider implements AttachmentStorageProvider {
+  readonly providerName = 'neon';
+  readonly bucket: string;
+  private readonly neonBucket: ReturnType<typeof neon>;
+
+  constructor(bucketName: string) {
+    this.bucket = bucketName;
+    this.neonBucket = neon({ bucket: bucketName });
+  }
+
+  async createSignedUploadUrl(params: {
+    objectKey: string;
+    mimeType: string;
+    maxByteSize: number;
+    expiresInSeconds: number;
+  }): Promise<SignedUploadIntentResult> {
+    const signed = await this.neonBucket.signedUploadUrl(params.objectKey, {
+      expiresIn: params.expiresInSeconds,
+      contentType: params.mimeType,
+    });
+
+    return {
+      uploadUrl: signed.url,
+      method: signed.method,
+      requiredHeaders:
+        'headers' in signed && signed.headers
+          ? signed.headers
+          : {
+              'Content-Type': params.mimeType,
+            },
+    };
+  }
+
+  async createSignedReadUrl(params: {
+    objectKey: string;
+    expiresInSeconds: number;
+  }): Promise<{ url: string }> {
+    const url = await this.neonBucket.url(params.objectKey, {
+      expiresIn: params.expiresInSeconds,
+    });
+    return { url };
+  }
+
+  async headObject(objectKey: string): Promise<StorageObjectMetadata | null> {
+    const exists = await this.neonBucket.exists(objectKey);
+    if (!exists) {
+      return null;
+    }
+
+    const listed = await this.neonBucket.list({ prefix: objectKey, limit: 10 });
+    const match = listed.items.find((file) => file.key === objectKey);
+    if (!match) {
+      return { byteSize: 0, contentType: null };
+    }
+
+    return {
+      byteSize: typeof match.size === 'number' ? match.size : 0,
+      contentType: null,
+    };
+  }
+
+  async downloadObjectBytes(objectKey: string, maxBytes: number): Promise<Buffer> {
+    const file = await this.neonBucket.download(objectKey);
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    if (buffer.byteLength > maxBytes) {
+      throw new ServiceUnavailableAppError(
+        `Downloaded object exceeds maxBytes (${buffer.byteLength} > ${maxBytes}) for ${this.bucket}/${objectKey}.`,
+        'STORAGE_OBJECT_TOO_LARGE',
+      );
+    }
+    return buffer;
+  }
+
+  async uploadSanitizedObject(params: {
+    objectKey: string;
+    mimeType: string;
+    body: Buffer;
+  }): Promise<void> {
+    await this.neonBucket.upload(params.objectKey, params.body, {
+      contentType: params.mimeType,
+    });
+  }
+
+  async deleteObject(objectKey: string): Promise<void> {
+    await this.neonBucket.delete(objectKey);
+  }
+}
+
 export function getAttachmentStorageProvider(): AttachmentStorageProvider {
   const env = getServerEnv();
+  if (env.STORAGE_PROVIDER === 'neon') {
+    if (
+      !env.AWS_ACCESS_KEY_ID ||
+      !env.AWS_SECRET_ACCESS_KEY ||
+      !env.AWS_ENDPOINT_URL_S3 ||
+      !env.AWS_REGION
+    ) {
+      throw new ServiceUnavailableAppError(
+        STORAGE_UNCONFIGURED_MESSAGE,
+        'STORAGE_UNCONFIGURED',
+      );
+    }
+    return new NeonPrivateStorageProvider(env.STORAGE_BUCKET ?? 'uploads');
+  }
   if (env.STORAGE_PROVIDER === 'supabase') {
     if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.STORAGE_BUCKET) {
       throw new ServiceUnavailableAppError(

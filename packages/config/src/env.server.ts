@@ -29,9 +29,13 @@ const serverEnvSchema = z
       .max(10 * 1024 * 1024)
       .default(SECURITY_POLICY.requestLimits.maxJsonBodyBytes),
     STORAGE_PROVIDER: z
-      .enum(['none', 'supabase', 'vercel_blob', 'r2', 'cloudinary'])
+      .enum(['none', 'neon', 'supabase', 'vercel_blob', 'r2', 'cloudinary'])
       .default('none'),
     STORAGE_BUCKET: optionalNonEmptyString,
+    AWS_ACCESS_KEY_ID: optionalNonEmptyString,
+    AWS_SECRET_ACCESS_KEY: optionalNonEmptyString,
+    AWS_ENDPOINT_URL_S3: optionalUrl,
+    AWS_REGION: optionalNonEmptyString,
     SUPABASE_URL: optionalUrl,
     SUPABASE_SERVICE_ROLE_KEY: optionalNonEmptyString,
     BLOB_READ_WRITE_TOKEN: optionalNonEmptyString,
