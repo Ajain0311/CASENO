@@ -22,12 +22,14 @@ import {
 } from '@/components/ui/table';
 import { useAdminDashboardQuery } from '@/hooks/useAdmin';
 import { useAdminCoinOverviewQuery } from '@/hooks/useCoins';
+import { useAdminCoinReturnOverviewQuery } from '@/hooks/useCoinReturns';
 import { formatCoinAmount } from '@/services/coins.service';
 import { ApiClientError } from '@/services/api-client';
 
 export function AdminDashboardPage() {
   const query = useAdminDashboardQuery();
   const coinOverview = useAdminCoinOverviewQuery();
+  const returnOverview = useAdminCoinReturnOverviewQuery();
 
   if (query.isLoading) {
     return (
@@ -144,18 +146,50 @@ export function AdminDashboardPage() {
               <Coins className="h-3.5 w-3.5" />
               Virtual Coin Balance
             </CardDescription>
-            <CardTitle className="text-base tabular-nums">
-              {coinOverview.data
-                ? `${formatCoinAmount(coinOverview.data.ownWallet.balance)} ${coinOverview.data.policy.coinSymbol}`
-                : 'Active'}
-            </CardTitle>
+            {coinOverview.isLoading ? (
+              <Skeleton className="h-6 w-28" />
+            ) : coinOverview.isError || !coinOverview.data ? (
+              <CardTitle className="text-base text-[var(--status-danger-fg)]">Unavailable</CardTitle>
+            ) : (
+              <CardTitle className="text-base tabular-nums">
+                {formatCoinAmount(coinOverview.data.ownWallet.balance)} {coinOverview.data.policy.coinSymbol}
+              </CardTitle>
+            )}
           </CardHeader>
           <CardContent className="space-y-2 text-xs text-[var(--text-secondary)]">
-            <p>
-              {coinOverview.data
-                ? `Assigned Players Total: ${formatCoinAmount(coinOverview.data.assignedPlayersTotalBalance)} ${coinOverview.data.policy.coinSymbol}`
-                : 'Virtual coin allocations and return approvals active.'}
-            </p>
+            {coinOverview.isLoading ? (
+              <Skeleton className="h-4 w-44" />
+            ) : coinOverview.isError || !coinOverview.data ? (
+              <div className="flex items-center justify-between gap-2">
+                <span>Unable to load coin wallet overview.</span>
+                <Button size="sm" variant="outline" onClick={() => void coinOverview.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <p>
+                Assigned Players Total: {formatCoinAmount(coinOverview.data.assignedPlayersTotalBalance)}{' '}
+                {coinOverview.data.policy.coinSymbol}
+              </p>
+            )}
+            {returnOverview.isLoading ? (
+              <Skeleton className="h-4 w-36" />
+            ) : returnOverview.isError || !returnOverview.data ? (
+              <div className="flex items-center justify-between gap-2">
+                <span>Return queue unavailable.</span>
+                <Button size="sm" variant="outline" onClick={() => void returnOverview.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <p>
+                Pending Returns:{' '}
+                <span className="font-medium text-[var(--text-primary)]">
+                  {returnOverview.data.counts.pending}
+                </span>{' '}
+                ({returnOverview.data.counts.completed} completed)
+              </p>
+            )}
             <div className="flex flex-wrap gap-3 pt-1">
               <Link to="/admin/coins" className="font-medium text-[var(--accent-primary)] hover:underline">
                 Allocate Coins

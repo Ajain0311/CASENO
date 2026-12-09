@@ -319,10 +319,9 @@ export function PlayerLobbyPage() {
                 Recently Played
               </h2>
             </div>
-            <Badge variant="neutral">Phase 8</Badge>
           </div>
           <p className="mt-2 text-xs text-[var(--text-secondary)]">
-            No play history yet. Completed server-authoritative rounds will appear here automatically once free-play game engines launch in Phase 8.
+            No play history yet. Completed server-authoritative free-play rounds will appear here automatically.
           </p>
         </section>
       )}

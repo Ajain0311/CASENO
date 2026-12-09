@@ -322,11 +322,6 @@ export async function getAdminDetail(adminId: string): Promise<AdminDetailDto> {
       createdAt: link.childUser.createdAt.toISOString(),
     })),
     recentAuditLogs: recentAuditRaw.map(toAuditLogItemDto),
-    virtualCoinWallet: {
-      integrated: false,
-      targetPhase: 5,
-      notice: 'Virtual coin wallet balance and allocation history will integrate in Phase 5.',
-    },
   };
 }
 

@@ -199,11 +199,6 @@ export interface SuperAdminDashboardDto {
     gamesCount: number;
     enabledGamesCount: number;
   };
-  virtualCoinSummary: {
-    integrated: false;
-    targetPhase: 5;
-    notice: string;
-  };
 }
 
 export interface AdminSummaryDto {
@@ -234,11 +229,6 @@ export interface AdminDetailDto extends AdminSummaryDto {
     createdAt: string;
   }>;
   recentAuditLogs: AuditLogItemDto[];
-  virtualCoinWallet: {
-    integrated: false;
-    targetPhase: 5;
-    notice: string;
-  };
 }
 
 export interface CreateAdminResultDto {
@@ -276,11 +266,6 @@ export interface GlobalPlayerDetailDto extends GlobalPlayerSummaryDto {
   suspendedReason: string | null;
   activeSessionsCount: number;
   recentAuditLogs: AuditLogItemDto[];
-  virtualCoinWallet: {
-    integrated: false;
-    targetPhase: 5;
-    notice: string;
-  };
 }
 
 export interface BusinessSettingItemDto {
@@ -407,16 +392,6 @@ export interface AdminPlayerDetailDto extends AdminPlayerSummaryDto {
   suspendedReason: string | null;
   activeSessionsCount: number;
   recentAuditLogs: AuditLogItemDto[];
-  virtualCoinSummary: {
-    integrated: false;
-    targetPhase: 5;
-    notice: string;
-  };
-  gameHistorySummary: {
-    integrated: false;
-    targetPhase: 8;
-    notice: string;
-  };
 }
 
 export interface CreatePlayerResultDto {
@@ -455,11 +430,6 @@ export interface AdminDashboardDto {
     username: string;
     displayName: string;
   } | null;
-  virtualCoinSummary: {
-    integrated: false;
-    targetPhase: 5;
-    notice: string;
-  };
 }
 
 export interface AdminProfileDto {

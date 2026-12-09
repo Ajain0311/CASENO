@@ -366,17 +366,6 @@ export async function getAdminPlayerDetail(
     lastLoginAt: player.lastLoginAt ? player.lastLoginAt.toISOString() : null,
     createdAt: player.createdAt.toISOString(),
     recentAuditLogs: recentAuditRaw.map(toAuditLogItemDto),
-    virtualCoinSummary: {
-      integrated: false,
-      targetPhase: 5,
-      notice:
-        'Virtual coin balance, allocation history, and return history will integrate in Phases 5–6.',
-    },
-    gameHistorySummary: {
-      integrated: false,
-      targetPhase: 8,
-      notice: 'Free-play game session history will integrate in Phase 8.',
-    },
   };
 }
 

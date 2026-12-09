@@ -21,6 +21,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useSuperAdminCoinOverviewQuery } from '@/hooks/useCoins';
+import { useSuperAdminCoinReturnOverviewQuery } from '@/hooks/useCoinReturns';
 import { useSuperAdminDashboardQuery } from '@/hooks/useSuperAdmin';
 import { formatCoinAmount } from '@/services/coins.service';
 import { ApiClientError } from '@/services/api-client';
@@ -28,6 +29,7 @@ import { ApiClientError } from '@/services/api-client';
 export function SuperAdminDashboardPage() {
   const query = useSuperAdminDashboardQuery();
   const coinOverview = useSuperAdminCoinOverviewQuery();
+  const returnOverview = useSuperAdminCoinReturnOverviewQuery();
 
   if (query.isLoading) {
     return (
@@ -133,21 +135,61 @@ export function SuperAdminDashboardPage() {
               <Coins className="h-3.5 w-3.5" />
               Virtual Coin Ledger
             </CardDescription>
-            <CardTitle className="text-base tabular-nums">
-              {coinOverview.data
-                ? `${formatCoinAmount(coinOverview.data.supply.treasuryBalance)} ${coinOverview.data.policy.coinSymbol}`
-                : 'Active'}
-            </CardTitle>
+            {coinOverview.isLoading ? (
+              <Skeleton className="h-6 w-28" />
+            ) : coinOverview.isError || !coinOverview.data ? (
+              <CardTitle className="text-base text-[var(--status-danger-fg)]">Unavailable</CardTitle>
+            ) : (
+              <CardTitle className="text-base tabular-nums">
+                {formatCoinAmount(coinOverview.data.supply.treasuryBalance)} {coinOverview.data.policy.coinSymbol}
+              </CardTitle>
+            )}
           </CardHeader>
           <CardContent className="space-y-2 text-xs text-[var(--text-secondary)]">
-            <p>
-              {coinOverview.data
-                ? `Issued: ${formatCoinAmount(coinOverview.data.supply.totalIssuedSupply)} ${coinOverview.data.policy.coinSymbol} • Circulating: ${formatCoinAmount(coinOverview.data.supply.totalCirculatingBalance)} ${coinOverview.data.policy.coinSymbol}`
-                : 'Double-entry virtual coin ledger and return monitoring active.'}
-            </p>
+            {coinOverview.isLoading ? (
+              <Skeleton className="h-4 w-44" />
+            ) : coinOverview.isError || !coinOverview.data ? (
+              <div className="flex items-center justify-between gap-2">
+                <span>Unable to load coin ledger overview.</span>
+                <Button size="sm" variant="outline" onClick={() => void coinOverview.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <p>
+                Issued: {formatCoinAmount(coinOverview.data.supply.totalIssuedSupply)}{' '}
+                {coinOverview.data.policy.coinSymbol} • Reconciliation:{' '}
+                <span className="font-medium text-[var(--text-primary)]">
+                  {coinOverview.data.latestReconciliation
+                    ? `${coinOverview.data.latestReconciliation.status} (${coinOverview.data.latestReconciliation.issuesFound} issues)`
+                    : 'Not run yet'}
+                </span>
+              </p>
+            )}
+            {returnOverview.isLoading ? (
+              <Skeleton className="h-4 w-36" />
+            ) : returnOverview.isError || !returnOverview.data ? (
+              <div className="flex items-center justify-between gap-2">
+                <span>Return stats unavailable.</span>
+                <Button size="sm" variant="outline" onClick={() => void returnOverview.refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <p>
+                Pending Returns:{' '}
+                <span className="font-medium text-[var(--text-primary)]">
+                  {returnOverview.data.counts.pending}
+                </span>{' '}
+                ({returnOverview.data.counts.completed} completed)
+              </p>
+            )}
             <div className="flex flex-wrap gap-3 pt-1">
               <Link to="/super-admin/coins" className="font-medium text-[var(--accent-primary)] hover:underline">
                 Manage Coins
+              </Link>
+              <Link to="/super-admin/coins/reconciliation" className="font-medium text-[var(--accent-primary)] hover:underline">
+                Reconciliation
               </Link>
               <Link to="/super-admin/coin-returns" className="font-medium text-[var(--accent-primary)] hover:underline">
                 Coin Returns

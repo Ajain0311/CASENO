@@ -197,11 +197,6 @@ export async function getGlobalPlayerDetail(
     lastLoginAt: player.lastLoginAt ? player.lastLoginAt.toISOString() : null,
     createdAt: player.createdAt.toISOString(),
     recentAuditLogs: recentAuditRaw.map(toAuditLogItemDto),
-    virtualCoinWallet: {
-      integrated: false,
-      targetPhase: 5,
-      notice: 'Player virtual coin wallet and ledger entries will integrate in Phase 5.',
-    },
   };
 }
 

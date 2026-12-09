@@ -174,12 +174,6 @@ export async function getAdminDashboard(
       createdAt: actor.createdAt.toISOString(),
     },
     parentSuperAdmin: parentLink?.parentUser ?? null,
-    virtualCoinSummary: {
-      integrated: false,
-      targetPhase: 5,
-      notice:
-        'Virtual coin balance, allocations, returns, and return requests will appear once Phases 5–6 are implemented.',
-    },
   };
 }
 

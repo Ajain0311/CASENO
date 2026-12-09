@@ -62,7 +62,7 @@ export function PlayerActivityPage() {
         <CardHeader className="pb-3">
           <CardTitle>Timeline</CardTitle>
           <CardDescription>
-            Game session activity will integrate automatically in Phase 8. No fake rounds are recorded.
+            Security events, virtual coin movements, return requests, and server-authoritative game activity.
           </CardDescription>
         </CardHeader>
         <CardContent>

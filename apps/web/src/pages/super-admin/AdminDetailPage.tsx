@@ -269,10 +269,15 @@ export function AdminDetailPage() {
               <Coins className="h-4 w-4 text-[var(--accent-primary)]" />
               Virtual Coin Wallet
             </CardTitle>
-            <CardDescription>Phase {admin.virtualCoinWallet.targetPhase} Integration</CardDescription>
+            <CardDescription>Double-entry ledger &amp; return monitoring</CardDescription>
           </CardHeader>
-          <CardContent className="text-sm text-[var(--text-secondary)]">
-            {admin.virtualCoinWallet.notice}
+          <CardContent className="flex flex-wrap gap-3 text-sm text-[var(--text-secondary)]">
+            <Link to="/super-admin/coins" className="font-medium text-[var(--accent-primary)] hover:underline">
+              Inspect Wallets &amp; Ledger
+            </Link>
+            <Link to="/super-admin/coin-returns" className="font-medium text-[var(--accent-primary)] hover:underline">
+              Inspect Coin Returns
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -290,7 +295,7 @@ export function AdminDetailPage() {
           {admin.assignedPlayers.length === 0 ? (
             <EmptyState
               title="No Players assigned to this Admin"
-              description="Players created by this Admin in Phase 4+ will appear here."
+              description="Players created by this Admin will appear here."
             />
           ) : (
             <Table>

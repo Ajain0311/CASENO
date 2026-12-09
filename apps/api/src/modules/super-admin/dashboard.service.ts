@@ -118,11 +118,5 @@ export async function getSuperAdminDashboard(): Promise<SuperAdminDashboardDto> 
       gamesCount,
       enabledGamesCount,
     },
-    virtualCoinSummary: {
-      integrated: false,
-      targetPhase: 5,
-      notice:
-        'Virtual coin ledger and wallet reconciliation statistics will appear here once Phase 5 is implemented.',
-    },
   };
 }

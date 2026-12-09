@@ -174,11 +174,16 @@ export function GlobalPlayerDetailPage() {
               Virtual Coin Wallet
             </CardTitle>
             <CardDescription>
-              Phase {player.virtualCoinWallet.targetPhase} Integration
+              Double-entry ledger &amp; return monitoring
             </CardDescription>
           </CardHeader>
-          <CardContent className="text-sm text-[var(--text-secondary)]">
-            {player.virtualCoinWallet.notice}
+          <CardContent className="flex flex-wrap gap-3 text-sm text-[var(--text-secondary)]">
+            <Link to="/super-admin/coins" className="font-medium text-[var(--accent-primary)] hover:underline">
+              Inspect Wallets &amp; Ledger
+            </Link>
+            <Link to="/super-admin/coin-returns" className="font-medium text-[var(--accent-primary)] hover:underline">
+              Inspect Coin Returns
+            </Link>
           </CardContent>
         </Card>
       </div>
