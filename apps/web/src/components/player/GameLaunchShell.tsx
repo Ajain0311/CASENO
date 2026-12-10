@@ -264,16 +264,20 @@ export function GameLaunchShell({
                 variant={
                   completionResult.result.validationStatus === 'VERIFIED'
                     ? 'success'
-                    : completionResult.result.validationStatus === 'CLIENT_REPORTED'
-                      ? 'neutral'
-                      : 'danger'
+                    : completionResult.result.validationStatus === 'FLAGGED'
+                      ? 'warning'
+                      : completionResult.result.validationStatus === 'CLIENT_REPORTED'
+                        ? 'neutral'
+                        : 'danger'
                 }
               >
                 {completionResult.result.validationStatus === 'VERIFIED'
                   ? 'Server-Verified Score'
-                  : completionResult.result.validationStatus === 'CLIENT_REPORTED'
-                    ? 'Bounded Arcade Result (Client-Reported)'
-                    : 'Validation Rejected'}
+                  : completionResult.result.validationStatus === 'FLAGGED'
+                    ? 'Under Review (Flagged)'
+                    : completionResult.result.validationStatus === 'CLIENT_REPORTED'
+                      ? 'Bounded Arcade Result (Client-Reported)'
+                      : 'Validation Rejected'}
               </Badge>
               {completionResult.isNewPersonalBest && (
                 <Badge variant="warning">New Personal Best!</Badge>
@@ -300,7 +304,9 @@ export function GameLaunchShell({
                       ? `Wallet Settled: +${completionResult.session.payoutAmount ?? 0} Coins (Entry ${completionResult.session.entryFee ?? 0} Coins)`
                       : completionResult.session.settlementStatus === 'SETTLED_LOSS'
                         ? `Wallet Settled: -${completionResult.session.entryFee ?? 0} Coins (Goal ${completionResult.session.targetScore ?? 1000} pts)`
-                        : `Entry Refunded (${completionResult.session.settlementStatus})`}
+                        : completionResult.session.settlementStatus === 'HELD'
+                          ? `Payout Held Pending Admin Review (Entry ${completionResult.session.entryFee ?? 0} Coins)`
+                          : `Entry Refunded (${completionResult.session.settlementStatus})`}
                   </p>
                 )}
               {completionResult.result.validationNotes && (

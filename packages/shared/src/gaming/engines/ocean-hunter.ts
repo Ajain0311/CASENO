@@ -554,8 +554,13 @@ export function validateAndScoreOceanHunter(
     angleStdDev = Number(Math.sqrt(varAng).toFixed(4));
   }
 
-  const roboticCadenceDetected = shots.length >= 15 && intervalStdDevMs <= 8;
   const angleUniformityDetected = shots.length >= 15 && angleStdDev <= 0.03;
+  // Hold-to-fire in the client naturally produces constant fireRateMs intervals (intervalStdDevMs ≈ 0);
+  // only flag robotic cadence when paired with high accuracy (>= 80%) or locked aim (angle uniformity).
+  const roboticCadenceDetected =
+    shots.length >= 15 &&
+    intervalStdDevMs <= 8 &&
+    (accuracyPct >= 80 || angleUniformityDetected);
 
   if (sim.score !== reportedScore) {
     return rejectOceanHunter(

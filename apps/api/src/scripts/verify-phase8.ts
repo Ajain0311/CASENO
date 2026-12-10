@@ -83,9 +83,14 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
     'maxPayoutPerSession < max(entryFeeOptions)*2 must be rejected',
   );
   assert.equal(
-    perGameConfigSchemas['ocean-hunter']!.safeParse({ walletSettlementEnabled: true }).success,
+    sanitizeOceanHunterConfig({}, 'medium').walletSettlementEnabled,
     false,
-    'walletSettlementEnabled must remain false',
+    'walletSettlementEnabled must default to false',
+  );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({ walletSettlementEnabled: true }).success,
+    true,
+    'walletSettlementEnabled boolean override should be accepted by schema',
   );
   assert.equal(
     perGameConfigSchemas['ocean-hunter']!.safeParse({
