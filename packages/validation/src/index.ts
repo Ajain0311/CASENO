@@ -952,70 +952,22 @@ export const solitaireMoveActionSchema = z.discriminatedUnion('type', [
     .strict(),
 ]);
 
-export const completeSolitairePayloadSchema = z
+export const completeOceanHunterPayloadSchema = z
   .object({
-    moves: z.array(solitaireMoveActionSchema).max(2000),
-    reportedScore: z.number().int().min(0).max(100_000),
-    elapsedSeconds: z.number().int().min(0).max(28_800),
-    finished: z.boolean(),
-  })
-  .strict();
-
-export const complete2048PayloadSchema = z
-  .object({
-    moves: z.array(z.enum(['UP', 'DOWN', 'LEFT', 'RIGHT'])).max(10_000),
-    reportedScore: z.number().int().min(0).max(1_000_000),
-    elapsedSeconds: z.number().int().min(0).max(28_800),
-  })
-  .strict();
-
-export const completeSnakePayloadSchema = z
-  .object({
-    foodsEaten: z.number().int().min(0).max(1024),
-    maxLength: z.number().int().min(3).max(1030),
-    ticksSurvived: z.number().int().min(0).max(200_000),
-    reportedScore: z.number().int().min(0).max(500_000),
-    elapsedSeconds: z.number().int().min(0).max(28_800),
-    endReason: z.enum(['WALL', 'SELF', 'OBSTACLE', 'VICTORY', 'USER_ENDED']),
-  })
-  .strict();
-
-export const completeMemoryMatchPayloadSchema = z
-  .object({
-    turns: z
-      .array(z.tuple([z.number().int().min(0).max(31), z.number().int().min(0).max(31)]))
-      .max(500),
-    reportedScore: z.number().int().min(0).max(100_000),
-    elapsedSeconds: z.number().int().min(0).max(28_800),
-  })
-  .strict();
-
-export const completeTicTacToePayloadSchema = z
-  .object({
-    playerMoves: z.array(z.number().int().min(0).max(8)).max(5),
-    reportedScore: z.number().int().min(0).max(10_000),
-    elapsedSeconds: z.number().int().min(0).max(28_800),
-  })
-  .strict();
-
-export const completeBrickBreakerPayloadSchema = z
-  .object({
-    bricksBroken: z.number().int().min(0).max(1000),
-    levelsCleared: z.number().int().min(0).max(10),
-    livesRemaining: z.number().int().min(0).max(10),
-    reportedScore: z.number().int().min(0).max(500_000),
-    elapsedSeconds: z.number().int().min(0).max(28_800),
-    endReason: z.enum(['VICTORY', 'OUT_OF_LIVES', 'USER_ENDED']),
+    reportedScore: z.number().int().min(0).max(5_000_000),
+    shotsFired: z.number().int().min(0).max(50_000),
+    shotsHit: z.number().int().min(0).max(50_000),
+    fishCapturedBySpecies: z.record(z.string().min(1).max(40), z.number().int().min(0).max(10_000)),
+    bossesDefeated: z.number().int().min(0).max(100),
+    maxCombo: z.number().int().min(1).max(20),
+    levelReached: z.number().int().min(1).max(20),
+    durationSeconds: z.number().int().min(0).max(28_800),
+    clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
   })
   .strict();
 
 export const perGameCompletionSchemas: Record<string, z.ZodTypeAny> = {
-  solitaire: completeSolitairePayloadSchema,
-  'puzzle-2048': complete2048PayloadSchema,
-  snake: completeSnakePayloadSchema,
-  'memory-match': completeMemoryMatchPayloadSchema,
-  'tic-tac-toe': completeTicTacToePayloadSchema,
-  'brick-breaker': completeBrickBreakerPayloadSchema,
+  'ocean-hunter': completeOceanHunterPayloadSchema,
 };
 
 export const completeGameSessionSchema = z

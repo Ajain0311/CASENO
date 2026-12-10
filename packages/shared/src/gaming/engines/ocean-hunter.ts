@@ -401,8 +401,8 @@ export function validateAndScoreOceanHunter(
   const clampedValidatedScore = Math.min(reportedScore, maxPossibleComboScore);
 
   const isSuspiciousScore = reportedScore > maxPossibleComboScore * 1.1;
-  const outcome: 'WIN' | 'COMPLETED' =
-    bossesDefeated > 0 || clampedValidatedScore >= 1000 ? 'WIN' : 'COMPLETED';
+  const outcome: 'WIN' | 'LOSS' =
+    bossesDefeated > 0 || clampedValidatedScore >= 1000 ? 'WIN' : 'LOSS';
 
   return {
     valid: !isSuspiciousScore,

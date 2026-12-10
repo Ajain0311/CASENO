@@ -213,9 +213,9 @@ export default function OceanHunterGame({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-[var(--text-muted)]">
-            Tap/Click or Arrow Keys + Space to fire
+            Free Practice (0 Wallet Entry Fee) · Win: 1,000+ pts or Boss Defeat
           </span>
           <Button
             size="sm"
