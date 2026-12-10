@@ -103,13 +103,50 @@ export default function OceanHunterGame({
 
   const mins = Math.floor(hud.timeRemainingSeconds / 60);
   const secs = String(hud.timeRemainingSeconds % 60).padStart(2, '0');
+  const goalRemaining = Math.max(0, config.targetScore - hud.score);
+  const goalPct = Math.min(100, Math.round((hud.score / Math.max(1, config.targetScore)) * 100));
+  const winPayout = Math.min(
+    Math.round(config.entryFee * config.winPayoutMultiplier),
+    config.maxPayoutPerSession,
+  );
+  const isCompetitive = config.gameMode === 'COMPETITIVE' && config.walletSettlementEnabled && config.entryFee > 0;
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Win Goal Progress Banner */}
+      <div
+        className={`rounded-lg border px-3.5 py-2.5 ${
+          goalRemaining === 0
+            ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)]'
+            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)]'
+        }`}
+      >
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+          <span className="text-[var(--text-primary)]">
+            {goalRemaining === 0
+              ? `WIN GOAL REACHED! (${hud.score.toLocaleString()} / ${config.targetScore.toLocaleString()} pts)`
+              : `Win Goal: ${hud.score.toLocaleString()} / ${config.targetScore.toLocaleString()} pts (${goalRemaining.toLocaleString()} more needed to WIN)`}
+          </span>
+          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+            {isCompetitive
+              ? `Entry: ${config.entryFee} Coins · Win Payout: ${winPayout} Coins`
+              : `Target: ${config.targetScore.toLocaleString()} pts`}
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
+          <div
+            className={`h-full transition-all duration-150 ${
+              goalRemaining === 0 ? 'bg-[var(--status-success)]' : 'bg-[var(--accent-primary)]'
+            }`}
+            style={{ width: `${goalPct}%` }}
+          />
+        </div>
+      </div>
+
       {/* Top Arcade Telemetry Bar */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
-          <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Practice Credits</p>
+          <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Shot Credits</p>
           <p className="font-mono text-base font-bold text-[var(--text-primary)]">
             {hud.practiceCredits.toLocaleString()}
           </p>
@@ -215,7 +252,9 @@ export default function OceanHunterGame({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-[var(--text-muted)]">
-            Free Practice (0 Wallet Entry Fee) · Win: 1,000+ pts or Boss Defeat
+            {isCompetitive
+              ? `Entry: ${config.entryFee} Coins · Win (${config.targetScore.toLocaleString()}+ pts): +${winPayout} Coins`
+              : `Win Goal: ${config.targetScore.toLocaleString()}+ pts · ${config.walletSettlementEnabled ? '0 Entry' : 'Wallet Settlement Gated'}`}
           </span>
           <Button
             size="sm"

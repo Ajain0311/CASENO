@@ -218,6 +218,8 @@ export function useStartGameSessionMutation() {
       input: StartGameSessionInput;
     }) => startPlayerGameSession(idOrSlug, input),
     onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['player', 'home'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'wallet'] });
       await qc.invalidateQueries({ queryKey: ['player', 'game-history'] });
       await qc.invalidateQueries({ queryKey: ['player', 'game-stats'] });
     },
@@ -244,6 +246,8 @@ export function useAbandonGameSessionMutation() {
     mutationFn: ({ sessionId, reason }: { sessionId: string; reason?: string }) =>
       abandonPlayerGameSession(sessionId, reason),
     onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['player', 'home'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'wallet'] });
       await qc.invalidateQueries({ queryKey: ['player', 'game-history'] });
       await qc.invalidateQueries({ queryKey: ['player', 'game-stats'] });
     },
@@ -261,6 +265,8 @@ export function useCompleteGameSessionMutation() {
       input: CompleteGameSessionInput;
     }) => completePlayerGameSession(sessionId, input),
     onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['player', 'home'] });
+      await qc.invalidateQueries({ queryKey: ['player', 'wallet'] });
       await qc.invalidateQueries({ queryKey: ['player', 'game-history'] });
       await qc.invalidateQueries({ queryKey: ['player', 'game-stats'] });
       await qc.invalidateQueries({ queryKey: ['player', 'achievements'] });

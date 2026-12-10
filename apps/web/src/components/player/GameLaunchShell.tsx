@@ -289,6 +289,16 @@ export function GameLaunchShell({
                   {completionResult.personalBestScore}
                 </strong>
               </p>
+              {completionResult.session.settlementStatus &&
+                completionResult.session.settlementStatus !== 'NONE' && (
+                  <p className="mt-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                    {completionResult.session.settlementStatus === 'SETTLED_WIN'
+                      ? `Wallet Settled: +${completionResult.session.payoutAmount ?? 0} Coins (Entry ${completionResult.session.entryFee ?? 0} Coins)`
+                      : completionResult.session.settlementStatus === 'SETTLED_LOSS'
+                        ? `Wallet Settled: -${completionResult.session.entryFee ?? 0} Coins (Goal ${completionResult.session.targetScore ?? 1000} pts)`
+                        : `Entry Refunded (${completionResult.session.settlementStatus})`}
+                  </p>
+                )}
               {completionResult.result.validationNotes && (
                 <p className="mt-2 text-[11px] text-[var(--text-muted)]">
                   {completionResult.result.validationNotes}
@@ -327,12 +337,44 @@ export function GameLaunchShell({
           <div className="mx-auto flex min-h-[240px] max-w-md flex-col items-center justify-center gap-3 text-center">
             <Badge variant="success">Playable Engine v{game.engineVersion ?? '1.0.0'}</Badge>
             <h3 className="text-lg font-semibold text-[var(--text-primary)]">
-              Ready to Start Free-Play Round
+              Ready to Start Round
             </h3>
+            {(() => {
+              const cfg = (game.gameConfig ?? {}) as Record<string, unknown>;
+              const targetScore = typeof cfg.targetScore === 'number' ? cfg.targetScore : 1000;
+              const entryFee = typeof cfg.entryFee === 'number' ? cfg.entryFee : 50;
+              const mult = typeof cfg.winPayoutMultiplier === 'number' ? cfg.winPayoutMultiplier : 2;
+              const maxPay = typeof cfg.maxPayoutPerSession === 'number' ? cfg.maxPayoutPerSession : 500;
+              const payout = Math.min(Math.round(entryFee * mult), maxPay);
+              const settlementOn = cfg.walletSettlementEnabled === true && cfg.gameMode === 'COMPETITIVE';
+              return (
+                <div className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3 text-xs">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <p className="text-[var(--text-muted)]">Win Goal</p>
+                      <p className="font-mono font-bold text-[var(--text-primary)]">
+                        {targetScore.toLocaleString()}+ pts
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[var(--text-muted)]">Entry Fee</p>
+                      <p className="font-mono font-bold text-[var(--text-primary)]">
+                        {settlementOn ? `${entryFee} Coins` : '0 (Gated)'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[var(--text-muted)]">Win Payout</p>
+                      <p className="font-mono font-bold text-[var(--status-success)]">
+                        {settlementOn ? `+${payout} Coins` : 'Practice'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               Difficulty <span className="font-semibold capitalize">{canonicalDifficulty}</span> •
-              Config v{game.configVersion}. Score progression and achievements remain strictly
-              non-monetary and separate from transferable wallet coins.
+              Config v{game.configVersion}. Virtual coins have no monetary value.
             </p>
             {onStartSession && (
               <Button type="button" variant="primary" size="md" onClick={onStartSession}>

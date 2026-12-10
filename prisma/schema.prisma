@@ -35,6 +35,7 @@ enum CoinWalletAccountType {
   ISSUANCE_CONTRA
   ADMIN
   PLAYER
+  GAME_POOL
 }
 
 enum CoinTransactionType {
@@ -43,6 +44,9 @@ enum CoinTransactionType {
   ADMIN_ALLOCATION
   COIN_RETURN
   COMPENSATING_ADJUSTMENT
+  GAME_ENTRY
+  GAME_PAYOUT
+  GAME_REFUND
 }
 
 enum CoinReturnRequestStatus {
@@ -612,7 +616,8 @@ model CoinReturnStatusHistory {
 
 model CoinReservation {
   id                    String                @id @default(uuid()) @db.Uuid
-  returnRequestId       String                @unique @map("return_request_id") @db.Uuid
+  returnRequestId       String?               @unique @map("return_request_id") @db.Uuid
+  gameSessionId         String?               @unique @map("game_session_id") @db.Uuid
   walletId              String                @map("wallet_id") @db.Uuid
   amount                BigInt                @db.BigInt
   status                CoinReservationStatus @default(ACTIVE)
@@ -622,7 +627,8 @@ model CoinReservation {
   consumedAt            DateTime?             @map("consumed_at") @db.Timestamptz(6)
   releasedAt            DateTime?             @map("released_at") @db.Timestamptz(6)
   updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
-  returnRequest         CoinReturnRequest     @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+  returnRequest         CoinReturnRequest?    @relation(fields: [returnRequestId], references: [id], onDelete: Restrict)
+  gameSession           GameSession?          @relation(fields: [gameSessionId], references: [id], onDelete: Restrict)
   wallet                CoinWallet            @relation(fields: [walletId], references: [id], onDelete: Restrict)
 
   @@index([walletId, status])
@@ -806,6 +812,11 @@ model GameSession {
   engineKey              String                    @map("engine_key") @db.VarChar(60)
   engineVersion          String                    @map("engine_version") @db.VarChar(32)
   difficulty             String                    @db.VarChar(24)
+  gameMode               String                    @default("FREE_PRACTICE") @map("game_mode") @db.VarChar(24)
+  entryFee               BigInt                    @default(0) @map("entry_fee") @db.BigInt
+  targetScore            Int                       @default(1000) @map("target_score")
+  payoutAmount           BigInt                    @default(0) @map("payout_amount") @db.BigInt
+  settlementStatus       String                    @default("NONE") @map("settlement_status") @db.VarChar(24)
   status                 GameSessionStatus         @default(ACTIVE)
   configSnapshot         Json                      @map("config_snapshot") @db.JsonB
   initSeed               String                    @map("init_seed") @db.VarChar(64)
@@ -828,6 +839,7 @@ model GameSession {
   game                   GameCatalogItem           @relation(fields: [gameId], references: [id], onDelete: Restrict)
   configurationVersion   GameConfigurationVersion  @relation(fields: [configurationVersionId], references: [id], onDelete: Restrict)
   result                 GameResult?
+  reservation            CoinReservation?
   achievementsUnlocked   PlayerAchievement[]
 
   @@unique([playerUserId, idempotencyKey])

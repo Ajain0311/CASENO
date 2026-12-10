@@ -9,6 +9,7 @@ export const OCEAN_HUNTER_ENGINE_VERSION = '1.0.0';
 
 export type OceanHunterFishTier = 'small' | 'medium' | 'large' | 'rare';
 export type OceanHunterGraphicsQuality = 'low' | 'medium' | 'high';
+export type GameModeType = 'FREE_PRACTICE' | 'COMPETITIVE';
 
 export interface OceanHunterFishSpeciesConfig {
   id: string;
@@ -22,10 +23,17 @@ export interface OceanHunterFishSpeciesConfig {
 }
 
 export interface OceanHunterConfig {
-  // Credit & free practice settings (non-monetary)
+  // Competitive & Practice settings (Section 4A)
+  gameMode: GameModeType;
+  entryFee: number;
+  targetScore: number;
+  winPayoutMultiplier: number;
+  maxPayoutPerSession: number;
+  dailyEntryLimit: number;
+  sessionCooldown: number;
   freePracticeAllowance: number;
   practiceCreditsPerSession: number;
-  walletSettlementEnabled: false;
+  walletSettlementEnabled: boolean;
 
   // Session duration & rate limits
   sessionDurationSeconds: number;
@@ -130,6 +138,13 @@ export const DEFAULT_OCEAN_HUNTER_FISH_SPECIES: readonly OceanHunterFishSpeciesC
 ];
 
 const BASE_CONFIG: OceanHunterConfig = {
+  gameMode: 'COMPETITIVE',
+  entryFee: 50,
+  targetScore: 1000,
+  winPayoutMultiplier: 2,
+  maxPayoutPerSession: 500,
+  dailyEntryLimit: 20,
+  sessionCooldown: 5,
   freePracticeAllowance: 5000,
   practiceCreditsPerSession: 1000,
   walletSettlementEnabled: false,
@@ -271,9 +286,24 @@ export function sanitizeOceanHunterConfig(
   }
 
   return {
+    gameMode:
+      src.gameMode === 'FREE_PRACTICE' || src.gameMode === 'COMPETITIVE'
+        ? src.gameMode
+        : preset.gameMode,
+    entryFee: clampInt(src.entryFee, 0, 10000, preset.entryFee),
+    targetScore: clampInt(src.targetScore, 100, 100000, preset.targetScore),
+    winPayoutMultiplier: Number(
+      clampNumber(src.winPayoutMultiplier, 1, 10, preset.winPayoutMultiplier).toFixed(2),
+    ),
+    maxPayoutPerSession: clampInt(src.maxPayoutPerSession, 0, 100000, preset.maxPayoutPerSession),
+    dailyEntryLimit: clampInt(src.dailyEntryLimit, 1, 200, preset.dailyEntryLimit),
+    sessionCooldown: clampInt(src.sessionCooldown, 0, 300, preset.sessionCooldown),
     freePracticeAllowance: clampInt(src.freePracticeAllowance, 0, 100000, preset.freePracticeAllowance),
     practiceCreditsPerSession: clampInt(src.practiceCreditsPerSession, 100, 50000, preset.practiceCreditsPerSession),
-    walletSettlementEnabled: false,
+    walletSettlementEnabled:
+      typeof src.walletSettlementEnabled === 'boolean'
+        ? src.walletSettlementEnabled
+        : preset.walletSettlementEnabled,
     sessionDurationSeconds: clampInt(src.sessionDurationSeconds, 30, 900, preset.sessionDurationSeconds),
     maxShotsPerMinute: clampInt(src.maxShotsPerMinute, 30, 600, preset.maxShotsPerMinute),
     cooldownSeconds: clampInt(src.cooldownSeconds, 0, 120, preset.cooldownSeconds),
@@ -402,7 +432,7 @@ export function validateAndScoreOceanHunter(
 
   const isSuspiciousScore = reportedScore > maxPossibleComboScore * 1.1;
   const outcome: 'WIN' | 'LOSS' =
-    bossesDefeated > 0 || clampedValidatedScore >= 1000 ? 'WIN' : 'LOSS';
+    !isSuspiciousScore && clampedValidatedScore >= config.targetScore ? 'WIN' : 'LOSS';
 
   return {
     valid: !isSuspiciousScore,

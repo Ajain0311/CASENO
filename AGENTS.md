@@ -6,7 +6,8 @@ This document defines mandatory engineering, architectural, and security rules f
 
 - The platform uses **non-purchasable, non-redeemable virtual coins exclusively**.
 - NEVER implement real-money wagering, payment gateways, cash redemption, fiat/crypto payouts, or external monetary settlement.
-- Free-play difficulty settings apply strictly to transparent free-play mechanics and NEVER to hidden player-specific outcome manipulation.
+- Paid-entry ("Competitive") games MAY debit and credit virtual coins on win/loss, strictly under Section 4A. The coins remain non-purchasable, non-redeemable and have no monetary value.
+- Difficulty, target score, entry fee and payout rules must be transparent, versioned, shown to the player before the session starts, and identical for every player. Hidden player-specific outcome manipulation, forced losses and player-specific odds are forbidden.
 
 ## 2. Zero-Cost Infrastructure Policy
 
@@ -50,6 +51,31 @@ Every future implementation touching virtual coins, wallets, or gameplay MUST en
 17. **Even the Super Admin must not have an unrestricted balance overwrite feature.**
 18. **Threat model honesty**: Never claim absolute tamper resistance against a privileged database owner.
 
+## 4A. Competitive Game Settlement (Entry Fee, Target Score, Win/Loss)
+
+A game may be configured with `gameMode = COMPETITIVE` and the following typed settings: `entryFee`, `targetScore`, `winPayout` (fixed multiplier), `maxPayoutPerSession`, `dailyEntryLimit`, `sessionCooldown`. All values must be Zod-validated, bounded by safe minimum/maximum limits, versioned, audited (with recent MFA for changes), and captured as an immutable configuration snapshot for each session.
+
+Rules:
+
+1. **Session start**: the server reserves `entryFee` via `reserveWalletBalanceInTx` with a mandatory idempotency key. Insufficient available balance means no session is created.
+2. **Win condition**: the player wins only if the SERVER-VERIFIED score is greater than or equal to `targetScore` within the session limits. Client-reported scores, hits or captures are never authoritative. Results must be classified honestly as client-reported or server-verified.
+3. **Win settlement**: `consumeReservation` plus payout via `executeDoubleEntryMovement` from the game-pool account, in ONE `prisma.$transaction`.
+4. **Loss settlement**: the reservation is consumed to the game-pool account in the same atomic manner.
+5. **Error, timeout, abandon or verification failure**: the reservation is released in full (refund). The player is never charged for a session the platform could not verify.
+6. **Idempotency**: settlement is idempotent; retries must never double-pay or double-charge. Wallets never go negative; integer arithmetic only.
+7. **Game-pool account**: funded only by explicit Super Admin issuance through authorized workflows, and must reconcile against ledger entries daily.
+8. **No bypass**: no generic balance endpoint, no frontend balance mutation, no Super Admin overwrite, no weakening of DB roles or `CHECK` constraints. Section 4 remains fully in force.
+9. **Transaction types**: `GAME_ENTRY`, `GAME_PAYOUT`, `GAME_REFUND`, recorded as append-only double-entry ledger entries.
+10. **Feature gate**: competitive settlement stays behind `walletSettlementEnabled` (default `false`). It may be enabled only after ALL of the following are complete and recorded in `docs/PENDING_VERIFICATION.md`:
+    - Independent transaction security review (`docs/GAME_TRANSACTION_SECURITY_REVIEW.md`).
+    - Legal/compliance sign-off by a qualified advisor (`docs/GAMING_COMPLIANCE_REVIEW.md`).
+    - Passing double-settlement, concurrency, reconciliation and replay-attack tests.
+    - Isolated preview-environment testing.
+    - The owner's written approval.
+11. **Mandatory monitoring**: alerts for one-way coin flows, bulk or linked accounts, repeated identical sessions, abnormal win rates and unusual transfer patterns through the Admin hierarchy.
+12. **Player protections**: entry fee, target score and payout shown before the session starts; visible session history; configurable self-limits (daily limit, cooldown); on-platform notice that virtual coins have no monetary value.
+13. **Prohibited**: player-to-player coin transfer or withdrawal of winnings, any purchase/sale/redemption path for coins, and any hidden or player-specific odds.
+
 ## 5. Code Quality & Verification Discipline
 
 - Keep TypeScript `strict: true` enabled across all packages; never disable type checks or security controls to force a build to pass.
@@ -59,8 +85,4 @@ Every future implementation touching virtual coins, wallets, or gameplay MUST en
 - Keep `SUPER_ADMIN -> ADMIN -> PLAYER` hierarchy rules enforced in both backend services and PostgreSQL triggers.
 - Never allow arbitrary unregistered configuration keys in `SystemSettings`, and never permit arbitrary JavaScript execution in game catalog configuration.
 - Route all virtual coin balance mutations exclusively through `apps/api/src/modules/coins/coin-ledger.engine.ts` (`executeDoubleEntryMovement`) and manage coin return reservations exclusively through its reservation helpers (`reserveWalletBalanceInTx`, `releaseWalletReservationInTx`, `consumeReservation`); never add generic wallet balance overwrite endpoints.
-- Never store attachment image payloads as Base64 in PostgreSQL, never write uploads to persistent local filesystems, and never expose permanent public URLs for coin return attachments.
-- Keep `GameCatalogItem.isPlayable = false` locked for unregistered/unimplemented titles; only titles linked to a verified engine in `GAME_ENGINE_REGISTRY` may launch Phase 8 sessions, and free-play game outcomes/scores/achievements must NEVER mutate `coin_wallets`, `coin_transactions`, or `coin_ledger_entries` (and never fabricate game sessions/outcomes or trust client-submitted Player profile identity/role/balance fields).
-- Keep all styling centralized in CSS semantic tokens (`apps/web/src/styles/theme.css`), render MFA QR codes strictly locally client-side (`qrcode`), maintain strict TanStack Query cache clearing (`queryClient.clear()`) on logout/session expiration, and preserve route-level `React.lazy` splitting without weakening CSP or security boundaries.
-- Never claim database connectivity, migrations, or deployments succeeded without verifying them directly; track deferred items in `docs/PENDING_CONFIGURATION.md` and `docs/PENDING_VERIFICATION.md`.
-- After completing and locally verifying each phase, create a phase-scoped commit and push to `origin/main` (`https://github.com/Ajain0311/CASENO.git`), confirming no `.env` files, secrets, or ignored build artifacts are staged.
+- Never store attachment image payloads as Base64 in PostgreSQL, never

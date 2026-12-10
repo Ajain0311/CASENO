@@ -477,14 +477,18 @@ export type CoinWalletAccountType =
   | 'TREASURY'
   | 'ISSUANCE_CONTRA'
   | 'ADMIN'
-  | 'PLAYER';
+  | 'PLAYER'
+  | 'GAME_POOL';
 
 export type CoinTransactionType =
   | 'TREASURY_ISSUANCE'
   | 'SUPER_ADMIN_ALLOCATION'
   | 'ADMIN_ALLOCATION'
   | 'COIN_RETURN'
-  | 'COMPENSATING_ADJUSTMENT';
+  | 'COMPENSATING_ADJUSTMENT'
+  | 'GAME_ENTRY'
+  | 'GAME_PAYOUT'
+  | 'GAME_REFUND';
 
 export type CoinTransactionStatus = 'COMPLETED' | 'REJECTED';
 
@@ -1059,6 +1063,11 @@ export interface GameSessionDto {
   engineVersion: string;
   configVersion: number;
   difficulty: 'easy' | 'medium' | 'hard' | 'expert';
+  gameMode?: 'FREE_PRACTICE' | 'COMPETITIVE';
+  entryFee?: number;
+  targetScore?: number;
+  payoutAmount?: number;
+  settlementStatus?: string;
   status: GameSessionLifecycleStatus;
   configSnapshot: Record<string, unknown>;
   initSeed: string;
@@ -1121,6 +1130,11 @@ export interface PlayerGameHistoryItemDto {
   gameSlug: string;
   engineKey: string;
   difficulty: 'easy' | 'medium' | 'hard' | 'expert';
+  gameMode?: 'FREE_PRACTICE' | 'COMPETITIVE';
+  entryFee?: number;
+  targetScore?: number;
+  payoutAmount?: number;
+  settlementStatus?: string;
   status: GameSessionLifecycleStatus;
   score: number | null;
   reportedScore: number | null;

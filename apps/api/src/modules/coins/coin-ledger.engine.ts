@@ -18,7 +18,7 @@ const MAX_SERIALIZATION_RETRIES = 3;
 
 interface LockedWalletRow {
   id: string;
-  account_type: 'TREASURY' | 'ISSUANCE_CONTRA' | 'ADMIN' | 'PLAYER';
+  account_type: 'TREASURY' | 'ISSUANCE_CONTRA' | 'ADMIN' | 'PLAYER' | 'GAME_POOL';
   balance: bigint;
   reserved_balance: bigint;
   version: number;
@@ -58,7 +58,9 @@ export interface ExecuteDoubleEntryParams {
       | 'COIN_ISSUED'
       | 'COIN_ALLOCATED'
       | 'COIN_COMPENSATING_ADJUSTMENT'
-      | 'COIN_RETURN_COMPLETED';
+      | 'COIN_RETURN_COMPLETED'
+      | 'GAME_ENTRY_SETTLED'
+      | 'GAME_PAYOUT_SETTLED';
     auditMetadata?: Record<string, unknown>;
   }>;
 }
@@ -118,18 +120,10 @@ const TRANSACTION_DETAIL_INCLUDE = {
  * All virtual coin balance mutations across the entire platform MUST execute
  * through this function inside a Serializable PostgreSQL transaction.
  */
-export async function executeDoubleEntryMovement(
-  prisma: PrismaClient,
+export async function executeDoubleEntryMovementInTx(
+  tx: Prisma.TransactionClient,
   params: ExecuteDoubleEntryParams,
 ): Promise<CoinTransactionDetailDto> {
-  let attempt = 0;
-
-  while (attempt < MAX_SERIALIZATION_RETRIES) {
-    attempt += 1;
-
-    try {
-      return await prisma.$transaction(
-        async (tx) => {
           // 1. Atomic idempotency check inside the Serializable transaction
           const existingTx = await tx.coinTransaction.findUnique({
             where: {
@@ -144,7 +138,7 @@ export async function executeDoubleEntryMovement(
 
           if (existingTx) {
             if (existingTx.requestFingerprint !== params.requestFingerprint) {
-              await recordAuditLogBestEffort(prisma, {
+              await recordAuditLogBestEffort(tx, {
                 actorUserId: params.actorUserId,
                 action: 'COIN_DUPLICATE_CONFLICT',
                 targetType: 'coin_transaction',
@@ -440,7 +434,20 @@ export async function executeDoubleEntryMovement(
           });
 
           return toCoinTransactionDetailDto(persisted, false);
-        },
+}
+
+export async function executeDoubleEntryMovement(
+  prisma: PrismaClient,
+  params: ExecuteDoubleEntryParams,
+): Promise<CoinTransactionDetailDto> {
+  let attempt = 0;
+
+  while (attempt < MAX_SERIALIZATION_RETRIES) {
+    attempt += 1;
+
+    try {
+      return await prisma.$transaction(
+        async (tx) => executeDoubleEntryMovementInTx(tx, params),
         { isolationLevel: 'Serializable', timeout: 15_000 },
       );
     } catch (error) {
@@ -465,12 +472,16 @@ export async function reserveWalletBalanceInTx(
   tx: Prisma.TransactionClient,
   params: {
     walletId: string;
-    returnRequestId: string;
+    returnRequestId?: string;
+    gameSessionId?: string;
     amount: bigint;
   },
 ): Promise<{ reservationId: string; nextReservedBalance: bigint }> {
   if (params.amount <= 0n) {
     throw new ValidationAppError('Reservation amount must be positive.');
+  }
+  if (!params.returnRequestId && !params.gameSessionId) {
+    throw new ValidationAppError('Reservation target (returnRequestId or gameSessionId) is required.');
   }
 
   const lockedRows = await lockCoinWalletsInTx(tx, [params.walletId]);
@@ -504,7 +515,8 @@ export async function reserveWalletBalanceInTx(
 
   const reservation = await tx.coinReservation.create({
     data: {
-      returnRequestId: params.returnRequestId,
+      ...(params.returnRequestId ? { returnRequestId: params.returnRequestId } : {}),
+      ...(params.gameSessionId ? { gameSessionId: params.gameSessionId } : {}),
       walletId: wallet.id,
       amount: params.amount,
       status: 'ACTIVE',
@@ -528,18 +540,32 @@ export async function reserveWalletBalanceInTx(
 export async function releaseWalletReservationInTx(
   tx: Prisma.TransactionClient,
   params: {
-    returnRequestId: string;
+    returnRequestId?: string;
+    gameSessionId?: string;
     releaseReason: string;
   },
 ): Promise<{ releasedAmount: bigint; reservationId: string } | null> {
-  const lockedReservations = await tx.$queryRaw<
-    Array<{ id: string; wallet_id: string; amount: bigint; status: string }>
-  >`
-    SELECT "id", "wallet_id", "amount", "status"::text AS "status"
-    FROM "coin_reservations"
-    WHERE "return_request_id" = ${params.returnRequestId}::uuid
-    FOR UPDATE
-  `;
+  if (!params.returnRequestId && !params.gameSessionId) {
+    throw new ValidationAppError('Reservation target is required to release.');
+  }
+
+  const lockedReservations = params.gameSessionId
+    ? await tx.$queryRaw<
+        Array<{ id: string; wallet_id: string; amount: bigint; status: string }>
+      >`
+        SELECT "id", "wallet_id", "amount", "status"::text AS "status"
+        FROM "coin_reservations"
+        WHERE "game_session_id" = ${params.gameSessionId}::uuid
+        FOR UPDATE
+      `
+    : await tx.$queryRaw<
+        Array<{ id: string; wallet_id: string; amount: bigint; status: string }>
+      >`
+        SELECT "id", "wallet_id", "amount", "status"::text AS "status"
+        FROM "coin_reservations"
+        WHERE "return_request_id" = ${params.returnRequestId!}::uuid
+        FOR UPDATE
+      `;
 
   const reservation = lockedReservations[0];
   if (!reservation) {

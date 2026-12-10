@@ -35,12 +35,18 @@ import {
 import type { AuthContext } from '../../types/express.js';
 import type { RequestActorMeta } from '../../utils/account-helpers.js';
 import {
+  AppError,
   ConflictAppError,
   ForbiddenAppError,
   NotFoundAppError,
   ValidationAppError,
 } from '../../utils/errors.js';
 import { recordAuditLog, recordAuditLogBestEffort } from '../audit/audit.service.js';
+import {
+  executeDoubleEntryMovementInTx,
+  releaseWalletReservationInTx,
+  reserveWalletBalanceInTx,
+} from '../coins/coin-ledger.engine.js';
 import { requireDatabase } from '../hierarchy/hierarchy.service.js';
 
 const UUID_REGEX =
@@ -109,6 +115,11 @@ function toGameSessionDto(row: {
   engineKey: string;
   engineVersion: string;
   difficulty: string;
+  gameMode?: string;
+  entryFee?: bigint;
+  targetScore?: number;
+  payoutAmount?: bigint;
+  settlementStatus?: string;
   status: string;
   configSnapshot: Prisma.JsonValue;
   initSeed: string;
@@ -136,6 +147,11 @@ function toGameSessionDto(row: {
     engineVersion: row.engineVersion,
     configVersion: row.configVersion,
     difficulty: normalizeDifficultyLabel(row.difficulty),
+    gameMode: row.gameMode === 'COMPETITIVE' ? 'COMPETITIVE' : 'FREE_PRACTICE',
+    entryFee: Number(row.entryFee ?? 0n),
+    targetScore: row.targetScore ?? 1000,
+    payoutAmount: Number(row.payoutAmount ?? 0n),
+    settlementStatus: row.settlementStatus ?? 'NONE',
     status: row.status as GameSessionLifecycleStatus,
     configSnapshot:
       row.configSnapshot && typeof row.configSnapshot === 'object' && !Array.isArray(row.configSnapshot)
@@ -178,11 +194,91 @@ function buildEngineInitPayload(
   }
 }
 
+function readCompetitiveSettings(configObj: Record<string, unknown>) {
+  const gameMode: 'FREE_PRACTICE' | 'COMPETITIVE' =
+    configObj.gameMode === 'COMPETITIVE' ? 'COMPETITIVE' : 'FREE_PRACTICE';
+  const entryFee =
+    typeof configObj.entryFee === 'number' && Number.isFinite(configObj.entryFee)
+      ? Math.max(0, Math.round(configObj.entryFee))
+      : 0;
+  const targetScore =
+    typeof configObj.targetScore === 'number' && Number.isFinite(configObj.targetScore)
+      ? Math.max(100, Math.round(configObj.targetScore))
+      : 1000;
+  const winPayoutMultiplier =
+    typeof configObj.winPayoutMultiplier === 'number' && Number.isFinite(configObj.winPayoutMultiplier)
+      ? Math.max(1, Math.min(10, configObj.winPayoutMultiplier))
+      : 2;
+  const maxPayoutPerSession =
+    typeof configObj.maxPayoutPerSession === 'number' && Number.isFinite(configObj.maxPayoutPerSession)
+      ? Math.max(0, Math.round(configObj.maxPayoutPerSession))
+      : 500;
+  const dailyEntryLimit =
+    typeof configObj.dailyEntryLimit === 'number' && Number.isFinite(configObj.dailyEntryLimit)
+      ? Math.max(1, Math.round(configObj.dailyEntryLimit))
+      : 20;
+  const sessionCooldown =
+    typeof configObj.sessionCooldown === 'number' && Number.isFinite(configObj.sessionCooldown)
+      ? Math.max(0, Math.round(configObj.sessionCooldown))
+      : 5;
+  const walletSettlementEnabled = configObj.walletSettlementEnabled === true;
+
+  return {
+    gameMode,
+    entryFee,
+    targetScore,
+    winPayoutMultiplier,
+    maxPayoutPerSession,
+    dailyEntryLimit,
+    sessionCooldown,
+    walletSettlementEnabled,
+  };
+}
+
+async function ensureGamePoolWalletInTx(tx: Prisma.TransactionClient) {
+  const existing = await tx.coinWallet.findFirst({
+    where: { accountType: 'GAME_POOL' },
+    select: { id: true, balance: true },
+  });
+  if (existing) return existing;
+  return tx.coinWallet.create({
+    data: {
+      accountType: 'GAME_POOL',
+      ownerUserId: null,
+      balance: 0n,
+      reservedBalance: 0n,
+      version: 1,
+    },
+    select: { id: true, balance: true },
+  });
+}
+
 async function expireStalePlayerSessions(
   tx: Prisma.TransactionClient,
   playerUserId: string,
   now: Date,
 ): Promise<void> {
+  const staleReserved = await tx.gameSession.findMany({
+    where: {
+      playerUserId,
+      status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] },
+      expiresAt: { lte: now },
+      settlementStatus: 'RESERVED',
+    },
+    select: { id: true },
+  });
+
+  for (const s of staleReserved) {
+    await releaseWalletReservationInTx(tx, {
+      gameSessionId: s.id,
+      releaseReason: 'SESSION_EXPIRED',
+    });
+    await tx.gameSession.update({
+      where: { id: s.id },
+      data: { settlementStatus: 'REFUNDED' },
+    });
+  }
+
   await tx.gameSession.updateMany({
     where: {
       playerUserId,
@@ -358,6 +454,57 @@ export async function startPlayerGameSession(
         configSnapshot,
       );
 
+      const competitive = readCompetitiveSettings(configSnapshot);
+      const shouldReserveEntry =
+        competitive.gameMode === 'COMPETITIVE' &&
+        competitive.walletSettlementEnabled &&
+        competitive.entryFee > 0;
+
+      let playerWalletId: string | null = null;
+      if (shouldReserveEntry) {
+        if (competitive.sessionCooldown > 0) {
+          const latest = await tx.gameSession.findFirst({
+            where: { playerUserId: actor.userId, gameId: game.id },
+            orderBy: { createdAt: 'desc' },
+            select: { createdAt: true },
+          });
+          if (latest && (now.getTime() - latest.createdAt.getTime()) / 1000 < competitive.sessionCooldown) {
+            throw new AppError(
+              429,
+              'SESSION_COOLDOWN_ACTIVE',
+              `Please wait ${competitive.sessionCooldown}s between competitive sessions.`,
+            );
+          }
+        }
+
+        const startOfDay = new Date(now);
+        startOfDay.setUTCHours(0, 0, 0, 0);
+        const todayCount = await tx.gameSession.count({
+          where: {
+            playerUserId: actor.userId,
+            gameId: game.id,
+            gameMode: 'COMPETITIVE',
+            createdAt: { gte: startOfDay },
+          },
+        });
+        if (todayCount >= competitive.dailyEntryLimit) {
+          throw new AppError(
+            429,
+            'DAILY_ENTRY_LIMIT_REACHED',
+            `Daily competitive entry limit (${competitive.dailyEntryLimit}) reached.`,
+          );
+        }
+
+        const playerWallet = await tx.coinWallet.findFirst({
+          where: { ownerUserId: actor.userId, accountType: 'PLAYER' },
+          select: { id: true },
+        });
+        if (!playerWallet) {
+          throw new ValidationAppError('Player virtual coin wallet was not found.');
+        }
+        playerWalletId = playerWallet.id;
+      }
+
       const created = await tx.gameSession.create({
         data: {
           referenceCode: makeSessionReferenceCode(),
@@ -368,6 +515,11 @@ export async function startPlayerGameSession(
           engineKey: resolvedEngineKey,
           engineVersion: engineSpec.engineVersion,
           difficulty: chosenDifficulty,
+          gameMode: competitive.gameMode,
+          entryFee: shouldReserveEntry ? BigInt(competitive.entryFee) : 0n,
+          targetScore: competitive.targetScore,
+          payoutAmount: 0n,
+          settlementStatus: shouldReserveEntry ? 'RESERVED' : 'NONE',
           status: 'ACTIVE',
           configSnapshot: configSnapshot as Prisma.InputJsonValue,
           initSeed,
@@ -381,6 +533,14 @@ export async function startPlayerGameSession(
         },
         include: { game: { select: { name: true, slug: true } } },
       });
+
+      if (shouldReserveEntry && playerWalletId) {
+        await reserveWalletBalanceInTx(tx, {
+          walletId: playerWalletId,
+          gameSessionId: created.id,
+          amount: BigInt(competitive.entryFee),
+        });
+      }
 
       await tx.playerGameStats.upsert({
         where: {
@@ -543,6 +703,15 @@ export async function transitionPlayerGameSessionStatus(
       Math.floor((now.getTime() - owned.startedAt.getTime()) / 1000),
     );
 
+    let nextSettlementStatus = owned.settlementStatus;
+    if (nextStatus === 'ABANDONED' && owned.settlementStatus === 'RESERVED') {
+      await releaseWalletReservationInTx(tx, {
+        gameSessionId: owned.id,
+        releaseReason: reason ?? 'PLAYER_ABANDONED',
+      });
+      nextSettlementStatus = 'REFUNDED';
+    }
+
     const row = await tx.gameSession.update({
       where: { id: owned.id },
       data: {
@@ -554,6 +723,7 @@ export async function transitionPlayerGameSessionStatus(
               completedAt: now,
               completionReason: reason ?? 'PLAYER_ABANDONED',
               durationSeconds,
+              settlementStatus: nextSettlementStatus,
             }
           : {}),
       },
@@ -855,6 +1025,82 @@ export async function completePlayerGameSession(
         validation.validatedScore > 0 &&
         validation.validatedScore > prevBest;
 
+      let settlementStatus = owned.settlementStatus;
+      let payoutAmountBigInt = 0n;
+
+      if (owned.settlementStatus === 'RESERVED' && owned.entryFee > 0n) {
+        if (!validation.valid || validation.validationStatus !== 'VERIFIED') {
+          await releaseWalletReservationInTx(tx, {
+            gameSessionId: owned.id,
+            releaseReason: 'VERIFICATION_FAILED',
+          });
+          settlementStatus = 'REFUNDED';
+        } else {
+          const reservation = await tx.coinReservation.findUnique({
+            where: { gameSessionId: owned.id },
+            select: { id: true, walletId: true, amount: true, status: true },
+          });
+          if (!reservation || reservation.status !== 'ACTIVE') {
+            throw new ConflictAppError(
+              'Active entry reservation not found for competitive session.',
+              'RESERVATION_MISSING',
+            );
+          }
+
+          const gamePool = await ensureGamePoolWalletInTx(tx);
+          const entryTx = await executeDoubleEntryMovementInTx(tx, {
+            actorUserId: actor.userId,
+            transactionType: 'GAME_ENTRY',
+            idempotencyScope: 'GAME_ENTRY',
+            idempotencyKey: owned.id,
+            requestFingerprint: `game-entry:${owned.id}`,
+            configVersion: owned.configVersion,
+            remarks: `Competitive entry fee for ${owned.referenceCode}`,
+            meta,
+            consumeReservation: {
+              reservationId: reservation.id,
+              walletId: reservation.walletId,
+              amount: owned.entryFee,
+            },
+            prepareWalletsAndValidate: async () => ({
+              sourceWalletId: reservation.walletId,
+              destinationWalletId: gamePool.id,
+              amount: owned.entryFee,
+              auditAction: 'GAME_ENTRY_SETTLED',
+            }),
+          });
+
+          if (validation.outcome === 'WIN') {
+            const competitive = readCompetitiveSettings(configObj);
+            const rawPayout = Math.round(Number(owned.entryFee) * competitive.winPayoutMultiplier);
+            const cappedPayout = Math.min(rawPayout, competitive.maxPayoutPerSession);
+            if (cappedPayout > 0) {
+              payoutAmountBigInt = BigInt(cappedPayout);
+              await executeDoubleEntryMovementInTx(tx, {
+                actorUserId: actor.userId,
+                transactionType: 'GAME_PAYOUT',
+                idempotencyScope: 'GAME_PAYOUT',
+                idempotencyKey: owned.id,
+                requestFingerprint: `game-payout:${owned.id}`,
+                configVersion: owned.configVersion,
+                remarks: `Competitive win payout for ${owned.referenceCode}`,
+                meta,
+                relatedTransactionId: entryTx.id,
+                prepareWalletsAndValidate: async () => ({
+                  sourceWalletId: gamePool.id,
+                  destinationWalletId: reservation.walletId,
+                  amount: payoutAmountBigInt,
+                  auditAction: 'GAME_PAYOUT_SETTLED',
+                }),
+              });
+            }
+            settlementStatus = 'SETTLED_WIN';
+          } else {
+            settlementStatus = 'SETTLED_LOSS';
+          }
+        }
+      }
+
       const updatedSession = await tx.gameSession.update({
         where: { id: owned.id },
         data: {
@@ -866,6 +1112,8 @@ export async function completePlayerGameSession(
           durationSeconds: authoritativeElapsedSeconds,
           validatedScore: validation.validatedScore,
           validationStatus: validation.validationStatus,
+          settlementStatus,
+          payoutAmount: payoutAmountBigInt,
         },
         include: { game: { select: { name: true, slug: true } } },
       });

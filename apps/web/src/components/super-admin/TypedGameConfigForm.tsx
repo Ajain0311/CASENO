@@ -31,15 +31,120 @@ export function TypedGameConfigForm({ value, onChange }: TypedGameConfigFormProp
 
   return (
     <div className="space-y-4 text-xs">
+      {/* Competitive Settlement & Win Goal Settings (Section 4A) */}
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-semibold text-[var(--text-primary)]">
+            Competitive Mode, Entry Fee &amp; Win Goal
+          </p>
+          <span
+            className={`rounded px-2 py-0.5 text-[10px] font-medium ${
+              value.walletSettlementEnabled
+                ? 'bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                : 'bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]'
+            }`}
+          >
+            {value.walletSettlementEnabled
+              ? 'Wallet Settlement ENABLED'
+              : 'Wallet Settlement Gated OFF (Section 4A)'}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <Label htmlFor="oh-mode">Game Mode</Label>
+            <select
+              id="oh-mode"
+              className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              value={value.gameMode}
+              onChange={(e) =>
+                updateField('gameMode', e.target.value as 'FREE_PRACTICE' | 'COMPETITIVE')
+              }
+            >
+              <option value="COMPETITIVE">COMPETITIVE (Entry + Win Goal)</option>
+              <option value="FREE_PRACTICE">FREE_PRACTICE</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="oh-entry-fee">Entry Fee (Coins)</Label>
+            <Input
+              id="oh-entry-fee"
+              type="number"
+              min={0}
+              max={10000}
+              value={value.entryFee}
+              onChange={(e) => updateField('entryFee', Number(e.target.value) || 0)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="oh-target-score">Win Goal (Target Score)</Label>
+            <Input
+              id="oh-target-score"
+              type="number"
+              min={100}
+              max={100000}
+              value={value.targetScore}
+              onChange={(e) => updateField('targetScore', Number(e.target.value) || 1000)}
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="oh-win-mult">Win Payout Multiplier (x)</Label>
+            <Input
+              id="oh-win-mult"
+              type="number"
+              step={0.25}
+              min={1}
+              max={10}
+              value={value.winPayoutMultiplier}
+              onChange={(e) =>
+                updateField('winPayoutMultiplier', Number(e.target.value) || 1)
+              }
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="oh-max-payout">Max Payout / Session</Label>
+            <Input
+              id="oh-max-payout"
+              type="number"
+              min={0}
+              max={100000}
+              value={value.maxPayoutPerSession}
+              onChange={(e) =>
+                updateField('maxPayoutPerSession', Number(e.target.value) || 0)
+              }
+            />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="oh-daily-limit">Daily Entry Limit</Label>
+            <Input
+              id="oh-daily-limit"
+              type="number"
+              min={1}
+              max={200}
+              value={value.dailyEntryLimit}
+              onChange={(e) =>
+                updateField('dailyEntryLimit', Number(e.target.value) || 1)
+              }
+            />
+          </div>
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={value.walletSettlementEnabled}
+              onChange={(e) => updateField('walletSettlementEnabled', e.target.checked)}
+            />
+            Enable Wallet Settlement (requires Section 4A security + compliance sign-off &amp; funded GAME_POOL)
+          </label>
+        </div>
+      </div>
+
       {/* Credit & Free Practice Settings */}
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3">
         <div className="mb-2 flex items-center justify-between">
           <p className="font-semibold text-[var(--text-primary)]">
-            Credit &amp; Free Practice Allowance
+            In-Game Shot Credits &amp; Allowance
           </p>
-          <span className="rounded bg-[var(--status-info-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--status-info)]">
-            Wallet Settlement Locked OFF
-          </span>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
