@@ -126,9 +126,6 @@ export function GameLaunchShell({
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Gamepad2 className="h-4 w-4 text-[var(--player-accent-electric)]" />
           <span className="font-semibold text-[var(--text-primary)]">{game.name}</span>
-          <Badge variant="neutral" className="capitalize">
-            {canonicalDifficulty}
-          </Badge>
           <span className="font-mono text-[11px] text-[var(--text-muted)]">
             cfg v{authorizedSession?.configVersion ?? game.configVersion}
           </span>
@@ -396,7 +393,6 @@ export function GameLaunchShell({
               );
             })()}
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              Difficulty <span className="font-semibold capitalize">{canonicalDifficulty}</span> •
               Config v{game.configVersion}. Virtual coins have no monetary value.
             </p>
             {onStartSession && (

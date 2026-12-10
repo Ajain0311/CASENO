@@ -121,7 +121,6 @@ export function PlayerGameDetailPage() {
       const created = await startMutation.mutateAsync({
         idOrSlug: game.id,
         input: {
-          difficulty: selectedDifficulty,
           entryFeeOptionIndex: selectedFeeOptionIndex,
           idempotencyKey: createSessionIdempotencyKey(),
         },
@@ -286,27 +285,12 @@ export function PlayerGameDetailPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-base">Free-Play Difficulty</CardTitle>
+              <CardTitle className="text-base">Game Rules & Fairness</CardTitle>
               <CardDescription>
-                Choose difficulty level before launching your session.
+                Server-verified gameplay with progressive challenge after wins.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex flex-wrap gap-2">
-                {game.supportedDifficulties.map((diff) => (
-                  <Button
-                    key={diff}
-                    type="button"
-                    size="sm"
-                    disabled={Boolean(activeSession && !completionResult)}
-                    variant={selectedDifficulty === diff ? 'primary' : 'outline'}
-                    onClick={() => setSelectedDifficulty(diff)}
-                    className="capitalize"
-                  >
-                    {diff}
-                  </Button>
-                ))}
-              </div>
               <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
                 {game.transparentMechanicsNotice}

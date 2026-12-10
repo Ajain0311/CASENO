@@ -316,6 +316,8 @@ export const oceanHunterConfigSchema = z
     levelDurationSeconds: z.number().int().min(15).max(300).optional(),
     maxLevels: z.number().int().min(1).max(20).optional(),
     difficultySpeedMultiplier: z.number().min(0.5).max(2.5).optional(),
+    maxProgressionSteps: z.number().int().min(0).max(20).optional(),
+    progressionSpeedStep: z.number().min(0).max(0.5).optional(),
     comboMultiplierCap: z.number().int().min(1).max(10).optional(),
     graphicsQuality: z.enum(['low', 'medium', 'high']).optional(),
     particlesEnabled: z.boolean().optional(),

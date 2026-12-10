@@ -68,6 +68,8 @@ export interface OceanHunterConfig {
   levelDurationSeconds: number;
   maxLevels: number;
   difficultySpeedMultiplier: number;
+  maxProgressionSteps: number;
+  progressionSpeedStep: number;
   comboMultiplierCap: number;
 
   // Graphics, animations & sound
@@ -176,6 +178,8 @@ const BASE_CONFIG: OceanHunterConfig = {
   levelDurationSeconds: 45,
   maxLevels: 5,
   difficultySpeedMultiplier: 1.0,
+  maxProgressionSteps: 5,
+  progressionSpeedStep: 0.12,
   comboMultiplierCap: 3,
   graphicsQuality: 'high',
   particlesEnabled: true,
@@ -390,6 +394,10 @@ export function sanitizeOceanHunterConfig(
     maxLevels: clampInt(src.maxLevels, 1, 20, preset.maxLevels),
     difficultySpeedMultiplier: Number(
       clampNumber(src.difficultySpeedMultiplier, 0.5, 2.5, preset.difficultySpeedMultiplier).toFixed(2),
+    ),
+    maxProgressionSteps: clampInt(src.maxProgressionSteps, 0, 20, preset.maxProgressionSteps),
+    progressionSpeedStep: Number(
+      clampNumber(src.progressionSpeedStep, 0, 0.5, preset.progressionSpeedStep).toFixed(2),
     ),
     comboMultiplierCap: clampInt(src.comboMultiplierCap, 1, 10, preset.comboMultiplierCap),
     graphicsQuality: quality,

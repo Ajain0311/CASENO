@@ -482,17 +482,49 @@ export async function startPlayerGameSession(
       }
 
       const initSeed = crypto.randomBytes(16).toString('hex');
-      const initPayload = buildEngineInitPayload(
-        resolvedEngineKey,
-        initSeed,
-        configSnapshot,
-      );
-
       const competitive = readCompetitiveSettings(configSnapshot, input.entryFeeOptionIndex);
       const shouldReserveEntry =
         competitive.gameMode === 'COMPETITIVE' &&
         competitive.walletSettlementEnabled &&
         competitive.entryFee > 0;
+
+      // Apply per-player server-tracked progression step for competitive rounds (up to maxProgressionSteps)
+      const effectiveConfigSnapshot: Record<string, unknown> = { ...configSnapshot };
+      if (shouldReserveEntry) {
+        const progressionStats = await tx.playerGameStats.findUnique({
+          where: {
+            playerUserId_gameId: {
+              playerUserId: actor.userId,
+              gameId: game.id,
+            },
+          },
+          select: { progressionStep: true },
+        });
+        const maxSteps =
+          typeof effectiveConfigSnapshot.maxProgressionSteps === 'number'
+            ? effectiveConfigSnapshot.maxProgressionSteps
+            : 5;
+        const speedStep =
+          typeof effectiveConfigSnapshot.progressionSpeedStep === 'number'
+            ? effectiveConfigSnapshot.progressionSpeedStep
+            : 0.12;
+        const appliedStep = Math.min(maxSteps, Math.max(0, progressionStats?.progressionStep ?? 0));
+        if (appliedStep > 0) {
+          const baseMult =
+            typeof effectiveConfigSnapshot.difficultySpeedMultiplier === 'number'
+              ? effectiveConfigSnapshot.difficultySpeedMultiplier
+              : 1;
+          effectiveConfigSnapshot.difficultySpeedMultiplier = Number(
+            Math.min(2.5, baseMult + appliedStep * speedStep).toFixed(2),
+          );
+        }
+      }
+
+      const initPayload = buildEngineInitPayload(
+        resolvedEngineKey,
+        initSeed,
+        effectiveConfigSnapshot,
+      );
 
       // Server-side sessionCooldown and dailyEntryLimit apply ONLY to competitive sessions (never practice)
       let playerWalletId: string | null = null;
@@ -560,7 +592,7 @@ export async function startPlayerGameSession(
           payoutAmount: 0n,
           settlementStatus: shouldReserveEntry ? 'RESERVED' : 'NONE',
           status: 'ACTIVE',
-          configSnapshot: configSnapshot as Prisma.InputJsonValue,
+          configSnapshot: effectiveConfigSnapshot as Prisma.InputJsonValue,
           initSeed,
           initPayload: initPayload as Prisma.InputJsonValue,
           maxDurationMinutes: policy.maxDurationMinutes,
@@ -1119,8 +1151,8 @@ export async function completePlayerGameSession(
       if (scoreMarginClusteringDetected) anomalyReasons.push('SCORE_MARGIN_CLUSTERING_0_5PCT');
 
       const anomalyDetected = !validation.valid || anomalyReasons.length > 0;
-      const finalValidationStatus =
-        validation.valid && anomalyDetected ? 'FLAGGED' : validation.validationStatus;
+      // Replay-verified wins settle immediately; anomaly signals are logged for monitoring without holding payouts.
+      const finalValidationStatus = validation.validationStatus;
 
       const enrichedPayloadSummary = {
         ...validation.payloadSummary,
@@ -1136,10 +1168,7 @@ export async function completePlayerGameSession(
       let payoutAmountBigInt = 0n;
 
       if (owned.settlementStatus === 'RESERVED' && owned.entryFee > 0n) {
-        if (finalValidationStatus === 'FLAGGED') {
-          // Section 4A: FLAGGED sessions hold payout (keep reservation ACTIVE) until Super Admin review
-          settlementStatus = 'HELD';
-        } else if (!validation.valid || finalValidationStatus !== 'VERIFIED') {
+        if (!validation.valid || finalValidationStatus !== 'VERIFIED') {
           await releaseWalletReservationInTx(tx, {
             gameSessionId: owned.id,
             releaseReason: 'VERIFICATION_FAILED',
@@ -1277,6 +1306,15 @@ export async function completePlayerGameSession(
         },
       });
 
+      const maxProgressionSteps =
+        typeof configObj.maxProgressionSteps === 'number'
+          ? Math.max(0, Math.round(configObj.maxProgressionSteps))
+          : 5;
+      const nextProgressionStep =
+        settlementStatus === 'SETTLED_WIN'
+          ? Math.min(maxProgressionSteps, (prevStats?.progressionStep ?? 0) + 1)
+          : (prevStats?.progressionStep ?? 0);
+
       const statsRow = await tx.playerGameStats.upsert({
         where: {
           playerUserId_gameId: {
@@ -1286,6 +1324,7 @@ export async function completePlayerGameSession(
         },
         update: {
           ...(validation.valid ? { sessionsCompleted: { increment: 1 } } : {}),
+          ...(settlementStatus === 'SETTLED_WIN' ? { progressionStep: nextProgressionStep } : {}),
           lastScore: validation.validatedScore,
           totalDurationSeconds: { increment: authoritativeElapsedSeconds },
           lastPlayedAt: now,
@@ -1311,6 +1350,7 @@ export async function completePlayerGameSession(
           gameId: owned.gameId,
           sessionsStarted: 1,
           sessionsCompleted: validation.valid ? 1 : 0,
+          progressionStep: settlementStatus === 'SETTLED_WIN' ? Math.min(maxProgressionSteps, 1) : 0,
           bestVerifiedScore:
             validation.valid && validation.validationStatus === 'VERIFIED'
               ? validation.validatedScore

@@ -70,7 +70,7 @@ export function PlayerGamesPage() {
           Free-Play Game Lobby
         </h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Browse verified catalog titles by category, difficulty, and launch status.
+          Browse verified catalog titles by category and launch status.
         </p>
       </div>
 
@@ -133,23 +133,6 @@ export function PlayerGamesPage() {
             Search
           </Button>
         </form>
-
-        <Select
-          aria-label="Filter by difficulty"
-          value={filters.difficulty ?? ''}
-          onChange={(e) =>
-            setFilters((p) => ({
-              ...p,
-              page: 1,
-              difficulty: (e.target.value || undefined) as ListPlayerGamesQuery['difficulty'],
-            }))
-          }
-        >
-          <option value="">All Difficulties</option>
-          <option value="casual">Casual</option>
-          <option value="standard">Standard</option>
-          <option value="challenge">Challenge</option>
-        </Select>
 
         <Select
           aria-label="Filter by availability"

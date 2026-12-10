@@ -95,21 +95,11 @@ export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardPr
           </h3>
           <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
             {game.description ??
-              'Configured free-play experience with transparent difficulty levels.'}
+              'Configured arcade experience with transparent goals and server-verified scoring.'}
           </p>
         </div>
 
         <div className="space-y-3 pt-1">
-          <div className="flex flex-wrap gap-1">
-            {game.supportedDifficulties.map((diff) => (
-              <span
-                key={diff}
-                className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-2 py-0.5 text-[10px] font-medium capitalize text-[var(--text-secondary)]"
-              >
-                {diff}
-              </span>
-            ))}
-          </div>
 
           <Button
             asChild

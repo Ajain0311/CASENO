@@ -890,6 +890,7 @@ model PlayerGameStats {
   bestReportedScore    Int             @default(0) @map("best_reported_score")
   lastScore            Int             @default(0) @map("last_score")
   totalDurationSeconds Int             @default(0) @map("total_duration_seconds")
+  progressionStep      Int             @default(0) @map("progression_step")
   lastPlayedAt         DateTime?       @map("last_played_at") @db.Timestamptz(6)
   createdAt            DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)

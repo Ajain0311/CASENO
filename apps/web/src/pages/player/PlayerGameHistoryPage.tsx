@@ -165,7 +165,6 @@ export function PlayerGameHistoryPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Game</TableHead>
-                    <TableHead>Difficulty</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Score</TableHead>
                     <TableHead>Validation</TableHead>
@@ -184,7 +183,6 @@ export function PlayerGameHistoryPage() {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell className="capitalize">{item.difficulty}</TableCell>
                       <TableCell>
                         <Badge variant={statusBadgeVariant(item.status)}>{item.status}</Badge>
                       </TableCell>
@@ -269,10 +267,6 @@ export function PlayerGameHistoryPage() {
               <div>
                 <p className="text-[var(--text-muted)]">Reference</p>
                 <p className="font-mono text-[var(--text-primary)]">{selectedItem.referenceCode}</p>
-              </div>
-              <div>
-                <p className="text-[var(--text-muted)]">Difficulty</p>
-                <p className="capitalize text-[var(--text-primary)]">{selectedItem.difficulty}</p>
               </div>
               <div>
                 <p className="text-[var(--text-muted)]">Validated Score</p>
