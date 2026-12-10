@@ -65,47 +65,37 @@ export function TypedGameConfigForm({ value, onChange }: TypedGameConfigFormProp
             </select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="oh-entry-fee">Entry Fee (Coins)</Label>
-            <Input
-              id="oh-entry-fee"
-              type="number"
-              min={0}
-              max={10000}
-              value={value.entryFee}
-              onChange={(e) => updateField('entryFee', Number(e.target.value) || 0)}
-            />
+            <Label htmlFor="oh-default-fee">Default Entry Fee</Label>
+            <select
+              id="oh-default-fee"
+              className="h-9 w-full rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+              value={value.defaultEntryFee}
+              onChange={(e) => updateField('defaultEntryFee', Number(e.target.value) || value.entryFeeOptions[0])}
+            >
+              {value.entryFeeOptions.map((fee, idx) => (
+                <option key={idx} value={fee}>
+                  Option {idx + 1}: {fee} Coins
+                </option>
+              ))}
+            </select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="oh-target-score">Win Goal (Target Score)</Label>
-            <Input
-              id="oh-target-score"
-              type="number"
-              min={100}
-              max={100000}
-              value={value.targetScore}
-              onChange={(e) => updateField('targetScore', Number(e.target.value) || 1000)}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="oh-win-mult">Win Payout Multiplier (x)</Label>
+            <Label htmlFor="oh-win-mult">Win Multiplier (Fixed)</Label>
             <Input
               id="oh-win-mult"
               type="number"
-              step={0.25}
-              min={1}
-              max={10}
-              value={value.winPayoutMultiplier}
-              onChange={(e) =>
-                updateField('winPayoutMultiplier', Number(e.target.value) || 1)
-              }
+              readOnly
+              value={value.winMultiplier}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="oh-max-payout">Max Payout / Session</Label>
+            <Label htmlFor="oh-max-payout">
+              Max Payout / Session (&ge; {Math.max(...value.entryFeeOptions) * value.winMultiplier})
+            </Label>
             <Input
               id="oh-max-payout"
               type="number"
-              min={0}
+              min={Math.max(...value.entryFeeOptions) * value.winMultiplier}
               max={100000}
               value={value.maxPayoutPerSession}
               onChange={(e) =>
@@ -127,14 +117,133 @@ export function TypedGameConfigForm({ value, onChange }: TypedGameConfigFormProp
             />
           </div>
         </div>
+
+        {/* 4 Entry Fee Options */}
+        <div className="mt-3 space-y-2">
+          <Label>4 Entry Fee Options (Ascending Unique Positive Integers)</Label>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {([0, 1, 2, 3] as const).map((idx) => (
+              <div key={idx} className="space-y-1">
+                <span className="text-[10px] text-[var(--text-muted)]">Option {idx + 1}</span>
+                <Input
+                  aria-label={`Entry fee option ${idx + 1}`}
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={value.entryFeeOptions[idx]}
+                  onChange={(e) => {
+                    const nextVal = Math.max(1, Math.round(Number(e.target.value) || 1));
+                    const nextOpts: [number, number, number, number] = [...value.entryFeeOptions] as [
+                      number,
+                      number,
+                      number,
+                      number,
+                    ];
+                    nextOpts[idx] = nextVal;
+                    const nextDefault = nextOpts.includes(value.defaultEntryFee)
+                      ? value.defaultEntryFee
+                      : nextOpts[0];
+                    const minPayout = Math.max(...nextOpts) * value.winMultiplier;
+                    onChange({
+                      ...value,
+                      entryFeeOptions: nextOpts,
+                      defaultEntryFee: nextDefault,
+                      maxPayoutPerSession: Math.max(value.maxPayoutPerSession, minPayout),
+                    });
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* 4 Target Scores (one per Entry Fee Option; UNCALIBRATED placeholders) */}
+        <div className="mt-3 space-y-2">
+          <Label>4 Win Goals by Fee Tier (UNCALIBRATED Placeholders)</Label>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {([0, 1, 2, 3] as const).map((idx) => (
+              <div key={idx} className="space-y-1">
+                <span className="text-[10px] text-[var(--text-muted)]">
+                  Target for {value.entryFeeOptions[idx]} Coins
+                </span>
+                <Input
+                  aria-label={`Target score for option ${idx + 1}`}
+                  type="number"
+                  min={100}
+                  max={100000}
+                  value={value.targetScoreByFee[idx]}
+                  onChange={(e) => {
+                    const nextTarget = Math.max(100, Math.round(Number(e.target.value) || 100));
+                    const nextTargets: [number, number, number, number] = [
+                      ...value.targetScoreByFee,
+                    ] as [number, number, number, number];
+                    nextTargets[idx] = nextTarget;
+                    onChange({
+                      ...value,
+                      targetScoreByFee: nextTargets,
+                    });
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-3">
+          {(() => {
+            const opts = value.entryFeeOptions;
+            const targets = value.targetScoreByFee;
+            const ascendingOk = opts[0] < opts[1] && opts[1] < opts[2] && opts[2] < opts[3];
+            const targetsOk =
+              targets[0] <= targets[1] && targets[1] <= targets[2] && targets[2] <= targets[3];
+            const minPayout = Math.max(...opts) * value.winMultiplier;
+            const payoutOk = value.maxPayoutPerSession >= minPayout;
+            if (!ascendingOk) {
+              return (
+                <p className="text-[11px] font-medium text-[var(--status-danger)]">
+                  Options must be 4 unique positive integers in strictly ascending order.
+                </p>
+              );
+            }
+            if (!targetsOk) {
+              return (
+                <p className="text-[11px] font-medium text-[var(--status-danger)]">
+                  targetScoreByFee must be non-decreasing across tiers.
+                </p>
+              );
+            }
+            if (!payoutOk) {
+              return (
+                <p className="text-[11px] font-medium text-[var(--status-danger)]">
+                  maxPayoutPerSession must be at least {minPayout}.
+                </p>
+              );
+            }
+            return (
+              <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-[11px] text-[var(--text-secondary)]">
+                <p className="font-medium text-[var(--text-primary)]">
+                  Live Fee &amp; Outcome Preview (UNCALIBRATED):
+                </p>
+                <div className="mt-1 grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {opts.map((fee, idx) => (
+                    <span key={fee} className="font-mono">
+                      Fee {fee}: Win {targets[idx]}+ pts &rarr; +{fee * 2} (2x) | Lose: -{fee}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
         <div className="mt-2.5 flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2">
+          <label className="flex items-center gap-2 text-[var(--text-muted)]">
             <input
               type="checkbox"
-              checked={value.walletSettlementEnabled}
-              onChange={(e) => updateField('walletSettlementEnabled', e.target.checked)}
+              disabled
+              checked={false}
+              readOnly
             />
-            Enable Wallet Settlement (requires Section 4A security + compliance sign-off &amp; funded GAME_POOL)
+            Wallet Settlement Locked OFF (Section 4A compliance gate active)
           </label>
         </div>
       </div>

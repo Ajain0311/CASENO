@@ -287,15 +287,17 @@ export const oceanHunterFishSpeciesSchema = z
 export const oceanHunterConfigSchema = z
   .object({
     gameMode: z.enum(['FREE_PRACTICE', 'COMPETITIVE']).optional(),
-    entryFee: z.number().int().min(0).max(10000).optional(),
-    targetScore: z.number().int().min(100).max(100000).optional(),
-    winPayoutMultiplier: z.number().min(1).max(10).optional(),
-    maxPayoutPerSession: z.number().int().min(0).max(100000).optional(),
+    entryFeeOptions: z.array(z.number().int().positive().max(10000)).length(4).optional(),
+    defaultEntryFee: z.number().int().positive().max(10000).optional(),
+    targetScoreByFee: z.array(z.number().int().min(100).max(100000)).length(4).optional(),
+    winMultiplier: z.literal(2).optional(),
+    maxPayoutPerSession: z.number().int().positive().max(100000).optional(),
+    dailyNetWinCap: z.number().int().min(100).max(500000).optional(),
     dailyEntryLimit: z.number().int().min(1).max(200).optional(),
     sessionCooldown: z.number().int().min(0).max(300).optional(),
     freePracticeAllowance: z.number().int().min(0).max(100000).optional(),
     practiceCreditsPerSession: z.number().int().min(100).max(50000).optional(),
-    walletSettlementEnabled: z.boolean().optional(),
+    walletSettlementEnabled: z.literal(false).optional(),
     sessionDurationSeconds: z.number().int().min(30).max(900).optional(),
     maxShotsPerMinute: z.number().int().min(30).max(600).optional(),
     cooldownSeconds: z.number().int().min(0).max(120).optional(),
@@ -323,7 +325,50 @@ export const oceanHunterConfigSchema = z
     masterVolume: z.number().min(0).max(1).optional(),
     fishSpecies: z.array(oceanHunterFishSpeciesSchema).min(1).max(12).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((cfg, ctx) => {
+    const opts = cfg.entryFeeOptions ?? [10, 20, 50, 100];
+    if (cfg.entryFeeOptions) {
+      for (let i = 0; i < 3; i += 1) {
+        if (cfg.entryFeeOptions[i]! >= cfg.entryFeeOptions[i + 1]!) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['entryFeeOptions'],
+            message: 'entryFeeOptions must contain 4 unique positive integers in strictly ascending order.',
+          });
+          break;
+        }
+      }
+    }
+    if (cfg.defaultEntryFee !== undefined && !opts.includes(cfg.defaultEntryFee)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['defaultEntryFee'],
+        message: 'defaultEntryFee must be one of the 4 entryFeeOptions.',
+      });
+    }
+    if (cfg.targetScoreByFee) {
+      for (let i = 0; i < 3; i += 1) {
+        if (cfg.targetScoreByFee[i]! > cfg.targetScoreByFee[i + 1]!) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['targetScoreByFee'],
+            message: 'targetScoreByFee must contain 4 non-decreasing integers (one per entryFeeOptions tier).',
+          });
+          break;
+        }
+      }
+    }
+    const maxFee = Math.max(...opts);
+    const mult = cfg.winMultiplier ?? 2;
+    if (cfg.maxPayoutPerSession !== undefined && cfg.maxPayoutPerSession < maxFee * mult) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['maxPayoutPerSession'],
+        message: `maxPayoutPerSession must be at least ${maxFee * mult} (max entry fee * ${mult}).`,
+      });
+    }
+  });
 
 const legacySafeGameConfigSchema = z
   .object({
@@ -901,6 +946,7 @@ export type UpdateAnnouncementInput = z.infer<typeof updateAnnouncementSchema>;
 export const startGameSessionSchema = z
   .object({
     difficulty: difficultyEnum.optional(),
+    entryFeeOptionIndex: z.number().int().min(0).max(3).optional(),
     idempotencyKey: z
       .string()
       .trim()
@@ -959,16 +1005,20 @@ export const solitaireMoveActionSchema = z.discriminatedUnion('type', [
     .strict(),
 ]);
 
+export const oceanHunterShotInputSchema = z
+  .object({
+    tMs: z.number().int().min(0).max(960_000),
+    angle: z.number().min(-Math.PI).max(0),
+    power: z.number().int().min(1).max(5).optional(),
+    multiShot: z.boolean().optional(),
+  })
+  .strict();
+
 export const completeOceanHunterPayloadSchema = z
   .object({
     reportedScore: z.number().int().min(0).max(5_000_000),
-    shotsFired: z.number().int().min(0).max(50_000),
-    shotsHit: z.number().int().min(0).max(50_000),
-    fishCapturedBySpecies: z.record(z.string().min(1).max(40), z.number().int().min(0).max(10_000)),
-    bossesDefeated: z.number().int().min(0).max(100),
-    maxCombo: z.number().int().min(1).max(20),
-    levelReached: z.number().int().min(1).max(20),
     durationSeconds: z.number().int().min(0).max(28_800),
+    shots: z.array(oceanHunterShotInputSchema).max(10_000),
     clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
   })
   .strict();

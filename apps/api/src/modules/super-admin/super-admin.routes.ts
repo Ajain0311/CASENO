@@ -61,6 +61,8 @@ import {
   listGameCatalog,
   listGameCategories,
   listPlatformAnnouncements,
+  listSuperAdminFlaggedGameSessions,
+  reviewSuperAdminFlaggedGameSession,
   reorderGameCatalog,
   reorderGameCategories,
   setGameCatalogEnabled,
@@ -346,6 +348,30 @@ superAdminRouter.get('/games', async (req, res) => {
   const items = await listGameCatalog();
   sendSuccess(req, res, { items }, 200);
 });
+
+superAdminRouter.get('/games/flagged-sessions', async (req, res) => {
+  const items = await listSuperAdminFlaggedGameSessions(50);
+  sendSuccess(req, res, { items }, 200);
+});
+
+superAdminRouter.post(
+  '/games/flagged-sessions/:id/review',
+  rateLimitSuperAdminWrites,
+  validateRequest({ params: idParamSchema }),
+  async (req, res) => {
+    const body = req.body as { decision?: string; reason?: string };
+    const decision = body?.decision === 'APPROVE' ? 'APPROVE' : 'VOID';
+    const reason = typeof body?.reason === 'string' ? body.reason : '';
+    const data = await reviewSuperAdminFlaggedGameSession(
+      getActor(req),
+      String(req.params.id),
+      decision,
+      reason,
+      getMeta(req),
+    );
+    sendSuccess(req, res, data, 200);
+  },
+);
 
 superAdminRouter.post(
   '/games',

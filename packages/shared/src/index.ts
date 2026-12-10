@@ -1097,6 +1097,7 @@ export interface GameResultDto {
   reportedScore: number;
   validatedScore: number;
   validationStatus: GameResultValidationStatus;
+  settlementStatus?: string;
   validationNotes: string | null;
   isPersonalBest: boolean;
   durationSeconds: number;
@@ -1112,6 +1113,25 @@ export interface PlayerAchievementUnlockSummaryDto {
   description: string;
   points: number;
   unlockedAt: string;
+}
+
+export interface SuperAdminFlaggedGameSessionDto {
+  sessionId: string;
+  referenceCode: string;
+  playerUserId: string;
+  playerUsername: string;
+  gameId: string;
+  gameName: string;
+  outcome: string;
+  reportedScore: number;
+  validatedScore: number;
+  validationStatus: GameResultValidationStatus;
+  settlementStatus?: string;
+  validationNotes: string | null;
+  accuracyPct: number | null;
+  shotsPerMinute: number | null;
+  playerWinRatePct: number | null;
+  completedAt: string;
 }
 
 export interface GameSessionCompletionResponseDto {

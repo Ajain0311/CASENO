@@ -194,25 +194,56 @@ function buildEngineInitPayload(
   }
 }
 
-function readCompetitiveSettings(configObj: Record<string, unknown>) {
+export function readCompetitiveSettings(
+  configObj: Record<string, unknown>,
+  entryFeeOptionIndex?: number,
+) {
   const gameMode: 'FREE_PRACTICE' | 'COMPETITIVE' =
     configObj.gameMode === 'COMPETITIVE' ? 'COMPETITIVE' : 'FREE_PRACTICE';
-  const entryFee =
-    typeof configObj.entryFee === 'number' && Number.isFinite(configObj.entryFee)
-      ? Math.max(0, Math.round(configObj.entryFee))
-      : 0;
-  const targetScore =
+
+  const rawOptions = Array.isArray(configObj.entryFeeOptions)
+    ? configObj.entryFeeOptions.filter((v): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0)
+    : [];
+  const entryFeeOptions = rawOptions.length === 4 ? rawOptions : [10, 20, 50, 100];
+  const defaultEntryFee =
+    typeof configObj.defaultEntryFee === 'number' && entryFeeOptions.includes(configObj.defaultEntryFee)
+      ? configObj.defaultEntryFee
+      : typeof configObj.entryFee === 'number' && entryFeeOptions.includes(configObj.entryFee)
+        ? configObj.entryFee
+        : entryFeeOptions[2]!;
+
+  let entryFee = defaultEntryFee;
+  if (entryFeeOptionIndex !== undefined) {
+    if (!Number.isInteger(entryFeeOptionIndex) || entryFeeOptionIndex < 0 || entryFeeOptionIndex >= entryFeeOptions.length) {
+      throw new ValidationAppError('Invalid entryFeeOptionIndex for this game configuration.');
+    }
+    entryFee = entryFeeOptions[entryFeeOptionIndex]!;
+  }
+
+  const rawTargets = Array.isArray(configObj.targetScoreByFee)
+    ? configObj.targetScoreByFee.filter((v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 100)
+    : [];
+  const legacySingleTarget =
     typeof configObj.targetScore === 'number' && Number.isFinite(configObj.targetScore)
       ? Math.max(100, Math.round(configObj.targetScore))
-      : 1000;
-  const winPayoutMultiplier =
-    typeof configObj.winPayoutMultiplier === 'number' && Number.isFinite(configObj.winPayoutMultiplier)
-      ? Math.max(1, Math.min(10, configObj.winPayoutMultiplier))
-      : 2;
+      : null;
+  const targetScoreByFee =
+    rawTargets.length === 4
+      ? rawTargets
+      : legacySingleTarget !== null
+        ? [legacySingleTarget, legacySingleTarget, legacySingleTarget, legacySingleTarget]
+        : [2500, 5000, 7500, 12000];
+  const resolvedIdx = entryFeeOptions.indexOf(entryFee);
+  const targetScore = targetScoreByFee[resolvedIdx >= 0 ? resolvedIdx : 2] ?? 7500;
+  const winPayoutMultiplier = 2;
   const maxPayoutPerSession =
     typeof configObj.maxPayoutPerSession === 'number' && Number.isFinite(configObj.maxPayoutPerSession)
       ? Math.max(0, Math.round(configObj.maxPayoutPerSession))
       : 500;
+  const dailyNetWinCap =
+    typeof configObj.dailyNetWinCap === 'number' && Number.isFinite(configObj.dailyNetWinCap)
+      ? Math.max(100, Math.round(configObj.dailyNetWinCap))
+      : 2000;
   const dailyEntryLimit =
     typeof configObj.dailyEntryLimit === 'number' && Number.isFinite(configObj.dailyEntryLimit)
       ? Math.max(1, Math.round(configObj.dailyEntryLimit))
@@ -225,17 +256,20 @@ function readCompetitiveSettings(configObj: Record<string, unknown>) {
 
   return {
     gameMode,
+    entryFeeOptions,
+    defaultEntryFee,
     entryFee,
     targetScore,
     winPayoutMultiplier,
     maxPayoutPerSession,
+    dailyNetWinCap,
     dailyEntryLimit,
     sessionCooldown,
     walletSettlementEnabled,
   };
 }
 
-async function ensureGamePoolWalletInTx(tx: Prisma.TransactionClient) {
+export async function ensureGamePoolWalletInTx(tx: Prisma.TransactionClient) {
   const existing = await tx.coinWallet.findFirst({
     where: { accountType: 'GAME_POOL' },
     select: { id: true, balance: true },
@@ -454,17 +488,22 @@ export async function startPlayerGameSession(
         configSnapshot,
       );
 
-      const competitive = readCompetitiveSettings(configSnapshot);
+      const competitive = readCompetitiveSettings(configSnapshot, input.entryFeeOptionIndex);
       const shouldReserveEntry =
         competitive.gameMode === 'COMPETITIVE' &&
         competitive.walletSettlementEnabled &&
         competitive.entryFee > 0;
 
+      // Server-side sessionCooldown and dailyEntryLimit apply ONLY to competitive sessions (never practice)
       let playerWalletId: string | null = null;
       if (shouldReserveEntry) {
         if (competitive.sessionCooldown > 0) {
           const latest = await tx.gameSession.findFirst({
-            where: { playerUserId: actor.userId, gameId: game.id },
+            where: {
+              playerUserId: actor.userId,
+              gameId: game.id,
+              gameMode: 'COMPETITIVE',
+            },
             orderBy: { createdAt: 'desc' },
             select: { createdAt: true },
           });
@@ -491,7 +530,7 @@ export async function startPlayerGameSession(
           throw new AppError(
             429,
             'DAILY_ENTRY_LIMIT_REACHED',
-            `Daily competitive entry limit (${competitive.dailyEntryLimit}) reached.`,
+            `Daily competitive entry limit (${competitive.dailyEntryLimit}) reached for this game.`,
           );
         }
 
@@ -515,7 +554,7 @@ export async function startPlayerGameSession(
           engineKey: resolvedEngineKey,
           engineVersion: engineSpec.engineVersion,
           difficulty: chosenDifficulty,
-          gameMode: competitive.gameMode,
+          gameMode: shouldReserveEntry ? 'COMPETITIVE' : 'FREE_PRACTICE',
           entryFee: shouldReserveEntry ? BigInt(competitive.entryFee) : 0n,
           targetScore: competitive.targetScore,
           payoutAmount: 0n,
@@ -1025,11 +1064,82 @@ export async function completePlayerGameSession(
         validation.validatedScore > 0 &&
         validation.validatedScore > prevBest;
 
+      const effectiveOutcome: 'WIN' | 'LOSS' =
+        validation.valid && validation.validatedScore >= owned.targetScore ? 'WIN' : 'LOSS';
+
+      // Compute anomaly signals (accuracy, cadence, angle uniformity, score-margin clustering, 65% win-rate)
+      const [priorTotalResults, priorWins, recentWins] = await Promise.all([
+        tx.gameResult.count({ where: { playerUserId: actor.userId, gameId: owned.gameId } }),
+        tx.gameResult.count({
+          where: { playerUserId: actor.userId, gameId: owned.gameId, outcome: 'WIN' },
+        }),
+        tx.gameResult.findMany({
+          where: { playerUserId: actor.userId, gameId: owned.gameId, outcome: 'WIN' },
+          orderBy: { completedAt: 'desc' },
+          take: 5,
+          select: { validatedScore: true, session: { select: { targetScore: true } } },
+        }),
+      ]);
+      const totalWithCurrent = priorTotalResults + 1;
+      const winsWithCurrent = priorWins + (effectiveOutcome === 'WIN' ? 1 : 0);
+      const playerWinRatePct = Number(((winsWithCurrent / totalWithCurrent) * 100).toFixed(2));
+
+      const accuracyPct =
+        typeof validation.payloadSummary.accuracyPct === 'number'
+          ? validation.payloadSummary.accuracyPct
+          : 0;
+      const shotsFiredCount =
+        typeof validation.payloadSummary.shotsFired === 'number'
+          ? validation.payloadSummary.shotsFired
+          : 0;
+      const roboticCadenceDetected = validation.payloadSummary.roboticCadenceDetected === true;
+      const angleUniformityDetected = validation.payloadSummary.angleUniformityDetected === true;
+      const highAccuracyDetected = accuracyPct >= 95 && shotsFiredCount >= 20;
+      const highWinRateDetected = totalWithCurrent >= 10 && playerWinRatePct >= 65;
+
+      const scoreMarginPct =
+        effectiveOutcome === 'WIN' && owned.targetScore > 0
+          ? Number((((validation.validatedScore - owned.targetScore) / owned.targetScore) * 100).toFixed(2))
+          : null;
+      let tightWinCount =
+        scoreMarginPct !== null && scoreMarginPct >= 0 && scoreMarginPct <= 5 ? 1 : 0;
+      for (const rw of recentWins) {
+        const t = rw.session.targetScore > 0 ? rw.session.targetScore : owned.targetScore;
+        if (rw.validatedScore >= t && rw.validatedScore <= t * 1.05) {
+          tightWinCount += 1;
+        }
+      }
+      const scoreMarginClusteringDetected = tightWinCount >= 4;
+
+      const anomalyReasons: string[] = [];
+      if (highAccuracyDetected) anomalyReasons.push('HIGH_ACCURACY_95PCT');
+      if (roboticCadenceDetected) anomalyReasons.push('ROBOTIC_SHOT_CADENCE');
+      if (angleUniformityDetected) anomalyReasons.push('ANGLE_UNIFORMITY');
+      if (highWinRateDetected) anomalyReasons.push('HIGH_WIN_RATE_65PCT');
+      if (scoreMarginClusteringDetected) anomalyReasons.push('SCORE_MARGIN_CLUSTERING_0_5PCT');
+
+      const anomalyDetected = !validation.valid || anomalyReasons.length > 0;
+      const finalValidationStatus =
+        validation.valid && anomalyDetected ? 'FLAGGED' : validation.validationStatus;
+
+      const enrichedPayloadSummary = {
+        ...validation.payloadSummary,
+        scoreMarginPct,
+        tightWinCount,
+        scoreMarginClusteringDetected,
+        playerWinRatePct,
+        anomalyReasons,
+        anomalyDetected,
+      };
+
       let settlementStatus = owned.settlementStatus;
       let payoutAmountBigInt = 0n;
 
       if (owned.settlementStatus === 'RESERVED' && owned.entryFee > 0n) {
-        if (!validation.valid || validation.validationStatus !== 'VERIFIED') {
+        if (finalValidationStatus === 'FLAGGED') {
+          // Section 4A: FLAGGED sessions hold payout (keep reservation ACTIVE) until Super Admin review
+          settlementStatus = 'HELD';
+        } else if (!validation.valid || finalValidationStatus !== 'VERIFIED') {
           await releaseWalletReservationInTx(tx, {
             gameSessionId: owned.id,
             releaseReason: 'VERIFICATION_FAILED',
@@ -1070,10 +1180,38 @@ export async function completePlayerGameSession(
             }),
           });
 
-          if (validation.outcome === 'WIN') {
+          if (effectiveOutcome === 'WIN') {
             const competitive = readCompetitiveSettings(configObj);
             const rawPayout = Math.round(Number(owned.entryFee) * competitive.winPayoutMultiplier);
-            const cappedPayout = Math.min(rawPayout, competitive.maxPayoutPerSession);
+            let cappedPayout = Math.min(rawPayout, competitive.maxPayoutPerSession);
+
+            // Enforce per-player dailyNetWinCap before GAME_PAYOUT
+            const startOfDay = new Date(now);
+            startOfDay.setUTCHours(0, 0, 0, 0);
+            const [todayEntriesAgg, todayPayoutsAgg] = await Promise.all([
+              tx.coinTransaction.aggregate({
+                where: {
+                  actorUserId: actor.userId,
+                  transactionType: 'GAME_ENTRY',
+                  createdAt: { gte: startOfDay },
+                },
+                _sum: { amount: true },
+              }),
+              tx.coinTransaction.aggregate({
+                where: {
+                  actorUserId: actor.userId,
+                  transactionType: 'GAME_PAYOUT',
+                  createdAt: { gte: startOfDay },
+                },
+                _sum: { amount: true },
+              }),
+            ]);
+            const todayEntries = Number(todayEntriesAgg._sum.amount ?? 0n);
+            const todayPayouts = Number(todayPayoutsAgg._sum.amount ?? 0n);
+            const currentNetWin = todayPayouts - todayEntries;
+            const remainingNetCap = Math.max(0, competitive.dailyNetWinCap - currentNetWin);
+            cappedPayout = Math.min(cappedPayout, remainingNetCap);
+
             if (cappedPayout > 0) {
               payoutAmountBigInt = BigInt(cappedPayout);
               await executeDoubleEntryMovementInTx(tx, {
@@ -1107,11 +1245,11 @@ export async function completePlayerGameSession(
           status: finalStatus,
           completedAt: now,
           completionReason: validation.valid
-            ? validation.outcome
+            ? effectiveOutcome
             : 'VALIDATION_REJECTED',
           durationSeconds: authoritativeElapsedSeconds,
           validatedScore: validation.validatedScore,
-          validationStatus: validation.validationStatus,
+          validationStatus: finalValidationStatus,
           settlementStatus,
           payoutAmount: payoutAmountBigInt,
         },
@@ -1126,15 +1264,15 @@ export async function completePlayerGameSession(
           difficulty: owned.difficulty,
           engineVersion: owned.engineVersion,
           configVersion: owned.configVersion,
-          outcome: validation.outcome,
+          outcome: effectiveOutcome,
           reportedScore: validation.reportedScore,
           validatedScore: validation.validatedScore,
-          validationStatus: validation.validationStatus,
+          validationStatus: finalValidationStatus,
           validationNotes: validation.notes,
           isPersonalBest: isNewPersonalBest,
           durationSeconds: authoritativeElapsedSeconds,
           movesCount: validation.movesCount,
-          payloadSummary: validation.payloadSummary as Prisma.InputJsonValue,
+          payloadSummary: enrichedPayloadSummary as Prisma.InputJsonValue,
           completedAt: now,
         },
       });

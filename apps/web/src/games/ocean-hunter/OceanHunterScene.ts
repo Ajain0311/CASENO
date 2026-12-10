@@ -1,7 +1,11 @@
 import * as Phaser from 'phaser';
-import type {
-  OceanHunterConfig,
-  OceanHunterFishSpeciesConfig,
+import {
+  OCEAN_HUNTER_HEIGHT,
+  OCEAN_HUNTER_STEP_MS,
+  OCEAN_HUNTER_WIDTH,
+  OceanHunterSim,
+  type OceanHunterConfig,
+  type OceanHunterShotInput,
 } from '@caseno/shared/gaming';
 import { oceanAudio } from './ocean-audio';
 import { registerOceanHunterTextures } from './ocean-textures';
@@ -31,34 +35,18 @@ export interface OceanHunterSceneCallbacks {
   onComplete: (payload: Record<string, unknown>) => void;
 }
 
-interface ActiveFish {
+interface FishVisual {
   sprite: Phaser.GameObjects.Image;
   hpBarBg: Phaser.GameObjects.Rectangle | null;
   hpBarFill: Phaser.GameObjects.Rectangle | null;
-  species: OceanHunterFishSpeciesConfig;
-  hp: number;
-  maxHp: number;
-  vx: number;
-  baseY: number;
-  waveAmp: number;
-  waveFreq: number;
-  phase: number;
-  isBoss: boolean;
 }
-
-interface ActiveBolt {
-  sprite: Phaser.GameObjects.Image;
-  vx: number;
-  vy: number;
-  damage: number;
-}
-
-const LOGICAL_WIDTH = 960;
-const LOGICAL_HEIGHT = 560;
 
 export class OceanHunterScene extends Phaser.Scene {
   private readonly cb: OceanHunterSceneCallbacks;
-  private cfg: OceanHunterConfig;
+  private readonly cfg: OceanHunterConfig;
+  private readonly sim: OceanHunterSim;
+  private readonly shotLog: OceanHunterShotInput[] = [];
+
   private muted: boolean;
   private pausedState: boolean;
   private powerMultiplier = 1;
@@ -68,53 +56,35 @@ export class OceanHunterScene extends Phaser.Scene {
   private cannonBase!: Phaser.GameObjects.Image;
   private aimAngle = -Math.PI / 2;
   private isPointerDown = false;
-  private lastShotAt = 0;
 
-  private fishes: ActiveFish[] = [];
-  private bolts: ActiveBolt[] = [];
+  private fishVisuals = new Map<number, FishVisual>();
+  private boltVisuals = new Map<number, Phaser.GameObjects.Image>();
   private ambientBubbles: Array<{ sprite: Phaser.GameObjects.Image; speed: number }> = [];
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private spaceKey?: Phaser.Input.Keyboard.Key;
 
-  private score = 0;
-  private practiceCredits = 0;
-  private shotsFired = 0;
-  private shotsHit = 0;
-  private bossesDefeated = 0;
-  private fishCapturedBySpecies: Record<string, number> = {};
-  private combo = 1;
-  private maxCombo = 1;
-  private lastCaptureAt = 0;
-
-  private elapsedSeconds = 0;
-  private spawnCooldownMs = 0;
-  private nextBossAtSeconds: number;
-  private bossSpawnedCount = 0;
-  private completed = false;
+  private stepAccumulatorMs = 0;
   private hudEmitAccumulator = 0;
-
+  private lastReportedScore = 0;
+  private completed = false;
   private bannerText?: Phaser.GameObjects.Text;
 
   constructor(callbacks: OceanHunterSceneCallbacks) {
     super({ key: 'OceanHunterScene' });
     this.cb = callbacks;
     this.cfg = callbacks.config;
+    this.sim = new OceanHunterSim(callbacks.seed, callbacks.config);
     this.muted = callbacks.initialMuted;
     this.pausedState = callbacks.initialPaused;
-    this.practiceCredits = callbacks.config.practiceCreditsPerSession;
     this.powerMultiplier = Math.min(3, Math.max(1, callbacks.config.cannonPower));
-    this.nextBossAtSeconds = callbacks.config.bossEnabled
-      ? callbacks.config.bossSpawnIntervalSeconds
-      : Number.POSITIVE_INFINITY;
   }
 
   create(): void {
     registerOceanHunterTextures(this);
     this.drawUnderwaterBackdrop();
 
-    // Cannon at bottom-center
-    const cannonX = LOGICAL_WIDTH / 2;
-    const cannonY = LOGICAL_HEIGHT - 18;
+    const cannonX = OCEAN_HUNTER_WIDTH / 2;
+    const cannonY = OCEAN_HUNTER_HEIGHT - 18;
     this.cannonBarrel = this.add
       .image(cannonX, cannonY - 12, 'cannon-barrel')
       .setOrigin(0.5, 0.85)
@@ -124,9 +94,8 @@ export class OceanHunterScene extends Phaser.Scene {
       .setOrigin(0.5, 0.85)
       .setDepth(21);
 
-    // Banner text for level up / boss alerts
     this.bannerText = this.add
-      .text(LOGICAL_WIDTH / 2, 108, '', {
+      .text(OCEAN_HUNTER_WIDTH / 2, 108, '', {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         fontSize: '26px',
         fontStyle: 'bold',
@@ -138,7 +107,6 @@ export class OceanHunterScene extends Phaser.Scene {
       .setDepth(40)
       .setAlpha(0);
 
-    // Input handlers
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (this.pausedState || this.completed) return;
       this.aimToward(pointer.x, pointer.y);
@@ -158,11 +126,7 @@ export class OceanHunterScene extends Phaser.Scene {
       this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     }
 
-    // Initial school of fish
-    for (let i = 0; i < 6; i += 1) {
-      this.spawnRandomFish(true);
-    }
-
+    this.syncVisuals();
     if (!this.pausedState) {
       oceanAudio.startAmbientMusic(
         this.muted,
@@ -176,35 +140,32 @@ export class OceanHunterScene extends Phaser.Scene {
   private drawUnderwaterBackdrop(): void {
     const bg = this.add.graphics().setDepth(0);
     bg.fillGradientStyle(0x03192b, 0x03192b, 0x064e6e, 0x042f49, 1);
-    bg.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    bg.fillRect(0, 0, OCEAN_HUNTER_WIDTH, OCEAN_HUNTER_HEIGHT);
 
-    // Sunlit surface rays
     if (this.cfg.graphicsQuality !== 'low') {
       const rays = this.add.graphics().setDepth(1);
       rays.fillStyle(0x38bdf8, 0.06);
       for (let i = 0; i < 5; i += 1) {
         const topX = 110 + i * 190;
-        rays.fillTriangle(topX, 0, topX + 70, 0, topX + 160, LOGICAL_HEIGHT);
+        rays.fillTriangle(topX, 0, topX + 70, 0, topX + 160, OCEAN_HUNTER_HEIGHT);
       }
     }
 
-    // Seabed silhouettes
     const floor = this.add.graphics().setDepth(2);
     floor.fillStyle(0x02111d, 0.92);
-    floor.fillRect(0, LOGICAL_HEIGHT - 28, LOGICAL_WIDTH, 28);
+    floor.fillRect(0, OCEAN_HUNTER_HEIGHT - 28, OCEAN_HUNTER_WIDTH, 28);
     floor.fillStyle(0x0b3954, 0.65);
-    for (let x = 25; x < LOGICAL_WIDTH; x += 95) {
-      floor.fillEllipse(x, LOGICAL_HEIGHT - 22, 74, 24);
+    for (let x = 25; x < OCEAN_HUNTER_WIDTH; x += 95) {
+      floor.fillEllipse(x, OCEAN_HUNTER_HEIGHT - 22, 74, 24);
     }
 
-    // Ambient rising bubbles scaled by graphicsQuality
     const bubbleCount =
       this.cfg.graphicsQuality === 'low' ? 6 : this.cfg.graphicsQuality === 'medium' ? 14 : 24;
     for (let i = 0; i < bubbleCount; i += 1) {
       const sprite = this.add
         .image(
-          Phaser.Math.Between(20, LOGICAL_WIDTH - 20),
-          Phaser.Math.Between(20, LOGICAL_HEIGHT - 40),
+          Phaser.Math.Between(20, OCEAN_HUNTER_WIDTH - 20),
+          Phaser.Math.Between(20, OCEAN_HUNTER_HEIGHT - 40),
           'bubble-particle',
         )
         .setDepth(3)
@@ -218,10 +179,9 @@ export class OceanHunterScene extends Phaser.Scene {
   }
 
   private aimToward(px: number, py: number): void {
-    const cx = LOGICAL_WIDTH / 2;
-    const cy = LOGICAL_HEIGHT - 30;
+    const cx = OCEAN_HUNTER_WIDTH / 2;
+    const cy = OCEAN_HUNTER_HEIGHT - 30;
     const raw = Math.atan2(py - cy, px - cx);
-    // Clamp upward arc between -168 deg and -12 deg
     this.aimAngle = Phaser.Math.Clamp(raw, -Math.PI + 0.2, -0.2);
     this.cannonBarrel.setRotation(this.aimAngle + Math.PI / 2);
   }
@@ -253,56 +213,22 @@ export class OceanHunterScene extends Phaser.Scene {
   }
 
   finishEarly(): void {
-    this.finishSession('COMPLETED');
-  }
-
-  private getCurrentLevel(): number {
-    const level = Math.floor(this.elapsedSeconds / this.cfg.levelDurationSeconds) + 1;
-    return Math.min(this.cfg.maxLevels, Math.max(1, level));
+    this.finishSession();
   }
 
   private tryFire(): void {
     if (this.pausedState || this.completed) return;
-    const now = this.time.now;
-    if (now - this.lastShotAt < this.cfg.fireRateMs) return;
+    const roundedAngle = Number(this.aimAngle.toFixed(4));
+    const spawned = this.sim.fire(roundedAngle, this.powerMultiplier, this.multiShotActive);
+    if (spawned.length === 0) return;
 
-    const shotCount = this.multiShotActive ? 3 : 1;
-    const cost = this.cfg.projectileCost * this.powerMultiplier * shotCount;
-    if (this.practiceCredits < cost) {
-      // Auto-replenish small practice reserve if player runs out mid-wave
-      this.practiceCredits += Math.max(100, this.cfg.projectileCost * 10);
-    }
+    this.shotLog.push({
+      tMs: this.sim.elapsedMs,
+      angle: roundedAngle,
+      power: this.powerMultiplier,
+      multiShot: this.multiShotActive,
+    });
 
-    this.lastShotAt = now;
-    this.practiceCredits = Math.max(0, this.practiceCredits - cost);
-    this.shotsFired += shotCount;
-
-    const angles = this.multiShotActive
-      ? [this.aimAngle - 0.14, this.aimAngle, this.aimAngle + 0.14]
-      : [this.aimAngle];
-
-    for (const angle of angles) {
-      const startX = LOGICAL_WIDTH / 2 + Math.cos(angle) * 44;
-      const startY = LOGICAL_HEIGHT - 30 + Math.sin(angle) * 44;
-      const bolt = this.add
-        .image(startX, startY, 'plasma-bolt')
-        .setDepth(18)
-        .setScale(0.75 + this.powerMultiplier * 0.18);
-      if (this.powerMultiplier >= 3) {
-        bolt.setTint(0xfbbf24);
-      } else if (this.powerMultiplier === 2) {
-        bolt.setTint(0x34d399);
-      }
-
-      this.bolts.push({
-        sprite: bolt,
-        vx: Math.cos(angle) * this.cfg.projectileSpeed,
-        vy: Math.sin(angle) * this.cfg.projectileSpeed,
-        damage: this.powerMultiplier,
-      });
-    }
-
-    // Subtle cannon recoil tween
     if (!this.cb.reducedMotion) {
       this.tweens.add({
         targets: this.cannonBarrel,
@@ -311,104 +237,8 @@ export class OceanHunterScene extends Phaser.Scene {
         yoyo: true,
       });
     }
-
     if (this.cfg.soundEffectsEnabled) {
       oceanAudio.fireCannon(this.muted, this.cfg.masterVolume, this.powerMultiplier);
-    }
-  }
-
-  private pickWeightedSpecies(): OceanHunterFishSpeciesConfig {
-    const list = this.cfg.fishSpecies;
-    const totalWeight = list.reduce((sum, s) => sum + s.spawnWeight, 0);
-    let roll = Phaser.Math.FloatBetween(0, totalWeight);
-    for (const s of list) {
-      roll -= s.spawnWeight;
-      if (roll <= 0) return s;
-    }
-    return list[0]!;
-  }
-
-  private spawnRandomFish(initialSpread = false): void {
-    const species = this.pickWeightedSpecies();
-    const fromLeft = Phaser.Math.Between(0, 1) === 0;
-    const startX = initialSpread
-      ? Phaser.Math.Between(90, LOGICAL_WIDTH - 90)
-      : fromLeft
-        ? -60
-        : LOGICAL_WIDTH + 60;
-    const baseY = Phaser.Math.Between(70, LOGICAL_HEIGHT - 125);
-    const levelBoost = 1 + (this.getCurrentLevel() - 1) * 0.1;
-    const speed = species.speed * this.cfg.difficultySpeedMultiplier * levelBoost;
-    const vx = fromLeft ? speed : -speed;
-
-    const texKey = this.textures.exists(`fish-${species.id}`) ? `fish-${species.id}` : 'fish-clownfish';
-    const sprite = this.add.image(startX, baseY, texKey).setDepth(10);
-    if (!fromLeft) {
-      sprite.setFlipX(true);
-    }
-
-    let hpBarBg: Phaser.GameObjects.Rectangle | null = null;
-    let hpBarFill: Phaser.GameObjects.Rectangle | null = null;
-    if (species.durabilityHp > 1) {
-      hpBarBg = this.add.rectangle(startX, baseY - species.radius - 10, 38, 5, 0x0f172a, 0.85).setDepth(12);
-      hpBarFill = this.add.rectangle(startX, baseY - species.radius - 10, 36, 3, 0x38bdf8, 1).setDepth(13);
-    }
-
-    this.fishes.push({
-      sprite,
-      hpBarBg,
-      hpBarFill,
-      species,
-      hp: species.durabilityHp,
-      maxHp: species.durabilityHp,
-      vx,
-      baseY,
-      waveAmp: Phaser.Math.FloatBetween(6, 18),
-      waveFreq: Phaser.Math.FloatBetween(1.4, 2.8),
-      phase: Phaser.Math.FloatBetween(0, Math.PI * 2),
-      isBoss: false,
-    });
-  }
-
-  private spawnBoss(): void {
-    const fromLeft = this.bossSpawnedCount % 2 === 0;
-    this.bossSpawnedCount += 1;
-    const startX = fromLeft ? -110 : LOGICAL_WIDTH + 110;
-    const baseY = 170;
-    const vx = fromLeft ? this.cfg.bossSpeed : -this.cfg.bossSpeed;
-
-    const sprite = this.add.image(startX, baseY, 'boss-kraken').setDepth(14);
-    if (!fromLeft) sprite.setFlipX(true);
-
-    const bossSpecies: OceanHunterFishSpeciesConfig = {
-      id: 'boss-kraken',
-      name: this.cfg.bossName,
-      tier: 'rare',
-      speed: this.cfg.bossSpeed,
-      durabilityHp: this.cfg.bossHp,
-      scoreValue: this.cfg.bossScoreValue,
-      spawnWeight: 1,
-      radius: 56,
-    };
-
-    this.fishes.push({
-      sprite,
-      hpBarBg: null,
-      hpBarFill: null,
-      species: bossSpecies,
-      hp: this.cfg.bossHp,
-      maxHp: this.cfg.bossHp,
-      vx,
-      baseY,
-      waveAmp: 18,
-      waveFreq: 1.2,
-      phase: 0,
-      isBoss: true,
-    });
-
-    this.showBanner(`BOSS ALERT: ${this.cfg.bossName.toUpperCase()}!`);
-    if (this.cfg.soundEffectsEnabled) {
-      oceanAudio.bossAlert(this.muted, this.cfg.masterVolume);
     }
   }
 
@@ -465,22 +295,78 @@ export class OceanHunterScene extends Phaser.Scene {
     });
   }
 
+  private syncVisuals(): void {
+    const activeFishIds = new Set<number>();
+    for (const f of this.sim.fishes) {
+      activeFishIds.add(f.uid);
+      let vis = this.fishVisuals.get(f.uid);
+      if (!vis) {
+        const texKey = f.isBoss
+          ? 'boss-kraken'
+          : this.textures.exists(`fish-${f.species.id}`)
+            ? `fish-${f.species.id}`
+            : 'fish-clownfish';
+        const sprite = this.add.image(f.x, f.y, texKey).setDepth(f.isBoss ? 14 : 10);
+        if (!f.fromLeft) sprite.setFlipX(true);
+
+        let hpBarBg: Phaser.GameObjects.Rectangle | null = null;
+        let hpBarFill: Phaser.GameObjects.Rectangle | null = null;
+        if (!f.isBoss && f.maxHp > 1) {
+          hpBarBg = this.add.rectangle(f.x, f.y - f.species.radius - 10, 38, 5, 0x0f172a, 0.85).setDepth(12);
+          hpBarFill = this.add.rectangle(f.x, f.y - f.species.radius - 10, 36, 3, 0x38bdf8, 1).setDepth(13);
+        }
+        vis = { sprite, hpBarBg, hpBarFill };
+        this.fishVisuals.set(f.uid, vis);
+      } else {
+        vis.sprite.setPosition(f.x, f.y);
+        if (vis.hpBarBg && vis.hpBarFill) {
+          const barY = f.y - f.species.radius - 10;
+          vis.hpBarBg.setPosition(f.x, barY);
+          const ratio = Math.max(0, f.hp / f.maxHp);
+          vis.hpBarFill.setPosition(f.x - (36 * (1 - ratio)) / 2, barY);
+          vis.hpBarFill.width = Math.max(1, 36 * ratio);
+        }
+      }
+    }
+
+    for (const [uid, vis] of this.fishVisuals.entries()) {
+      if (!activeFishIds.has(uid)) {
+        vis.sprite.destroy();
+        vis.hpBarBg?.destroy();
+        vis.hpBarFill?.destroy();
+        this.fishVisuals.delete(uid);
+      }
+    }
+
+    const activeBoltIds = new Set<number>();
+    for (const b of this.sim.bolts) {
+      activeBoltIds.add(b.uid);
+      let sprite = this.boltVisuals.get(b.uid);
+      if (!sprite) {
+        sprite = this.add
+          .image(b.x, b.y, 'plasma-bolt')
+          .setDepth(18)
+          .setScale(0.75 + b.damage * 0.18);
+        if (b.damage >= 3) sprite.setTint(0xfbbf24);
+        else if (b.damage === 2) sprite.setTint(0x34d399);
+        this.boltVisuals.set(b.uid, sprite);
+      } else {
+        sprite.setPosition(b.x, b.y);
+      }
+    }
+
+    for (const [uid, sprite] of this.boltVisuals.entries()) {
+      if (!activeBoltIds.has(uid)) {
+        sprite.destroy();
+        this.boltVisuals.delete(uid);
+      }
+    }
+  }
+
   override update(_time: number, deltaMs: number): void {
     if (this.pausedState || this.completed) return;
 
     const dt = Math.min(0.05, deltaMs / 1000);
-    const prevLevel = this.getCurrentLevel();
-    this.elapsedSeconds += dt;
-    const nextLevel = this.getCurrentLevel();
-
-    if (nextLevel > prevLevel) {
-      this.showBanner(`WAVE ${nextLevel}`);
-      if (this.cfg.soundEffectsEnabled) {
-        oceanAudio.levelUp(this.muted, this.cfg.masterVolume);
-      }
-    }
-
-    // Keyboard controls
     if (this.cursors) {
       if (this.cursors.left.isDown) {
         this.aimAngle = Math.max(-Math.PI + 0.2, this.aimAngle - 2.2 * dt);
@@ -490,118 +376,82 @@ export class OceanHunterScene extends Phaser.Scene {
         this.cannonBarrel.setRotation(this.aimAngle + Math.PI / 2);
       }
     }
-    if (this.isPointerDown || this.spaceKey?.isDown) {
-      this.tryFire();
-    }
 
-    // Ambient bubbles
     for (const b of this.ambientBubbles) {
       b.sprite.y -= b.speed * dt;
       if (b.sprite.y < -15) {
-        b.sprite.y = LOGICAL_HEIGHT + 12;
-        b.sprite.x = Phaser.Math.Between(20, LOGICAL_WIDTH - 20);
+        b.sprite.y = OCEAN_HUNTER_HEIGHT + 12;
+        b.sprite.x = Phaser.Math.Between(20, OCEAN_HUNTER_WIDTH - 20);
       }
     }
 
-    // Boss timer
-    if (this.cfg.bossEnabled && this.elapsedSeconds >= this.nextBossAtSeconds) {
-      this.nextBossAtSeconds += this.cfg.bossSpawnIntervalSeconds;
-      if (!this.fishes.some((f) => f.isBoss)) {
-        this.spawnBoss();
+    this.stepAccumulatorMs += Math.min(100, deltaMs);
+    while (this.stepAccumulatorMs >= OCEAN_HUNTER_STEP_MS && !this.completed) {
+      this.stepAccumulatorMs -= OCEAN_HUNTER_STEP_MS;
+      if (this.isPointerDown || this.spaceKey?.isDown) {
+        this.tryFire();
       }
-    }
+      const events = this.sim.step(OCEAN_HUNTER_STEP_MS);
 
-    // Fish spawn cadence
-    this.spawnCooldownMs -= deltaMs;
-    const targetPopulation = 9 + nextLevel * 2;
-    if (this.spawnCooldownMs <= 0 && this.fishes.length < targetPopulation) {
-      this.spawnRandomFish(false);
-      this.spawnCooldownMs = Math.max(420, 1050 - nextLevel * 110);
-    }
-
-    // Move fishes
-    for (let i = this.fishes.length - 1; i >= 0; i -= 1) {
-      const f = this.fishes[i]!;
-      f.sprite.x += f.vx * dt;
-      f.phase += f.waveFreq * dt;
-      f.sprite.y = f.baseY + Math.sin(f.phase) * f.waveAmp;
-
-      if (f.hpBarBg && f.hpBarFill) {
-        const barY = f.sprite.y - f.species.radius - 10;
-        f.hpBarBg.setPosition(f.sprite.x, barY);
-        const ratio = Math.max(0, f.hp / f.maxHp);
-        f.hpBarFill.setPosition(f.sprite.x - (36 * (1 - ratio)) / 2, barY);
-        f.hpBarFill.width = Math.max(1, 36 * ratio);
+      if (events.newLevel !== null) {
+        this.showBanner(`WAVE ${events.newLevel}`);
+        if (this.cfg.soundEffectsEnabled) {
+          oceanAudio.levelUp(this.muted, this.cfg.masterVolume);
+        }
       }
-
-      if (f.sprite.x < -150 || f.sprite.x > LOGICAL_WIDTH + 150) {
-        this.destroyFishEntity(f);
-        this.fishes.splice(i, 1);
+      if (events.bossSpawnedName) {
+        this.showBanner(`BOSS ALERT: ${events.bossSpawnedName.toUpperCase()}!`);
+        if (this.cfg.soundEffectsEnabled) {
+          oceanAudio.bossAlert(this.muted, this.cfg.masterVolume);
+        }
       }
-    }
-
-    // Move bolts & check collisions
-    for (let bIdx = this.bolts.length - 1; bIdx >= 0; bIdx -= 1) {
-      const bolt = this.bolts[bIdx]!;
-      bolt.sprite.x += bolt.vx * dt;
-      bolt.sprite.y += bolt.vy * dt;
-
-      if (
-        bolt.sprite.x < -30 ||
-        bolt.sprite.x > LOGICAL_WIDTH + 30 ||
-        bolt.sprite.y < -30 ||
-        bolt.sprite.y > LOGICAL_HEIGHT + 30
-      ) {
-        bolt.sprite.destroy();
-        this.bolts.splice(bIdx, 1);
-        continue;
+      for (const hit of events.hits) {
+        const vis = this.fishVisuals.get(hit.uid);
+        if (vis) {
+          vis.sprite.setTint(0xfef08a);
+          this.time.delayedCall(60, () => {
+            if (vis.sprite.active) vis.sprite.clearTint();
+          });
+        }
+        if (this.cfg.soundEffectsEnabled) {
+          oceanAudio.hitFish(this.muted, this.cfg.masterVolume);
+        }
       }
-
-      let hitTarget = false;
-      for (let fIdx = this.fishes.length - 1; fIdx >= 0; fIdx -= 1) {
-        const fish = this.fishes[fIdx]!;
-        const dx = bolt.sprite.x - fish.sprite.x;
-        const dy = bolt.sprite.y - fish.sprite.y;
-        const hitRadius = fish.species.radius + 10;
-        if (dx * dx + dy * dy <= hitRadius * hitRadius) {
-          hitTarget = true;
-          this.shotsHit += 1;
-          fish.hp -= bolt.damage;
-
-          if (fish.hp <= 0) {
-            this.handleCapture(fish);
-            this.destroyFishEntity(fish);
-            this.fishes.splice(fIdx, 1);
-          } else {
-            fish.sprite.setTint(0xfef08a);
-            this.time.delayedCall(60, () => {
-              if (fish.sprite.active) fish.sprite.clearTint();
-            });
-            if (this.cfg.soundEffectsEnabled) {
-              oceanAudio.hitFish(this.muted, this.cfg.masterVolume);
-            }
+      for (const cap of events.captured) {
+        this.spawnCaptureEffects(
+          cap.x,
+          cap.y,
+          cap.isBoss
+            ? `+${cap.earned} BOSS!`
+            : cap.combo > 1
+              ? `+${cap.earned} (${cap.combo}x)`
+              : `+${cap.earned}`,
+          cap.isBoss,
+        );
+        if (cap.isBoss) {
+          if (this.cfg.screenShakeEnabled && !this.cb.reducedMotion) {
+            this.cameras.main.shake();
           }
-          break;
+          if (this.cfg.soundEffectsEnabled) {
+            oceanAudio.bossDefeat(this.muted, this.cfg.masterVolume);
+          }
+        } else if (this.cfg.soundEffectsEnabled) {
+          oceanAudio.captureFish(this.muted, this.cfg.masterVolume, cap.tier);
         }
       }
 
-      if (hitTarget) {
-        bolt.sprite.destroy();
-        this.bolts.splice(bIdx, 1);
+      if (this.sim.score !== this.lastReportedScore) {
+        this.lastReportedScore = this.sim.score;
+        this.cb.onScoreChange(this.sim.score);
+      }
+
+      if (this.sim.elapsedMs >= this.cfg.sessionDurationSeconds * 1000) {
+        this.finishSession();
+        return;
       }
     }
 
-    // Combo decay after 2.6 seconds
-    if (this.combo > 1 && this.elapsedSeconds - this.lastCaptureAt > 2.6) {
-      this.combo = 1;
-    }
-
-    // Check session timer expiration
-    if (this.elapsedSeconds >= this.cfg.sessionDurationSeconds) {
-      this.finishSession(this.bossesDefeated > 0 || this.score >= 1000 ? 'WIN' : 'COMPLETED');
-      return;
-    }
-
+    this.syncVisuals();
     this.hudEmitAccumulator += deltaMs;
     if (this.hudEmitAccumulator >= 160) {
       this.hudEmitAccumulator = 0;
@@ -609,75 +459,23 @@ export class OceanHunterScene extends Phaser.Scene {
     }
   }
 
-  private handleCapture(fish: ActiveFish): void {
-    if (this.elapsedSeconds - this.lastCaptureAt <= 2.6) {
-      this.combo = Math.min(this.cfg.comboMultiplierCap, this.combo + 1);
-    } else {
-      this.combo = 1;
-    }
-    this.lastCaptureAt = this.elapsedSeconds;
-    if (this.combo > this.maxCombo) {
-      this.maxCombo = this.combo;
-    }
-
-    const earned = fish.species.scoreValue * this.combo;
-    this.score += earned;
-    this.cb.onScoreChange(this.score);
-
-    if (fish.isBoss) {
-      this.bossesDefeated += 1;
-      this.spawnCaptureEffects(
-        fish.sprite.x,
-        fish.sprite.y,
-        `+${earned} BOSS!`,
-        true,
-      );
-      if (this.cfg.screenShakeEnabled && !this.cb.reducedMotion) {
-        this.cameras.main.shake();
-      }
-      if (this.cfg.soundEffectsEnabled) {
-        oceanAudio.bossDefeat(this.muted, this.cfg.masterVolume);
-      }
-    } else {
-      this.fishCapturedBySpecies[fish.species.id] =
-        (this.fishCapturedBySpecies[fish.species.id] ?? 0) + 1;
-      this.practiceCredits += Math.round(fish.species.scoreValue * 0.2);
-      this.spawnCaptureEffects(
-        fish.sprite.x,
-        fish.sprite.y,
-        this.combo > 1 ? `+${earned} (${this.combo}x)` : `+${earned}`,
-        false,
-      );
-      if (this.cfg.soundEffectsEnabled) {
-        oceanAudio.captureFish(this.muted, this.cfg.masterVolume, fish.species.tier);
-      }
-    }
-    this.emitHud();
-  }
-
-  private destroyFishEntity(f: ActiveFish): void {
-    f.sprite.destroy();
-    f.hpBarBg?.destroy();
-    f.hpBarFill?.destroy();
-  }
-
   private emitHud(): void {
-    const boss = this.fishes.find((f) => f.isBoss);
-    const totalCaptured = Object.values(this.fishCapturedBySpecies).reduce((a, b) => a + b, 0);
+    const boss = this.sim.fishes.find((f) => f.isBoss);
+    const totalCaptured = Object.values(this.sim.fishCapturedBySpecies).reduce((a, b) => a + b, 0);
     this.cb.onHudUpdate({
-      score: this.score,
-      practiceCredits: this.practiceCredits,
-      level: this.getCurrentLevel(),
+      score: this.sim.score,
+      practiceCredits: this.sim.practiceCredits,
+      level: this.sim.getCurrentLevel(),
       maxLevels: this.cfg.maxLevels,
       timeRemainingSeconds: Math.max(
         0,
-        Math.ceil(this.cfg.sessionDurationSeconds - this.elapsedSeconds),
+        Math.ceil(this.cfg.sessionDurationSeconds - this.sim.elapsedMs / 1000),
       ),
-      combo: this.combo,
-      shotsFired: this.shotsFired,
-      shotsHit: this.shotsHit,
+      combo: this.sim.combo,
+      shotsFired: this.sim.shotsFired,
+      shotsHit: this.sim.shotsHit,
       totalCaptured,
-      bossesDefeated: this.bossesDefeated,
+      bossesDefeated: this.sim.bossesDefeated,
       bossActive: boss
         ? {
             name: boss.species.name,
@@ -688,22 +486,19 @@ export class OceanHunterScene extends Phaser.Scene {
     });
   }
 
-  private finishSession(clientOutcome: 'WIN' | 'COMPLETED'): void {
+  private finishSession(): void {
     if (this.completed) return;
     this.completed = true;
     oceanAudio.stopAmbientMusic();
     this.emitHud();
 
+    const defaultIdx = Math.max(0, this.cfg.entryFeeOptions.indexOf(this.cfg.defaultEntryFee));
+    const targetScore = this.cfg.targetScoreByFee[defaultIdx] ?? this.cfg.targetScoreByFee[2] ?? 7500;
     this.cb.onComplete({
-      reportedScore: this.score,
-      shotsFired: this.shotsFired,
-      shotsHit: this.shotsHit,
-      fishCapturedBySpecies: { ...this.fishCapturedBySpecies },
-      bossesDefeated: this.bossesDefeated,
-      maxCombo: this.maxCombo,
-      levelReached: this.getCurrentLevel(),
-      durationSeconds: Math.max(1, Math.round(this.elapsedSeconds)),
-      clientOutcome,
+      reportedScore: this.sim.score,
+      durationSeconds: Math.max(1, Math.round(this.sim.elapsedMs / 1000)),
+      shots: this.shotLog,
+      clientOutcome: this.sim.score >= targetScore ? 'WIN' : 'LOSS',
     });
   }
 

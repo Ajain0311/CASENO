@@ -14,6 +14,7 @@ import type {
   ResetAdminPasswordResultDto,
   SettingHistoryItemDto,
   SuperAdminDashboardDto,
+  SuperAdminFlaggedGameSessionDto,
   SuperAdminGameConfigurationDto,
   SuperAdminGameStatisticsDto,
   SuperAdminSecurityOverviewDto,
@@ -341,6 +342,26 @@ export function fetchSuperAdminGameConfiguration(
   return apiRequest<SuperAdminGameConfigurationDto>(
     `/super-admin/games/${encodeURIComponent(gameId)}/configuration`,
   );
+}
+
+export async function fetchSuperAdminFlaggedGameSessions(): Promise<
+  SuperAdminFlaggedGameSessionDto[]
+> {
+  const data = await apiRequest<{ items: SuperAdminFlaggedGameSessionDto[] }>(
+    '/super-admin/games/flagged-sessions',
+  );
+  return data.items;
+}
+
+export function reviewSuperAdminFlaggedGameSession(
+  sessionId: string,
+  decision: 'APPROVE' | 'VOID',
+  reason: string,
+): Promise<{ sessionId: string; settlementStatus: string; validationStatus: string }> {
+  return apiRequest(`/super-admin/games/flagged-sessions/${encodeURIComponent(sessionId)}/review`, {
+    method: 'POST',
+    body: { decision, reason },
+  });
 }
 
 export function updateSuperAdminGameConfiguration(

@@ -52,7 +52,9 @@ import {
   useInitializeDefaultGamesMutation,
   useReorderGameCategoriesMutation,
   useReorderGamesMutation,
+  useReviewFlaggedGameSessionMutation,
   useSuperAdminAnnouncementsQuery,
+  useSuperAdminFlaggedGameSessionsQuery,
   useSuperAdminGameCategoriesQuery,
   useSuperAdminGameConfigurationQuery,
   useSuperAdminGameStatisticsQuery,
@@ -101,7 +103,9 @@ export function GameCatalogPage() {
   );
   const [cfgReason, setCfgReason] = useState('');
 
-  const [activeTab, setActiveTab] = useState<'games' | 'categories' | 'announcements'>('games');
+  const [activeTab, setActiveTab] = useState<'games' | 'categories' | 'announcements' | 'flagged'>('games');
+  const flaggedQuery = useSuperAdminFlaggedGameSessionsQuery();
+  const reviewFlaggedMutation = useReviewFlaggedGameSessionMutation();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingGame, setEditingGame] = useState<GameCatalogItemDto | null>(null);
   const [selectedDifficulties, setSelectedDifficulties] = useState<FreePlayDifficulty[]>([
@@ -315,7 +319,125 @@ export function GameCatalogPage() {
           <Megaphone className="h-3.5 w-3.5" />
           Player Announcements
         </Button>
+        <Button
+          size="sm"
+          variant={activeTab === 'flagged' ? 'primary' : 'ghost'}
+          onClick={() => setActiveTab('flagged')}
+        >
+          Flagged Sessions ({flaggedQuery.data?.length ?? 0})
+        </Button>
       </div>
+
+      {activeTab === 'flagged' && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Flagged &amp; Rejected Game Sessions</CardTitle>
+            <CardDescription>
+              Sessions flagged by deterministic replay mismatch, impossible fire rates, timing anomalies, or high-accuracy/win-rate thresholds.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {flaggedQuery.isLoading ? (
+              <LoadingState message="Loading flagged sessions..." />
+            ) : flaggedQuery.isError ? (
+              <ErrorState
+                message="Unable to load flagged sessions."
+                onRetry={() => void flaggedQuery.refetch()}
+              />
+            ) : !flaggedQuery.data || flaggedQuery.data.length === 0 ? (
+              <EmptyState
+                title="No flagged sessions"
+                description="All recorded game sessions passed deterministic verification without anomalies."
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Ref / Player</TableHead>
+                      <TableHead>Game / Status</TableHead>
+                      <TableHead>Reported vs Verified</TableHead>
+                      <TableHead>Anomaly Signals</TableHead>
+                      <TableHead>Notes</TableHead>
+                      <TableHead>Review</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {flaggedQuery.data.map((row) => (
+                      <TableRow key={row.sessionId}>
+                        <TableCell>
+                          <p className="font-mono text-xs font-semibold">{row.referenceCode}</p>
+                          <p className="text-[11px] text-[var(--text-muted)]">{row.playerUsername}</p>
+                        </TableCell>
+                        <TableCell>
+                          <p className="text-xs font-medium">{row.gameName}</p>
+                          <div className="flex flex-wrap gap-1">
+                            <Badge variant={row.validationStatus === 'REJECTED' ? 'danger' : 'warning'}>
+                              {row.validationStatus}
+                            </Badge>
+                            {row.settlementStatus && row.settlementStatus !== 'NONE' && (
+                              <Badge variant="neutral">{row.settlementStatus}</Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">
+                          {row.reportedScore} / {row.validatedScore}
+                        </TableCell>
+                        <TableCell className="text-[11px] text-[var(--text-secondary)]">
+                          <p>Acc: {row.accuracyPct ?? 0}%</p>
+                          <p>Shots/min: {row.shotsPerMinute ?? 0}</p>
+                          <p>Win rate: {row.playerWinRatePct ?? 0}%</p>
+                        </TableCell>
+                        <TableCell className="max-w-xs text-[11px] text-[var(--text-muted)]">
+                          {row.validationNotes ?? '—'}
+                        </TableCell>
+                        <TableCell>
+                          {row.validationStatus === 'FLAGGED' ? (
+                            <div className="flex gap-1.5">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={reviewFlaggedMutation.isPending}
+                                onClick={async () => {
+                                  await reviewFlaggedMutation.mutateAsync({
+                                    sessionId: row.sessionId,
+                                    decision: 'APPROVE',
+                                    reason: 'Super Admin approved after anomaly review',
+                                  });
+                                  pushToast({ title: 'Flagged session approved', variant: 'success' });
+                                }}
+                              >
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="danger"
+                                disabled={reviewFlaggedMutation.isPending}
+                                onClick={async () => {
+                                  await reviewFlaggedMutation.mutateAsync({
+                                    sessionId: row.sessionId,
+                                    decision: 'VOID',
+                                    reason: 'Super Admin voided after anomaly review',
+                                  });
+                                  pushToast({ title: 'Flagged session voided & refunded', variant: 'success' });
+                                }}
+                              >
+                                Void
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-[var(--text-muted)]">Reviewed</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {activeTab === 'categories' && (
         <div className="space-y-4">

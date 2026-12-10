@@ -6,9 +6,14 @@ import {
   GAME_ENGINE_REGISTRY,
   isRegisteredGameEngine,
   isTerminalGameSessionStatus,
+  OCEAN_HUNTER_HEIGHT,
+  OCEAN_HUNTER_STEP_MS,
+  OCEAN_HUNTER_WIDTH,
+  OceanHunterSim,
   RETIRED_GAME_ENGINE_SLUGS,
   sanitizeOceanHunterConfig,
   validateAndScoreOceanHunter,
+  type OceanHunterShotInput,
 } from '@caseno/shared/gaming';
 import {
   completeGameSessionSchema,
@@ -46,20 +51,95 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
     'Unknown keys must be rejected by strict schema',
   );
   assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({ entryFee: 50, winPayoutMultiplier: 2 }).success,
+    false,
+    'Legacy v1 entryFee/winPayoutMultiplier keys must be rejected by v2 strict schema',
+  );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({ entryFeeOptions: [10, 10, 50, 100] }).success,
+    false,
+    'Duplicate entryFeeOptions must be rejected',
+  );
+  assert.equal(
     perGameConfigSchemas['ocean-hunter']!.safeParse({
+      entryFeeOptions: [10, 20, 50, 100],
+      defaultEntryFee: 25,
+    }).success,
+    false,
+    'defaultEntryFee outside entryFeeOptions must be rejected',
+  );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({ winMultiplier: 3 }).success,
+    false,
+    'winMultiplier must be fixed 2',
+  );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({
+      entryFeeOptions: [10, 20, 50, 100],
+      winMultiplier: 2,
+      maxPayoutPerSession: 150,
+    }).success,
+    false,
+    'maxPayoutPerSession < max(entryFeeOptions)*2 must be rejected',
+  );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({ walletSettlementEnabled: true }).success,
+    false,
+    'walletSettlementEnabled must remain false',
+  );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({
+      entryFeeOptions: [10, 20, 50, 100],
+      defaultEntryFee: 50,
+      targetScoreByFee: [2500, 5000, 7500, 12000],
+      winMultiplier: 2,
+      maxPayoutPerSession: 200,
+      walletSettlementEnabled: false,
       cannonPower: 2,
       bossEnabled: true,
       graphicsQuality: 'high',
     }).success,
     true,
   );
+  assert.equal(
+    perGameConfigSchemas['ocean-hunter']!.safeParse({
+      targetScoreByFee: [5000, 2500, 7500, 12000],
+    }).success,
+    false,
+    'Decreasing targetScoreByFee must be rejected',
+  );
+
+  // Legacy v1 snapshot mapping inside sanitizeOceanHunterConfig
+  const mappedLegacy = sanitizeOceanHunterConfig({ entryFee: 20, winPayoutMultiplier: 3 }, 'medium');
+  assert.equal(mappedLegacy.defaultEntryFee, 20);
+  assert.equal(mappedLegacy.winMultiplier, 2);
+  assert.deepEqual(mappedLegacy.entryFeeOptions, [10, 20, 50, 100]);
 
   assert.equal(
     startGameSessionSchema.safeParse({
       difficulty: 'medium',
+      entryFeeOptionIndex: 2,
       idempotencyKey: 'session-verify-1234',
     }).success,
     true,
+  );
+  assert.equal(
+    startGameSessionSchema.safeParse({
+      difficulty: 'medium',
+      entryFeeOptionIndex: 4,
+      idempotencyKey: 'session-verify-1234',
+    }).success,
+    false,
+    'Out-of-range entryFeeOptionIndex must be rejected',
+  );
+  assert.equal(
+    startGameSessionSchema.safeParse({
+      difficulty: 'medium',
+      entryFee: 50,
+      idempotencyKey: 'session-verify-1234',
+    }).success,
+    false,
+    'Client-supplied entryFee amount must be rejected',
   );
   assert.equal(
     completeGameSessionSchema.safeParse({
@@ -87,73 +167,161 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
   assert.ok(ALLOWED_GAME_SESSION_TRANSITIONS.ACTIVE.includes('COMPLETED'));
   assert.equal(ALLOWED_GAME_SESSION_TRANSITIONS.COMPLETED.length, 0);
 
-  console.log('3. Verifying Ocean Hunter server-side scoring & cheat rejection...');
+  console.log('3. Verifying Ocean Hunter deterministic server-side replay & cheat rejection...');
   const ohCfg = sanitizeOceanHunterConfig({}, 'medium');
   assert.equal(ohCfg.walletSettlementEnabled, false);
 
+  // 3a. Simulate a real 25-second session aiming at actual spawned fish
+  const seedA = 'verify-ocean-seed-01';
+  const sim = new OceanHunterSim(seedA, ohCfg);
+  const shots: OceanHunterShotInput[] = [];
+  const totalSteps = Math.floor((25 * 1000) / OCEAN_HUNTER_STEP_MS);
+  for (let i = 0; i < totalSteps; i += 1) {
+    if (i % 15 === 0 && sim.fishes.length > 0) {
+      const target = sim.fishes[0]!;
+      const dx = target.x - OCEAN_HUNTER_WIDTH / 2;
+      const dy = target.y - (OCEAN_HUNTER_HEIGHT - 30);
+      const angle = Number(Math.min(-0.2, Math.max(-Math.PI + 0.2, Math.atan2(dy, dx))).toFixed(4));
+      const spawned = sim.fire(angle, 2, false);
+      if (spawned.length > 0) {
+        shots.push({ tMs: sim.elapsedMs, angle, power: 2, multiShot: false });
+      }
+    }
+    sim.step(OCEAN_HUNTER_STEP_MS);
+  }
+
   const validRes = validateAndScoreOceanHunter(
-    'verify-ocean-seed-01',
+    seedA,
     ohCfg,
     {
-      reportedScore: 315,
-      shotsFired: 18,
-      shotsHit: 10,
-      fishCapturedBySpecies: {
-        clownfish: 5,
-        lionfish: 2,
-      },
-      bossesDefeated: 0,
-      maxCombo: 2,
-      levelReached: 2,
-      durationSeconds: 35,
-      clientOutcome: 'COMPLETED',
+      reportedScore: sim.score,
+      durationSeconds: 25,
+      shots,
+      clientOutcome: sim.score >= ohCfg.targetScoreByFee[2] ? 'WIN' : 'LOSS',
     },
-    35,
+    25,
   );
   assert.equal(validRes.valid, true);
   assert.equal(validRes.validationStatus, 'VERIFIED');
-  assert.equal(validRes.validatedScore, 315);
+  assert.equal(validRes.validatedScore, sim.score);
+  assert.ok(validRes.notes.includes('SERVER_VERIFIED'));
+  assert.equal(typeof validRes.payloadSummary.accuracyPct, 'number');
+  assert.equal(typeof validRes.payloadSummary.shotsPerMinute, 'number');
 
-  const impossibleShots = validateAndScoreOceanHunter(
-    'verify-ocean-seed-01',
+  // 3a-ii. Cross-run determinism check in Node (two independent OceanHunterSim runs with same seed+shots)
+  const simB = new OceanHunterSim(seedA, ohCfg);
+  let sIdx = 0;
+  for (let i = 0; i < totalSteps; i += 1) {
+    while (sIdx < shots.length && shots[sIdx]!.tMs <= simB.elapsedMs) {
+      const sh = shots[sIdx]!;
+      simB.fire(sh.angle, sh.power ?? 1, Boolean(sh.multiShot));
+      sIdx += 1;
+    }
+    simB.step(OCEAN_HUNTER_STEP_MS);
+  }
+  assert.equal(simB.score, sim.score, 'Repeated Node replay must produce identical score');
+  assert.equal(simB.shotsFired, sim.shotsFired);
+  assert.equal(simB.shotsHit, sim.shotsHit);
+  assert.deepEqual(simB.fishCapturedBySpecies, sim.fishCapturedBySpecies);
+
+  // 3b. Tampered score test
+  const tamperedRes = validateAndScoreOceanHunter(
+    seedA,
     ohCfg,
     {
-      reportedScore: 50000,
-      shotsFired: 9999,
-      shotsHit: 500,
-      fishCapturedBySpecies: { clownfish: 50 },
-      bossesDefeated: 0,
-      maxCombo: 2,
-      levelReached: 1,
-      durationSeconds: 10,
+      reportedScore: sim.score + 500,
+      durationSeconds: 25,
+      shots,
       clientOutcome: 'WIN',
+    },
+    25,
+  );
+  assert.equal(tamperedRes.valid, false);
+  assert.equal(tamperedRes.validationStatus, 'REJECTED');
+  assert.equal(tamperedRes.validatedScore, 0);
+
+  // 3c. Replayed log / wrong seed test (valid log from seedA submitted against seedB)
+  if (sim.score > 0) {
+    const wrongSeedRes = validateAndScoreOceanHunter(
+      'wrong-seed-999',
+      ohCfg,
+      {
+        reportedScore: sim.score,
+        durationSeconds: 25,
+        shots,
+      },
+      25,
+    );
+    assert.equal(wrongSeedRes.valid, false);
+    assert.equal(wrongSeedRes.validationStatus, 'REJECTED');
+    assert.equal(wrongSeedRes.validatedScore, 0);
+  }
+
+  // 3d. Impossible shot rate test (shots 40ms apart < fireRateMs)
+  const impossibleRateRes = validateAndScoreOceanHunter(
+    seedA,
+    ohCfg,
+    {
+      reportedScore: 100,
+      durationSeconds: 10,
+      shots: [
+        { tMs: 100, angle: -1.5, power: 1, multiShot: false },
+        { tMs: 140, angle: -1.5, power: 1, multiShot: false },
+      ],
     },
     10,
   );
-  assert.equal(impossibleShots.valid, false);
-  assert.equal(impossibleShots.validationStatus, 'REJECTED');
+  assert.equal(impossibleRateRes.valid, false);
+  assert.equal(impossibleRateRes.validationStatus, 'REJECTED');
+  assert.equal(impossibleRateRes.validatedScore, 0);
 
-  const inflatedScore = validateAndScoreOceanHunter(
-    'verify-ocean-seed-01',
+  // 3e. Timing anomaly test (claimed 120s when server authoritative elapsed is 10s)
+  const timingAnomalyRes = validateAndScoreOceanHunter(
+    seedA,
     ohCfg,
     {
-      reportedScore: 999999,
-      shotsFired: 15,
-      shotsHit: 10,
-      fishCapturedBySpecies: { clownfish: 2 },
-      bossesDefeated: 0,
-      maxCombo: 2,
-      levelReached: 1,
-      durationSeconds: 20,
-      clientOutcome: 'WIN',
+      reportedScore: 0,
+      durationSeconds: 120,
+      shots: [],
     },
-    20,
+    10,
   );
-  assert.equal(inflatedScore.valid, false);
-  assert.equal(inflatedScore.validationStatus, 'FLAGGED');
-  assert.ok(inflatedScore.validatedScore <= 100);
+  assert.equal(timingAnomalyRes.valid, false);
+  assert.equal(timingAnomalyRes.validationStatus, 'REJECTED');
+  assert.equal(timingAnomalyRes.validatedScore, 0);
 
-  console.log('   OK: Ocean Hunter rules, bounds, & cheat resistance verified.');
+  // 3f. Duplicate submit guard check (COMPLETED / INVALIDATED are terminal states)
+  assert.equal(ALLOWED_GAME_SESSION_TRANSITIONS.COMPLETED.length, 0);
+  assert.equal(ALLOWED_GAME_SESSION_TRANSITIONS.INVALIDATED.length, 0);
+
+  // 3g. Synthetic anomaly signal tests (robotic cadence + angle uniformity)
+  const roboticShots: OceanHunterShotInput[] = Array.from({ length: 16 }, (_, idx) => ({
+    tMs: 500 + idx * 300,
+    angle: -1.5,
+    power: 1,
+    multiShot: false,
+  }));
+  const roboticSim = new OceanHunterSim(seedA, ohCfg);
+  let rIdx = 0;
+  for (let i = 0; i < 300; i += 1) {
+    while (rIdx < roboticShots.length && roboticShots[rIdx]!.tMs <= roboticSim.elapsedMs) {
+      const sh = roboticShots[rIdx]!;
+      roboticSim.fire(sh.angle, 1, false);
+      rIdx += 1;
+    }
+    roboticSim.step(OCEAN_HUNTER_STEP_MS);
+  }
+  const anomalyRes = validateAndScoreOceanHunter(
+    seedA,
+    ohCfg,
+    { reportedScore: roboticSim.score, durationSeconds: 6, shots: roboticShots },
+    6,
+  );
+  assert.equal(anomalyRes.valid, true);
+  assert.equal(anomalyRes.payloadSummary.roboticCadenceDetected, true);
+  assert.equal(anomalyRes.payloadSummary.angleUniformityDetected, true);
+
+  console.log('   OK: Ocean Hunter deterministic replay, tamper, wrong-seed, rate, timing, & anomaly checks verified.');
 }
 
 async function verifyFailClosedGamingEndpoints(): Promise<void> {

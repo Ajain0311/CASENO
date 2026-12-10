@@ -103,13 +103,15 @@ export default function OceanHunterGame({
 
   const mins = Math.floor(hud.timeRemainingSeconds / 60);
   const secs = String(hud.timeRemainingSeconds % 60).padStart(2, '0');
-  const goalRemaining = Math.max(0, config.targetScore - hud.score);
-  const goalPct = Math.min(100, Math.round((hud.score / Math.max(1, config.targetScore)) * 100));
+  const defaultIdx = Math.max(0, config.entryFeeOptions.indexOf(config.defaultEntryFee));
+  const activeTargetScore = config.targetScoreByFee[defaultIdx] ?? config.targetScoreByFee[2] ?? 7500;
+  const goalRemaining = Math.max(0, activeTargetScore - hud.score);
+  const goalPct = Math.min(100, Math.round((hud.score / Math.max(1, activeTargetScore)) * 100));
   const winPayout = Math.min(
-    Math.round(config.entryFee * config.winPayoutMultiplier),
+    Math.round(config.defaultEntryFee * config.winMultiplier),
     config.maxPayoutPerSession,
   );
-  const isCompetitive = config.gameMode === 'COMPETITIVE' && config.walletSettlementEnabled && config.entryFee > 0;
+  const isCompetitive = config.gameMode === 'COMPETITIVE' && config.walletSettlementEnabled && config.defaultEntryFee > 0;
 
   return (
     <div className="flex flex-col gap-3">
@@ -124,13 +126,13 @@ export default function OceanHunterGame({
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <span className="text-[var(--text-primary)]">
             {goalRemaining === 0
-              ? `WIN GOAL REACHED! (${hud.score.toLocaleString()} / ${config.targetScore.toLocaleString()} pts)`
-              : `Win Goal: ${hud.score.toLocaleString()} / ${config.targetScore.toLocaleString()} pts (${goalRemaining.toLocaleString()} more needed to WIN)`}
+              ? `WIN GOAL REACHED! (${hud.score.toLocaleString()} / ${activeTargetScore.toLocaleString()} pts)`
+              : `Win Goal: ${hud.score.toLocaleString()} / ${activeTargetScore.toLocaleString()} pts (${goalRemaining.toLocaleString()} more needed to WIN)`}
           </span>
           <span className="font-mono text-[11px] text-[var(--text-secondary)]">
             {isCompetitive
-              ? `Entry: ${config.entryFee} Coins · Win Payout: ${winPayout} Coins`
-              : `Target: ${config.targetScore.toLocaleString()} pts`}
+              ? `Entry: ${config.defaultEntryFee} Coins · Win Payout: ${winPayout} Coins`
+              : `Target: ${activeTargetScore.toLocaleString()} pts (UNCALIBRATED)`}
           </span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
@@ -253,8 +255,8 @@ export default function OceanHunterGame({
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-[var(--text-muted)]">
             {isCompetitive
-              ? `Entry: ${config.entryFee} Coins · Win (${config.targetScore.toLocaleString()}+ pts): +${winPayout} Coins`
-              : `Win Goal: ${config.targetScore.toLocaleString()}+ pts · ${config.walletSettlementEnabled ? '0 Entry' : 'Wallet Settlement Gated'}`}
+              ? `Entry: ${config.defaultEntryFee} Coins · Win (${activeTargetScore.toLocaleString()}+ pts): +${winPayout} Coins`
+              : `Win Goal: ${activeTargetScore.toLocaleString()}+ pts · ${config.walletSettlementEnabled ? '0 Entry' : 'Wallet Settlement Gated'}`}
           </span>
           <Button
             size="sm"

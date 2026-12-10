@@ -41,6 +41,8 @@ export interface AuthorizedGameSessionBoundary {
 interface GameLaunchShellProps {
   game: PlayerGameDetailDto;
   selectedDifficulty: FreePlayDifficulty;
+  selectedFeeOptionIndex?: number;
+  onSelectFeeOptionIndex?: (idx: number) => void;
   authorizedSession?: AuthorizedGameSessionBoundary | null;
   completionResult?: GameSessionCompletionResponseDto | null;
   personalBestScore?: number;
@@ -63,6 +65,8 @@ interface GameLaunchShellProps {
 export function GameLaunchShell({
   game,
   selectedDifficulty,
+  selectedFeeOptionIndex = 2,
+  onSelectFeeOptionIndex,
   authorizedSession = null,
   completionResult = null,
   personalBestScore,
@@ -341,34 +345,47 @@ export function GameLaunchShell({
             </h3>
             {(() => {
               const cfg = (game.gameConfig ?? {}) as Record<string, unknown>;
-              const targetScore = typeof cfg.targetScore === 'number' ? cfg.targetScore : 1000;
-              const entryFee = typeof cfg.entryFee === 'number' ? cfg.entryFee : 50;
-              const mult = typeof cfg.winPayoutMultiplier === 'number' ? cfg.winPayoutMultiplier : 2;
-              const maxPay = typeof cfg.maxPayoutPerSession === 'number' ? cfg.maxPayoutPerSession : 500;
-              const payout = Math.min(Math.round(entryFee * mult), maxPay);
+              const rawOpts = Array.isArray(cfg.entryFeeOptions)
+                ? cfg.entryFeeOptions.filter((v): v is number => typeof v === 'number' && v > 0)
+                : [];
+              const feeOptions = rawOpts.length === 4 ? rawOpts : [10, 20, 50, 100];
+              const rawTargets = Array.isArray(cfg.targetScoreByFee)
+                ? cfg.targetScoreByFee.filter((v): v is number => typeof v === 'number' && v >= 100)
+                : [];
+              const targetOptions = rawTargets.length === 4 ? rawTargets : [2500, 5000, 7500, 12000];
+              const safeIdx =
+                selectedFeeOptionIndex >= 0 && selectedFeeOptionIndex < feeOptions.length
+                  ? selectedFeeOptionIndex
+                  : 2;
+              const selectedFee = feeOptions[safeIdx] ?? 50;
+              const selectedTarget = targetOptions[safeIdx] ?? 7500;
               const settlementOn = cfg.walletSettlementEnabled === true && cfg.gameMode === 'COMPETITIVE';
               return (
-                <div className="w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3 text-xs">
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <p className="text-[var(--text-muted)]">Win Goal</p>
-                      <p className="font-mono font-bold text-[var(--text-primary)]">
-                        {targetScore.toLocaleString()}+ pts
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[var(--text-muted)]">Entry Fee</p>
-                      <p className="font-mono font-bold text-[var(--text-primary)]">
-                        {settlementOn ? `${entryFee} Coins` : '0 (Gated)'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[var(--text-muted)]">Win Payout</p>
-                      <p className="font-mono font-bold text-[var(--status-success)]">
-                        {settlementOn ? `+${payout} Coins` : 'Practice'}
-                      </p>
-                    </div>
+                <div className="w-full space-y-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {feeOptions.map((fee, idx) => (
+                      <Button
+                        key={fee}
+                        type="button"
+                        size="sm"
+                        variant={safeIdx === idx ? 'primary' : 'outline'}
+                        onClick={() => onSelectFeeOptionIndex?.(idx)}
+                      >
+                        {fee} Coins {!settlementOn ? '(Gated)' : ''}
+                      </Button>
+                    ))}
                   </div>
+                  <p className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                    Win: {selectedTarget}+ pts &rarr; +{selectedFee * 2} (2x) | Lose: -{selectedFee}
+                  </p>
+                  <p className="text-[10px] text-[var(--text-muted)]">
+                    Targets are UNCALIBRATED placeholders pending playtest calibration.
+                  </p>
+                  {!settlementOn && (
+                    <p className="text-[11px] text-[var(--status-warning-fg)]">
+                      Wallet settlement is gated OFF — starts a practice-only session with no coin movement.
+                    </p>
+                  )}
                 </div>
               );
             })()}

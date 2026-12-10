@@ -55,6 +55,7 @@ export function PlayerGameDetailPage() {
 
   const [selectedDifficulty, setSelectedDifficulty] =
     useState<FreePlayDifficulty>('medium');
+  const [selectedFeeOptionIndex, setSelectedFeeOptionIndex] = useState<number>(2);
   const [activeSession, setActiveSession] = useState<GameSessionDto | null>(null);
   const [completionResult, setCompletionResult] =
     useState<GameSessionCompletionResponseDto | null>(null);
@@ -121,6 +122,7 @@ export function PlayerGameDetailPage() {
         idOrSlug: game.id,
         input: {
           difficulty: selectedDifficulty,
+          entryFeeOptionIndex: selectedFeeOptionIndex,
           idempotencyKey: createSessionIdempotencyKey(),
         },
       });
@@ -261,6 +263,8 @@ export function PlayerGameDetailPage() {
           <GameLaunchShell
             game={game}
             selectedDifficulty={selectedDifficulty}
+            selectedFeeOptionIndex={selectedFeeOptionIndex}
+            onSelectFeeOptionIndex={setSelectedFeeOptionIndex}
             authorizedSession={sessionBoundary}
             completionResult={completionResult}
             personalBestScore={personalBestScore}

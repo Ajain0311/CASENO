@@ -4,6 +4,11 @@ import {
   type GameEngineCatalogSeed,
   type GameValidationOutcome,
 } from '../types.js';
+import {
+  OCEAN_HUNTER_STEP_MS,
+  OceanHunterSim,
+  type OceanHunterShotInput,
+} from './ocean-hunter-sim.js';
 
 export const OCEAN_HUNTER_ENGINE_VERSION = '1.0.0';
 
@@ -25,10 +30,13 @@ export interface OceanHunterFishSpeciesConfig {
 export interface OceanHunterConfig {
   // Competitive & Practice settings (Section 4A)
   gameMode: GameModeType;
-  entryFee: number;
-  targetScore: number;
-  winPayoutMultiplier: number;
+  entryFeeOptions: [number, number, number, number];
+  defaultEntryFee: number;
+  /** UNCALIBRATED placeholder targets, one per entryFeeOptions slot, pending 20-30 player playtest. */
+  targetScoreByFee: [number, number, number, number];
+  winMultiplier: 2;
   maxPayoutPerSession: number;
+  dailyNetWinCap: number;
   dailyEntryLimit: number;
   sessionCooldown: number;
   freePracticeAllowance: number;
@@ -139,10 +147,12 @@ export const DEFAULT_OCEAN_HUNTER_FISH_SPECIES: readonly OceanHunterFishSpeciesC
 
 const BASE_CONFIG: OceanHunterConfig = {
   gameMode: 'COMPETITIVE',
-  entryFee: 50,
-  targetScore: 1000,
-  winPayoutMultiplier: 2,
+  entryFeeOptions: [10, 20, 50, 100],
+  defaultEntryFee: 50,
+  targetScoreByFee: [2500, 5000, 7500, 12000],
+  winMultiplier: 2,
   maxPayoutPerSession: 500,
+  dailyNetWinCap: 2000,
   dailyEntryLimit: 20,
   sessionCooldown: 5,
   freePracticeAllowance: 5000,
@@ -285,25 +295,70 @@ export function sanitizeOceanHunterConfig(
     }
   }
 
+  let entryFeeOptions: [number, number, number, number] = [...preset.entryFeeOptions];
+  if (Array.isArray(src.entryFeeOptions) && src.entryFeeOptions.length === 4) {
+    const parsedOpts = src.entryFeeOptions.map((v) => clampInt(v, 1, 10000, 0));
+    const isAscendingUnique =
+      parsedOpts[0]! > 0 &&
+      parsedOpts[0]! < parsedOpts[1]! &&
+      parsedOpts[1]! < parsedOpts[2]! &&
+      parsedOpts[2]! < parsedOpts[3]!;
+    if (isAscendingUnique) {
+      entryFeeOptions = [parsedOpts[0]!, parsedOpts[1]!, parsedOpts[2]!, parsedOpts[3]!];
+    }
+  }
+
+  // Legacy v1 compatibility: map legacy entryFee only when reading v1 snapshots
+  const candidateDefaultFee =
+    typeof src.defaultEntryFee === 'number'
+      ? Math.round(src.defaultEntryFee)
+      : typeof src.entryFee === 'number'
+        ? Math.round(src.entryFee)
+        : preset.defaultEntryFee;
+  const defaultEntryFee = entryFeeOptions.includes(candidateDefaultFee)
+    ? candidateDefaultFee
+    : entryFeeOptions[2];
+
+  const winMultiplier = 2 as const;
+  const minRequiredPayout = entryFeeOptions[3] * winMultiplier;
+  const maxPayoutPerSession = Math.max(
+    minRequiredPayout,
+    clampInt(src.maxPayoutPerSession, minRequiredPayout, 100000, preset.maxPayoutPerSession),
+  );
+
+  // Legacy v1/v2 compatibility: map single targetScore only when reading older snapshots
+  let targetScoreByFee: [number, number, number, number] = [...preset.targetScoreByFee];
+  if (Array.isArray(src.targetScoreByFee) && src.targetScoreByFee.length === 4) {
+    const parsedTargets = src.targetScoreByFee.map((v, i) =>
+      clampInt(v, 100, 100000, preset.targetScoreByFee[i]!),
+    );
+    targetScoreByFee = [
+      parsedTargets[0]!,
+      parsedTargets[1]!,
+      parsedTargets[2]!,
+      parsedTargets[3]!,
+    ];
+  } else if (typeof src.targetScore === 'number' && Number.isFinite(src.targetScore)) {
+    const legacyTarget = clampInt(src.targetScore, 100, 100000, 1000);
+    targetScoreByFee = [legacyTarget, legacyTarget, legacyTarget, legacyTarget];
+  }
+
   return {
     gameMode:
       src.gameMode === 'FREE_PRACTICE' || src.gameMode === 'COMPETITIVE'
         ? src.gameMode
         : preset.gameMode,
-    entryFee: clampInt(src.entryFee, 0, 10000, preset.entryFee),
-    targetScore: clampInt(src.targetScore, 100, 100000, preset.targetScore),
-    winPayoutMultiplier: Number(
-      clampNumber(src.winPayoutMultiplier, 1, 10, preset.winPayoutMultiplier).toFixed(2),
-    ),
-    maxPayoutPerSession: clampInt(src.maxPayoutPerSession, 0, 100000, preset.maxPayoutPerSession),
+    entryFeeOptions,
+    defaultEntryFee,
+    targetScoreByFee,
+    winMultiplier,
+    maxPayoutPerSession,
+    dailyNetWinCap: clampInt(src.dailyNetWinCap, 100, 500000, preset.dailyNetWinCap),
     dailyEntryLimit: clampInt(src.dailyEntryLimit, 1, 200, preset.dailyEntryLimit),
     sessionCooldown: clampInt(src.sessionCooldown, 0, 300, preset.sessionCooldown),
     freePracticeAllowance: clampInt(src.freePracticeAllowance, 0, 100000, preset.freePracticeAllowance),
     practiceCreditsPerSession: clampInt(src.practiceCreditsPerSession, 100, 50000, preset.practiceCreditsPerSession),
-    walletSettlementEnabled:
-      typeof src.walletSettlementEnabled === 'boolean'
-        ? src.walletSettlementEnabled
-        : preset.walletSettlementEnabled,
+    walletSettlementEnabled: false,
     sessionDurationSeconds: clampInt(src.sessionDurationSeconds, 30, 900, preset.sessionDurationSeconds),
     maxShotsPerMinute: clampInt(src.maxShotsPerMinute, 30, 600, preset.maxShotsPerMinute),
     cooldownSeconds: clampInt(src.cooldownSeconds, 0, 120, preset.cooldownSeconds),
@@ -351,108 +406,199 @@ export function sanitizeOceanHunterConfig(
 
 export interface OceanHunterSubmissionPayload {
   reportedScore: number;
-  shotsFired: number;
-  shotsHit: number;
-  fishCapturedBySpecies: Record<string, number>;
-  bossesDefeated: number;
-  maxCombo: number;
-  levelReached: number;
   durationSeconds: number;
+  shots: OceanHunterShotInput[];
   clientOutcome?: 'WIN' | 'LOSS' | 'COMPLETED';
 }
 
+function rejectOceanHunter(
+  reportedScore: number,
+  shotsFired: number,
+  notes: string,
+  extraSummary: Record<string, unknown> = {},
+): GameValidationOutcome {
+  return {
+    valid: false,
+    validationStatus: 'REJECTED',
+    outcome: 'LOSS',
+    validatedScore: 0,
+    reportedScore,
+    movesCount: shotsFired,
+    notes,
+    payloadSummary: extraSummary,
+  };
+}
+
 export function validateAndScoreOceanHunter(
-  _seed: string,
+  seed: string,
   config: OceanHunterConfig,
   payload: OceanHunterSubmissionPayload,
   authoritativeElapsedSeconds: number,
 ): GameValidationOutcome {
-  const reportedScore = Number.isFinite(payload.reportedScore) ? Math.max(0, Math.round(payload.reportedScore)) : 0;
-  const shotsFired = Number.isFinite(payload.shotsFired) ? Math.max(0, Math.round(payload.shotsFired)) : 0;
-  const shotsHit = Number.isFinite(payload.shotsHit) ? Math.max(0, Math.round(payload.shotsHit)) : 0;
-  const bossesDefeated = Number.isFinite(payload.bossesDefeated)
-    ? Math.max(0, Math.round(payload.bossesDefeated))
-    : 0;
-  const levelReached = Number.isFinite(payload.levelReached)
-    ? Math.max(1, Math.min(config.maxLevels, Math.round(payload.levelReached)))
-    : 1;
-  const maxCombo = Number.isFinite(payload.maxCombo) ? Math.max(1, Math.round(payload.maxCombo)) : 1;
+  const reportedScore = Number.isFinite(payload.reportedScore)
+    ? Math.max(0, Math.round(payload.reportedScore))
+    : -1;
+  const durationSeconds = Number.isFinite(payload.durationSeconds)
+    ? Math.round(payload.durationSeconds)
+    : -1;
 
-  const speciesMap = new Map(config.fishSpecies.map((s) => [s.id, s]));
-  const rawCaptures =
-    payload.fishCapturedBySpecies && typeof payload.fishCapturedBySpecies === 'object'
-      ? payload.fishCapturedBySpecies
-      : {};
-
-  let totalFishCaptured = 0;
-  let baseSpeciesScore = 0;
-  let unknownSpeciesDetected = false;
-
-  for (const [speciesId, countRaw] of Object.entries(rawCaptures)) {
-    const count = typeof countRaw === 'number' && Number.isFinite(countRaw) ? Math.max(0, Math.round(countRaw)) : 0;
-    const species = speciesMap.get(speciesId);
-    if (!species) {
-      if (count > 0) unknownSpeciesDetected = true;
-      continue;
-    }
-    totalFishCaptured += count;
-    baseSpeciesScore += count * species.scoreValue;
+  if (reportedScore < 0 || durationSeconds < 0) {
+    return rejectOceanHunter(0, 0, 'REJECTED: invalid negative score or duration.');
   }
 
-  const effectiveElapsed = Math.max(1, Math.min(authoritativeElapsedSeconds, config.sessionDurationSeconds + 15));
-  const maxAllowedShots = Math.ceil((config.maxShotsPerMinute / 60) * effectiveElapsed) + 15;
-  const maxAllowedBosses = config.bossEnabled
-    ? Math.ceil(effectiveElapsed / Math.max(15, config.bossSpawnIntervalSeconds)) + 1
-    : 0;
-
-  if (unknownSpeciesDetected || shotsHit > shotsFired || shotsFired > maxAllowedShots || bossesDefeated > maxAllowedBosses) {
-    return {
-      valid: false,
-      validationStatus: 'REJECTED',
-      outcome: 'COMPLETED',
-      validatedScore: 0,
+  // Timing anomaly check against authoritative server wall-clock elapsed time
+  if (
+    durationSeconds > authoritativeElapsedSeconds + 15 ||
+    durationSeconds > config.sessionDurationSeconds + 15
+  ) {
+    return rejectOceanHunter(
       reportedScore,
-      movesCount: shotsFired,
-      notes: 'Ocean Hunter submission failed authoritative rate, species, or boss bounds verification.',
-      payloadSummary: {
-        shotsFired,
-        shotsHit,
-        totalFishCaptured,
-        bossesDefeated,
-        levelReached,
-      },
-    };
+      0,
+      `REJECTED: timing anomaly (claimed ${durationSeconds}s vs authoritative ${authoritativeElapsedSeconds}s).`,
+    );
   }
 
-  const bossScore = bossesDefeated * config.bossScoreValue;
-  const maxPossibleComboScore = Math.round(
-    (baseSpeciesScore + bossScore) * Math.min(config.comboMultiplierCap, Math.max(1, maxCombo)),
+  const shots = Array.isArray(payload.shots) ? payload.shots : [];
+  const effectiveDurationSec = Math.max(1, Math.min(durationSeconds, config.sessionDurationSeconds));
+  const maxAllowedShots = Math.ceil((config.maxShotsPerMinute / 60) * effectiveDurationSec) + 10;
+  if (shots.length > maxAllowedShots) {
+    return rejectOceanHunter(
+      reportedScore,
+      shots.length,
+      `REJECTED: shot count (${shots.length}) exceeds max allowed (${maxAllowedShots}).`,
+    );
+  }
+
+  // Validate shot log monotonicity, fire rate, angle, and power bounds
+  let prevTMs = -10_000;
+  const maxDurationMs = effectiveDurationSec * 1000 + 250;
+  for (let i = 0; i < shots.length; i += 1) {
+    const s = shots[i]!;
+    if (
+      !Number.isFinite(s.tMs) ||
+      s.tMs < 0 ||
+      s.tMs > maxDurationMs ||
+      s.tMs < prevTMs ||
+      s.tMs - prevTMs < config.fireRateMs - 10 ||
+      !Number.isFinite(s.angle) ||
+      s.angle < -Math.PI ||
+      s.angle > 0
+    ) {
+      return rejectOceanHunter(
+        reportedScore,
+        shots.length,
+        `REJECTED: impossible fire rate or timing/angle anomaly at shot index ${i}.`,
+        { failedShotIndex: i, tMs: s.tMs, prevTMs },
+      );
+    }
+    if (s.power !== undefined && (!Number.isFinite(s.power) || s.power < 1 || s.power > 5)) {
+      return rejectOceanHunter(reportedScore, shots.length, 'REJECTED: invalid cannon power in shot log.');
+    }
+    prevTMs = s.tMs;
+  }
+
+  // Deterministic server-side replay from seed + immutable config + shot log
+  const sim = new OceanHunterSim(seed, config);
+  const totalSteps = Math.max(
+    1,
+    Math.min(
+      Math.ceil((config.sessionDurationSeconds * 1000) / OCEAN_HUNTER_STEP_MS),
+      Math.ceil((effectiveDurationSec * 1000) / OCEAN_HUNTER_STEP_MS),
+    ),
   );
-  const clampedValidatedScore = Math.min(reportedScore, maxPossibleComboScore);
 
-  const isSuspiciousScore = reportedScore > maxPossibleComboScore * 1.1;
-  const outcome: 'WIN' | 'LOSS' =
-    !isSuspiciousScore && clampedValidatedScore >= config.targetScore ? 'WIN' : 'LOSS';
+  let shotIdx = 0;
+  for (let stepIdx = 0; stepIdx < totalSteps; stepIdx += 1) {
+    while (shotIdx < shots.length && shots[shotIdx]!.tMs <= sim.elapsedMs) {
+      const shot = shots[shotIdx]!;
+      sim.fire(shot.angle, shot.power ?? 1, Boolean(shot.multiShot));
+      shotIdx += 1;
+    }
+    sim.step(OCEAN_HUNTER_STEP_MS);
+  }
+  while (shotIdx < shots.length) {
+    const shot = shots[shotIdx]!;
+    sim.fire(shot.angle, shot.power ?? 1, Boolean(shot.multiShot));
+    shotIdx += 1;
+  }
 
+  const accuracyPct =
+    sim.shotsFired > 0
+      ? Number(((sim.shotsHit / sim.shotsFired) * 100).toFixed(2))
+      : 0;
+  const shotsPerMinute =
+    effectiveDurationSec > 0
+      ? Number(((sim.shotsFired / effectiveDurationSec) * 60).toFixed(2))
+      : 0;
+
+  // Compute inter-shot interval std-dev (ms) and angle std-dev (rad)
+  let intervalStdDevMs = 0;
+  let angleStdDev = 0;
+  if (shots.length >= 3) {
+    const intervals: number[] = [];
+    for (let i = 1; i < shots.length; i += 1) {
+      intervals.push(shots[i]!.tMs - shots[i - 1]!.tMs);
+    }
+    const meanInt = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+    const varInt =
+      intervals.reduce((a, b) => a + (b - meanInt) * (b - meanInt), 0) / intervals.length;
+    intervalStdDevMs = Number(Math.sqrt(varInt).toFixed(2));
+
+    const angles = shots.map((s) => s.angle);
+    const meanAng = angles.reduce((a, b) => a + b, 0) / angles.length;
+    const varAng =
+      angles.reduce((a, b) => a + (b - meanAng) * (b - meanAng), 0) / angles.length;
+    angleStdDev = Number(Math.sqrt(varAng).toFixed(4));
+  }
+
+  const roboticCadenceDetected = shots.length >= 15 && intervalStdDevMs <= 8;
+  const angleUniformityDetected = shots.length >= 15 && angleStdDev <= 0.03;
+
+  if (sim.score !== reportedScore) {
+    return rejectOceanHunter(
+      reportedScore,
+      sim.shotsFired,
+      `REJECTED: server replay score (${sim.score}) does not match client reportedScore (${reportedScore}).`,
+      {
+        replayedScore: sim.score,
+        reportedScore,
+        shotsFired: sim.shotsFired,
+        shotsHit: sim.shotsHit,
+        bossesDefeated: sim.bossesDefeated,
+        accuracyPct,
+        shotsPerMinute,
+        intervalStdDevMs,
+        angleStdDev,
+        roboticCadenceDetected,
+        angleUniformityDetected,
+      },
+    );
+  }
+
+  const defaultIdx = Math.max(0, config.entryFeeOptions.indexOf(config.defaultEntryFee));
+  const resolvedTargetScore = config.targetScoreByFee[defaultIdx] ?? config.targetScoreByFee[2];
+  const outcome: 'WIN' | 'LOSS' = sim.score >= resolvedTargetScore ? 'WIN' : 'LOSS';
   return {
-    valid: !isSuspiciousScore,
-    validationStatus: isSuspiciousScore ? 'FLAGGED' : 'VERIFIED',
+    valid: true,
+    validationStatus: 'VERIFIED',
     outcome,
-    validatedScore: isSuspiciousScore ? maxPossibleComboScore : clampedValidatedScore,
+    validatedScore: sim.score,
     reportedScore,
-    movesCount: shotsFired,
-    notes: isSuspiciousScore
-      ? 'Ocean Hunter score clamped to authoritative combo and capture ceiling.'
-      : 'Ocean Hunter session verified within authoritative bounds.',
+    movesCount: sim.shotsFired,
+    notes: 'SERVER_VERIFIED: deterministic replay matched client input log.',
     payloadSummary: {
-      shotsFired,
-      shotsHit,
-      totalFishCaptured,
-      bossesDefeated,
-      maxCombo,
-      levelReached,
-      baseSpeciesScore,
-      bossScore,
+      shotsFired: sim.shotsFired,
+      shotsHit: sim.shotsHit,
+      fishCapturedBySpecies: sim.fishCapturedBySpecies,
+      bossesDefeated: sim.bossesDefeated,
+      maxCombo: sim.maxCombo,
+      levelReached: sim.getCurrentLevel(),
+      accuracyPct,
+      shotsPerMinute,
+      intervalStdDevMs,
+      angleStdDev,
+      roboticCadenceDetected,
+      angleUniformityDetected,
     },
   };
 }

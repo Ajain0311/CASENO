@@ -34,6 +34,8 @@ import {
   fetchSettingHistory,
   fetchSuperAdminAnnouncements,
   fetchSuperAdminDashboard,
+  fetchSuperAdminFlaggedGameSessions,
+  reviewSuperAdminFlaggedGameSession,
   fetchSuperAdminGameCategories,
   fetchSuperAdminGameConfiguration,
   fetchSuperAdminGameStatistics,
@@ -413,6 +415,31 @@ export function useSuperAdminGameConfigurationQuery(gameId: string | null) {
     queryKey: ['super-admin', 'games', gameId, 'configuration'],
     queryFn: () => fetchSuperAdminGameConfiguration(gameId!),
     enabled: Boolean(gameId),
+  });
+}
+
+export function useSuperAdminFlaggedGameSessionsQuery() {
+  return useQuery({
+    queryKey: ['super-admin', 'games', 'flagged-sessions'],
+    queryFn: fetchSuperAdminFlaggedGameSessions,
+  });
+}
+
+export function useReviewFlaggedGameSessionMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      sessionId,
+      decision,
+      reason,
+    }: {
+      sessionId: string;
+      decision: 'APPROVE' | 'VOID';
+      reason: string;
+    }) => reviewSuperAdminFlaggedGameSession(sessionId, decision, reason),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['super-admin', 'games', 'flagged-sessions'] });
+    },
   });
 }
 

@@ -7,6 +7,7 @@ import type {
   GameResultValidationStatus,
   GameSessionLifecycleStatus,
   PlatformAnnouncementDto,
+  SuperAdminFlaggedGameSessionDto,
   SuperAdminGameConfigurationDto,
   SuperAdminGameStatisticsDto,
 } from '@caseno/shared';
@@ -32,6 +33,14 @@ import {
   ValidationAppError,
 } from '../../utils/errors.js';
 import { recordAuditLog } from '../audit/audit.service.js';
+import {
+  executeDoubleEntryMovementInTx,
+  releaseWalletReservationInTx,
+} from '../coins/coin-ledger.engine.js';
+import {
+  ensureGamePoolWalletInTx,
+  readCompetitiveSettings,
+} from '../gaming/gaming.service.js';
 import { requireDatabase } from '../hierarchy/hierarchy.service.js';
 import type { RequestActorMeta } from './super-admin.utils.js';
 
@@ -944,4 +953,220 @@ export async function updateSuperAdminGameConfiguration(
   });
 
   return getSuperAdminGameConfiguration(gameId);
+}
+
+export async function listSuperAdminFlaggedGameSessions(
+  limit = 50,
+): Promise<SuperAdminFlaggedGameSessionDto[]> {
+  const prisma = requireDatabase();
+  const rows = await prisma.gameResult.findMany({
+    where: {
+      OR: [
+        { validationStatus: { in: ['FLAGGED', 'REJECTED'] } },
+        { session: { validationStatus: { in: ['FLAGGED', 'REJECTED'] } } },
+      ],
+    },
+    orderBy: { completedAt: 'desc' },
+    take: Math.min(100, Math.max(1, limit)),
+    include: {
+      session: { select: { referenceCode: true, settlementStatus: true, validationStatus: true } },
+      playerUser: { select: { username: true } },
+      game: { select: { name: true } },
+    },
+  });
+
+  return rows.map((r) => {
+    const summary =
+      r.payloadSummary && typeof r.payloadSummary === 'object' && !Array.isArray(r.payloadSummary)
+        ? (r.payloadSummary as Record<string, unknown>)
+        : {};
+    return {
+      sessionId: r.sessionId,
+      referenceCode: r.session.referenceCode,
+      playerUserId: r.playerUserId,
+      playerUsername: r.playerUser.username,
+      gameId: r.gameId,
+      gameName: r.game.name,
+      outcome: r.outcome,
+      reportedScore: r.reportedScore,
+      validatedScore: r.validatedScore,
+      validationStatus: r.session.validationStatus as GameResultValidationStatus,
+      settlementStatus: r.session.settlementStatus,
+      validationNotes: r.validationNotes,
+      accuracyPct: typeof summary.accuracyPct === 'number' ? summary.accuracyPct : null,
+      shotsPerMinute: typeof summary.shotsPerMinute === 'number' ? summary.shotsPerMinute : null,
+      playerWinRatePct: typeof summary.playerWinRatePct === 'number' ? summary.playerWinRatePct : null,
+      completedAt: r.completedAt.toISOString(),
+    };
+  });
+}
+
+export async function reviewSuperAdminFlaggedGameSession(
+  actor: AuthContext,
+  sessionId: string,
+  decision: 'APPROVE' | 'VOID',
+  reason: string,
+  meta: RequestActorMeta,
+): Promise<{ sessionId: string; settlementStatus: string; validationStatus: GameResultValidationStatus }> {
+  const prisma = requireDatabase();
+  const trimmedReason = reason.trim() || `Super Admin ${decision.toLowerCase()} flagged session.`;
+
+  return prisma.$transaction(
+    async (tx) => {
+      const [locked] = await tx.$queryRaw<
+        Array<{ id: string; settlement_status: string; validation_status: string }>
+      >`SELECT id, settlement_status, validation_status::text FROM game_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
+
+      if (!locked) {
+        throw new NotFoundAppError('Game session not found.');
+      }
+
+      const session = await tx.gameSession.findUniqueOrThrow({
+        where: { id: sessionId },
+        include: { result: true },
+      });
+
+      if (session.settlementStatus !== 'HELD' && session.validationStatus !== 'FLAGGED') {
+        throw new ConflictAppError(
+          'Session is not awaiting flagged review.',
+          'SESSION_NOT_HELD',
+        );
+      }
+
+      let nextSettlementStatus = session.settlementStatus;
+      let nextValidationStatus: GameResultValidationStatus =
+        decision === 'APPROVE' ? 'VERIFIED' : 'REJECTED';
+      let payoutAmountBigInt = session.payoutAmount;
+
+      if (session.settlementStatus === 'HELD' && session.entryFee > 0n) {
+        const reservation = await tx.coinReservation.findUnique({
+          where: { gameSessionId: session.id },
+          select: { id: true, walletId: true, status: true },
+        });
+        if (!reservation || reservation.status !== 'ACTIVE') {
+          throw new ConflictAppError(
+            'Active reservation missing for HELD session.',
+            'RESERVATION_MISSING',
+          );
+        }
+
+        if (decision === 'VOID') {
+          await releaseWalletReservationInTx(tx, {
+            gameSessionId: session.id,
+            releaseReason: `ADMIN_VOIDED:${trimmedReason}`.slice(0, 200),
+          });
+          nextSettlementStatus = 'REFUNDED';
+          payoutAmountBigInt = 0n;
+        } else {
+          const gamePool = await ensureGamePoolWalletInTx(tx);
+          const entryTx = await executeDoubleEntryMovementInTx(tx, {
+            actorUserId: session.playerUserId,
+            transactionType: 'GAME_ENTRY',
+            idempotencyScope: 'GAME_ENTRY',
+            idempotencyKey: session.id,
+            requestFingerprint: `game-entry:${session.id}`,
+            configVersion: session.configVersion,
+            remarks: `Approved held entry for ${session.referenceCode}`,
+            meta,
+            consumeReservation: {
+              reservationId: reservation.id,
+              walletId: reservation.walletId,
+              amount: session.entryFee,
+            },
+            prepareWalletsAndValidate: async () => ({
+              sourceWalletId: reservation.walletId,
+              destinationWalletId: gamePool.id,
+              amount: session.entryFee,
+              auditAction: 'GAME_ENTRY_SETTLED',
+            }),
+          });
+
+          if (session.result?.outcome === 'WIN') {
+            const configObj =
+              session.configSnapshot && typeof session.configSnapshot === 'object' && !Array.isArray(session.configSnapshot)
+                ? (session.configSnapshot as Record<string, unknown>)
+                : {};
+            const competitive = readCompetitiveSettings(configObj);
+            const rawPayout = Math.round(Number(session.entryFee) * competitive.winPayoutMultiplier);
+            let cappedPayout = Math.min(rawPayout, competitive.maxPayoutPerSession);
+
+            const startOfDay = new Date();
+            startOfDay.setUTCHours(0, 0, 0, 0);
+            const [todayEntriesAgg, todayPayoutsAgg] = await Promise.all([
+              tx.coinTransaction.aggregate({
+                where: { actorUserId: session.playerUserId, transactionType: 'GAME_ENTRY', createdAt: { gte: startOfDay } },
+                _sum: { amount: true },
+              }),
+              tx.coinTransaction.aggregate({
+                where: { actorUserId: session.playerUserId, transactionType: 'GAME_PAYOUT', createdAt: { gte: startOfDay } },
+                _sum: { amount: true },
+              }),
+            ]);
+            const currentNetWin = Number(todayPayoutsAgg._sum.amount ?? 0n) - Number(todayEntriesAgg._sum.amount ?? 0n);
+            const remainingNetCap = Math.max(0, competitive.dailyNetWinCap - currentNetWin);
+            cappedPayout = Math.min(cappedPayout, remainingNetCap);
+
+            if (cappedPayout > 0) {
+              payoutAmountBigInt = BigInt(cappedPayout);
+              await executeDoubleEntryMovementInTx(tx, {
+                actorUserId: session.playerUserId,
+                transactionType: 'GAME_PAYOUT',
+                idempotencyScope: 'GAME_PAYOUT',
+                idempotencyKey: session.id,
+                requestFingerprint: `game-payout:${session.id}`,
+                configVersion: session.configVersion,
+                remarks: `Approved held payout for ${session.referenceCode}`,
+                meta,
+                relatedTransactionId: entryTx.id,
+                prepareWalletsAndValidate: async () => ({
+                  sourceWalletId: gamePool.id,
+                  destinationWalletId: reservation.walletId,
+                  amount: payoutAmountBigInt,
+                  auditAction: 'GAME_PAYOUT_SETTLED',
+                }),
+              });
+            }
+            nextSettlementStatus = 'SETTLED_WIN';
+          } else {
+            nextSettlementStatus = 'SETTLED_LOSS';
+          }
+        }
+      }
+
+      await tx.gameSession.update({
+        where: { id: session.id },
+        data: {
+          validationStatus: nextValidationStatus,
+          settlementStatus: nextSettlementStatus,
+          payoutAmount: payoutAmountBigInt,
+          completionReason: `${decision}: ${trimmedReason}`.slice(0, 64),
+          ...(decision === 'VOID' ? { status: 'INVALIDATED', validatedScore: 0 } : {}),
+        },
+      });
+
+      await recordAuditLog(tx, {
+        actorUserId: actor.userId,
+        action: decision === 'APPROVE' ? 'FLAGGED_SESSION_APPROVED' : 'FLAGGED_SESSION_VOIDED',
+        targetType: 'game_session',
+        targetId: session.id,
+        requestId: meta.requestId,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+        metadata: {
+          decision,
+          reason: trimmedReason,
+          nextSettlementStatus,
+          nextValidationStatus,
+          payoutAmount: Number(payoutAmountBigInt),
+        },
+      });
+
+      return {
+        sessionId: session.id,
+        settlementStatus: nextSettlementStatus,
+        validationStatus: nextValidationStatus,
+      };
+    },
+    { isolationLevel: 'Serializable', timeout: 15_000 },
+  );
 }
