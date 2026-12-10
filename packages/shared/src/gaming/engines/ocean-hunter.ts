@@ -358,7 +358,10 @@ export function sanitizeOceanHunterConfig(
     sessionCooldown: clampInt(src.sessionCooldown, 0, 300, preset.sessionCooldown),
     freePracticeAllowance: clampInt(src.freePracticeAllowance, 0, 100000, preset.freePracticeAllowance),
     practiceCreditsPerSession: clampInt(src.practiceCreditsPerSession, 100, 50000, preset.practiceCreditsPerSession),
-    walletSettlementEnabled: false,
+    walletSettlementEnabled:
+      typeof src.walletSettlementEnabled === 'boolean'
+        ? src.walletSettlementEnabled
+        : preset.walletSettlementEnabled,
     sessionDurationSeconds: clampInt(src.sessionDurationSeconds, 30, 900, preset.sessionDurationSeconds),
     maxShotsPerMinute: clampInt(src.maxShotsPerMinute, 30, 600, preset.maxShotsPerMinute),
     cooldownSeconds: clampInt(src.cooldownSeconds, 0, 120, preset.cooldownSeconds),

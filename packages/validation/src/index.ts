@@ -297,7 +297,7 @@ export const oceanHunterConfigSchema = z
     sessionCooldown: z.number().int().min(0).max(300).optional(),
     freePracticeAllowance: z.number().int().min(0).max(100000).optional(),
     practiceCreditsPerSession: z.number().int().min(100).max(50000).optional(),
-    walletSettlementEnabled: z.literal(false).optional(),
+    walletSettlementEnabled: z.boolean().optional(),
     sessionDurationSeconds: z.number().int().min(30).max(900).optional(),
     maxShotsPerMinute: z.number().int().min(30).max(600).optional(),
     cooldownSeconds: z.number().int().min(0).max(120).optional(),

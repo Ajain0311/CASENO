@@ -619,7 +619,7 @@ export async function startPlayerGameSession(
 
       return created;
     },
-    { isolationLevel: 'Serializable' },
+    { isolationLevel: 'Serializable', maxWait: 10_000, timeout: 20_000 },
   );
 
   return toGameSessionDto(session);
@@ -1407,7 +1407,7 @@ export async function completePlayerGameSession(
         isNewPersonalBest,
       };
     },
-    { isolationLevel: 'Serializable' },
+    { isolationLevel: 'Serializable', maxWait: 10_000, timeout: 20_000 },
   );
 }
 
