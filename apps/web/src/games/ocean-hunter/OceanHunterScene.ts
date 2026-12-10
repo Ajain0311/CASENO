@@ -56,12 +56,15 @@ export class OceanHunterScene extends Phaser.Scene {
   private cannonBase!: Phaser.GameObjects.Image;
   private aimAngle = -Math.PI / 2;
   private isPointerDown = false;
+  private isButtonFireDown = false;
 
   private fishVisuals = new Map<number, FishVisual>();
   private boltVisuals = new Map<number, Phaser.GameObjects.Image>();
   private ambientBubbles: Array<{ sprite: Phaser.GameObjects.Image; speed: number }> = [];
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private spaceKey?: Phaser.Input.Keyboard.Key;
+  private keyA?: Phaser.Input.Keyboard.Key;
+  private keyD?: Phaser.Input.Keyboard.Key;
 
   private stepAccumulatorMs = 0;
   private hudEmitAccumulator = 0;
@@ -124,6 +127,8 @@ export class OceanHunterScene extends Phaser.Scene {
     if (this.input.keyboard) {
       this.cursors = this.input.keyboard.createCursorKeys();
       this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+      this.keyA = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A);
+      this.keyD = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     }
 
     this.syncVisuals();
@@ -175,6 +180,13 @@ export class OceanHunterScene extends Phaser.Scene {
         sprite,
         speed: Phaser.Math.FloatBetween(18, 48),
       });
+    }
+  }
+
+  public setHoldFire(active: boolean): void {
+    this.isButtonFireDown = active;
+    if (active && !this.pausedState && !this.completed) {
+      this.tryFire();
     }
   }
 
@@ -367,15 +379,6 @@ export class OceanHunterScene extends Phaser.Scene {
     if (this.pausedState || this.completed) return;
 
     const dt = Math.min(0.05, deltaMs / 1000);
-    if (this.cursors) {
-      if (this.cursors.left.isDown) {
-        this.aimAngle = Math.max(-Math.PI + 0.2, this.aimAngle - 2.2 * dt);
-        this.cannonBarrel.setRotation(this.aimAngle + Math.PI / 2);
-      } else if (this.cursors.right.isDown) {
-        this.aimAngle = Math.min(-0.2, this.aimAngle + 2.2 * dt);
-        this.cannonBarrel.setRotation(this.aimAngle + Math.PI / 2);
-      }
-    }
 
     for (const b of this.ambientBubbles) {
       b.sprite.y -= b.speed * dt;
@@ -385,10 +388,20 @@ export class OceanHunterScene extends Phaser.Scene {
       }
     }
 
+    const stepDt = OCEAN_HUNTER_STEP_MS / 1000;
     this.stepAccumulatorMs += Math.min(100, deltaMs);
     while (this.stepAccumulatorMs >= OCEAN_HUNTER_STEP_MS && !this.completed) {
       this.stepAccumulatorMs -= OCEAN_HUNTER_STEP_MS;
-      if (this.isPointerDown || this.spaceKey?.isDown) {
+      const moveLeft = Boolean(this.cursors?.left.isDown || this.keyA?.isDown);
+      const moveRight = Boolean(this.cursors?.right.isDown || this.keyD?.isDown);
+      if (moveLeft && !moveRight) {
+        this.aimAngle = Math.max(-Math.PI + 0.2, this.aimAngle - 2.2 * stepDt);
+        this.cannonBarrel.setRotation(this.aimAngle + Math.PI / 2);
+      } else if (moveRight && !moveLeft) {
+        this.aimAngle = Math.min(-0.2, this.aimAngle + 2.2 * stepDt);
+        this.cannonBarrel.setRotation(this.aimAngle + Math.PI / 2);
+      }
+      if (this.isPointerDown || this.isButtonFireDown || this.spaceKey?.isDown) {
         this.tryFire();
       }
       const events = this.sim.step(OCEAN_HUNTER_STEP_MS);
@@ -503,6 +516,10 @@ export class OceanHunterScene extends Phaser.Scene {
   }
 
   shutdown(): void {
+    this.isPointerDown = false;
+    this.isButtonFireDown = false;
+    this.input?.removeAllListeners();
+    this.input?.keyboard?.removeAllListeners();
     oceanAudio.stopAmbientMusic();
   }
 }

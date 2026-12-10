@@ -1,0 +1,10 @@
+{
+  "name": "CASENO",
+  "short_name": "CASENO",
+  "description": "CASENO Virtual Arcade Platform",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#03192b",
+  "theme_color": "#03192b"
+}

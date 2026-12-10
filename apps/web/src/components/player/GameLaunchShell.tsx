@@ -1,4 +1,4 @@
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -9,6 +9,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Smartphone,
   Trophy,
   Volume2,
   VolumeX,
@@ -90,11 +91,23 @@ export function GameLaunchShell({
 }: GameLaunchShellProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
+  const [isPortraitMobile, setIsPortraitMobile] = useState(false);
+  const [rotateOverlayDismissed, setRotateOverlayDismissed] = useState(false);
+  const [iosHomeHintDismissed, setIosHomeHintDismissed] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [liveScore, setLiveScore] = useState(0);
   const [showInstructions, setShowInstructions] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+
+  const isPlaying = Boolean(authorizedSession && !completionResult);
+  const isAnyFullscreen = fullscreen || pseudoFullscreen;
+  const showIosA2hsHint =
+    !iosHomeHintDismissed &&
+    typeof window !== 'undefined' &&
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+    !(window.navigator as unknown as { standalone?: boolean }).standalone;
 
   const resolvedEngineKey = authorizedSession?.engineKey ?? game.engineKey ?? game.slug;
   const LazyGame = game.isPlayable ? getLazyGameComponent(resolvedEngineKey) : null;
@@ -128,41 +141,166 @@ export function GameLaunchShell({
     authorizedSession?.difficulty ?? selectedDifficulty,
   );
 
-  const toggleFullscreen = async () => {
-    if (!containerRef.current) return;
-    try {
-      if (!document.fullscreenElement) {
-        await containerRef.current.requestFullscreen();
-        setFullscreen(true);
-      } else {
-        await document.exitFullscreen();
-        setFullscreen(false);
-      }
-    } catch {
-      // Gracefully ignore browser fullscreen permission refusals
-    }
-  };
+  const toggleFullscreen = useCallback(async () => {
+    const el = containerRef.current;
+    if (!el) return;
+    const isNativeFs = Boolean(
+      document.fullscreenElement ||
+        (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement,
+    );
 
-  const handleTogglePause = () => {
-    const next = !paused;
-    setPaused(next);
-    onPauseChange?.(next);
-  };
+    if (isNativeFs || pseudoFullscreen) {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if ((document as unknown as { webkitExitFullscreen?: () => Promise<void> }).webkitExitFullscreen) {
+          await (document as unknown as { webkitExitFullscreen: () => Promise<void> }).webkitExitFullscreen();
+        }
+      } catch {
+        // ignore
+      }
+      try {
+        (screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
+      } catch {
+        // ignore
+      }
+      setFullscreen(false);
+      setPseudoFullscreen(false);
+      window.dispatchEvent(new Event('resize'));
+      return;
+    }
+
+    const reqFs =
+      el.requestFullscreen?.bind(el) ??
+      (el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen?.bind(el);
+
+    if (reqFs) {
+      try {
+        await reqFs();
+        setFullscreen(true);
+        try {
+          await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape');
+        } catch {
+          // Orientation lock is optional on desktop/unsupported browsers
+        }
+        window.dispatchEvent(new Event('resize'));
+        return;
+      } catch {
+        // Fall through to CSS pseudo-fullscreen (e.g. iOS Safari)
+      }
+    }
+
+    setPseudoFullscreen(true);
+    window.dispatchEvent(new Event('resize'));
+  }, [pseudoFullscreen]);
+
+  const handleTogglePause = useCallback(() => {
+    setPaused((prev) => {
+      const next = !prev;
+      onPauseChange?.(next);
+      return next;
+    });
+  }, [onPauseChange]);
+
+  useEffect(() => {
+    const updateOrientation = () => {
+      const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 900;
+      setIsPortraitMobile(portrait);
+      if (!portrait) setRotateOverlayDismissed(false);
+    };
+    const handleFsChange = () => {
+      const active = Boolean(
+        document.fullscreenElement ||
+          (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement,
+      );
+      setFullscreen(active);
+      if (!active) {
+        try {
+          (screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
+        } catch {
+          // ignore
+        }
+      }
+      window.dispatchEvent(new Event('resize'));
+    };
+
+    updateOrientation();
+    window.addEventListener('resize', updateOrientation);
+    window.addEventListener('orientationchange', updateOrientation);
+    document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
+
+    return () => {
+      window.removeEventListener('resize', updateOrientation);
+      window.removeEventListener('orientationchange', updateOrientation);
+      document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isPlaying && !pseudoFullscreen) return;
+    const prevHtmlOverscroll = document.documentElement.style.overscrollBehavior;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    const prevBodyTouch = document.body.style.touchAction;
+    const prevBodyOverflow = document.body.style.overflow;
+
+    document.documentElement.style.overscrollBehavior = 'none';
+    document.body.style.overscrollBehavior = 'none';
+    document.body.style.touchAction = 'none';
+    if (pseudoFullscreen) {
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      document.documentElement.style.overscrollBehavior = prevHtmlOverscroll;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+      document.body.style.touchAction = prevBodyTouch;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [isPlaying, pseudoFullscreen]);
+
+  useEffect(() => {
+    if (!isPlaying) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        e.preventDefault();
+        handleTogglePause();
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        void toggleFullscreen();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isPlaying, handleTogglePause, toggleFullscreen]);
+
+  useEffect(() => {
+    if (!isPlaying && pseudoFullscreen) {
+      setPseudoFullscreen(false);
+    }
+  }, [isPlaying, pseudoFullscreen]);
 
   return (
     <section
       ref={containerRef}
-      aria-label="Free-play game launch container"
-      className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]"
+      aria-label="Game launch container"
+      className={
+        pseudoFullscreen
+          ? 'fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--player-surface-card)] pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] touch-none overscroll-none'
+          : 'overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]'
+      }
     >
       {/* Top Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Gamepad2 className="h-4 w-4 text-[var(--player-accent-electric)]" />
           <span className="font-semibold text-[var(--text-primary)]">{game.name}</span>
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
-            cfg v{authorizedSession?.configVersion ?? game.configVersion}
-          </span>
+          {!settlementOn && <Badge variant="neutral">Practice mode</Badge>}
           {authorizedSession && !completionResult && (
             <Badge variant="success" className="font-mono">
               Score: {liveScore}
@@ -211,9 +349,9 @@ export function GameLaunchShell({
             size="sm"
             variant="ghost"
             onClick={() => void toggleFullscreen()}
-            aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-label={isAnyFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
           >
-            {fullscreen ? (
+            {isAnyFullscreen ? (
               <Minimize2 className="h-3.5 w-3.5" />
             ) : (
               <Maximize2 className="h-3.5 w-3.5" />
@@ -303,12 +441,12 @@ export function GameLaunchShell({
                 }
               >
                 {completionResult.result.validationStatus === 'VERIFIED'
-                  ? 'Server-Verified Score'
+                  ? 'Score Verified'
                   : completionResult.result.validationStatus === 'FLAGGED'
-                    ? 'Under Review (Flagged)'
+                    ? 'Round Checked'
                     : completionResult.result.validationStatus === 'CLIENT_REPORTED'
-                      ? 'Bounded Arcade Result (Client-Reported)'
-                      : 'Validation Rejected'}
+                      ? 'Score Recorded'
+                      : 'Round Invalid'}
               </Badge>
               {completionResult.isNewPersonalBest && (
                 <Badge variant="warning">New Personal Best!</Badge>
@@ -392,9 +530,9 @@ export function GameLaunchShell({
           </div>
         ) : !authorizedSession ? (
           <div className="mx-auto flex min-h-[240px] max-w-md flex-col items-center justify-center gap-3 text-center">
-            <Badge variant="success">Playable Engine v{game.engineVersion ?? '1.0.0'}</Badge>
+            {!settlementOn && <Badge variant="neutral">Practice mode</Badge>}
             <h3 className="text-lg font-semibold text-[var(--text-primary)]">
-              Ready to Start Round
+              Ready to Play
             </h3>
             <div className="w-full space-y-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3 text-xs">
               {settlementOn && affordability?.availableBalance !== null && (
@@ -415,18 +553,18 @@ export function GameLaunchShell({
                         actionLabel: 'This round',
                       })
                     : null;
-                  const feeDisabled = Boolean(feeCheck && (feeCheck.isChecking || !feeCheck.canProceed));
+                  const feeDisabled = !settlementOn || Boolean(feeCheck && (feeCheck.isChecking || !feeCheck.canProceed));
                   return (
                     <Button
                       key={fee}
                       type="button"
                       size="sm"
                       disabled={feeDisabled}
-                      title={feeCheck?.message ?? undefined}
-                      variant={safeIdx === idx ? 'primary' : 'outline'}
+                      title={!settlementOn ? 'Coming soon' : feeCheck?.message ?? undefined}
+                      variant={safeIdx === idx && settlementOn ? 'primary' : 'outline'}
                       onClick={() => onSelectFeeOptionIndex?.(idx)}
                     >
-                      {fee} Coins {!settlementOn ? '(Practice)' : feeCheck && !feeCheck.isChecking && !feeCheck.canProceed ? '(Insufficient)' : ''}
+                      {fee} Coins {!settlementOn ? '· Coming soon' : feeCheck && !feeCheck.isChecking && !feeCheck.canProceed ? '(Insufficient)' : ''}
                     </Button>
                   );
                 })}
@@ -452,14 +590,9 @@ export function GameLaunchShell({
                     Disabled fee tiers exceed your available balance ({affordability.availableBalance} coins).
                   </p>
                 )}
-              {!settlementOn && (
-                <p className="text-[11px] text-[var(--status-warning-fg)]">
-                  Wallet settlement is gated OFF — starts a practice-only session with no coin movement.
-                </p>
-              )}
             </div>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              Config v{game.configVersion}. Virtual coins have no monetary value.
+              Virtual coins have no monetary value.
             </p>
             {onStartSession && (
               <Button
@@ -473,13 +606,43 @@ export function GameLaunchShell({
                 {affordability?.isChecking
                   ? 'Checking balance…'
                   : loading
-                    ? 'Starting Session…'
-                    : 'Start Authorized Session'}
+                    ? 'Starting…'
+                    : 'Play'}
               </Button>
+            )}
+            {showIosA2hsHint && (
+              <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+                <span>Tip: Tap Share &rarr; Add to Home Screen for fullscreen play.</span>
+                <button
+                  type="button"
+                  onClick={() => setIosHomeHintDismissed(true)}
+                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  aria-label="Dismiss hint"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             )}
           </div>
         ) : (
-          <div className="relative">
+          <div className="relative touch-none overscroll-none">
+            {isPortraitMobile && !rotateOverlayDismissed && (
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-md)] bg-[#03192b]/90 p-6 text-center text-white backdrop-blur-sm">
+                <Smartphone className="h-10 w-10 rotate-90 text-sky-400" />
+                <p className="text-base font-bold">Rotate your phone</p>
+                <p className="max-w-xs text-xs text-slate-300">
+                  Landscape orientation gives you the full underwater arcade view.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setRotateOverlayDismissed(true)}
+                >
+                  Continue anyway
+                </Button>
+              </div>
+            )}
             {paused && (
               <div className="mb-3 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--status-warning)] bg-[var(--status-warning-bg)]/25 px-3 py-2 text-xs">
                 <span className="font-medium text-[var(--text-primary)]">Session Paused</span>

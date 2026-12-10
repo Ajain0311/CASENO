@@ -101,6 +101,22 @@ export default function OceanHunterGame({
     sceneRef.current?.setMultiShot(multiShot);
   }, [multiShot]);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+        return;
+      }
+      if (e.key === '1') {
+        setPower(1);
+      } else if (e.key === '2') {
+        setPower(2);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const mins = Math.floor(hud.timeRemainingSeconds / 60);
   const secs = String(hud.timeRemainingSeconds % 60).padStart(2, '0');
   const defaultIdx = Math.max(0, config.entryFeeOptions.indexOf(config.defaultEntryFee));
@@ -132,7 +148,7 @@ export default function OceanHunterGame({
           <span className="font-mono text-[11px] text-[var(--text-secondary)]">
             {isCompetitive
               ? `Entry: ${config.defaultEntryFee} Coins · Win Payout: ${winPayout} Coins`
-              : `Target: ${activeTargetScore.toLocaleString()} pts (UNCALIBRATED)`}
+              : `Target: ${activeTargetScore.toLocaleString()} pts · Practice mode`}
           </span>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
@@ -208,12 +224,28 @@ export default function OceanHunterGame({
       ) : null}
 
       {/* Phaser Canvas Host */}
-      <div className="relative overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#03192b] shadow-inner">
+      <div className="relative overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#03192b] shadow-inner touch-none overscroll-none">
         <div
           ref={hostRef}
           className="aspect-[16/9] w-full touch-none select-none"
           aria-label="Ocean Hunter underwater arcade canvas"
         />
+        {!paused ? (
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              sceneRef.current?.setHoldFire(true);
+            }}
+            onPointerUp={() => sceneRef.current?.setHoldFire(false)}
+            onPointerLeave={() => sceneRef.current?.setHoldFire(false)}
+            onPointerCancel={() => sceneRef.current?.setHoldFire(false)}
+            className="absolute bottom-3 right-3 z-20 flex h-14 w-14 touch-none select-none items-center justify-center rounded-full border-2 border-sky-300/70 bg-sky-500/85 text-xs font-bold uppercase tracking-wider text-white shadow-lg active:scale-95"
+            aria-label="Fire cannon"
+          >
+            Fire
+          </button>
+        ) : null}
         {paused ? (
           <div className="absolute inset-0 flex items-center justify-center bg-[#03192b]/75 backdrop-blur-sm">
             <div className="rounded-xl border border-white/15 bg-slate-900/90 px-6 py-4 text-center text-white">
@@ -256,7 +288,7 @@ export default function OceanHunterGame({
           <span className="text-xs text-[var(--text-muted)]">
             {isCompetitive
               ? `Entry: ${config.defaultEntryFee} Coins · Win (${activeTargetScore.toLocaleString()}+ pts): +${winPayout} Coins`
-              : `Win Goal: ${activeTargetScore.toLocaleString()}+ pts · ${config.walletSettlementEnabled ? '0 Entry' : 'Wallet Settlement Gated'}`}
+              : `Win Goal: ${activeTargetScore.toLocaleString()}+ pts · Practice mode`}
           </span>
           <Button
             size="sm"
@@ -267,6 +299,9 @@ export default function OceanHunterGame({
           </Button>
         </div>
       </div>
+      <p className="text-center text-[11px] text-[var(--text-muted)]">
+        Controls: Drag/Aim &amp; Tap or Fire button • Keys: A/D or &larr;/&rarr; rotate, Space fire, 1/2 power, P/Esc pause, F fullscreen
+      </p>
     </div>
   );
 }

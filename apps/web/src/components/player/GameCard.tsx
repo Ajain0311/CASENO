@@ -95,7 +95,7 @@ export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardPr
           </h3>
           <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
             {game.description ??
-              'Configured arcade experience with transparent goals and server-verified scoring.'}
+              'Underwater arcade shooter. Aim, capture fish, and hit the round goal.'}
           </p>
         </div>
 
@@ -112,7 +112,7 @@ export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardPr
                 ? 'View Maintenance Notice'
                 : isComingSoon
                   ? 'View Details & Rules'
-                  : 'Play Free Game'}
+                  : 'Play'}
             </Link>
           </Button>
         </div>

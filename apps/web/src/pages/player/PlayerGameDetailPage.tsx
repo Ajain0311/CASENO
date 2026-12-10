@@ -346,7 +346,7 @@ export function PlayerGameDetailPage() {
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Game Rules & Fairness</CardTitle>
               <CardDescription>
-                Server-verified gameplay with progressive challenge after wins.
+                Transparent goals and fair progression after wins.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">

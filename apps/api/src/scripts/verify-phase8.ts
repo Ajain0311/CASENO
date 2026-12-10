@@ -326,7 +326,38 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
   assert.equal(anomalyRes.payloadSummary.roboticCadenceDetected, true);
   assert.equal(anomalyRes.payloadSummary.angleUniformityDetected, true);
 
-  console.log('   OK: Ocean Hunter deterministic replay, tamper, wrong-seed, rate, timing, & anomaly checks verified.');
+  // Keyboard-generated shot replay parity (A/D / Left/Right at 2.2 rad/s per 20ms step + Space + 1/2 power)
+  const kbSim = new OceanHunterSim(seedA, ohCfg);
+  let kbAngle = -Math.PI / 2;
+  const kbShots: OceanHunterShotInput[] = [];
+  for (let i = 0; i < 400; i += 1) {
+    const stepDt = OCEAN_HUNTER_STEP_MS / 1000;
+    if (i % 60 < 25) {
+      kbAngle = Math.max(-Math.PI + 0.2, kbAngle - 2.2 * stepDt);
+    } else if (i % 60 < 50) {
+      kbAngle = Math.min(-0.2, kbAngle + 2.2 * stepDt);
+    }
+    const power = i < 200 ? 1 : 2;
+    if (i % 13 === 0) {
+      const roundedAngle = Number(kbAngle.toFixed(4));
+      const fired = kbSim.fire(roundedAngle, power, false);
+      if (fired.length > 0) {
+        kbShots.push({ tMs: kbSim.elapsedMs, angle: roundedAngle, power, multiShot: false });
+      }
+    }
+    kbSim.step(OCEAN_HUNTER_STEP_MS);
+  }
+  const kbReplay = validateAndScoreOceanHunter(
+    seedA,
+    ohCfg,
+    { reportedScore: kbSim.score, durationSeconds: 8, shots: kbShots },
+    8,
+  );
+  assert.equal(kbReplay.valid, true, 'Keyboard-generated shots must verify');
+  assert.equal(kbReplay.validationStatus, 'VERIFIED');
+  assert.equal(kbReplay.validatedScore, kbSim.score, 'Keyboard-generated shots must replay to exact same score');
+
+  console.log('   OK: Ocean Hunter deterministic replay, tamper, wrong-seed, rate, timing, keyboard, & anomaly checks verified.');
 }
 
 async function verifyFailClosedGamingEndpoints(): Promise<void> {
