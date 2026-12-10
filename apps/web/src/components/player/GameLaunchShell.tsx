@@ -26,6 +26,10 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { LoadingState } from '@/components/ui/states';
 import { getLazyGameComponent } from '@/games/registry/game-client-registry';
+import {
+  checkCoinAffordability,
+  type WalletBalanceFields,
+} from '@/lib/wallet-balance';
 
 export interface AuthorizedGameSessionBoundary {
   sessionId: string;
@@ -46,6 +50,8 @@ interface GameLaunchShellProps {
   authorizedSession?: AuthorizedGameSessionBoundary | null;
   completionResult?: GameSessionCompletionResponseDto | null;
   personalBestScore?: number;
+  wallet?: WalletBalanceFields | null;
+  balanceLoading?: boolean;
   loading?: boolean;
   submittingResult?: boolean;
   error?: string | null;
@@ -70,6 +76,8 @@ export function GameLaunchShell({
   authorizedSession = null,
   completionResult = null,
   personalBestScore,
+  wallet = null,
+  balanceLoading = false,
   loading = false,
   submittingResult = false,
   error = null,
@@ -90,6 +98,32 @@ export function GameLaunchShell({
 
   const resolvedEngineKey = authorizedSession?.engineKey ?? game.engineKey ?? game.slug;
   const LazyGame = game.isPlayable ? getLazyGameComponent(resolvedEngineKey) : null;
+  const cfg = (game.gameConfig ?? {}) as Record<string, unknown>;
+  const rawOpts = Array.isArray(cfg.entryFeeOptions)
+    ? cfg.entryFeeOptions.filter((v): v is number => typeof v === 'number' && v > 0)
+    : [];
+  const feeOptions = rawOpts.length === 4 ? rawOpts : [10, 20, 50, 100];
+  const rawTargets = Array.isArray(cfg.targetScoreByFee)
+    ? cfg.targetScoreByFee.filter((v): v is number => typeof v === 'number' && v >= 100)
+    : [];
+  const targetOptions = rawTargets.length === 4 ? rawTargets : [2500, 5000, 7500, 12000];
+  const safeIdx =
+    selectedFeeOptionIndex >= 0 && selectedFeeOptionIndex < feeOptions.length
+      ? selectedFeeOptionIndex
+      : 2;
+  const selectedFee = feeOptions[safeIdx] ?? 50;
+  const selectedTarget = targetOptions[safeIdx] ?? 7500;
+  const settlementOn = cfg.walletSettlementEnabled === true && cfg.gameMode === 'COMPETITIVE';
+  const affordability = settlementOn
+    ? checkCoinAffordability({
+        wallet,
+        isLoading: balanceLoading,
+        requiredAmount: selectedFee,
+        actionLabel: 'This round',
+      })
+    : null;
+  const startBlockedByBalance = Boolean(affordability && !affordability.canProceed);
+
   const canonicalDifficulty = normalizeDifficultyLabel(
     authorizedSession?.difficulty ?? selectedDifficulty,
   );
@@ -328,11 +362,27 @@ export function GameLaunchShell({
               </div>
             )}
 
+            {affordability?.message && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-xs font-medium text-[var(--status-danger-fg)]"
+              >
+                {affordability.message}
+              </p>
+            )}
+
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
               {onPlayAgain && (
-                <Button type="button" variant="primary" size="sm" onClick={onPlayAgain}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={loading || startBlockedByBalance}
+                  onClick={onPlayAgain}
+                >
                   <Play className="h-3.5 w-3.5" />
-                  Play Again
+                  {affordability?.isChecking ? 'Checking balance…' : 'Play Again'}
                 </Button>
               )}
               <Button asChild variant="outline" size="sm">
@@ -346,59 +396,85 @@ export function GameLaunchShell({
             <h3 className="text-lg font-semibold text-[var(--text-primary)]">
               Ready to Start Round
             </h3>
-            {(() => {
-              const cfg = (game.gameConfig ?? {}) as Record<string, unknown>;
-              const rawOpts = Array.isArray(cfg.entryFeeOptions)
-                ? cfg.entryFeeOptions.filter((v): v is number => typeof v === 'number' && v > 0)
-                : [];
-              const feeOptions = rawOpts.length === 4 ? rawOpts : [10, 20, 50, 100];
-              const rawTargets = Array.isArray(cfg.targetScoreByFee)
-                ? cfg.targetScoreByFee.filter((v): v is number => typeof v === 'number' && v >= 100)
-                : [];
-              const targetOptions = rawTargets.length === 4 ? rawTargets : [2500, 5000, 7500, 12000];
-              const safeIdx =
-                selectedFeeOptionIndex >= 0 && selectedFeeOptionIndex < feeOptions.length
-                  ? selectedFeeOptionIndex
-                  : 2;
-              const selectedFee = feeOptions[safeIdx] ?? 50;
-              const selectedTarget = targetOptions[safeIdx] ?? 7500;
-              const settlementOn = cfg.walletSettlementEnabled === true && cfg.gameMode === 'COMPETITIVE';
-              return (
-                <div className="w-full space-y-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3 text-xs">
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {feeOptions.map((fee, idx) => (
-                      <Button
-                        key={fee}
-                        type="button"
-                        size="sm"
-                        variant={safeIdx === idx ? 'primary' : 'outline'}
-                        onClick={() => onSelectFeeOptionIndex?.(idx)}
-                      >
-                        {fee} Coins {!settlementOn ? '(Gated)' : ''}
-                      </Button>
-                    ))}
-                  </div>
-                  <p className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
-                    Win: {selectedTarget}+ pts &rarr; +{selectedFee * 2} (2x) | Lose: -{selectedFee}
+            <div className="w-full space-y-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-3 text-xs">
+              {settlementOn && affordability?.availableBalance !== null && (
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  Available Balance:{' '}
+                  <strong className="font-mono text-[var(--text-primary)]">
+                    {affordability?.availableBalance} VC
+                  </strong>
+                </p>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {feeOptions.map((fee, idx) => {
+                  const feeCheck = settlementOn
+                    ? checkCoinAffordability({
+                        wallet,
+                        isLoading: balanceLoading,
+                        requiredAmount: fee,
+                        actionLabel: 'This round',
+                      })
+                    : null;
+                  const feeDisabled = Boolean(feeCheck && (feeCheck.isChecking || !feeCheck.canProceed));
+                  return (
+                    <Button
+                      key={fee}
+                      type="button"
+                      size="sm"
+                      disabled={feeDisabled}
+                      title={feeCheck?.message ?? undefined}
+                      variant={safeIdx === idx ? 'primary' : 'outline'}
+                      onClick={() => onSelectFeeOptionIndex?.(idx)}
+                    >
+                      {fee} Coins {!settlementOn ? '(Practice)' : feeCheck && !feeCheck.isChecking && !feeCheck.canProceed ? '(Insufficient)' : ''}
+                    </Button>
+                  );
+                })}
+              </div>
+              <p className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                Win: {selectedTarget}+ pts &rarr; +{selectedFee * 2} (2x) | Lose: -{selectedFee}
+              </p>
+              {settlementOn && affordability?.message && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs font-medium text-[var(--status-danger-fg)]"
+                >
+                  {affordability.message}
+                </p>
+              )}
+              {settlementOn &&
+                affordability &&
+                !affordability.isChecking &&
+                affordability.availableBalance !== null &&
+                feeOptions.some((f) => f > (affordability.availableBalance ?? 0)) && (
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    Disabled fee tiers exceed your available balance ({affordability.availableBalance} coins).
                   </p>
-                  <p className="text-[10px] text-[var(--text-muted)]">
-                    Targets are UNCALIBRATED placeholders pending playtest calibration.
-                  </p>
-                  {!settlementOn && (
-                    <p className="text-[11px] text-[var(--status-warning-fg)]">
-                      Wallet settlement is gated OFF — starts a practice-only session with no coin movement.
-                    </p>
-                  )}
-                </div>
-              );
-            })()}
+                )}
+              {!settlementOn && (
+                <p className="text-[11px] text-[var(--status-warning-fg)]">
+                  Wallet settlement is gated OFF — starts a practice-only session with no coin movement.
+                </p>
+              )}
+            </div>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               Config v{game.configVersion}. Virtual coins have no monetary value.
             </p>
             {onStartSession && (
-              <Button type="button" variant="primary" size="md" onClick={onStartSession}>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                disabled={loading || startBlockedByBalance}
+                onClick={onStartSession}
+              >
                 <Play className="h-4 w-4" />
-                Start Authorized Session
+                {affordability?.isChecking
+                  ? 'Checking balance…'
+                  : loading
+                    ? 'Starting Session…'
+                    : 'Start Authorized Session'}
               </Button>
             )}
           </div>

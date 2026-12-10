@@ -21,6 +21,10 @@ import {
 } from '@/hooks/useCoinReturns';
 import { ApiClientError } from '@/services/api-client';
 import {
+  checkCoinAffordability,
+  isInsufficientBalanceError,
+} from '@/lib/wallet-balance';
+import {
   completeAttachmentUpload,
   computeFileSha256Hex,
   inspectBrowserImageDimensions,
@@ -46,6 +50,8 @@ export function PlayerCoinReturnNewPage() {
   const [stagedAttachment, setStagedAttachment] = useState<AttachmentDto | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -145,11 +151,33 @@ export function PlayerCoinReturnNewPage() {
     }
   };
 
+  const trimmedAmount = amount.trim();
+  const parsedAmount = /^[1-9][0-9]*$/.test(trimmedAmount) ? Number(trimmedAmount) : null;
+  const affordability = checkCoinAffordability({
+    wallet: data?.wallet ?? null,
+    isLoading: overviewQuery.isLoading,
+    requiredAmount: parsedAmount ?? 0,
+    actionLabel: 'This return',
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current || submitMutation.isPending) return;
+    setSubmitError(null);
+
+    if (parsedAmount === null) {
+      setSubmitError('Please enter a valid whole-number coin amount.');
+      return;
+    }
+    if (!affordability.canProceed) {
+      setSubmitError(affordability.message);
+      return;
+    }
+
+    submittingRef.current = true;
     try {
       const created = await submitMutation.mutateAsync({
-        amount: amount.trim(),
+        amount: trimmedAmount,
         remarks: remarks.trim() || undefined,
         attachmentId: stagedAttachment?.id,
         idempotencyKey,
@@ -162,14 +190,30 @@ export function PlayerCoinReturnNewPage() {
       navigate(`/player/coin-returns/${created.id}`);
     } catch (err) {
       setIdempotencyKey(crypto.randomUUID());
+      let msg =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Unable to submit coin return request.';
+      if (err instanceof ApiClientError && isInsufficientBalanceError(err)) {
+        const refreshed = await overviewQuery.refetch();
+        const freshCheck = checkCoinAffordability({
+          wallet: refreshed.data?.wallet ?? null,
+          isLoading: false,
+          requiredAmount: parsedAmount,
+          actionLabel: 'This return',
+        });
+        if (freshCheck.message) {
+          msg = freshCheck.message;
+        }
+      }
+      setSubmitError(msg);
       pushToast({
         title: 'Submission Failed',
-        description:
-          err instanceof ApiClientError
-            ? err.message
-            : 'Unable to submit coin return request.',
+        description: msg,
         variant: 'danger',
       });
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -285,10 +329,30 @@ export function PlayerCoinReturnNewPage() {
                 pattern="[1-9][0-9]*"
                 placeholder="e.g. 500"
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  setSubmitError(null);
+                  setAmount(e.target.value);
+                }}
                 required
                 disabled={blockedByPolicy}
               />
+              {parsedAmount !== null && !affordability.canProceed && affordability.message && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-xs font-medium text-[var(--status-danger-fg)]"
+                >
+                  {affordability.message}
+                </p>
+              )}
+              {submitError && (parsedAmount === null || affordability.canProceed) && (
+                <p
+                  role="alert"
+                  className="text-xs font-medium text-[var(--status-danger-fg)]"
+                >
+                  {submitError}
+                </p>
+              )}
               <p className="text-[11px] text-[var(--text-secondary)]">
                 Whole integer between {formatCoinAmount(data.policy.minReturnAmount)} and{' '}
                 {formatCoinAmount(data.policy.maxReturnAmount)}.
@@ -403,12 +467,16 @@ export function PlayerCoinReturnNewPage() {
                   blockedByPolicy ||
                   uploadingImage ||
                   submitMutation.isPending ||
+                  parsedAmount === null ||
+                  !affordability.canProceed ||
                   (data.policy.attachmentRequired && !stagedAttachment)
                 }
               >
-                {submitMutation.isPending
-                  ? 'Submitting...'
-                  : 'Submit Coin Return Request'}
+                {affordability.isChecking
+                  ? 'Checking balance…'
+                  : submitMutation.isPending
+                    ? 'Submitting...'
+                    : 'Submit Coin Return Request'}
               </Button>
             </div>
           </form>

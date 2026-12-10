@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowUpRight, Coins, Eye, Search } from 'lucide-react';
 import type { ListCoinTransactionsQuery, ListCoinWalletsQuery } from '@caseno/validation';
 import { TransactionDetailModal } from '@/components/coins/TransactionDetailModal';
@@ -34,6 +34,10 @@ import {
   useAllocateAdminCoinsMutation,
 } from '@/hooks/useCoins';
 import { ApiClientError } from '@/services/api-client';
+import {
+  checkCoinAffordability,
+  isInsufficientBalanceError,
+} from '@/lib/wallet-balance';
 import { formatCoinAmount } from '@/services/coins.service';
 import { useAppStore } from '@/stores/useAppStore';
 
@@ -70,6 +74,14 @@ export function AdminCoinsPage() {
 
   const overview = overviewQuery.data;
   const symbol = overview?.policy.coinSymbol ?? 'VC';
+  const allocatingRef = useRef(false);
+  const parsedAllocAmount = /^[1-9][0-9]*$/.test(amount.trim()) ? Number(amount.trim()) : null;
+  const allocAffordability = checkCoinAffordability({
+    wallet: overview?.ownWallet ?? null,
+    isLoading: overviewQuery.isLoading,
+    requiredAmount: parsedAllocAmount ?? 0,
+    actionLabel: 'This transfer',
+  });
 
   const openAllocateForPlayer = (userId = '') => {
     setRecipientUserId(userId);
@@ -80,6 +92,11 @@ export function AdminCoinsPage() {
   };
 
   const handleConfirmAllocate = async () => {
+    if (allocatingRef.current || allocMutation.isPending) return;
+    if (parsedAllocAmount === null || !allocAffordability.canProceed) {
+      return;
+    }
+    allocatingRef.current = true;
     try {
       const tx = await allocMutation.mutateAsync({
         recipientUserId,
@@ -95,12 +112,26 @@ export function AdminCoinsPage() {
       });
       setAllocOpen(false);
     } catch (error) {
+      let msg =
+        error instanceof ApiClientError ? error.message : 'Unable to allocate coins.';
+      if (error instanceof ApiClientError && isInsufficientBalanceError(error)) {
+        const refreshed = await overviewQuery.refetch();
+        const freshCheck = checkCoinAffordability({
+          wallet: refreshed.data?.ownWallet ?? null,
+          isLoading: false,
+          requiredAmount: parsedAllocAmount,
+          actionLabel: 'This transfer',
+        });
+        if (freshCheck.message) msg = freshCheck.message;
+        setConfirmOpen(false);
+      }
       pushToast({
         title: 'Allocation Failed',
-        description:
-          error instanceof ApiClientError ? error.message : 'Unable to allocate coins.',
+        description: msg,
         variant: 'danger',
       });
+    } finally {
+      allocatingRef.current = false;
     }
   };
 
@@ -424,6 +455,15 @@ export function AdminCoinsPage() {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
             />
+            {parsedAllocAmount !== null && !allocAffordability.canProceed && allocAffordability.message && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-xs font-medium text-[var(--status-danger-fg)]"
+              >
+                {allocAffordability.message}
+              </p>
+            )}
           </div>
           <div className="space-y-1">
             <Label htmlFor="admin-alloc-remarks">Remarks (Optional)</Label>
@@ -444,11 +484,12 @@ export function AdminCoinsPage() {
               disabled={
                 allocMutation.isPending ||
                 !recipientUserId ||
-                !/^[1-9][0-9]*$/.test(amount.trim())
+                parsedAllocAmount === null ||
+                !allocAffordability.canProceed
               }
               onClick={() => setConfirmOpen(true)}
             >
-              Review Allocation
+              {allocAffordability.isChecking ? 'Checking balance…' : 'Review Allocation'}
             </Button>
           </div>
         </div>

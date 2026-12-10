@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Gamepad2, Heart, Info, ShieldCheck } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import type {
@@ -31,6 +31,11 @@ import {
   useTogglePlayerFavoriteMutation,
 } from '@/hooks/usePlayer';
 import { cn } from '@/lib/utils';
+import { usePlayerWalletOverviewQuery } from '@/hooks/useCoins';
+import {
+  checkCoinAffordability,
+  isInsufficientBalanceError,
+} from '@/lib/wallet-balance';
 import { ApiClientError } from '@/services/api-client';
 import { useAppStore } from '@/stores/useAppStore';
 
@@ -46,6 +51,8 @@ export function PlayerGameDetailPage() {
   const pushToast = useAppStore((s) => s.pushToast);
   const detailQuery = usePlayerGameDetailQuery(id);
   const statsQuery = usePlayerGameStatsQuery();
+  const walletQuery = usePlayerWalletOverviewQuery();
+  const startingRef = useRef(false);
   const favMutation = useTogglePlayerFavoriteMutation();
   const startMutation = useStartGameSessionMutation();
   const pauseMutation = usePauseGameSessionMutation();
@@ -115,7 +122,34 @@ export function PlayerGameDetailPage() {
     : null;
 
   const handleStartSession = async () => {
+    if (startingRef.current || startMutation.isPending) return;
     setSessionError(null);
+
+    const cfg = (game.gameConfig ?? {}) as Record<string, unknown>;
+    const settlementOn = cfg.walletSettlementEnabled === true && cfg.gameMode === 'COMPETITIVE';
+    if (settlementOn) {
+      const rawOpts = Array.isArray(cfg.entryFeeOptions)
+        ? cfg.entryFeeOptions.filter((v): v is number => typeof v === 'number' && v > 0)
+        : [];
+      const feeOptions = rawOpts.length === 4 ? rawOpts : [10, 20, 50, 100];
+      const safeIdx =
+        selectedFeeOptionIndex >= 0 && selectedFeeOptionIndex < feeOptions.length
+          ? selectedFeeOptionIndex
+          : 2;
+      const selectedFee = feeOptions[safeIdx] ?? 50;
+      const check = checkCoinAffordability({
+        wallet: walletQuery.data?.wallet ?? null,
+        isLoading: walletQuery.isLoading,
+        requiredAmount: selectedFee,
+        actionLabel: 'This round',
+      });
+      if (!check.canProceed) {
+        setSessionError(check.message);
+        return;
+      }
+    }
+
+    startingRef.current = true;
     setCompletionResult(null);
     try {
       const created = await startMutation.mutateAsync({
@@ -127,10 +161,33 @@ export function PlayerGameDetailPage() {
       });
       setActiveSession(created);
     } catch (err) {
-      const msg =
+      let msg =
         err instanceof ApiClientError ? err.message : 'Unable to start game session.';
+      if (err instanceof ApiClientError && isInsufficientBalanceError(err)) {
+        const refreshed = await walletQuery.refetch();
+        const cfgObj = (game.gameConfig ?? {}) as Record<string, unknown>;
+        const rawOpts = Array.isArray(cfgObj.entryFeeOptions)
+          ? cfgObj.entryFeeOptions.filter((v): v is number => typeof v === 'number' && v > 0)
+          : [];
+        const feeOptions = rawOpts.length === 4 ? rawOpts : [10, 20, 50, 100];
+        const safeIdx =
+          selectedFeeOptionIndex >= 0 && selectedFeeOptionIndex < feeOptions.length
+            ? selectedFeeOptionIndex
+            : 2;
+        const freshCheck = checkCoinAffordability({
+          wallet: refreshed.data?.wallet ?? null,
+          isLoading: false,
+          requiredAmount: feeOptions[safeIdx] ?? 50,
+          actionLabel: 'This round',
+        });
+        if (freshCheck.message) {
+          msg = freshCheck.message;
+        }
+      }
       setSessionError(msg);
       pushToast({ title: 'Launch failed', description: msg, variant: 'danger' });
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -267,6 +324,8 @@ export function PlayerGameDetailPage() {
             authorizedSession={sessionBoundary}
             completionResult={completionResult}
             personalBestScore={personalBestScore}
+            wallet={walletQuery.data?.wallet ?? null}
+            balanceLoading={walletQuery.isLoading}
             loading={startMutation.isPending}
             submittingResult={completeMutation.isPending}
             error={sessionError}
