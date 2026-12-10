@@ -9,6 +9,12 @@ if (!rootElement) {
   throw new Error('Root mount element (#root) was not found.');
 }
 
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
+
 createRoot(rootElement).render(
   <StrictMode>
     <App />

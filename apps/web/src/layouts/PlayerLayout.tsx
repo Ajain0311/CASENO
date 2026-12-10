@@ -18,6 +18,7 @@ import {
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/primitives';
 import { webConfig } from '@/config/env';
@@ -169,6 +170,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
           </form>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <InstallAppButton size="sm" variant="outline" label="App" />
             <Link
               to="/player/wallet"
               className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--player-surface-interactive)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--player-accent-electric)] sm:px-3 sm:text-xs"

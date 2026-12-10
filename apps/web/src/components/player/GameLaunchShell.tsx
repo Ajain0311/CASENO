@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { LoadingState } from '@/components/ui/states';
 import { getLazyGameComponent } from '@/games/registry/game-client-registry';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import {
   checkCoinAffordability,
   type WalletBalanceFields,
@@ -141,9 +142,34 @@ export function GameLaunchShell({
     authorizedSession?.difficulty ?? selectedDifficulty,
   );
 
-  const toggleFullscreen = useCallback(async () => {
+  const enterFullscreen = useCallback(async () => {
     const el = containerRef.current;
     if (!el) return;
+    const reqFs =
+      el.requestFullscreen?.bind(el) ??
+      (el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen?.bind(el);
+
+    if (reqFs) {
+      try {
+        await reqFs();
+        setFullscreen(true);
+        try {
+          await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape');
+        } catch {
+          // Orientation lock is optional on desktop/unsupported browsers
+        }
+        window.dispatchEvent(new Event('resize'));
+        return;
+      } catch {
+        // Fall through to CSS pseudo-fullscreen (e.g. iOS Safari)
+      }
+    }
+
+    setPseudoFullscreen(true);
+    window.dispatchEvent(new Event('resize'));
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
     const isNativeFs = Boolean(
       document.fullscreenElement ||
         (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement,
@@ -170,29 +196,19 @@ export function GameLaunchShell({
       return;
     }
 
-    const reqFs =
-      el.requestFullscreen?.bind(el) ??
-      (el as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen?.bind(el);
+    await enterFullscreen();
+  }, [pseudoFullscreen, enterFullscreen]);
 
-    if (reqFs) {
-      try {
-        await reqFs();
-        setFullscreen(true);
-        try {
-          await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.('landscape');
-        } catch {
-          // Orientation lock is optional on desktop/unsupported browsers
-        }
-        window.dispatchEvent(new Event('resize'));
-        return;
-      } catch {
-        // Fall through to CSS pseudo-fullscreen (e.g. iOS Safari)
-      }
+  const handlePlayClick = () => {
+    if (!onStartSession) return;
+    const isMobileLike =
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 1024);
+    if (isMobileLike && !isAnyFullscreen) {
+      void enterFullscreen();
     }
-
-    setPseudoFullscreen(true);
-    window.dispatchEvent(new Event('resize'));
-  }, [pseudoFullscreen]);
+    onStartSession();
+  };
 
   const handleTogglePause = useCallback(() => {
     setPaused((prev) => {
@@ -290,13 +306,13 @@ export function GameLaunchShell({
       ref={containerRef}
       aria-label="Game launch container"
       className={
-        pseudoFullscreen
+        isAnyFullscreen
           ? 'fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--player-surface-card)] pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] touch-none overscroll-none'
           : 'overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]'
       }
     >
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
+      <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] ${isAnyFullscreen ? 'px-3 py-1.5' : 'px-4 py-2.5'}`}>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <Gamepad2 className="h-4 w-4 text-[var(--player-accent-electric)]" />
           <span className="font-semibold text-[var(--text-primary)]">{game.name}</span>
@@ -383,7 +399,7 @@ export function GameLaunchShell({
       )}
 
       {/* Main Arena / Pre-Launch / Completion */}
-      <div className="p-4 sm:p-6">
+      <div className={isAnyFullscreen ? 'flex flex-1 min-h-0 flex-col p-2 sm:p-3' : 'p-4 sm:p-6'}>
         {loading || submittingResult ? (
           <LoadingState
             message={
@@ -595,20 +611,23 @@ export function GameLaunchShell({
               Virtual coins have no monetary value.
             </p>
             {onStartSession && (
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                disabled={loading || startBlockedByBalance}
-                onClick={onStartSession}
-              >
-                <Play className="h-4 w-4" />
-                {affordability?.isChecking
-                  ? 'Checking balance…'
-                  : loading
-                    ? 'Starting…'
-                    : 'Play'}
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  disabled={loading || startBlockedByBalance}
+                  onClick={handlePlayClick}
+                >
+                  <Play className="h-4 w-4" />
+                  {affordability?.isChecking
+                    ? 'Checking balance…'
+                    : loading
+                      ? 'Starting…'
+                      : 'Play'}
+                </Button>
+                <InstallAppButton size="md" variant="outline" label="Download Web App" />
+              </div>
             )}
             {showIosA2hsHint && (
               <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
@@ -625,7 +644,7 @@ export function GameLaunchShell({
             )}
           </div>
         ) : (
-          <div className="relative touch-none overscroll-none">
+          <div className={isAnyFullscreen ? 'relative flex flex-1 min-h-0 flex-col touch-none overscroll-none' : 'relative touch-none overscroll-none'}>
             {isPortraitMobile && !rotateOverlayDismissed && (
               <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-md)] bg-[#03192b]/90 p-6 text-center text-white backdrop-blur-sm">
                 <Smartphone className="h-10 w-10 rotate-90 text-sky-400" />
@@ -659,6 +678,7 @@ export function GameLaunchShell({
                 configSnapshot={authorizedSession.configSnapshot}
                 paused={paused}
                 muted={muted}
+                fullscreen={isAnyFullscreen}
                 onScoreChange={setLiveScore}
                 onComplete={(payload) => onSubmitCompletion?.(payload)}
               />

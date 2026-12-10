@@ -6,6 +6,7 @@ export interface GameEngineProps {
   configSnapshot: Record<string, unknown>;
   paused: boolean;
   muted: boolean;
+  fullscreen?: boolean;
   reducedMotion?: boolean;
   onScoreChange: (score: number) => void;
   onComplete: (payload: Record<string, unknown>) => void;

@@ -13,6 +13,7 @@ export default function OceanHunterGame({
   configSnapshot,
   paused,
   muted,
+  fullscreen = false,
   reducedMotion = false,
   onScoreChange,
   onComplete,
@@ -78,7 +79,19 @@ export default function OceanHunterGame({
       scene: [scene],
     });
 
+    const refreshScale = () => {
+      game.scale.refresh();
+    };
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refreshScale) : null;
+    resizeObserver?.observe(container);
+    window.addEventListener('resize', refreshScale);
+    window.addEventListener('orientationchange', refreshScale);
+
     return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', refreshScale);
+      window.removeEventListener('orientationchange', refreshScale);
       oceanAudio.stopAmbientMusic();
       sceneRef.current = null;
       game.destroy(true);
@@ -130,10 +143,10 @@ export default function OceanHunterGame({
   const isCompetitive = config.gameMode === 'COMPETITIVE' && config.walletSettlementEnabled && config.defaultEntryFee > 0;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className={fullscreen ? 'flex flex-1 min-h-0 flex-col gap-1.5' : 'flex flex-col gap-3'}>
       {/* Win Goal Progress Banner */}
       <div
-        className={`rounded-lg border px-3.5 py-2.5 ${
+        className={`rounded-lg border ${fullscreen ? 'px-2.5 py-1' : 'px-3.5 py-2.5'} ${
           goalRemaining === 0
             ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)]'
             : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)]'
@@ -162,41 +175,41 @@ export default function OceanHunterGame({
       </div>
 
       {/* Top Arcade Telemetry Bar */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
-          <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Shot Credits</p>
-          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
+      <div className={fullscreen ? 'grid grid-cols-5 gap-1.5' : 'grid grid-cols-2 gap-2 sm:grid-cols-5'}>
+        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
+          <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Credits</p>
+          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
             {hud.practiceCredits.toLocaleString()}
           </p>
         </div>
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
-          <p className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Wave / Level</p>
-          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
-            {hud.level} / {hud.maxLevels}
+        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
+          <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Wave</p>
+          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
+            {hud.level}/{hud.maxLevels}
           </p>
         </div>
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
-          <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            <Timer className="h-3 w-3" /> Time Left
+        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
+          <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <Timer className="h-3 w-3" /> Time
           </p>
-          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
+          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
             {mins}:{secs}
           </p>
         </div>
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2">
-          <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
+          <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
             <Flame className="h-3 w-3" /> Combo
           </p>
-          <p className="font-mono text-base font-bold text-[var(--accent-primary)]">
+          <p className={`font-mono font-bold text-[var(--accent-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
             {hud.combo}x
           </p>
         </div>
-        <div className="col-span-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2 sm:col-span-1">
-          <p className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-            <Sparkles className="h-3 w-3" /> Captured
+        <div className={`${fullscreen ? '' : 'col-span-2 sm:col-span-1 '}rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
+          <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            <Sparkles className="h-3 w-3" /> Hits
           </p>
-          <p className="font-mono text-base font-bold text-[var(--text-primary)]">
-            {hud.totalCaptured} {hud.bossesDefeated > 0 ? `(${hud.bossesDefeated} Boss)` : ''}
+          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
+            {hud.totalCaptured} {hud.bossesDefeated > 0 ? `(${hud.bossesDefeated}B)` : ''}
           </p>
         </div>
       </div>
@@ -224,10 +237,10 @@ export default function OceanHunterGame({
       ) : null}
 
       {/* Phaser Canvas Host */}
-      <div className="relative overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#03192b] shadow-inner touch-none overscroll-none">
+      <div className={`relative overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#03192b] shadow-inner touch-none overscroll-none ${fullscreen ? 'flex-1 min-h-0 flex items-center justify-center' : ''}`}>
         <div
           ref={hostRef}
-          className="aspect-[16/9] w-full touch-none select-none"
+          className={fullscreen ? 'h-full w-full touch-none select-none' : 'aspect-[16/9] w-full touch-none select-none'}
           aria-label="Ocean Hunter underwater arcade canvas"
         />
         {!paused ? (
@@ -257,7 +270,7 @@ export default function OceanHunterGame({
       </div>
 
       {/* Cannon & Session Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-3 py-2.5">
+      <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2.5 py-1' : 'px-3 py-2.5'}`}>
         <div className="flex flex-wrap items-center gap-2">
           <span className="flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
             <Crosshair className="h-3.5 w-3.5" /> Cannon Power:
@@ -299,9 +312,11 @@ export default function OceanHunterGame({
           </Button>
         </div>
       </div>
-      <p className="text-center text-[11px] text-[var(--text-muted)]">
-        Controls: Drag/Aim &amp; Tap or Fire button • Keys: A/D or &larr;/&rarr; rotate, Space fire, 1/2 power, P/Esc pause, F fullscreen
-      </p>
+      {!fullscreen && (
+        <p className="text-center text-[11px] text-[var(--text-muted)]">
+          Controls: Drag/Aim &amp; Tap or Fire button • Keys: A/D or &larr;/&rarr; rotate, Space fire, 1/2 power, P/Esc pause, F fullscreen
+        </p>
+      )}
     </div>
   );
 }

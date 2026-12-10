@@ -1,10 +1,26 @@
 {
+  "id": "/",
   "name": "CASENO",
   "short_name": "CASENO",
   "description": "CASENO Virtual Arcade Platform",
-  "start_url": "/",
+  "start_url": "/player/games/ocean-hunter",
+  "scope": "/",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#03192b",
-  "theme_color": "#03192b"
+  "theme_color": "#03192b",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
