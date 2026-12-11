@@ -8,6 +8,8 @@ export interface GameEngineProps {
   muted: boolean;
   fullscreen?: boolean;
   reducedMotion?: boolean;
-  onScoreChange: (score: number) => void;
+  /** Increment to ask the game to end the round now and submit its result. */
+  finishSignal?: number;
+  onScoreChange?: (score: number) => void;
   onComplete: (payload: Record<string, unknown>) => void;
 }

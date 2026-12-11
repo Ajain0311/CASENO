@@ -208,6 +208,85 @@ export function registerOceanHunterTextures(scene: Phaser.Scene): void {
     ctx.fill();
   });
 
+  // 2b. Ink Octopus (faces right; tentacles trail left)
+  makeCanvasTexture(scene, 'fish-octopus', 100, 80, (ctx) => {
+    const cx = 62;
+    const cy = 34;
+    ctx.strokeStyle = '#be185d';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i += 1) {
+      const oy = cy - 10 + i * 6;
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, oy);
+      ctx.bezierCurveTo(cx - 30, oy + 10, cx - 40, oy - 8, cx - 54, oy + (i % 2 === 0 ? 14 : 2));
+      ctx.stroke();
+    }
+    const grad = ctx.createRadialGradient(cx + 2, cy - 10, 4, cx, cy, 30);
+    grad.addColorStop(0, '#f9a8d4');
+    grad.addColorStop(0.6, '#ec4899');
+    grad.addColorStop(1, '#9d174d');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 26, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(cx + 2, cy - 12, 12, 5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(cx + 10, cy - 2, 6, 0, Math.PI * 2);
+    ctx.arc(cx - 6, cy - 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath();
+    ctx.arc(cx + 12, cy - 1, 3, 0, Math.PI * 2);
+    ctx.arc(cx - 4, cy - 1, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 2c. Shock Jellyfish hazard (do NOT shoot)
+  makeCanvasTexture(scene, 'fish-jellyfish', 64, 72, (ctx) => {
+    const cx = 32;
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let i = -2; i <= 2; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(cx + i * 7, 34);
+      ctx.bezierCurveTo(cx + i * 9 + 5, 46, cx + i * 7 - 5, 56, cx + i * 8, 68);
+      ctx.stroke();
+    }
+    const grad = ctx.createRadialGradient(cx, 20, 4, cx, 26, 28);
+    grad.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
+    grad.addColorStop(0.6, 'rgba(250, 204, 21, 0.75)');
+    grad.addColorStop(1, 'rgba(234, 88, 12, 0.7)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, 28, 24, Math.PI, 0);
+    ctx.quadraticCurveTo(cx + 12, 38, cx, 34);
+    ctx.quadraticCurveTo(cx - 12, 38, cx - 24, 28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(cx, 28, 24, Math.PI, 0);
+    ctx.stroke();
+    // Bolt warning glyph
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath();
+    ctx.moveTo(cx + 3, 10);
+    ctx.lineTo(cx - 6, 26);
+    ctx.lineTo(cx, 26);
+    ctx.lineTo(cx - 3, 40);
+    ctx.lineTo(cx + 7, 22);
+    ctx.lineTo(cx + 1, 22);
+    ctx.closePath();
+    ctx.fill();
+  });
+
   // 3. Cannon turret base & barrel
   makeCanvasTexture(scene, 'cannon-base', 96, 56, (ctx) => {
     const grad = ctx.createLinearGradient(0, 8, 0, 56);

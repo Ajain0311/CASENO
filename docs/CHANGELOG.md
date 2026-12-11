@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.12.0] - 2026-12-11 (Ocean Hunter 1.1.0: harder, richer gameplay + smoother launch flow)
+
+### Gameplay (engine 1.0.0 -> 1.1.0, applies identically to every player)
+- **Ink Octopus**: spawns periodically, dashes and squirts an ink cloud when wounded. Ink absorbs plasma bolts, so players must aim around it.
+- **Shock Jellyfish hazard**: shooting one costs points (`jellyfishPenalty`), breaks the combo and jams the cannon (`jellyfishJamMs`).
+- **Kraken boss** now squirts ink at the cannon on a fixed cadence.
+- **Pacing**: faster wave speed ramp (`levelSpeedStep`), wider fish wobble per wave, tighter combo window (`comboWindowMs`), slower reload at higher cannon power (`powerCooldownStep`), final-seconds Frenzy (`frenzyFinalSeconds`).
+- All new values are typed, bounded, Zod-validated config keys with defaults; stored configs without them fall back to the defaults on both client and server. The deterministic server replay simulates every mechanic, so scores stay server-verified.
+- Bench (bot players, medium preset, 7,500 goal): previous build ~100% win for sloppy bots; new build ~39% for a casual profile, ~100% for a skilled profile.
+
+### Launch flow & performance
+- Exit now ends the round and shows the verified score/result instead of abandoning it (a confirm appears only when coin settlement is on). The old confirm dialog rendered outside the fullscreen element, so in fullscreen it was invisible and Exit looked broken.
+- Play always opens fullscreen (including Play Again); fullscreen is released on errors and on Return to Lobby.
+- Fixed pause/resume restarting the round: the game is now keyed on the serialized config snapshot, not object identity.
+- Fixed `setState`-during-render in the pause handler (could double-fire the pause API under StrictMode).
+- Removed the Instructions panel, the paused banner (caused canvas resize jank) and the per-score shell re-render; compact HUD and a short pre-play legend replace them. Entry fee, goal, payout and the no-monetary-value notice remain visible before every round.
+- In-flight sessions started on engine 1.0.0 before this deploy will fail replay and be refunded.
+
 ## [0.11.0] - 2026-12-09 (Ocean Hunter Arcade, Universal Typed Game Configuration & Premium Lobby)
 
 ### Added & Changed

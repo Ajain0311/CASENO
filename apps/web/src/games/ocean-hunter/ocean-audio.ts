@@ -87,6 +87,14 @@ class OceanAudioEngine {
     });
   }
 
+  inkSquirt(muted: boolean, volume: number): void {
+    this.playTone(muted, volume, 220, 70, 0.22, 'sawtooth', 0.05);
+  }
+
+  zap(muted: boolean, volume: number): void {
+    this.playTone(muted, volume, 900, 160, 0.2, 'square', 0.06);
+  }
+
   levelUp(muted: boolean, volume: number): void {
     this.playTone(muted, volume, 440, 880, 0.2, 'sine', 0.06);
   }

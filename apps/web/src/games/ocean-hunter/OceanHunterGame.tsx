@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as Phaser from 'phaser';
-import { Crosshair, Flame, ShieldAlert, Sparkles, Timer, Zap } from 'lucide-react';
+import { Flame, ShieldAlert, Timer, Zap } from 'lucide-react';
 import { sanitizeOceanHunterConfig } from '@caseno/shared/gaming';
-import { Button } from '@/components/ui/button';
 import type { GameEngineProps } from '../core/types';
 import { OceanHunterScene, type OceanHunterHudSnapshot } from './OceanHunterScene';
 import { oceanAudio } from './ocean-audio';
@@ -15,6 +14,7 @@ export default function OceanHunterGame({
   muted,
   fullscreen = false,
   reducedMotion = false,
+  finishSignal = 0,
   onScoreChange,
   onComplete,
 }: GameEngineProps) {
@@ -25,9 +25,12 @@ export default function OceanHunterGame({
   onScoreRef.current = onScoreChange;
   onCompleteRef.current = onComplete;
 
+  // The server returns a fresh configSnapshot object after every pause/resume. Key the game on
+  // its serialized content so those refreshes never tear down and restart a running round.
+  const snapshotKey = useMemo(() => JSON.stringify(configSnapshot), [configSnapshot]);
   const config = useMemo(
-    () => sanitizeOceanHunterConfig(configSnapshot, difficulty),
-    [configSnapshot, difficulty],
+    () => sanitizeOceanHunterConfig(JSON.parse(snapshotKey) as Record<string, unknown>, difficulty),
+    [snapshotKey, difficulty],
   );
 
   const [power, setPower] = useState(() => Math.min(3, Math.max(1, config.cannonPower)));
@@ -44,7 +47,15 @@ export default function OceanHunterGame({
     totalCaptured: 0,
     bossesDefeated: 0,
     bossActive: null,
+    jammed: false,
+    frenzy: false,
+    jellyZaps: 0,
   });
+
+  const pausedRef = useRef(paused);
+  const mutedRef = useRef(muted);
+  pausedRef.current = paused;
+  mutedRef.current = muted;
 
   useEffect(() => {
     const container = hostRef.current;
@@ -53,11 +64,11 @@ export default function OceanHunterGame({
     const scene = new OceanHunterScene({
       config,
       seed,
-      initialMuted: muted,
-      initialPaused: paused,
+      initialMuted: mutedRef.current,
+      initialPaused: pausedRef.current,
       reducedMotion,
       onHudUpdate: (snapshot) => setHud(snapshot),
-      onScoreChange: (score) => onScoreRef.current(score),
+      onScoreChange: (score) => onScoreRef.current?.(score),
       onComplete: (payload) => onCompleteRef.current(payload),
     });
     sceneRef.current = scene;
@@ -114,17 +125,24 @@ export default function OceanHunterGame({
     sceneRef.current?.setMultiShot(multiShot);
   }, [multiShot]);
 
+  // Exit / "End Round" from the shell: end the round now and submit it for server verification.
+  const lastFinishSignal = useRef(finishSignal);
+  useEffect(() => {
+    if (finishSignal !== lastFinishSignal.current) {
+      lastFinishSignal.current = finishSignal;
+      sceneRef.current?.finishEarly();
+    }
+  }, [finishSignal]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return;
       }
-      if (e.key === '1') {
-        setPower(1);
-      } else if (e.key === '2') {
-        setPower(2);
-      }
+      if (e.key === '1') setPower(1);
+      else if (e.key === '2') setPower(2);
+      else if (e.key === '3') setPower(3);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -134,115 +152,74 @@ export default function OceanHunterGame({
   const secs = String(hud.timeRemainingSeconds % 60).padStart(2, '0');
   const defaultIdx = Math.max(0, config.entryFeeOptions.indexOf(config.defaultEntryFee));
   const activeTargetScore = config.targetScoreByFee[defaultIdx] ?? config.targetScoreByFee[2] ?? 7500;
-  const goalRemaining = Math.max(0, activeTargetScore - hud.score);
+  const goalReached = hud.score >= activeTargetScore;
   const goalPct = Math.min(100, Math.round((hud.score / Math.max(1, activeTargetScore)) * 100));
-  const winPayout = Math.min(
-    Math.round(config.defaultEntryFee * config.winMultiplier),
-    config.maxPayoutPerSession,
-  );
-  const isCompetitive = config.gameMode === 'COMPETITIVE' && config.walletSettlementEnabled && config.defaultEntryFee > 0;
+  const chip = 'rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-1';
 
   return (
-    <div className={fullscreen ? 'flex flex-1 min-h-0 flex-col gap-1.5' : 'flex flex-col gap-3'}>
-      {/* Win Goal Progress Banner */}
-      <div
-        className={`rounded-lg border ${fullscreen ? 'px-2.5 py-1' : 'px-3.5 py-2.5'} ${
-          goalRemaining === 0
-            ? 'border-[var(--status-success)]/40 bg-[var(--status-success-bg)]'
-            : 'border-[var(--border-subtle)] bg-[var(--surface-elevated)]'
-        }`}
-      >
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
-          <span className="text-[var(--text-primary)]">
-            {goalRemaining === 0
-              ? `WIN GOAL REACHED! (${hud.score.toLocaleString()} / ${activeTargetScore.toLocaleString()} pts)`
-              : `Win Goal: ${hud.score.toLocaleString()} / ${activeTargetScore.toLocaleString()} pts (${goalRemaining.toLocaleString()} more needed to WIN)`}
+    <div className={fullscreen ? 'flex min-h-0 flex-1 flex-col gap-1.5' : 'flex flex-col gap-2'}>
+      {/* Compact HUD: score vs goal, time, wave, combo */}
+      <div className={`${chip} ${goalReached ? 'border-[var(--status-success)]/50' : ''}`}>
+        <div className="flex items-center justify-between gap-3 text-xs font-semibold text-[var(--text-primary)]">
+          <span className="font-mono">
+            {hud.score.toLocaleString()} <span className="text-[var(--text-muted)]">/ {activeTargetScore.toLocaleString()}</span>
+            {goalReached ? <span className="ml-2 text-[var(--status-success)]">GOAL!</span> : null}
           </span>
-          <span className="font-mono text-[11px] text-[var(--text-secondary)]">
-            {isCompetitive
-              ? `Entry: ${config.defaultEntryFee} Coins · Win Payout: ${winPayout} Coins`
-              : `Target: ${activeTargetScore.toLocaleString()} pts · Practice mode`}
+          <span className="flex items-center gap-3 font-mono">
+            <span className="flex items-center gap-1">
+              <Timer className="h-3 w-3" /> {mins}:{secs}
+            </span>
+            <span>
+              W{hud.level}/{hud.maxLevels}
+            </span>
+            <span className="flex items-center gap-1 text-[var(--accent-primary)]">
+              <Flame className="h-3 w-3" /> {hud.combo}x
+            </span>
           </span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
+        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
           <div
-            className={`h-full transition-all duration-150 ${
-              goalRemaining === 0 ? 'bg-[var(--status-success)]' : 'bg-[var(--accent-primary)]'
-            }`}
+            className={`h-full transition-[width] duration-150 ${goalReached ? 'bg-[var(--status-success)]' : 'bg-[var(--accent-primary)]'}`}
             style={{ width: `${goalPct}%` }}
           />
         </div>
       </div>
 
-      {/* Top Arcade Telemetry Bar */}
-      <div className={fullscreen ? 'grid grid-cols-5 gap-1.5' : 'grid grid-cols-2 gap-2 sm:grid-cols-5'}>
-        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
-          <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Credits</p>
-          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
-            {hud.practiceCredits.toLocaleString()}
-          </p>
-        </div>
-        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
-          <p className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Wave</p>
-          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
-            {hud.level}/{hud.maxLevels}
-          </p>
-        </div>
-        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
-          <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-            <Timer className="h-3 w-3" /> Time
-          </p>
-          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
-            {mins}:{secs}
-          </p>
-        </div>
-        <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
-          <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-            <Flame className="h-3 w-3" /> Combo
-          </p>
-          <p className={`font-mono font-bold text-[var(--accent-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
-            {hud.combo}x
-          </p>
-        </div>
-        <div className={`${fullscreen ? '' : 'col-span-2 sm:col-span-1 '}rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2 py-1' : 'px-3 py-2'}`}>
-          <p className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-            <Sparkles className="h-3 w-3" /> Hits
-          </p>
-          <p className={`font-mono font-bold text-[var(--text-primary)] ${fullscreen ? 'text-xs' : 'text-base'}`}>
-            {hud.totalCaptured} {hud.bossesDefeated > 0 ? `(${hud.bossesDefeated}B)` : ''}
-          </p>
-        </div>
-      </div>
-
-      {/* Boss HP Bar */}
-      {hud.bossActive ? (
-        <div className="rounded-lg border border-[var(--status-danger)]/40 bg-[var(--status-danger-bg)] px-3 py-2">
-          <div className="mb-1 flex items-center justify-between text-xs font-semibold text-[var(--status-danger)]">
-            <span className="flex items-center gap-1.5">
-              <ShieldAlert className="h-4 w-4" /> BOSS: {hud.bossActive.name}
-            </span>
-            <span className="font-mono">
-              {hud.bossActive.hp} / {hud.bossActive.maxHp} HP
-            </span>
-          </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
-            <div
-              className="h-full bg-[var(--status-danger)] transition-all duration-150"
-              style={{
-                width: `${Math.max(0, Math.min(100, (hud.bossActive.hp / hud.bossActive.maxHp) * 100))}%`,
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {/* Phaser Canvas Host */}
-      <div className={`relative overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#03192b] shadow-inner touch-none overscroll-none ${fullscreen ? 'flex-1 min-h-0 flex items-center justify-center' : ''}`}>
+      {/* Phaser canvas */}
+      <div
+        className={`relative touch-none overscroll-none overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#03192b] ${
+          fullscreen ? 'flex min-h-0 flex-1 items-center justify-center' : ''
+        }`}
+      >
         <div
           ref={hostRef}
           className={fullscreen ? 'h-full w-full touch-none select-none' : 'aspect-[16/9] w-full touch-none select-none'}
           aria-label="Ocean Hunter underwater arcade canvas"
         />
+
+        {/* Status chips over the canvas */}
+        <div className="pointer-events-none absolute left-2 top-2 flex flex-col gap-1">
+          {hud.frenzy ? (
+            <span className="rounded bg-red-500/85 px-2 py-0.5 text-[11px] font-bold uppercase text-white">Frenzy</span>
+          ) : null}
+          {hud.bossActive ? (
+            <div className="w-44 rounded bg-black/55 px-2 py-1 text-[11px] text-white">
+              <div className="mb-0.5 flex items-center justify-between font-semibold">
+                <span className="flex items-center gap-1">
+                  <ShieldAlert className="h-3 w-3 text-red-400" /> Kraken
+                </span>
+                <span className="font-mono">{hud.bossActive.hp}/{hud.bossActive.maxHp}</span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/20">
+                <div
+                  className="h-full bg-red-500"
+                  style={{ width: `${Math.max(0, Math.min(100, (hud.bossActive.hp / hud.bossActive.maxHp) * 100))}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+
         {!paused ? (
           <button
             type="button"
@@ -262,59 +239,54 @@ export default function OceanHunterGame({
         {paused ? (
           <div className="absolute inset-0 flex items-center justify-center bg-[#03192b]/75 backdrop-blur-sm">
             <div className="rounded-xl border border-white/15 bg-slate-900/90 px-6 py-4 text-center text-white">
-              <p className="text-lg font-bold">Dive Paused</p>
-              <p className="mt-1 text-xs text-slate-300">Press Resume in the header to continue hunting.</p>
+              <p className="text-lg font-bold">Paused</p>
+              <p className="mt-1 text-xs text-slate-300">Press Resume to keep hunting.</p>
             </div>
           </div>
         ) : null}
       </div>
 
-      {/* Cannon & Session Controls */}
-      <div className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-elevated)] ${fullscreen ? 'px-2.5 py-1' : 'px-3 py-2.5'}`}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
-            <Crosshair className="h-3.5 w-3.5" /> Cannon Power:
-          </span>
+      {/* Cannon controls */}
+      <div className={`${chip} flex flex-wrap items-center justify-between gap-2`}>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] font-medium text-[var(--text-secondary)]">Power</span>
           {[1, 2, 3].map((lvl) => (
-            <Button
+            <button
               key={lvl}
-              size="sm"
-              variant={power === lvl ? 'primary' : 'outline'}
+              type="button"
               onClick={() => setPower(lvl)}
+              aria-pressed={power === lvl}
+              className={`h-7 min-w-9 rounded-md border px-2 text-xs font-bold ${
+                power === lvl
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                  : 'border-[var(--border-subtle)] text-[var(--text-primary)]'
+              }`}
             >
               {lvl}x
-            </Button>
+            </button>
           ))}
           {config.multiShotEnabled ? (
-            <Button
-              size="sm"
-              variant={multiShot ? 'primary' : 'outline'}
+            <button
+              type="button"
               onClick={() => setMultiShot((v) => !v)}
+              aria-pressed={multiShot}
+              className={`ml-1 flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-bold ${
+                multiShot
+                  ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
+                  : 'border-[var(--border-subtle)] text-[var(--text-primary)]'
+              }`}
             >
-              <Zap className="mr-1 h-3.5 w-3.5" />
-              Spread {multiShot ? 'ON' : 'OFF'}
-            </Button>
+              <Zap className="h-3 w-3" /> Spread
+            </button>
           ) : null}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-[var(--text-muted)]">
-            {isCompetitive
-              ? `Entry: ${config.defaultEntryFee} Coins · Win (${activeTargetScore.toLocaleString()}+ pts): +${winPayout} Coins`
-              : `Win Goal: ${activeTargetScore.toLocaleString()}+ pts · Practice mode`}
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => sceneRef.current?.finishEarly()}
-          >
-            Finish & Submit Score
-          </Button>
-        </div>
+        <span className="text-[11px] text-[var(--text-muted)]">
+          {hud.jammed ? 'Cannon jammed!' : 'Higher power = harder hit, slower reload'}
+        </span>
       </div>
       {!fullscreen && (
         <p className="text-center text-[11px] text-[var(--text-muted)]">
-          Controls: Drag/Aim &amp; Tap or Fire button • Keys: A/D or &larr;/&rarr; rotate, Space fire, 1/2 power, P/Esc pause, F fullscreen
+          Tap / click to fire - A/D or arrows aim, Space fire, 1/2/3 power, P pause
         </p>
       )}
     </div>

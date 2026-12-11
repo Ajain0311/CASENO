@@ -22,6 +22,9 @@ export interface OceanHunterHudSnapshot {
   totalCaptured: number;
   bossesDefeated: number;
   bossActive: { name: string; hp: number; maxHp: number } | null;
+  jammed: boolean;
+  frenzy: boolean;
+  jellyZaps: number;
 }
 
 export interface OceanHunterSceneCallbacks {
@@ -71,6 +74,9 @@ export class OceanHunterScene extends Phaser.Scene {
   private lastReportedScore = 0;
   private completed = false;
   private bannerText?: Phaser.GameObjects.Text;
+  private inkGraphics?: Phaser.GameObjects.Graphics;
+  private jamText?: Phaser.GameObjects.Text;
+  private frenzyTint?: Phaser.GameObjects.Rectangle;
 
   constructor(callbacks: OceanHunterSceneCallbacks) {
     super({ key: 'OceanHunterScene' });
@@ -109,6 +115,23 @@ export class OceanHunterScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(40)
       .setAlpha(0);
+
+    this.inkGraphics = this.add.graphics().setDepth(16);
+    this.frenzyTint = this.add
+      .rectangle(OCEAN_HUNTER_WIDTH / 2, OCEAN_HUNTER_HEIGHT / 2, OCEAN_HUNTER_WIDTH, OCEAN_HUNTER_HEIGHT, 0xef4444, 0)
+      .setDepth(35);
+    this.jamText = this.add
+      .text(cannonX, cannonY - 96, 'JAMMED!', {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#fecaca',
+        stroke: '#7f1d1d',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5)
+      .setDepth(41)
+      .setVisible(false);
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (this.pausedState || this.completed) return;
@@ -307,6 +330,60 @@ export class OceanHunterScene extends Phaser.Scene {
     });
   }
 
+  private spawnInkSplash(x: number, y: number): void {
+    if (!this.cfg.particlesEnabled || this.cb.reducedMotion) return;
+    for (let i = 0; i < 9; i += 1) {
+      const dot = this.add.circle(x, y, Phaser.Math.Between(4, 9), 0x1e1b4b, 0.85).setDepth(26);
+      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const dist = Phaser.Math.FloatBetween(30, 70);
+      this.tweens.add({
+        targets: dot,
+        x: x + Math.cos(angle) * dist,
+        y: y + Math.sin(angle) * dist,
+        alpha: 0,
+        duration: 500,
+        onComplete: () => dot.destroy(),
+      });
+    }
+  }
+
+  private spawnSmallPuff(x: number, y: number, color: number): void {
+    if (!this.cfg.particlesEnabled || this.cb.reducedMotion) return;
+    for (let i = 0; i < 5; i += 1) {
+      const dot = this.add.circle(x, y, 3, color, 0.9).setDepth(27);
+      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      this.tweens.add({
+        targets: dot,
+        x: x + Math.cos(angle) * 26,
+        y: y + Math.sin(angle) * 26,
+        alpha: 0,
+        duration: 260,
+        onComplete: () => dot.destroy(),
+      });
+    }
+  }
+
+  private spawnZapText(x: number, y: number, label: string): void {
+    const t = this.add
+      .text(x, y - 10, label, {
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#fde047',
+        stroke: '#7f1d1d',
+        strokeThickness: 5,
+      })
+      .setOrigin(0.5)
+      .setDepth(32);
+    this.tweens.add({
+      targets: t,
+      y: y - 52,
+      alpha: 0,
+      duration: 800,
+      onComplete: () => t.destroy(),
+    });
+  }
+
   private syncVisuals(): void {
     const activeFishIds = new Set<number>();
     for (const f of this.sim.fishes) {
@@ -318,8 +395,9 @@ export class OceanHunterScene extends Phaser.Scene {
           : this.textures.exists(`fish-${f.species.id}`)
             ? `fish-${f.species.id}`
             : 'fish-clownfish';
-        const sprite = this.add.image(f.x, f.y, texKey).setDepth(f.isBoss ? 14 : 10);
-        if (!f.fromLeft) sprite.setFlipX(true);
+        const sprite = this.add.image(f.x, f.y, texKey).setDepth(f.isBoss ? 14 : f.kind === 'jelly' ? 9 : 10);
+        if (!f.fromLeft && f.kind !== 'jelly') sprite.setFlipX(true);
+        if (f.kind === 'octopus') sprite.setScale(1.1);
 
         let hpBarBg: Phaser.GameObjects.Rectangle | null = null;
         let hpBarFill: Phaser.GameObjects.Rectangle | null = null;
@@ -331,6 +409,10 @@ export class OceanHunterScene extends Phaser.Scene {
         this.fishVisuals.set(f.uid, vis);
       } else {
         vis.sprite.setPosition(f.x, f.y);
+        if (f.kind === 'jelly') {
+          const pulse = 1 + Math.sin(this.sim.elapsedMs / 180) * 0.08;
+          vis.sprite.setScale(1 / pulse, pulse);
+        }
         if (vis.hpBarBg && vis.hpBarFill) {
           const barY = f.y - f.species.radius - 10;
           vis.hpBarBg.setPosition(f.x, barY);
@@ -418,6 +500,35 @@ export class OceanHunterScene extends Phaser.Scene {
           oceanAudio.bossAlert(this.muted, this.cfg.masterVolume);
         }
       }
+      if (events.octopusSpawned) {
+        this.showBanner('INK OCTOPUS! Shoot around the ink');
+      }
+      if (events.frenzyStarted) {
+        this.showBanner('FRENZY! Final seconds - fish are faster');
+        if (this.cfg.soundEffectsEnabled) {
+          oceanAudio.bossAlert(this.muted, this.cfg.masterVolume);
+        }
+      }
+      for (const ink of events.inkBursts) {
+        this.spawnInkSplash(ink.x, ink.y);
+        if (this.cfg.soundEffectsEnabled) {
+          oceanAudio.inkSquirt(this.muted, this.cfg.masterVolume);
+        }
+      }
+      for (const a of events.absorbed) {
+        this.spawnSmallPuff(a.x, a.y, 0x6366f1);
+      }
+      for (const zap of events.jellyZaps) {
+        this.spawnSmallPuff(zap.x, zap.y, 0xfacc15);
+        const label = zap.penalty > 0 ? `ZAP! -${zap.penalty}` : 'ZAP!';
+        this.spawnZapText(zap.x, zap.y, label);
+        if (this.cfg.screenShakeEnabled && !this.cb.reducedMotion) {
+          this.cameras.main.shake(180, 0.006);
+        }
+        if (this.cfg.soundEffectsEnabled) {
+          oceanAudio.zap(this.muted, this.cfg.masterVolume);
+        }
+      }
       for (const hit of events.hits) {
         const vis = this.fishVisuals.get(hit.uid);
         if (vis) {
@@ -465,10 +576,42 @@ export class OceanHunterScene extends Phaser.Scene {
     }
 
     this.syncVisuals();
+    this.drawInk();
+    this.updateStatusVisuals();
     this.hudEmitAccumulator += deltaMs;
     if (this.hudEmitAccumulator >= 160) {
       this.hudEmitAccumulator = 0;
       this.emitHud();
+    }
+  }
+
+  private drawInk(): void {
+    const g = this.inkGraphics;
+    if (!g) return;
+    g.clear();
+    for (const cloud of this.sim.inkClouds) {
+      const r = this.sim.inkRadiusNow(cloud);
+      const remaining = Math.max(0, cloud.expiresMs - this.sim.elapsedMs);
+      const fade = Math.min(1, remaining / 500);
+      g.fillStyle(0x1e1b4b, 0.78 * fade);
+      g.fillCircle(cloud.x, cloud.y, r);
+      g.fillStyle(0x312e81, 0.55 * fade);
+      g.fillCircle(cloud.x - r * 0.35, cloud.y + r * 0.1, r * 0.62);
+      g.fillCircle(cloud.x + r * 0.4, cloud.y - r * 0.15, r * 0.5);
+      g.lineStyle(2, 0x6366f1, 0.35 * fade);
+      g.strokeCircle(cloud.x, cloud.y, r);
+    }
+  }
+
+  private updateStatusVisuals(): void {
+    const jammed = this.sim.isJammed();
+    if (this.jamText) {
+      this.jamText.setVisible(jammed);
+    }
+    this.cannonBarrel.setTint(jammed ? 0xef4444 : 0xffffff);
+    if (this.frenzyTint) {
+      const pulse = 0.04 + 0.03 * Math.sin(this.sim.elapsedMs / 220);
+      this.frenzyTint.setAlpha(this.sim.frenzyActive && !this.cb.reducedMotion ? pulse : 0);
     }
   }
 
@@ -496,6 +639,9 @@ export class OceanHunterScene extends Phaser.Scene {
             maxHp: boss.maxHp,
           }
         : null,
+      jammed: this.sim.isJammed(),
+      frenzy: this.sim.frenzyActive,
+      jellyZaps: this.sim.jellyZaps,
     });
   }
 

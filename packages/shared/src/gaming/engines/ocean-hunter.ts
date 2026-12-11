@@ -10,7 +10,7 @@ import {
   type OceanHunterShotInput,
 } from './ocean-hunter-sim.js';
 
-export const OCEAN_HUNTER_ENGINE_VERSION = '1.0.0';
+export const OCEAN_HUNTER_ENGINE_VERSION = '1.1.0';
 
 export type OceanHunterFishTier = 'small' | 'medium' | 'large' | 'rare';
 export type OceanHunterGraphicsQuality = 'low' | 'medium' | 'high';
@@ -71,6 +71,31 @@ export interface OceanHunterConfig {
   maxProgressionSteps: number;
   progressionSpeedStep: number;
   comboMultiplierCap: number;
+  /** Max gap (ms) between captures that keeps the combo multiplier alive. */
+  comboWindowMs: number;
+  /** Extra collision radius (px) added to every creature's hitbox. */
+  hitRadiusBonus: number;
+  /** Fractional fish speed increase applied per wave. */
+  levelSpeedStep: number;
+  /** Final N seconds of a round where fish speed up and spawn faster (0 disables). */
+  frenzyFinalSeconds: number;
+  /** Extra reload time per cannon power level above 1x (0.4 = 2x reloads 40% slower). */
+  powerCooldownStep: number;
+
+  // Ink Octopus, Shock Jellyfish & ink clouds
+  octopusEnabled: boolean;
+  octopusSpawnIntervalSeconds: number;
+  octopusHp: number;
+  octopusScoreValue: number;
+  jellyfishEnabled: boolean;
+  jellyfishSpawnIntervalSeconds: number;
+  /** Points lost when a jellyfish is zapped (never below 0). */
+  jellyfishPenalty: number;
+  /** Cannon jam duration (ms) after zapping a jellyfish. */
+  jellyfishJamMs: number;
+  inkEnabled: boolean;
+  inkDurationMs: number;
+  inkRadius: number;
 
   // Graphics, animations & sound
   graphicsQuality: OceanHunterGraphicsQuality;
@@ -181,6 +206,22 @@ const BASE_CONFIG: OceanHunterConfig = {
   maxProgressionSteps: 5,
   progressionSpeedStep: 0.12,
   comboMultiplierCap: 3,
+  comboWindowMs: 1800,
+  hitRadiusBonus: 6,
+  levelSpeedStep: 0.16,
+  frenzyFinalSeconds: 20,
+  powerCooldownStep: 0.4,
+  octopusEnabled: true,
+  octopusSpawnIntervalSeconds: 16,
+  octopusHp: 6,
+  octopusScoreValue: 350,
+  jellyfishEnabled: true,
+  jellyfishSpawnIntervalSeconds: 8,
+  jellyfishPenalty: 150,
+  jellyfishJamMs: 1000,
+  inkEnabled: true,
+  inkDurationMs: 2600,
+  inkRadius: 80,
   graphicsQuality: 'high',
   particlesEnabled: true,
   screenShakeEnabled: true,
@@ -234,9 +275,9 @@ export const OCEAN_HUNTER_CATALOG_SEED: GameEngineCatalogSeed = {
   description:
     'Dive into a vibrant underwater reef, aim your turbo-coral cannon, capture animated marine species, and defeat the Leviathan Kraken in free-play arcade waves.',
   instructions:
-    'Aim with your mouse or touch anywhere on the reef to fire. Switch cannon power (1x–3x) for tougher species, build capture combos, and defeat the Boss before time runs out. Strictly free-play practice mode.',
+    'Tap or click to fire. Higher cannon power hits harder but reloads slower. Chain captures for combos, avoid Shock Jellyfish (they cost points and jam your cannon), and shoot around octopus ink. Beat the goal score before time runs out.',
   accessibilityInfo:
-    'Supports mouse, touch, keyboard aim/fire (Arrow keys + Space), pause/resume (P), fullscreen toggle (F), and low-graphics mode for older devices.',
+    'Supports mouse, touch, keyboard aim/fire (A/D or Arrow keys + Space), power keys (1/2/3), pause/resume (P), and low-graphics mode for older devices.',
   displayOrder: 1,
   supportedDifficulties: ['easy', 'medium', 'hard', 'expert'],
   engineVersion: OCEAN_HUNTER_ENGINE_VERSION,
@@ -400,6 +441,35 @@ export function sanitizeOceanHunterConfig(
       clampNumber(src.progressionSpeedStep, 0, 0.5, preset.progressionSpeedStep).toFixed(2),
     ),
     comboMultiplierCap: clampInt(src.comboMultiplierCap, 1, 10, preset.comboMultiplierCap),
+    comboWindowMs: clampInt(src.comboWindowMs, 800, 5000, preset.comboWindowMs),
+    hitRadiusBonus: clampInt(src.hitRadiusBonus, 0, 20, preset.hitRadiusBonus),
+    levelSpeedStep: Number(clampNumber(src.levelSpeedStep, 0, 0.5, preset.levelSpeedStep).toFixed(2)),
+    frenzyFinalSeconds: clampInt(src.frenzyFinalSeconds, 0, 60, preset.frenzyFinalSeconds),
+    powerCooldownStep: Number(
+      clampNumber(src.powerCooldownStep, 0, 1, preset.powerCooldownStep).toFixed(2),
+    ),
+    octopusEnabled: typeof src.octopusEnabled === 'boolean' ? src.octopusEnabled : preset.octopusEnabled,
+    octopusSpawnIntervalSeconds: clampInt(
+      src.octopusSpawnIntervalSeconds,
+      6,
+      120,
+      preset.octopusSpawnIntervalSeconds,
+    ),
+    octopusHp: clampInt(src.octopusHp, 2, 40, preset.octopusHp),
+    octopusScoreValue: clampInt(src.octopusScoreValue, 50, 5000, preset.octopusScoreValue),
+    jellyfishEnabled:
+      typeof src.jellyfishEnabled === 'boolean' ? src.jellyfishEnabled : preset.jellyfishEnabled,
+    jellyfishSpawnIntervalSeconds: clampInt(
+      src.jellyfishSpawnIntervalSeconds,
+      3,
+      120,
+      preset.jellyfishSpawnIntervalSeconds,
+    ),
+    jellyfishPenalty: clampInt(src.jellyfishPenalty, 0, 2000, preset.jellyfishPenalty),
+    jellyfishJamMs: clampInt(src.jellyfishJamMs, 0, 5000, preset.jellyfishJamMs),
+    inkEnabled: typeof src.inkEnabled === 'boolean' ? src.inkEnabled : preset.inkEnabled,
+    inkDurationMs: clampInt(src.inkDurationMs, 500, 8000, preset.inkDurationMs),
+    inkRadius: clampInt(src.inkRadius, 30, 200, preset.inkRadius),
     graphicsQuality: quality,
     particlesEnabled: typeof src.particlesEnabled === 'boolean' ? src.particlesEnabled : preset.particlesEnabled,
     screenShakeEnabled:
@@ -608,6 +678,8 @@ export function validateAndScoreOceanHunter(
       fishCapturedBySpecies: sim.fishCapturedBySpecies,
       bossesDefeated: sim.bossesDefeated,
       maxCombo: sim.maxCombo,
+      jellyZaps: sim.jellyZaps,
+      inkAbsorbed: sim.inkAbsorbed,
       levelReached: sim.getCurrentLevel(),
       accuracyPct,
       shotsPerMinute,

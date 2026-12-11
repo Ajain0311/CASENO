@@ -2,7 +2,6 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
-  BookOpen,
   Gamepad2,
   Maximize2,
   Minimize2,
@@ -24,7 +23,6 @@ import type {
 import { normalizeDifficultyLabel } from '@caseno/shared/gaming/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { LoadingState } from '@/components/ui/states';
 import { getLazyGameComponent } from '@/games/registry/game-client-registry';
 import { InstallAppButton } from '@/components/pwa/InstallAppButton';
@@ -98,8 +96,7 @@ export function GameLaunchShell({
   const [iosHomeHintDismissed, setIosHomeHintDismissed] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [liveScore, setLiveScore] = useState(0);
-  const [showInstructions, setShowInstructions] = useState(false);
+  const [finishSignal, setFinishSignal] = useState(0);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
   const isPlaying = Boolean(authorizedSession && !completionResult);
@@ -128,6 +125,12 @@ export function GameLaunchShell({
   const selectedFee = feeOptions[safeIdx] ?? 50;
   const selectedTarget = targetOptions[safeIdx] ?? 7500;
   const settlementOn = cfg.walletSettlementEnabled === true && cfg.gameMode === 'COMPETITIVE';
+  const cfgNum = (key: string, fallback: number) =>
+    typeof cfg[key] === 'number' ? (cfg[key] as number) : fallback;
+  const jellyPenalty = cfgNum('jellyfishPenalty', 150);
+  const jellyJamSec = (cfgNum('jellyfishJamMs', 1000) / 1000).toFixed(1);
+  const octopusPoints = cfgNum('octopusScoreValue', 350);
+  const roundSeconds = cfgNum('sessionDurationSeconds', 180);
   const affordability = settlementOn
     ? checkCoinAffordability({
         wallet,
@@ -199,24 +202,52 @@ export function GameLaunchShell({
     await enterFullscreen();
   }, [pseudoFullscreen, enterFullscreen]);
 
-  const handlePlayClick = () => {
-    if (!onStartSession) return;
-    const isMobileLike =
-      typeof window !== 'undefined' &&
-      (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 1024);
-    if (isMobileLike && !isAnyFullscreen) {
+  const exitFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (
+        (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement
+      ) {
+        await (document as unknown as { webkitExitFullscreen: () => Promise<void> }).webkitExitFullscreen();
+      }
+    } catch {
+      // ignore
+    }
+    try {
+      (screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
+    } catch {
+      // ignore
+    }
+    setFullscreen(false);
+    setPseudoFullscreen(false);
+    window.dispatchEvent(new Event('resize'));
+  }, []);
+
+  // Fullscreen must be requested synchronously inside the click so browsers allow it.
+  const launchRound = (start: (() => void) | undefined) => {
+    if (!start) return;
+    if (!isAnyFullscreen) {
       void enterFullscreen();
     }
-    onStartSession();
+    start();
+  };
+  const handlePlayClick = () => launchRound(onStartSession);
+  const handlePlayAgainClick = () => launchRound(onPlayAgain);
+
+  const requestExit = () => {
+    if (settlementOn) {
+      setExitConfirmOpen(true);
+    } else {
+      setFinishSignal((n) => n + 1);
+    }
   };
 
   const handleTogglePause = useCallback(() => {
-    setPaused((prev) => {
-      const next = !prev;
-      onPauseChange?.(next);
-      return next;
-    });
-  }, [onPauseChange]);
+    const next = !paused;
+    setPaused(next);
+    onPauseChange?.(next);
+  }, [paused, onPauseChange]);
 
   useEffect(() => {
     const updateOrientation = () => {
@@ -295,11 +326,13 @@ export function GameLaunchShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isPlaying, handleTogglePause, toggleFullscreen]);
 
+  // If the round could not start (error, insufficient balance), don't leave the player trapped
+  // in an empty fullscreen error screen.
   useEffect(() => {
-    if (!isPlaying && pseudoFullscreen) {
-      setPseudoFullscreen(false);
+    if (error && !authorizedSession && (fullscreen || pseudoFullscreen)) {
+      void exitFullscreen();
     }
-  }, [isPlaying, pseudoFullscreen]);
+  }, [error, authorizedSession, fullscreen, pseudoFullscreen, exitFullscreen]);
 
   return (
     <section
@@ -308,7 +341,7 @@ export function GameLaunchShell({
       className={
         isAnyFullscreen
           ? 'fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[var(--player-surface-card)] pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] touch-none overscroll-none'
-          : 'overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]'
+          : 'relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]'
       }
     >
       {/* Top Toolbar */}
@@ -317,11 +350,6 @@ export function GameLaunchShell({
           <Gamepad2 className="h-4 w-4 text-[var(--player-accent-electric)]" />
           <span className="font-semibold text-[var(--text-primary)]">{game.name}</span>
           {!settlementOn && <Badge variant="neutral">Practice mode</Badge>}
-          {authorizedSession && !completionResult && (
-            <Badge variant="success" className="font-mono">
-              Score: {liveScore}
-            </Badge>
-          )}
           {personalBestScore !== undefined && personalBestScore > 0 && (
             <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]">
               <Trophy className="h-3 w-3 text-[var(--status-gold)]" aria-hidden="true" />
@@ -339,15 +367,6 @@ export function GameLaunchShell({
             aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
           >
             {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            onClick={() => setShowInstructions((v) => !v)}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            Instructions
           </Button>
           {authorizedSession && !completionResult && (
             <Button
@@ -378,7 +397,8 @@ export function GameLaunchShell({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => setExitConfirmOpen(true)}
+              onClick={requestExit}
+              disabled={submittingResult}
             >
               <X className="h-3.5 w-3.5" />
               Exit
@@ -386,17 +406,6 @@ export function GameLaunchShell({
           )}
         </div>
       </div>
-
-      {showInstructions && (
-        <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-4 py-3 text-xs text-[var(--text-secondary)]">
-          <p className="font-semibold text-[var(--text-primary)]">Free-Play Instructions</p>
-          <p className="mt-1">{game.instructions ?? game.instructionsNotice}</p>
-          <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-            Session cap: {game.maxSessionDurationMinutes} minutes •{' '}
-            {game.transparentMechanicsNotice}
-          </p>
-        </div>
-      )}
 
       {/* Main Arena / Pre-Launch / Completion */}
       <div className={isAnyFullscreen ? 'flex flex-1 min-h-0 flex-col p-2 sm:p-3' : 'p-4 sm:p-6'}>
@@ -415,12 +424,27 @@ export function GameLaunchShell({
               Session Action Required
             </p>
             <p className="text-xs text-[var(--text-secondary)]">{error}</p>
-            {onRetry && (
-              <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-                <RotateCcw className="h-3.5 w-3.5" />
-                Retry
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {onRetry && (
+                <Button type="button" size="sm" variant="outline" onClick={onRetry}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Retry
+                </Button>
+              )}
+              {authorizedSession && !completionResult && onAbandonSession && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    onAbandonSession();
+                    void exitFullscreen();
+                  }}
+                >
+                  Leave round
+                </Button>
+              )}
+            </div>
           </div>
         ) : game.maintenanceMode ? (
           <div className="mx-auto flex min-h-[220px] max-w-md flex-col items-center justify-center gap-2 text-center">
@@ -470,8 +494,22 @@ export function GameLaunchShell({
             </div>
 
             <div>
-              <p className="text-xs uppercase tracking-wider text-[var(--text-secondary)]">
-                Outcome: {completionResult.result.outcome}
+              <p
+                className={`text-2xl font-extrabold tracking-wide ${
+                  completionResult.result.outcome === 'WIN'
+                    ? 'text-[var(--status-success)]'
+                    : 'text-[var(--text-primary)]'
+                }`}
+              >
+                {completionResult.result.outcome === 'WIN'
+                  ? 'YOU WIN!'
+                  : completionResult.result.validationStatus === 'REJECTED' ||
+                      completionResult.result.validationStatus === 'FLAGGED'
+                    ? 'ROUND CHECKED'
+                    : 'ROUND OVER'}
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Goal: {(completionResult.session.targetScore ?? selectedTarget).toLocaleString()} pts
               </p>
               <p className="mt-1 font-mono text-4xl font-bold text-[var(--text-primary)]">
                 {completionResult.result.validatedScore}
@@ -533,14 +571,16 @@ export function GameLaunchShell({
                   variant="primary"
                   size="sm"
                   disabled={loading || startBlockedByBalance}
-                  onClick={onPlayAgain}
+                  onClick={handlePlayAgainClick}
                 >
                   <Play className="h-3.5 w-3.5" />
                   {affordability?.isChecking ? 'Checking balance…' : 'Play Again'}
                 </Button>
               )}
               <Button asChild variant="outline" size="sm">
-                <Link to="/player/games">Return to Lobby</Link>
+                <Link to="/player/games" onClick={() => void exitFullscreen()}>
+                  Return to Lobby
+                </Link>
               </Button>
             </div>
           </div>
@@ -607,6 +647,18 @@ export function GameLaunchShell({
                   </p>
                 )}
             </div>
+            <ul className="w-full space-y-1 text-left text-[11px] leading-snug text-[var(--text-secondary)]">
+              <li>
+                Reach the goal within {Math.round(roundSeconds / 60) >= 1 ? `${Math.round(roundSeconds / 60)} min` : `${roundSeconds}s`}. Chain quick captures for combo multipliers.
+              </li>
+              <li>
+                <strong className="text-[var(--text-primary)]">Octopus</strong> (+{octopusPoints}) squirts ink when hit. Ink blocks your shots, so aim around it.
+              </li>
+              <li>
+                <strong className="text-[var(--status-danger-fg)]">Jellyfish</strong>: don&apos;t shoot! -{jellyPenalty} pts and your cannon jams {jellyJamSec}s.
+              </li>
+              <li>Final seconds are a frenzy: faster fish, more targets.</li>
+            </ul>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               Virtual coins have no monetary value.
             </p>
@@ -662,15 +714,6 @@ export function GameLaunchShell({
                 </Button>
               </div>
             )}
-            {paused && (
-              <div className="mb-3 flex items-center justify-between rounded-[var(--radius-md)] border border-[var(--status-warning)] bg-[var(--status-warning-bg)]/25 px-3 py-2 text-xs">
-                <span className="font-medium text-[var(--text-primary)]">Session Paused</span>
-                <Button type="button" size="sm" variant="primary" onClick={handleTogglePause}>
-                  <Play className="h-3.5 w-3.5" />
-                  Resume Game
-                </Button>
-              </div>
-            )}
             <Suspense fallback={<LoadingState message="Loading lazy game module..." />}>
               <LazyGame
                 seed={authorizedSession.initSeed}
@@ -679,7 +722,7 @@ export function GameLaunchShell({
                 paused={paused}
                 muted={muted}
                 fullscreen={isAnyFullscreen}
-                onScoreChange={setLiveScore}
+                finishSignal={finishSignal}
                 onComplete={(payload) => onSubmitCompletion?.(payload)}
               />
             </Suspense>
@@ -687,19 +730,38 @@ export function GameLaunchShell({
         )}
       </div>
 
-      <ConfirmDialog
-        open={exitConfirmOpen}
-        onOpenChange={setExitConfirmOpen}
-        title="Exit Active Game Session?"
-        description="Exiting now marks the current server session as Abandoned without recording a win."
-        confirmLabel="Abandon & Exit"
-        variant="danger"
-        onConfirm={() => {
-          setPaused(false);
-          setExitConfirmOpen(false);
-          onAbandonSession?.();
-        }}
-      />
+      {exitConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="End round"
+          className="absolute inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
+        >
+          <div className="w-full max-w-sm space-y-3 rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-5 text-center shadow-lg">
+            <p className="text-sm font-semibold text-[var(--text-primary)]">End this round now?</p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Your score so far is submitted and verified. If it is below the goal, the round counts as a
+              loss.
+            </p>
+            <div className="flex items-center justify-center gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setExitConfirmOpen(false)}>
+                Keep playing
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  setExitConfirmOpen(false);
+                  setFinishSignal((n) => n + 1);
+                }}
+              >
+                End round
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
