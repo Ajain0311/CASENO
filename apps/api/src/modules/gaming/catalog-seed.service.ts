@@ -121,7 +121,7 @@ export async function initializeDefaultGamesCatalog(
         metadata: { inserted, skippedExisting },
       });
     }
-  });
+  }, { timeout: 30_000, maxWait: 10_000 });
 
   return { inserted, skippedExisting };
 }

@@ -289,12 +289,20 @@ export function GameCatalogPage() {
             variant="outline"
             disabled={initGamesMutation.isPending}
             onClick={async () => {
-              const res = await initGamesMutation.mutateAsync();
-              pushToast({
-                title: 'Default engines synchronized',
-                description: `${res.inserted.length} inserted, ${res.skippedExisting.length} existing kept.`,
-                variant: 'success',
-              });
+              try {
+                const res = await initGamesMutation.mutateAsync();
+                pushToast({
+                  title: 'Default games synchronized',
+                  description: `${res.inserted.length} inserted (${res.inserted.join(', ') || 'none'}), ${res.skippedExisting.length} existing kept.`,
+                  variant: 'success',
+                });
+              } catch (err) {
+                pushToast({
+                  title: 'Could not add default games',
+                  description: err instanceof Error ? err.message : 'Request failed.',
+                  variant: 'danger',
+                });
+              }
             }}
           >
             <Sparkles className="h-4 w-4" />
