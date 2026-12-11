@@ -125,3 +125,36 @@ export async function initializeDefaultGamesCatalog(
 
   return { inserted, skippedExisting };
 }
+
+let ensureInFlight: Promise<void> | null = null;
+let ensureDoneAt = 0;
+
+/**
+ * Insert-only safety net: makes sure every registered engine has a catalog row so new games
+ * show up after a deploy without a manual step. Never overwrites existing rows or settings
+ * (wallet settlement stays off for new rows until a Super Admin enables it). Cheap and
+ * throttled per server instance.
+ */
+export async function ensureDefaultGamesCatalog(): Promise<void> {
+  if (Date.now() - ensureDoneAt < 5 * 60_000) return;
+  if (ensureInFlight) return ensureInFlight;
+  ensureInFlight = (async () => {
+    try {
+      const prisma = requireDatabase();
+      const existing = await prisma.gameCatalogItem.findMany({
+        where: { slug: { in: REGISTERED_GAME_SEEDS.map((s) => s.slug) } },
+        select: { slug: true },
+      });
+      if (existing.length < REGISTERED_GAME_SEEDS.length) {
+        await initializeDefaultGamesCatalog(null);
+      }
+      ensureDoneAt = Date.now();
+    } catch (err) {
+      // Never block listing on a seeding hiccup; retry on the next request.
+      console.error('ensureDefaultGamesCatalog failed', err instanceof Error ? err.message : err);
+    } finally {
+      ensureInFlight = null;
+    }
+  })();
+  return ensureInFlight;
+}

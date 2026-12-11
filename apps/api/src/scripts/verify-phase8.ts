@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { getSettingDefinition } from '@caseno/config';
 import {
   ALLOWED_GAME_SESSION_TRANSITIONS,
+  BrickBlitzSim,
   DiscDuelGame,
+  FruitCatchSim,
+  sanitizeBrickBlitzConfig,
+  sanitizeFruitCatchConfig,
+  validateAndScoreBrickBlitz,
+  validateAndScoreFruitCatch,
   GAME_ENGINE_REGISTRY,
   legalMoves,
   NOVA_STEP_MS,
@@ -46,7 +52,9 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
   const verifySetting = getSettingDefinition('game.require_verified_scores_for_achievements');
   assert.equal(verifySetting?.editable, false, 'Security invariant must not be editable');
 
-  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 3);
+  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 5);
+  assert.equal(isRegisteredGameEngine('fruit-catch'), true);
+  assert.equal(isRegisteredGameEngine('brick-blitz'), true);
   assert.equal(isRegisteredGameEngine('ocean-hunter'), true);
   assert.equal(isRegisteredGameEngine('nova-raid'), true);
   assert.equal(isRegisteredGameEngine('disc-duel'), true);
@@ -99,6 +107,34 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
     'REJECTED',
     'unfinished disc game cannot claim a score',
   );
+  for (const [key, mk, validate, sanitize] of [
+    ['fruit-catch', (s: string, c: unknown) => new FruitCatchSim(s, c as never), validateAndScoreFruitCatch, sanitizeFruitCatchConfig],
+    ['brick-blitz', (s: string, c: unknown) => new BrickBlitzSim(s, c as never), validateAndScoreBrickBlitz, sanitizeBrickBlitzConfig],
+  ] as const) {
+    const pc = sanitize({}, 'medium') as never as { sessionDurationSeconds: number };
+    const psim = mk('verify-' + key, pc);
+    const pmoves: Array<{ tMs: number; x: number }> = [];
+    for (let i = 0; i < 1500 && !psim.over; i += 1) {
+      if (i % 12 === 0) {
+        psim.setTargetX(40 + ((i * 53) % 400));
+        pmoves.push({ tMs: psim.elapsedMs, x: psim.targetX });
+      }
+      psim.step(20);
+    }
+    const pp = {
+      reportedScore: psim.score,
+      durationSeconds: Math.round(psim.elapsedMs / 1000),
+      elapsedMs: psim.elapsedMs,
+      moves: pmoves,
+    };
+    assert.equal((validate as never as Function)('verify-' + key, pc, pp, 999).validationStatus, 'VERIFIED', key);
+    assert.equal(
+      (validate as never as Function)('verify-' + key, pc, { ...pp, reportedScore: pp.reportedScore + 1 }, 999).validationStatus,
+      'REJECTED',
+      key,
+    );
+    assert.equal(perGameConfigSchemas[key]!.safeParse({ bogusKey: 1 }).success, false, key);
+  }
   assert.equal(perGameConfigSchemas['nova-raid']!.safeParse({ bogusKey: 1 }).success, false);
   assert.equal(perGameConfigSchemas['disc-duel']!.safeParse({ aiDepth: 3 }).success, true);
   assert.equal(RETIRED_GAME_ENGINE_SLUGS.length, 6);

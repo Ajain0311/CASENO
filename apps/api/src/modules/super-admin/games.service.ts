@@ -1,3 +1,4 @@
+import { ensureDefaultGamesCatalog } from '../gaming/catalog-seed.service.js';
 import type { Prisma } from '@prisma/client';
 import type {
   AnnouncementSeverity,
@@ -122,6 +123,7 @@ export function toGameCatalogDto(row: {
 
 export async function listGameCatalog(): Promise<GameCatalogItemDto[]> {
   const prisma = requireDatabase();
+  await ensureDefaultGamesCatalog();
   const rows = await prisma.gameCatalogItem.findMany({
     orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
   });

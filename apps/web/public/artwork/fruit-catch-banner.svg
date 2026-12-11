@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Fruit Catch artwork">
+  <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1d"/><stop offset="1" stop-color="#166534"/></linearGradient></defs>
+  <rect width="800" height="450" fill="url(#fg)"/>
+  <g font-size="64" text-anchor="middle"><text x="200" y="140">🍎</text><text x="330" y="230">🍌</text><text x="470" y="120">🍒</text><text x="590" y="210">⭐</text><text x="680" y="110">💣</text></g>
+  <path d="M300 340 H500 L480 400 Q400 430 320 400 Z" fill="#b45309" stroke="#fcd34d" stroke-width="5"/>
+  <text x="400" y="62" text-anchor="middle" font-family="system-ui,sans-serif" font-size="42" font-weight="800" fill="#fde68a" letter-spacing="5">FRUIT CATCH</text>
+</svg>

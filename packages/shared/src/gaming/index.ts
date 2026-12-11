@@ -8,3 +8,6 @@ export * from './engines/ocean-hunter-sim.js';
 export * from './engines/nova-raid.js';
 export * from './engines/nova-raid-sim.js';
 export * from './engines/disc-duel.js';
+export * from './engines/paddle-common.js';
+export * from './engines/fruit-catch.js';
+export * from './engines/brick-blitz.js';

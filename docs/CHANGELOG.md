@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0] - 2026-12-11 (Fruit Catch + Brick Blitz, automatic catalog sync)
+
+- **Fruit Catch** (arcade, portrait) and **Brick Blitz** (arcade, portrait): original paddle games on the shared deterministic server-replay path (`paddle-common.ts`). Same competitive config, goals and settlement path as the other games; settlement stays a per-game Super Admin switch.
+- Both are mobile-first (touch drag, 3:4 canvas, upright-phone hint) and keyboard accessible.
+- **Automatic catalog sync:** listing the catalog (Super Admin or player lobby) inserts any missing registered game rows (insert-only, never overwrites config, wallet settlement off for new rows). No manual seeding step after deploys.
+- Bench (bot players, code defaults): Fruit Catch goal 2,200 at the 50-coin tier: strong bot ~33%, casual ~10%. Brick Blitz goal 2,800: strong bot ~25-30%, casual ~10%. All replays 40/40 verified, tampered scores rejected.
+- Fixed: paddle targets are rounded inside the sim so the logged input equals the simulated input.
+
 ## [0.13.0] - 2026-12-11 (Two new games: Nova Raid and Disc Duel)
 
 - **Nova Raid** (arcade, engine 1.0.0): original side-scrolling space shooter. Steer the ship, auto-fire, power/shield/bomb pickups, waves, mothership boss, combo scoring. Server replays the move/bomb log in a shared deterministic sim; any score mismatch is REJECTED (entry refunded).

@@ -16,6 +16,8 @@ const CLIENT_GAME_LOADERS: Record<
   'ocean-hunter': () => import('../ocean-hunter/OceanHunterGame'),
   'nova-raid': () => import('../nova-raid/NovaRaidGame'),
   'disc-duel': () => import('../disc-duel/DiscDuelGame'),
+  'fruit-catch': () => import('../fruit-catch/FruitCatchGame'),
+  'brick-blitz': () => import('../brick-blitz/BrickBlitzGame'),
 };
 
 const cachedComponents = new Map<GameEngineId, LazyGameComponent>();

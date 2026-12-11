@@ -93,6 +93,7 @@ export function GameLaunchShell({
   const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
   const [isPortraitMobile, setIsPortraitMobile] = useState(false);
   const [rotateOverlayDismissed, setRotateOverlayDismissed] = useState(false);
+  const [isLandscapePhone, setIsLandscapePhone] = useState(false);
   const [iosHomeHintDismissed, setIosHomeHintDismissed] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -132,6 +133,7 @@ export function GameLaunchShell({
   const octopusPoints = cfgNum('octopusScoreValue', 350);
   const roundSeconds = cfgNum('sessionDurationSeconds', 180);
   const needsLandscape = resolvedEngineKey === 'ocean-hunter' || resolvedEngineKey === 'nova-raid';
+  const needsPortrait = resolvedEngineKey === 'fruit-catch' || resolvedEngineKey === 'brick-blitz';
   const roundLabel =
     Math.round(roundSeconds / 60) >= 1 ? `${Math.round(roundSeconds / 60)} min` : `${roundSeconds}s`;
   const novaLives = cfgNum('startLives', 3);
@@ -265,7 +267,9 @@ export function GameLaunchShell({
     const updateOrientation = () => {
       const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 900;
       setIsPortraitMobile(portrait);
-      if (!portrait) setRotateOverlayDismissed(false);
+      const landscapePhone = window.innerWidth > window.innerHeight && window.innerHeight < 500;
+      setIsLandscapePhone(landscapePhone);
+      if (!portrait && !landscapePhone) setRotateOverlayDismissed(false);
     };
     const handleFsChange = () => {
       const active = Boolean(
@@ -684,6 +688,18 @@ export function GameLaunchShell({
                   </li>
                   <li>Quick kills build a combo. Beat the mothership for a big bonus; surviving lives add points at the end.</li>
                 </>
+              ) : resolvedEngineKey === 'fruit-catch' ? (
+                <>
+                  <li>Drag the basket left and right to catch falling fruit. Chains of catches build a combo multiplier.</li>
+                  <li>Golden stars are worth a lot. Bombs cost a life, and so does every {cfgNum('missesPerLife', 5)} missed fruits.</li>
+                  <li>Reach the goal within {roundLabel}. Lives left at the end add bonus points.</li>
+                </>
+              ) : resolvedEngineKey === 'brick-blitz' ? (
+                <>
+                  <li>Drag the paddle to keep the ball alive. Where it lands on the paddle steers the angle.</li>
+                  <li>Break bricks to score; consecutive breaks without touching the paddle raise your combo. Clear a wall to advance a level.</li>
+                  <li>Losing the ball costs a life. Reach the goal within {roundLabel}.</li>
+                </>
               ) : resolvedEngineKey === 'disc-duel' ? (
                 <>
                   <li>You play the dark discs and move first. Trap house discs in a line to flip them.</li>
@@ -754,6 +770,16 @@ export function GameLaunchShell({
                   variant="outline"
                   onClick={() => setRotateOverlayDismissed(true)}
                 >
+                  Continue anyway
+                </Button>
+              </div>
+            )}
+            {needsPortrait && isLandscapePhone && !rotateOverlayDismissed && (
+              <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[#03192b]/90 p-4 text-center text-white backdrop-blur-sm">
+                <Smartphone className="h-8 w-8 text-sky-400" />
+                <p className="text-base font-bold">Rotate to portrait</p>
+                <p className="max-w-xs text-xs text-slate-300">This game plays best with your phone held upright.</p>
+                <Button type="button" size="sm" variant="outline" onClick={() => setRotateOverlayDismissed(true)}>
                   Continue anyway
                 </Button>
               </div>

@@ -23,6 +23,21 @@ import {
   type DiscDuelSubmissionPayload,
 } from './engines/disc-duel.js';
 import {
+  FRUIT_CATCH_CATALOG_SEED,
+  FRUIT_CATCH_DIFFICULTY_PRESETS,
+  FRUIT_CATCH_ENGINE_VERSION,
+  sanitizeFruitCatchConfig,
+  validateAndScoreFruitCatch,
+} from './engines/fruit-catch.js';
+import {
+  BRICK_BLITZ_CATALOG_SEED,
+  BRICK_BLITZ_DIFFICULTY_PRESETS,
+  BRICK_BLITZ_ENGINE_VERSION,
+  sanitizeBrickBlitzConfig,
+  validateAndScoreBrickBlitz,
+} from './engines/brick-blitz.js';
+import type { PaddleSubmissionPayload } from './engines/paddle-common.js';
+import {
   normalizeDifficultyLabel,
   type CanonicalDifficulty,
   type GameEngineCatalogSeed,
@@ -70,6 +85,26 @@ export const GAME_ENGINE_REGISTRY: Record<GameEngineId, RegisteredGameEngineSpec
     >,
     sanitizeConfig: (raw, diff) =>
       sanitizeDiscDuelConfig(raw, diff) as unknown as Record<string, unknown>,
+  },
+  'fruit-catch': {
+    seed: FRUIT_CATCH_CATALOG_SEED,
+    engineVersion: FRUIT_CATCH_ENGINE_VERSION,
+    difficultyPresets: FRUIT_CATCH_DIFFICULTY_PRESETS as unknown as Record<
+      CanonicalDifficulty,
+      Record<string, unknown>
+    >,
+    sanitizeConfig: (raw, diff) =>
+      sanitizeFruitCatchConfig(raw, diff) as unknown as Record<string, unknown>,
+  },
+  'brick-blitz': {
+    seed: BRICK_BLITZ_CATALOG_SEED,
+    engineVersion: BRICK_BLITZ_ENGINE_VERSION,
+    difficultyPresets: BRICK_BLITZ_DIFFICULTY_PRESETS as unknown as Record<
+      CanonicalDifficulty,
+      Record<string, unknown>
+    >,
+    sanitizeConfig: (raw, diff) =>
+      sanitizeBrickBlitzConfig(raw, diff) as unknown as Record<string, unknown>,
   },
 };
 
@@ -128,6 +163,20 @@ export function validateAndScoreSession(params: {
         params.seed,
         sanitizeDiscDuelConfig(params.configSnapshot, diff),
         params.payload as unknown as DiscDuelSubmissionPayload,
+        params.authoritativeElapsedSeconds,
+      );
+    case 'fruit-catch':
+      return validateAndScoreFruitCatch(
+        params.seed,
+        sanitizeFruitCatchConfig(params.configSnapshot, diff),
+        params.payload as unknown as PaddleSubmissionPayload,
+        params.authoritativeElapsedSeconds,
+      );
+    case 'brick-blitz':
+      return validateAndScoreBrickBlitz(
+        params.seed,
+        sanitizeBrickBlitzConfig(params.configSnapshot, diff),
+        params.payload as unknown as PaddleSubmissionPayload,
         params.authoritativeElapsedSeconds,
       );
   }

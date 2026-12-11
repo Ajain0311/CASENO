@@ -15,6 +15,8 @@ export const GAME_ART: Record<string, string> = {
   'ocean-hunter': '/artwork/ocean-hunter-banner.svg',
   'nova-raid': '/artwork/nova-raid-banner.svg',
   'disc-duel': '/artwork/disc-duel-banner.svg',
+  'fruit-catch': '/artwork/fruit-catch-banner.svg',
+  'brick-blitz': '/artwork/brick-blitz-banner.svg',
 };
 
 export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardProps) {

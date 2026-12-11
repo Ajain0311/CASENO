@@ -1,3 +1,4 @@
+import { ensureDefaultGamesCatalog } from '../gaming/catalog-seed.service.js';
 import type { Prisma } from '@prisma/client';
 import {
   APP_CONFIG,
@@ -194,6 +195,7 @@ export async function getPlayerHome(actor: AuthContext): Promise<PlayerHomeDto> 
     return w.id;
   });
 
+  await ensureDefaultGamesCatalog();
   const [
     settings,
     coinPolicy,
@@ -356,6 +358,7 @@ export async function listPlayerGames(
     throw new ForbiddenAppError('Player access required.');
   }
   const prisma = requireDatabase();
+  await ensureDefaultGamesCatalog();
 
   const [enabledCategories, disabledCategories, favorites] = await Promise.all([
     prisma.gameCategory.findMany({

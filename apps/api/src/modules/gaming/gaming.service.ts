@@ -202,6 +202,12 @@ function buildEngineInitPayload(
         sessionDurationSeconds: configSnapshot.sessionDurationSeconds,
         aiDepth: configSnapshot.aiDepth,
       };
+    case 'fruit-catch':
+    case 'brick-blitz':
+      return {
+        sessionDurationSeconds: configSnapshot.sessionDurationSeconds,
+        startLives: configSnapshot.startLives,
+      };
   }
 }
 

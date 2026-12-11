@@ -37,7 +37,7 @@ export function normalizeDifficultyLabel(
   }
 }
 
-export type GameEngineId = 'ocean-hunter' | 'nova-raid' | 'disc-duel';
+export type GameEngineId = 'ocean-hunter' | 'nova-raid' | 'disc-duel' | 'fruit-catch' | 'brick-blitz';
 
 export const RETIRED_GAME_ENGINE_SLUGS = [
   'solitaire',

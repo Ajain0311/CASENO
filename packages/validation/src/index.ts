@@ -269,7 +269,13 @@ const difficultyEnum = z.enum([
   'expert',
 ]);
 
-export const gameEngineKeyEnum = z.enum(['ocean-hunter', 'nova-raid', 'disc-duel']);
+export const gameEngineKeyEnum = z.enum([
+  'ocean-hunter',
+  'nova-raid',
+  'disc-duel',
+  'fruit-catch',
+  'brick-blitz',
+]);
 
 export const oceanHunterFishSpeciesSchema = z
   .object({
@@ -490,7 +496,58 @@ export const discDuelConfigSchema = z
   .strict()
   .superRefine(refineCompetitive);
 
+export const fruitCatchConfigSchema = z
+  .object({
+    ...competitiveConfigShape,
+    sessionDurationSeconds: z.number().int().min(30).max(300).optional(),
+    basketWidth: z.number().int().min(50).max(200).optional(),
+    basketSpeed: z.number().int().min(200).max(1200).optional(),
+    startLives: z.number().int().min(1).max(6).optional(),
+    missesPerLife: z.number().int().min(1).max(20).optional(),
+    baseFallSpeed: z.number().int().min(80).max(600).optional(),
+    waveSeconds: z.number().int().min(5).max(60).optional(),
+    waveSpeedStep: z.number().min(0).max(0.5).optional(),
+    spawnBaseMs: z.number().int().min(300).max(2500).optional(),
+    spawnMinMs: z.number().int().min(150).max(2000).optional(),
+    spawnStepMs: z.number().int().min(0).max(300).optional(),
+    bombBasePct: z.number().int().min(0).max(40).optional(),
+    bombMaxPct: z.number().int().min(0).max(60).optional(),
+    goldenPct: z.number().int().min(0).max(30).optional(),
+    comboEvery: z.number().int().min(1).max(20).optional(),
+    comboCap: z.number().int().min(1).max(8).optional(),
+    lifeBonusScore: z.number().int().min(0).max(3000).optional(),
+    soundEffectsEnabled: z.boolean().optional(),
+    masterVolume: z.number().min(0).max(1).optional(),
+  })
+  .strict()
+  .superRefine(refineCompetitive);
+
+export const brickBlitzConfigSchema = z
+  .object({
+    ...competitiveConfigShape,
+    sessionDurationSeconds: z.number().int().min(30).max(600).optional(),
+    paddleWidth: z.number().int().min(40).max(200).optional(),
+    paddleSpeed: z.number().int().min(200).max(1400).optional(),
+    startLives: z.number().int().min(1).max(6).optional(),
+    ballRadius: z.number().int().min(4).max(14).optional(),
+    ballSpeed: z.number().int().min(200).max(600).optional(),
+    ballSpeedStep: z.number().int().min(0).max(120).optional(),
+    ballSpeedMax: z.number().int().min(200).max(700).optional(),
+    maxLevels: z.number().int().min(1).max(12).optional(),
+    brickFillPct: z.number().int().min(40).max(100).optional(),
+    tougherBrickPct: z.number().int().min(0).max(80).optional(),
+    comboCap: z.number().int().min(1).max(8).optional(),
+    levelBonusScore: z.number().int().min(0).max(5000).optional(),
+    lifeBonusScore: z.number().int().min(0).max(3000).optional(),
+    soundEffectsEnabled: z.boolean().optional(),
+    masterVolume: z.number().min(0).max(1).optional(),
+  })
+  .strict()
+  .superRefine(refineCompetitive);
+
 export const perGameConfigSchemas: Record<string, z.ZodTypeAny> = {
+  'fruit-catch': fruitCatchConfigSchema,
+  'brick-blitz': brickBlitzConfigSchema,
   'ocean-hunter': oceanHunterConfigSchema,
   'nova-raid': novaRaidConfigSchema,
   'disc-duel': discDuelConfigSchema,
@@ -1174,7 +1231,28 @@ export const completeDiscDuelPayloadSchema = z
   })
   .strict();
 
+export const completePaddlePayloadSchema = z
+  .object({
+    reportedScore: z.number().int().min(0).max(5_000_000),
+    durationSeconds: z.number().int().min(0).max(28_800),
+    elapsedMs: z.number().int().min(0).max(700_000),
+    moves: z
+      .array(
+        z
+          .object({
+            tMs: z.number().int().min(0).max(700_000),
+            x: z.number().min(0).max(480),
+          })
+          .strict(),
+      )
+      .max(40_000),
+    clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
+  })
+  .strict();
+
 export const perGameCompletionSchemas: Record<string, z.ZodTypeAny> = {
+  'fruit-catch': completePaddlePayloadSchema,
+  'brick-blitz': completePaddlePayloadSchema,
   'ocean-hunter': completeOceanHunterPayloadSchema,
   'nova-raid': completeNovaRaidPayloadSchema,
   'disc-duel': completeDiscDuelPayloadSchema,
