@@ -255,14 +255,17 @@ export default function DiscDuelGameView({
         </div>
       </div>
 
-      <div className={`relative flex items-center justify-center ${fullscreen ? 'min-h-0 flex-1' : ''}`}>
+      <div
+        className={`relative flex items-center justify-center ${fullscreen ? 'min-h-0 flex-1' : ''}`}
+        style={fullscreen ? { containerType: 'size' } : undefined}
+      >
         <div
           role="grid"
           aria-label="Disc Duel board"
           className="grid grid-cols-8 gap-[3px] rounded-xl bg-emerald-950 p-2 shadow-inner"
           style={
             fullscreen
-              ? { height: '100%', maxHeight: '100%', aspectRatio: '1 / 1', maxWidth: '100%' }
+              ? { width: 'min(100cqw, 100cqh)', height: 'min(100cqw, 100cqh)' }
               : { width: 'min(100%, 520px)', aspectRatio: '1 / 1' }
           }
         >
