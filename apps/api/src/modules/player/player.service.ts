@@ -238,19 +238,19 @@ export async function getPlayerHome(actor: AuthContext): Promise<PlayerHomeDto> 
     queryActiveAnnouncements(prisma),
   ]);
 
-  const enabledCategorySlugs = new Set(categoriesRaw.map((c) => c.slug.toLowerCase()));
+  const disabledCategoryRows = await prisma.gameCategory.findMany({
+    where: { isEnabled: false },
+    select: { slug: true },
+  });
+  const disabledCategorySlugs = new Set(disabledCategoryRows.map((c) => c.slug.toLowerCase()));
   const countByCat = new Map<string, number>();
+  // A game is hidden only when its category is explicitly disabled; games whose category
+  // has no registered row stay visible.
   const visibleGames = enabledGamesRaw.filter((g) => {
     const slug = g.category.toLowerCase();
-    // Allow if category is enabled or not registered as disabled in game_categories
-    const catExistsDisabled =
-      categoriesRaw.length > 0 && !enabledCategorySlugs.has(slug)
-        ? false
-        : true;
-    if (catExistsDisabled) {
-      countByCat.set(slug, (countByCat.get(slug) ?? 0) + 1);
-    }
-    return catExistsDisabled;
+    if (disabledCategorySlugs.has(slug)) return false;
+    countByCat.set(slug, (countByCat.get(slug) ?? 0) + 1);
+    return true;
   });
 
   const categories = categoriesRaw.map((c) =>
