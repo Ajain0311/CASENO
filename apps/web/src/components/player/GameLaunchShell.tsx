@@ -618,7 +618,14 @@ export function GameLaunchShell({
                   </strong>
                 </p>
               )}
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              {!settlementOn && (
+                <p className="text-[12px] leading-snug text-[var(--text-secondary)]">
+                  Free practice round: no coins are used or won. Reach{' '}
+                  <strong className="font-mono text-[var(--text-primary)]">{selectedTarget.toLocaleString()}+ pts</strong>{' '}
+                  to beat the goal.
+                </p>
+              )}
+              <div className={`flex flex-wrap items-center justify-center gap-2 ${!settlementOn ? 'hidden' : ''}`}>
                 {feeOptions.map((fee, idx) => {
                   const feeCheck = settlementOn
                     ? checkCoinAffordability({
@@ -644,7 +651,7 @@ export function GameLaunchShell({
                   );
                 })}
               </div>
-              <p className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+              <p className={`font-mono text-[11px] font-semibold text-[var(--text-primary)] ${!settlementOn ? 'hidden' : ''}`}>
                 Win: {selectedTarget}+ pts &rarr; +{selectedFee * 2} (2x) | Lose: -{selectedFee}
               </p>
               {settlementOn && affordability?.message && (
