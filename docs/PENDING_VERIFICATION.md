@@ -138,3 +138,11 @@ All TypeScript compilation, static builds, bundle secret-leakage checks, cryptog
 - **Return Processing Mode, Limits & Expiration Defaults**: Confirm initial Phase 6 defaults (`return_request.approval_required = true` / Manual Approval, `min_return_amount = 1`, `max_return_amount = 100,000`, `daily_player_return_limit = 200,000`, `max_pending_per_player = 3`, `player_cancellation_enabled = true`, `expiration_hours = 72`, `max_attachment_size_bytes = 5 MB`, `attachment_retention_days = 90`).
 - **Player Capacity Limit Counting Rule**: Confirm whether suspended Players under an Admin should continue counting toward `account.max_players_per_admin` (current Phase 4 default: all non-archived assigned Players count).
 - **Initial Demonstration Supply & Daily Limits**: Confirm initial defaults (`max_demonstration_supply = 1,000,000,000`, `max_issuance_per_operation = 10,000,000`, `daily_super_admin_issuance_limit = 100,000,000`, `daily_super_admin_allocation_limit = 50,000,000`, `daily_admin_allocation_limit = 1,000,000`) with BA before production launch.
+
+## 10. Competitive Settlement Gate (AGENTS.md §4A rule 10): Nova Raid and Disc Duel
+- [x] **Owner's written approval (recorded 2026-12-11):** the project owner instructed, in the development session, that Nova Raid and Disc Duel use exactly the same coin entry, payout and settlement system as Ocean Hunter, with no change to the transaction code. The flag is set per game by the Super Admin through the audited configuration form (`walletSettlementEnabled`); code defaults remain `false`.
+- [ ] Independent transaction security review (`docs/GAME_TRANSACTION_SECURITY_REVIEW.md`): still open; not performed by the owner approval above.
+- [ ] Legal/compliance sign-off (`docs/GAMING_COMPLIANCE_REVIEW.md`): still open.
+- [ ] Double-settlement, concurrency, reconciliation and replay-attack test suite: still open (replay/tamper checks for both engines exist in `verify-phase8.ts`).
+- [ ] Isolated preview-environment run with test wallets: still open.
+- Note: no settlement or ledger code was changed for these games; they use the shared Ocean Hunter settlement path in `gaming.service.ts`.
