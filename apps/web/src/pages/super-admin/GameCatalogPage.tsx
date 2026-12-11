@@ -298,7 +298,7 @@ export function GameCatalogPage() {
             }}
           >
             <Sparkles className="h-4 w-4" />
-            Initialize 6 Default Engines
+            Add missing default games
           </Button>
           <Button
             size="sm"
