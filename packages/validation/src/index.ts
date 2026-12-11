@@ -269,7 +269,7 @@ const difficultyEnum = z.enum([
   'expert',
 ]);
 
-export const gameEngineKeyEnum = z.enum(['ocean-hunter']);
+export const gameEngineKeyEnum = z.enum(['ocean-hunter', 'nova-raid', 'disc-duel']);
 
 export const oceanHunterFishSpeciesSchema = z
   .object({
@@ -397,8 +397,103 @@ const legacySafeGameConfigSchema = z
   })
   .strict();
 
+const competitiveConfigShape = {
+  gameMode: z.enum(['FREE_PRACTICE', 'COMPETITIVE']).optional(),
+  entryFeeOptions: z.array(z.number().int().positive().max(10000)).length(4).optional(),
+  defaultEntryFee: z.number().int().positive().max(10000).optional(),
+  targetScoreByFee: z.array(z.number().int().min(100).max(100000)).length(4).optional(),
+  winMultiplier: z.literal(2).optional(),
+  maxPayoutPerSession: z.number().int().positive().max(100000).optional(),
+  dailyNetWinCap: z.number().int().min(100).max(500000).optional(),
+  dailyEntryLimit: z.number().int().min(1).max(200).optional(),
+  sessionCooldown: z.number().int().min(0).max(300).optional(),
+  walletSettlementEnabled: z.boolean().optional(),
+};
+
+function refineCompetitive(
+  cfg: {
+    entryFeeOptions?: number[];
+    winMultiplier?: number;
+    maxPayoutPerSession?: number;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const opts = cfg.entryFeeOptions ?? [10, 20, 50, 100];
+  if (cfg.entryFeeOptions) {
+    for (let i = 0; i < 3; i += 1) {
+      if (cfg.entryFeeOptions[i]! >= cfg.entryFeeOptions[i + 1]!) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['entryFeeOptions'],
+          message: 'entryFeeOptions must be strictly ascending.',
+        });
+        break;
+      }
+    }
+  }
+  const minPayout = Math.max(...opts) * (cfg.winMultiplier ?? 2);
+  if (cfg.maxPayoutPerSession !== undefined && cfg.maxPayoutPerSession < minPayout) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['maxPayoutPerSession'],
+      message: `maxPayoutPerSession must be at least ${minPayout} (max entry fee * multiplier).`,
+    });
+  }
+}
+
+export const novaRaidConfigSchema = z
+  .object({
+    ...competitiveConfigShape,
+    sessionDurationSeconds: z.number().int().min(30).max(600).optional(),
+    fireRateMs: z.number().int().min(100).max(600).optional(),
+    bulletSpeed: z.number().int().min(300).max(1400).optional(),
+    shipSpeed: z.number().int().min(150).max(900).optional(),
+    startLives: z.number().int().min(1).max(6).optional(),
+    startBombs: z.number().int().min(0).max(5).optional(),
+    maxBombs: z.number().int().min(0).max(6).optional(),
+    waveSeconds: z.number().int().min(10).max(120).optional(),
+    maxWaves: z.number().int().min(1).max(12).optional(),
+    waveSpeedStep: z.number().min(0).max(0.4).optional(),
+    spawnBaseMs: z.number().int().min(400).max(3000).optional(),
+    spawnMinMs: z.number().int().min(200).max(2000).optional(),
+    enemyBulletSpeed: z.number().int().min(100).max(600).optional(),
+    asteroidsEnabled: z.boolean().optional(),
+    powerUpsEnabled: z.boolean().optional(),
+    powerUpDropPct: z.number().int().min(0).max(60).optional(),
+    shieldSeconds: z.number().int().min(1).max(30).optional(),
+    invulnMs: z.number().int().min(300).max(5000).optional(),
+    bossEnabled: z.boolean().optional(),
+    bossIntervalSeconds: z.number().int().min(20).max(300).optional(),
+    bossHp: z.number().int().min(20).max(400).optional(),
+    bossScoreValue: z.number().int().min(200).max(20000).optional(),
+    comboWindowMs: z.number().int().min(600).max(5000).optional(),
+    comboCap: z.number().int().min(1).max(8).optional(),
+    lifeBonusScore: z.number().int().min(0).max(5000).optional(),
+    difficultySpeedMultiplier: z.number().min(0.5).max(2.5).optional(),
+    soundEffectsEnabled: z.boolean().optional(),
+    particlesEnabled: z.boolean().optional(),
+    screenShakeEnabled: z.boolean().optional(),
+    masterVolume: z.number().min(0).max(1).optional(),
+  })
+  .strict()
+  .superRefine(refineCompetitive);
+
+export const discDuelConfigSchema = z
+  .object({
+    ...competitiveConfigShape,
+    sessionDurationSeconds: z.number().int().min(60).max(1800).optional(),
+    aiDepth: z.number().int().min(1).max(5).optional(),
+    showLegalMoves: z.boolean().optional(),
+    soundEffectsEnabled: z.boolean().optional(),
+    masterVolume: z.number().min(0).max(1).optional(),
+  })
+  .strict()
+  .superRefine(refineCompetitive);
+
 export const perGameConfigSchemas: Record<string, z.ZodTypeAny> = {
   'ocean-hunter': oceanHunterConfigSchema,
+  'nova-raid': novaRaidConfigSchema,
+  'disc-duel': discDuelConfigSchema,
 };
 
 export const createGameCatalogSchema = z.object({
@@ -1041,8 +1136,48 @@ export const completeOceanHunterPayloadSchema = z
   })
   .strict();
 
+export const completeNovaRaidPayloadSchema = z
+  .object({
+    reportedScore: z.number().int().min(0).max(5_000_000),
+    durationSeconds: z.number().int().min(0).max(28_800),
+    elapsedMs: z.number().int().min(0).max(960_000),
+    moves: z
+      .array(
+        z
+          .object({
+            tMs: z.number().int().min(0).max(960_000),
+            y: z.number().min(0).max(560),
+          })
+          .strict(),
+      )
+      .max(50_000),
+    bombs: z.array(z.number().int().min(0).max(960_000)).max(40),
+    clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
+  })
+  .strict();
+
+export const completeDiscDuelPayloadSchema = z
+  .object({
+    reportedScore: z.number().int().min(0).max(100_000),
+    durationSeconds: z.number().int().min(0).max(28_800),
+    moves: z
+      .array(
+        z
+          .object({
+            tMs: z.number().int().min(0).max(2_000_000),
+            cell: z.number().int().min(0).max(63),
+          })
+          .strict(),
+      )
+      .max(40),
+    clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
+  })
+  .strict();
+
 export const perGameCompletionSchemas: Record<string, z.ZodTypeAny> = {
   'ocean-hunter': completeOceanHunterPayloadSchema,
+  'nova-raid': completeNovaRaidPayloadSchema,
+  'disc-duel': completeDiscDuelPayloadSchema,
 };
 
 export const completeGameSessionSchema = z

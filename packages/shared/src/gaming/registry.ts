@@ -7,6 +7,22 @@ import {
   type OceanHunterSubmissionPayload,
 } from './engines/ocean-hunter.js';
 import {
+  NOVA_RAID_CATALOG_SEED,
+  NOVA_RAID_DIFFICULTY_PRESETS,
+  NOVA_RAID_ENGINE_VERSION,
+  sanitizeNovaRaidConfig,
+  validateAndScoreNovaRaid,
+  type NovaRaidSubmissionPayload,
+} from './engines/nova-raid.js';
+import {
+  DISC_DUEL_CATALOG_SEED,
+  DISC_DUEL_DIFFICULTY_PRESETS,
+  DISC_DUEL_ENGINE_VERSION,
+  sanitizeDiscDuelConfig,
+  validateAndScoreDiscDuel,
+  type DiscDuelSubmissionPayload,
+} from './engines/disc-duel.js';
+import {
   normalizeDifficultyLabel,
   type CanonicalDifficulty,
   type GameEngineCatalogSeed,
@@ -34,6 +50,26 @@ export const GAME_ENGINE_REGISTRY: Record<GameEngineId, RegisteredGameEngineSpec
     >,
     sanitizeConfig: (raw, diff) =>
       sanitizeOceanHunterConfig(raw, diff) as unknown as Record<string, unknown>,
+  },
+  'nova-raid': {
+    seed: NOVA_RAID_CATALOG_SEED,
+    engineVersion: NOVA_RAID_ENGINE_VERSION,
+    difficultyPresets: NOVA_RAID_DIFFICULTY_PRESETS as unknown as Record<
+      CanonicalDifficulty,
+      Record<string, unknown>
+    >,
+    sanitizeConfig: (raw, diff) =>
+      sanitizeNovaRaidConfig(raw, diff) as unknown as Record<string, unknown>,
+  },
+  'disc-duel': {
+    seed: DISC_DUEL_CATALOG_SEED,
+    engineVersion: DISC_DUEL_ENGINE_VERSION,
+    difficultyPresets: DISC_DUEL_DIFFICULTY_PRESETS as unknown as Record<
+      CanonicalDifficulty,
+      Record<string, unknown>
+    >,
+    sanitizeConfig: (raw, diff) =>
+      sanitizeDiscDuelConfig(raw, diff) as unknown as Record<string, unknown>,
   },
 };
 
@@ -78,6 +114,20 @@ export function validateAndScoreSession(params: {
         params.seed,
         sanitizeOceanHunterConfig(params.configSnapshot, diff),
         params.payload as unknown as OceanHunterSubmissionPayload,
+        params.authoritativeElapsedSeconds,
+      );
+    case 'nova-raid':
+      return validateAndScoreNovaRaid(
+        params.seed,
+        sanitizeNovaRaidConfig(params.configSnapshot, diff),
+        params.payload as unknown as NovaRaidSubmissionPayload,
+        params.authoritativeElapsedSeconds,
+      );
+    case 'disc-duel':
+      return validateAndScoreDiscDuel(
+        params.seed,
+        sanitizeDiscDuelConfig(params.configSnapshot, diff),
+        params.payload as unknown as DiscDuelSubmissionPayload,
         params.authoritativeElapsedSeconds,
       );
   }

@@ -21,8 +21,14 @@ import {
   type CreateGameCatalogInput,
 } from '@caseno/validation';
 import { Badge } from '@/components/ui/badge';
-import { sanitizeOceanHunterConfig, type OceanHunterConfig } from '@caseno/shared/gaming';
+import {
+  isRegisteredGameEngine,
+  resolveEffectiveEngineConfig,
+  sanitizeOceanHunterConfig,
+  type OceanHunterConfig,
+} from '@caseno/shared/gaming';
 import { TypedGameConfigForm } from '@/components/super-admin/TypedGameConfigForm';
+import { GenericGameConfigForm } from '@/components/super-admin/GenericGameConfigForm';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -69,6 +75,17 @@ import { useAppStore } from '@/stores/useAppStore';
 
 const ALL_DIFFICULTIES: FreePlayDifficulty[] = ['easy', 'medium', 'hard', 'expert'];
 
+function sanitizeForEngine(
+  engineKey: string | null | undefined,
+  raw: Record<string, unknown>,
+  difficulty: string,
+): OceanHunterConfig {
+  if (isRegisteredGameEngine(engineKey) && engineKey !== 'ocean-hunter') {
+    return resolveEffectiveEngineConfig(engineKey, raw, difficulty) as unknown as OceanHunterConfig;
+  }
+  return sanitizeOceanHunterConfig(raw, difficulty);
+}
+
 export function GameCatalogPage() {
   const pushToast = useAppStore((s) => s.pushToast);
   const gamesQuery = useGameCatalogQuery();
@@ -98,6 +115,7 @@ export function GameCatalogPage() {
     'hard',
     'expert',
   ]);
+  const [cfgEngineKey, setCfgEngineKey] = useState<string | null>(null);
   const [cfgTypedConfig, setCfgTypedConfig] = useState<OceanHunterConfig>(() =>
     sanitizeOceanHunterConfig({}, 'medium'),
   );
@@ -218,7 +236,8 @@ export function GameCatalogPage() {
         ? game.supportedDifficulties
         : ['easy', 'medium', 'hard', 'expert'],
     );
-    setCfgTypedConfig(sanitizeOceanHunterConfig(game.gameConfig ?? {}, 'medium'));
+    setCfgEngineKey(game.engineKey ?? null);
+    setCfgTypedConfig(sanitizeForEngine(game.engineKey, game.gameConfig ?? {}, 'medium'));
     setCfgReason('');
   };
 
@@ -1282,10 +1301,7 @@ export function GameCatalogPage() {
                       className="capitalize"
                       onClick={() =>
                         setCfgTypedConfig(
-                          sanitizeOceanHunterConfig(
-                            preset as Record<string, unknown>,
-                            diff,
-                          ),
+                          sanitizeForEngine(cfgEngineKey, preset as Record<string, unknown>, diff),
                         )
                       }
                     >
@@ -1296,7 +1312,14 @@ export function GameCatalogPage() {
               </div>
             )}
 
-            <TypedGameConfigForm value={cfgTypedConfig} onChange={setCfgTypedConfig} />
+            {cfgEngineKey && cfgEngineKey !== 'ocean-hunter' ? (
+              <GenericGameConfigForm
+                value={cfgTypedConfig as unknown as Record<string, unknown>}
+                onChange={(next) => setCfgTypedConfig(next as unknown as OceanHunterConfig)}
+              />
+            ) : (
+              <TypedGameConfigForm value={cfgTypedConfig} onChange={setCfgTypedConfig} />
+            )}
 
             <div className="space-y-1">
               <Label htmlFor="cfg-reason">Audit Change Reason</Label>

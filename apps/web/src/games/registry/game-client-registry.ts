@@ -14,6 +14,8 @@ const CLIENT_GAME_LOADERS: Record<
   () => Promise<{ default: ComponentType<GameEngineProps> }>
 > = {
   'ocean-hunter': () => import('../ocean-hunter/OceanHunterGame'),
+  'nova-raid': () => import('../nova-raid/NovaRaidGame'),
+  'disc-duel': () => import('../disc-duel/DiscDuelGame'),
 };
 
 const cachedComponents = new Map<GameEngineId, LazyGameComponent>();

@@ -131,6 +131,11 @@ export function GameLaunchShell({
   const jellyJamSec = (cfgNum('jellyfishJamMs', 1200) / 1000).toFixed(1);
   const octopusPoints = cfgNum('octopusScoreValue', 350);
   const roundSeconds = cfgNum('sessionDurationSeconds', 180);
+  const needsLandscape = resolvedEngineKey === 'ocean-hunter' || resolvedEngineKey === 'nova-raid';
+  const roundLabel =
+    Math.round(roundSeconds / 60) >= 1 ? `${Math.round(roundSeconds / 60)} min` : `${roundSeconds}s`;
+  const novaLives = cfgNum('startLives', 3);
+  const novaBombs = cfgNum('startBombs', 2);
   const affordability = settlementOn
     ? checkCoinAffordability({
         wallet,
@@ -662,16 +667,34 @@ export function GameLaunchShell({
                 )}
             </div>
             <ul className="w-full space-y-1 text-left text-[11px] leading-snug text-[var(--text-secondary)]">
-              <li>
-                Reach the goal within {Math.round(roundSeconds / 60) >= 1 ? `${Math.round(roundSeconds / 60)} min` : `${roundSeconds}s`}. Chain quick captures for combo multipliers.
-              </li>
-              <li>
-                <strong className="text-[var(--text-primary)]">Octopus</strong> (+{octopusPoints}) squirts ink when hit. Ink blocks your shots, so aim around it.
-              </li>
-              <li>
-                <strong className="text-[var(--status-danger-fg)]">Jellyfish</strong>: don&apos;t shoot! -{jellyPenalty} pts and your cannon jams {jellyJamSec}s.
-              </li>
-              <li>Final seconds are a frenzy: faster fish, more targets.</li>
+              {resolvedEngineKey === 'nova-raid' ? (
+                <>
+                  <li>
+                    Steer up and down (your ship fires automatically). Survive {roundLabel} with {novaLives} lives and reach the goal.
+                  </li>
+                  <li>
+                    Grab <strong className="text-[var(--text-primary)]">P</strong> power, <strong className="text-[var(--text-primary)]">S</strong> shield and <strong className="text-[var(--text-primary)]">B</strong> bomb pickups. You start with {novaBombs} nova bombs that clear enemy fire.
+                  </li>
+                  <li>Quick kills build a combo. Beat the mothership for a big bonus; surviving lives add points at the end.</li>
+                </>
+              ) : resolvedEngineKey === 'disc-duel' ? (
+                <>
+                  <li>You play the dark discs and move first. Trap house discs in a line to flip them.</li>
+                  <li>Finish the whole game with a big enough lead to reach the goal. Leaving early scores zero.</li>
+                  <li>Corners are strong; squares next to corners are risky.</li>
+                </>
+              ) : (
+                <>
+                  <li>Reach the goal within {roundLabel}. Chain quick captures for combo multipliers.</li>
+                  <li>
+                    <strong className="text-[var(--text-primary)]">Octopus</strong> (+{octopusPoints}) squirts ink when hit. Ink blocks your shots, so aim around it.
+                  </li>
+                  <li>
+                    <strong className="text-[var(--status-danger-fg)]">Jellyfish</strong>: don&apos;t shoot! -{jellyPenalty} pts and your cannon jams {jellyJamSec}s.
+                  </li>
+                  <li>Final seconds are a frenzy: faster fish, more targets.</li>
+                </>
+              )}
             </ul>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
               Virtual coins have no monetary value.
@@ -711,12 +734,12 @@ export function GameLaunchShell({
           </div>
         ) : (
           <div className={isAnyFullscreen ? 'relative flex flex-1 min-h-0 flex-col touch-none overscroll-none' : 'relative touch-none overscroll-none'}>
-            {isPortraitMobile && !rotateOverlayDismissed && (
+            {needsLandscape && isPortraitMobile && !rotateOverlayDismissed && (
               <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 rounded-[var(--radius-md)] bg-[#03192b]/90 p-6 text-center text-white backdrop-blur-sm">
                 <Smartphone className="h-10 w-10 rotate-90 text-sky-400" />
                 <p className="text-base font-bold">Rotate your phone</p>
                 <p className="max-w-xs text-xs text-slate-300">
-                  Landscape orientation gives you the full underwater arcade view.
+                  Landscape orientation gives you the full arcade view.
                 </p>
                 <Button
                   type="button"

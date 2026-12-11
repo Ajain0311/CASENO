@@ -191,6 +191,17 @@ function buildEngineInitPayload(
         speciesCount: Array.isArray(cfg.fishSpecies) ? cfg.fishSpecies.length : 0,
       };
     }
+    case 'nova-raid':
+      return {
+        sessionDurationSeconds: configSnapshot.sessionDurationSeconds,
+        startLives: configSnapshot.startLives,
+        startBombs: configSnapshot.startBombs,
+      };
+    case 'disc-duel':
+      return {
+        sessionDurationSeconds: configSnapshot.sessionDurationSeconds,
+        aiDepth: configSnapshot.aiDepth,
+      };
   }
 }
 

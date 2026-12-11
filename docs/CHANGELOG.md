@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.13.0] - 2026-12-11 (Two new games: Nova Raid and Disc Duel)
+
+- **Nova Raid** (arcade, engine 1.0.0): original side-scrolling space shooter. Steer the ship, auto-fire, power/shield/bomb pickups, waves, mothership boss, combo scoring. Server replays the move/bomb log in a shared deterministic sim; any score mismatch is REJECTED (entry refunded).
+- **Disc Duel** (strategy, engine 1.0.0): original 8x8 flip-and-capture board duel vs a fixed, seeded house AI. Score only counts for a finished game (leaving early scores 0). Server replays every move and the AI.
+- Both use the shared competitive config (entry fee tiers, goal per tier, 2x payout, caps) and ignore per-player difficulty/progression, so odds are identical for every player. Settlement stays behind `walletSettlementEnabled` (off).
+- Super Admin game config form is now engine-aware (generic typed editor for the new engines); lobby/card art for both games.
+- Bench (code defaults, bots): Nova Raid goal 13,000 at the 50-coin tier: strong bot ~40-55%, casual bot ~0%. Disc Duel goal 3,200: depth-4 bot ~52%, depth-3 ~26%, greedy/random 0%. Goals are code defaults; stored DB config for new games is created by catalog seeding.
+- Ops note: run catalog seeding (Super Admin or `pnpm seed:games`) once after deploy to create the two game rows.
+
 ## [0.12.0] - 2026-12-11 (Ocean Hunter 1.1.0: harder, richer gameplay + smoother launch flow)
 
 ### Gameplay (engine 1.0.0 -> 1.1.0, applies identically to every player)

@@ -11,6 +11,12 @@ interface GameCardProps {
   favoritePending?: boolean;
 }
 
+export const GAME_ART: Record<string, string> = {
+  'ocean-hunter': '/artwork/ocean-hunter-banner.svg',
+  'nova-raid': '/artwork/nova-raid-banner.svg',
+  'disc-duel': '/artwork/disc-duel-banner.svg',
+};
+
 export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardProps) {
   const isMaintenance = game.availabilityState === 'MAINTENANCE';
   const isComingSoon = game.availabilityState === 'COMING_SOON';
@@ -18,9 +24,9 @@ export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardPr
   return (
     <article className="group flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] transition-all duration-150 hover:border-[var(--player-accent-electric)]">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--player-surface-interactive)]">
-        {game.thumbnailRef || game.slug === 'ocean-hunter' ? (
+        {game.thumbnailRef || GAME_ART[game.slug] ? (
           <img
-            src={game.thumbnailRef ?? '/artwork/ocean-hunter-banner.svg'}
+            src={game.thumbnailRef ?? GAME_ART[game.slug]}
             alt={`${game.name} artwork`}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"

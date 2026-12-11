@@ -3,7 +3,15 @@ import assert from 'node:assert/strict';
 import { getSettingDefinition } from '@caseno/config';
 import {
   ALLOWED_GAME_SESSION_TRANSITIONS,
+  DiscDuelGame,
   GAME_ENGINE_REGISTRY,
+  legalMoves,
+  NOVA_STEP_MS,
+  NovaRaidSim,
+  sanitizeDiscDuelConfig,
+  sanitizeNovaRaidConfig,
+  validateAndScoreDiscDuel,
+  validateAndScoreNovaRaid,
   isRegisteredGameEngine,
   isTerminalGameSessionStatus,
   OCEAN_HUNTER_HEIGHT,
@@ -38,8 +46,61 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
   const verifySetting = getSettingDefinition('game.require_verified_scores_for_achievements');
   assert.equal(verifySetting?.editable, false, 'Security invariant must not be editable');
 
-  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 1);
+  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 3);
   assert.equal(isRegisteredGameEngine('ocean-hunter'), true);
+  assert.equal(isRegisteredGameEngine('nova-raid'), true);
+  assert.equal(isRegisteredGameEngine('disc-duel'), true);
+
+  // Nova Raid + Disc Duel: honest replay verifies, tampering is rejected, configs are strict.
+  const nc = sanitizeNovaRaidConfig({}, 'medium');
+  const nsim = new NovaRaidSim('verify-nova', nc);
+  const nmoves: Array<{ tMs: number; y: number }> = [];
+  for (let i = 0; i < 1500 && !nsim.over; i += 1) {
+    if (i % 10 === 0) {
+      const y = 80 + ((i * 37) % 400);
+      nsim.setTargetY(y);
+      nmoves.push({ tMs: nsim.elapsedMs, y });
+    }
+    nsim.step(NOVA_STEP_MS);
+  }
+  const npayload = {
+    reportedScore: nsim.score,
+    durationSeconds: Math.round(nsim.elapsedMs / 1000),
+    elapsedMs: nsim.elapsedMs,
+    moves: nmoves,
+    bombs: [] as number[],
+  };
+  assert.equal(validateAndScoreNovaRaid('verify-nova', nc, npayload, 999).validationStatus, 'VERIFIED');
+  assert.equal(
+    validateAndScoreNovaRaid('verify-nova', nc, { ...npayload, reportedScore: npayload.reportedScore + 1 }, 999)
+      .validationStatus,
+    'REJECTED',
+  );
+  const dcfg = sanitizeDiscDuelConfig({}, 'medium');
+  const dgame = new DiscDuelGame('verify-disc', dcfg.aiDepth);
+  const dmoves: Array<{ tMs: number; cell: number }> = [];
+  let dt = 500;
+  while (!dgame.over) {
+    const cell = legalMoves(dgame.board, 1)[0]!;
+    dt += 800;
+    dmoves.push({ tMs: dt, cell });
+    dgame.playerMove(cell);
+  }
+  const dpayload = { reportedScore: dgame.finalScore(), durationSeconds: Math.ceil(dt / 1000), moves: dmoves };
+  assert.equal(validateAndScoreDiscDuel('verify-disc', dcfg, dpayload, 9999).validationStatus, 'VERIFIED');
+  assert.equal(
+    validateAndScoreDiscDuel('verify-disc', dcfg, { ...dpayload, reportedScore: dpayload.reportedScore + 100 }, 9999)
+      .validationStatus,
+    'REJECTED',
+  );
+  assert.equal(
+    validateAndScoreDiscDuel('verify-disc', dcfg, { reportedScore: 4000, durationSeconds: 5, moves: dmoves.slice(0, 3) }, 9999)
+      .validationStatus,
+    'REJECTED',
+    'unfinished disc game cannot claim a score',
+  );
+  assert.equal(perGameConfigSchemas['nova-raid']!.safeParse({ bogusKey: 1 }).success, false);
+  assert.equal(perGameConfigSchemas['disc-duel']!.safeParse({ aiDepth: 3 }).success, true);
   assert.equal(RETIRED_GAME_ENGINE_SLUGS.length, 6);
   for (const retiredSlug of RETIRED_GAME_ENGINE_SLUGS) {
     assert.equal(isRegisteredGameEngine(retiredSlug), false, `${retiredSlug} must be retired`);

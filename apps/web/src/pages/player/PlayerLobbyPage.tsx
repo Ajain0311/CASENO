@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
+import { GAME_ART } from '@/components/player/GameCard';
 import { Link } from 'react-router-dom';
 import type { PlayerGameCardDto } from '@caseno/shared';
 import { GameCard } from '@/components/player/GameCard';
@@ -146,9 +147,7 @@ export function PlayerLobbyPage() {
               <img
                 src={
                   data.featuredGames[0].thumbnailRef ??
-                  (data.featuredGames[0].slug === 'ocean-hunter'
-                    ? '/artwork/ocean-hunter-banner.svg'
-                    : '/artwork/ocean-hunter-banner.svg')
+                  (GAME_ART[data.featuredGames[0].slug] ?? '/artwork/ocean-hunter-banner.svg')
                 }
                 alt={`${data.featuredGames[0].name} featured banner`}
                 loading="lazy"
