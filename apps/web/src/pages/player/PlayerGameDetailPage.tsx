@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Gamepad2, Heart, Info, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Gamepad2, Heart, ShieldCheck } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import type {
   FreePlayDifficulty,
@@ -14,7 +14,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -277,8 +276,8 @@ export function PlayerGameDetailPage() {
         </Button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div>
+        <div className="space-y-6">
           {!activeSession && (
             <Card className="overflow-hidden">
               {game.thumbnailRef ? (
@@ -339,47 +338,12 @@ export function PlayerGameDetailPage() {
               void handleStartSession();
             }}
           />
+          <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[var(--text-muted)]">
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
+            Same rules and odds for every player. Virtual coins have no monetary value.
+          </p>
         </div>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Game Rules & Fairness</CardTitle>
-              <CardDescription>
-                Transparent goals and fair progression after wins.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" />
-                {game.transparentMechanicsNotice}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Rules & Instructions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-              <p>{game.instructions ?? game.instructionsNotice}</p>
-              <div className="rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] p-3">
-                <p className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
-                  <Info className="h-3.5 w-3.5" />
-                  Accessibility & Session Policy
-                </p>
-                <p className="mt-1">
-                  {game.accessibilityInfo ??
-                    'Keyboard navigation, touch controls, high-contrast badges, and reduced-motion preferences are supported.'}
-                </p>
-                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                  Max session length: {game.maxSessionDurationMinutes} minutes • Config v
-                  {game.configVersion} • Engine v{game.engineVersion ?? '1.0.0'}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
       </div>
     </div>
   );

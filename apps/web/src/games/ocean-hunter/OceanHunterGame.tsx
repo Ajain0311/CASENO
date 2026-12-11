@@ -6,6 +6,19 @@ import type { GameEngineProps } from '../core/types';
 import { OceanHunterScene, type OceanHunterHudSnapshot } from './OceanHunterScene';
 import { oceanAudio } from './ocean-audio';
 
+/** JSON.stringify with sorted keys so equal configs always produce the same string. */
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    return `{${Object.keys(obj)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
 export default function OceanHunterGame({
   seed,
   difficulty,
@@ -27,7 +40,7 @@ export default function OceanHunterGame({
 
   // The server returns a fresh configSnapshot object after every pause/resume. Key the game on
   // its serialized content so those refreshes never tear down and restart a running round.
-  const snapshotKey = useMemo(() => JSON.stringify(configSnapshot), [configSnapshot]);
+  const snapshotKey = useMemo(() => stableStringify(configSnapshot), [configSnapshot]);
   const config = useMemo(
     () => sanitizeOceanHunterConfig(JSON.parse(snapshotKey) as Record<string, unknown>, difficulty),
     [snapshotKey, difficulty],

@@ -243,6 +243,13 @@ export function GameLaunchShell({
     }
   };
 
+  // A new round (or a result screen) must never inherit the previous round's paused / confirm state.
+  const sessionId = authorizedSession?.sessionId;
+  useEffect(() => {
+    setPaused(false);
+    setExitConfirmOpen(false);
+  }, [sessionId, completionResult]);
+
   const handleTogglePause = useCallback(() => {
     const next = !paused;
     setPaused(next);
@@ -503,10 +510,11 @@ export function GameLaunchShell({
               >
                 {completionResult.result.outcome === 'WIN'
                   ? 'YOU WIN!'
-                  : completionResult.result.validationStatus === 'REJECTED' ||
-                      completionResult.result.validationStatus === 'FLAGGED'
-                    ? 'ROUND CHECKED'
-                    : 'ROUND OVER'}
+                  : completionResult.result.validationStatus === 'REJECTED'
+                    ? 'ROUND INVALID'
+                    : completionResult.result.validationStatus === 'FLAGGED'
+                      ? 'ROUND UNDER REVIEW'
+                      : 'ROUND OVER'}
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Goal: {(completionResult.session.targetScore ?? selectedTarget).toLocaleString()} pts
@@ -532,9 +540,15 @@ export function GameLaunchShell({
                           : `Entry Refunded (${completionResult.session.settlementStatus})`}
                   </p>
                 )}
-              {completionResult.result.validationNotes && (
+              {completionResult.result.validationStatus === 'REJECTED' && (
                 <p className="mt-2 text-[11px] text-[var(--text-muted)]">
-                  {completionResult.result.validationNotes}
+                  We couldn&apos;t verify this round, so no result was recorded and any entry was
+                  returned.
+                </p>
+              )}
+              {completionResult.result.validationStatus === 'FLAGGED' && (
+                <p className="mt-2 text-[11px] text-[var(--text-muted)]">
+                  This round is getting a quick check before it is finalised.
                 </p>
               )}
             </div>
