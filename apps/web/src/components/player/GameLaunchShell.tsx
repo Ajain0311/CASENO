@@ -127,8 +127,8 @@ export function GameLaunchShell({
   const settlementOn = cfg.walletSettlementEnabled === true && cfg.gameMode === 'COMPETITIVE';
   const cfgNum = (key: string, fallback: number) =>
     typeof cfg[key] === 'number' ? (cfg[key] as number) : fallback;
-  const jellyPenalty = cfgNum('jellyfishPenalty', 150);
-  const jellyJamSec = (cfgNum('jellyfishJamMs', 1000) / 1000).toFixed(1);
+  const jellyPenalty = cfgNum('jellyfishPenalty', 200);
+  const jellyJamSec = (cfgNum('jellyfishJamMs', 1200) / 1000).toFixed(1);
   const octopusPoints = cfgNum('octopusScoreValue', 350);
   const roundSeconds = cfgNum('sessionDurationSeconds', 180);
   const affordability = settlementOn

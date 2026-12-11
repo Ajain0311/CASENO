@@ -8,7 +8,7 @@
 - **Kraken boss** now squirts ink at the cannon on a fixed cadence.
 - **Pacing**: faster wave speed ramp (`levelSpeedStep`), wider fish wobble per wave, tighter combo window (`comboWindowMs`), slower reload at higher cannon power (`powerCooldownStep`), final-seconds Frenzy (`frenzyFinalSeconds`).
 - All new values are typed, bounded, Zod-validated config keys with defaults; stored configs without them fall back to the defaults on both client and server. The deterministic server replay simulates every mechanic, so scores stay server-verified.
-- Bench (bot players, medium preset, 7,500 goal): previous build ~100% win for sloppy bots; new build ~39% for a casual profile, ~100% for a skilled profile.
+- Bench (bot players, medium preset, 7,500 goal): previous build ~100% win for sloppy bots; new build vs the 14,000 goal: near-perfect aimbot ~76%, very good player ~35%, casual 0%.
 
 ### Launch flow & performance
 - Exit now ends the round and shows the verified score/result instead of abandoning it (a confirm appears only when coin settlement is on). The old confirm dialog rendered outside the fullscreen element, so in fullscreen it was invisible and Exit looked broken.
