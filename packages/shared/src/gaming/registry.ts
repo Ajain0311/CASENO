@@ -170,6 +170,9 @@ const LEGACY_ENGINES: Record<string, RegisteredGameEngineSpec> = {
 function tickSpecs(): Record<string, RegisteredGameEngineSpec> {
   const out: Record<string, RegisteredGameEngineSpec> = {};
   for (const [id, eng] of Object.entries(TICK_ENGINES)) {
+    if (Object.prototype.hasOwnProperty.call(LEGACY_ENGINES, id)) {
+      throw new Error(`Tick game id "${id}" collides with a legacy engine.`);
+    }
     out[id] = {
       seed: eng.seed,
       engineVersion: eng.meta.engineVersion,

@@ -1299,7 +1299,8 @@ export const completeTickPayloadSchema = z
           })
           .strict(),
       )
-      .max(60_000),
+      // Bounded by the 100 KB API body limit; games must log input changes only.
+      .max(4_000),
     clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
   })
   .strict();
