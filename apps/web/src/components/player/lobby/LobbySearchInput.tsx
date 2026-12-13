@@ -47,7 +47,7 @@ export function LobbySearchInput({
         maxLength={100}
         className={cn(
           'h-11 w-full rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] pl-10 pr-11 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]',
-          'transition-colors hover:border-[var(--border-strong)] focus-visible:border-[var(--player-accent-electric)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-border-glow)]',
+          'transition-colors hover:border-[var(--border-strong)] focus-visible:border-[var(--player-accent-electric-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]',
           '[&::-webkit-search-cancel-button]:appearance-none',
         )}
       />
@@ -56,7 +56,7 @@ export function LobbySearchInput({
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]"
+          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-[var(--radius-md)] text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

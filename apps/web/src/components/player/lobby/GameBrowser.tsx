@@ -52,7 +52,7 @@ export function LobbyEmptyState({
 }
 
 export const clearButtonClass =
-  'inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]';
+  'inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]';
 
 /**
  * Full catalog browser: category chips, instant search, favourites/featured filters, sort and
@@ -162,7 +162,7 @@ export function GameBrowser({
               <button
                 type="button"
                 onClick={clearAll}
-                className="min-h-11 rounded-[var(--radius-md)] px-2 text-sm font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]"
+                className="min-h-11 rounded-[var(--radius-md)] px-2 text-sm font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--text-primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]"
               >
                 Clear filters
               </button>

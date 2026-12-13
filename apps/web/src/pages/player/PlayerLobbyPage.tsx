@@ -33,7 +33,7 @@ import { formatCoinAmount } from '@/services/coins.service';
 const RAIL_LIMIT = 12;
 
 const quickLinkClass =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]';
+  'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]';
 
 function LobbySkeleton() {
   return (
@@ -88,12 +88,11 @@ export function PlayerLobbyPage() {
     [catalog],
   );
 
-  // Prefer catalog copies (they carry live favourite state); fall back to the home payload.
-  const spotlightGames = useMemo(() => {
-    const featured = homeQuery.data?.featuredGames ?? [];
-    if (featured.length > 0) return featured.map((g) => catalogById.get(g.id) ?? g);
-    return (catalog ?? []).filter((g) => g.availabilityState === 'PLAYABLE').slice(0, 3);
-  }, [homeQuery.data?.featuredGames, catalog, catalogById]);
+  // Only games the administrator actually featured; prefer catalog copies (live favourite state).
+  const spotlightGames = useMemo(
+    () => (homeQuery.data?.featuredGames ?? []).map((g) => catalogById.get(g.id) ?? g),
+    [homeQuery.data?.featuredGames, catalogById],
+  );
 
   const captionForRecent = useMemo(
     () => (game: PlayerGameCardDto) => {
@@ -155,7 +154,7 @@ export function PlayerLobbyPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:shrink-0">
             <Link
               to="/player/wallet"
-              className="group flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]"
+              className="group flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]"
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--player-surface-interactive)] text-[var(--status-gold)]">
                 <Coins className="h-4 w-4" aria-hidden="true" />

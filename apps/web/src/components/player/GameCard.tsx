@@ -49,7 +49,7 @@ function GameCardImpl({
         'group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] shadow-[var(--shadow-sm)]',
         'transition-[transform,box-shadow,border-color] duration-[var(--motion-base)] ease-out',
         'hover:border-[var(--player-border-glow)] hover:shadow-[var(--shadow-md)] motion-safe:hover:-translate-y-0.5',
-        'focus-within:border-[var(--player-accent-electric)] motion-safe:active:translate-y-0 motion-safe:active:scale-[0.985]',
+        'focus-within:border-[var(--player-accent-electric-hover)] motion-safe:active:translate-y-0 motion-safe:active:scale-[0.985]',
       )}
     >
       <div className="relative aspect-[16/10] w-full overflow-hidden">
@@ -110,7 +110,7 @@ function GameCardImpl({
             className={cn(
               // Stretched link: the whole card is one focusable, clickable target.
               'outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
-              'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric)]',
+              'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric-hover)]',
             )}
           >
             {game.name}
@@ -163,7 +163,7 @@ function GameCardImpl({
           onClick={() => onToggleFavorite(game)}
           className={cn(
             'absolute right-1 top-1 z-[2] flex h-11 w-11 items-center justify-center rounded-full',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)] disabled:cursor-wait',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] disabled:cursor-wait',
           )}
         >
           <span

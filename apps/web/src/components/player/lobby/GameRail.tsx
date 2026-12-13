@@ -74,7 +74,7 @@ export function GameRail({
   if (!loading && games.length === 0 && !emptyMessage) return null;
 
   const arrowClass =
-    'hidden h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--player-surface-card)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)] disabled:cursor-default disabled:opacity-40 md:flex';
+    'hidden h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--player-surface-card)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] disabled:cursor-default disabled:opacity-40 md:flex';
 
   return (
     <section aria-labelledby={headingId} className="space-y-3">
@@ -90,7 +90,7 @@ export function GameRail({
           {action && (
             <Link
               to={action.to}
-              className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] px-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]"
+              className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-md)] px-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]"
             >
               {action.label}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

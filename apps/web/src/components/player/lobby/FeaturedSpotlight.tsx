@@ -12,7 +12,8 @@ interface FeaturedSpotlightProps {
 /**
  * Featured-game spotlight carousel. No autoplay (WCAG 2.2.2): players move with the arrow
  * buttons, the slide dots, left/right keys, or a horizontal swipe. Only the active slide is
- * rendered, so inactive slides' art is never downloaded until shown.
+ * rendered, so inactive slides' art is never downloaded until shown. Renders nothing when the
+ * administrator has not featured any game.
  */
 export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
   const [index, setIndex] = useState(0);
@@ -49,7 +50,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
   };
 
   const navButton =
-    'flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 text-[var(--text-primary)] shadow-[var(--shadow-sm)] backdrop-blur-sm transition-colors hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]';
+    'flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 text-[var(--text-primary)] shadow-[var(--shadow-sm)] backdrop-blur-sm transition-colors hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]';
 
   return (
     <section
@@ -58,15 +59,17 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
       onKeyDown={onKeyDown}
       className="relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] shadow-[var(--shadow-md)]"
     >
+      {/* No `key`: keeping the slide mounted preserves keyboard focus on arrow-key navigation;
+          GameArt fades the new image in on its own. */}
       <div
-        key={game.id}
         role="group"
         aria-roledescription="slide"
+        aria-live="polite"
         aria-label={`${safeIndex + 1} of ${count}: ${game.name}`}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => (pointerStartX.current = null)}
-        className="relative grid min-h-[300px] touch-pan-y transition-opacity duration-[var(--motion-base)] starting:opacity-0 sm:min-h-[340px] lg:min-h-[380px]"
+        className="relative grid min-h-[300px] touch-pan-y sm:min-h-[340px] lg:min-h-[380px]"
       >
         <div className="absolute inset-0">
           <GameArt game={game} priority />
@@ -106,7 +109,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
               to={`/player/games/${game.slug}`}
               className={cn(
                 'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--player-surface-card)]',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--player-surface-card)]',
                 playable
                   ? 'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] hover:bg-[var(--player-accent-electric-hover)]'
                   : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]',
@@ -143,7 +146,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
                 >
                   <span
                     className={cn(
-                      'block h-1.5 rounded-full transition-[width,background-color] duration-[var(--motion-base)] group-focus-visible/dot:ring-2 group-focus-visible/dot:ring-[var(--player-accent-electric)] group-focus-visible/dot:ring-offset-2 group-focus-visible/dot:ring-offset-[var(--player-surface-card)]',
+                      'block h-1.5 rounded-full transition-[width,background-color] duration-[var(--motion-base)] group-focus-visible/dot:ring-2 group-focus-visible/dot:ring-[var(--player-accent-electric-hover)] group-focus-visible/dot:ring-offset-2 group-focus-visible/dot:ring-offset-[var(--player-surface-card)]',
                       i === safeIndex
                         ? 'w-5 bg-[var(--player-accent-electric)]'
                         : 'w-1.5 bg-[var(--text-muted)]/50 group-hover/dot:bg-[var(--text-muted)]',

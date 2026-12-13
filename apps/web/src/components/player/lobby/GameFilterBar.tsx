@@ -19,9 +19,9 @@ interface GameFilterBarProps {
 const toggleClass = (pressed: boolean) =>
   cn(
     'inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] border px-3.5 text-sm font-medium whitespace-nowrap',
-    'transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]',
+    'transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]',
     pressed
-      ? 'border-[var(--player-accent-electric)] bg-[var(--player-surface-interactive)] text-[var(--text-primary)]'
+      ? 'border-[var(--player-accent-electric-hover)] bg-[var(--player-surface-interactive)] text-[var(--text-primary)]'
       : 'border-[var(--border-subtle)] bg-[var(--player-surface-card)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]',
   );
 
@@ -89,7 +89,7 @@ export function GameFilterBar({
             }}
             className={cn(
               'h-11 w-full min-w-0 cursor-pointer appearance-none rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] pl-9 pr-8 text-sm font-medium text-[var(--text-primary)]',
-              'hover:border-[var(--border-strong)] focus-visible:border-[var(--player-accent-electric)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-border-glow)]',
+              'hover:border-[var(--border-strong)] focus-visible:border-[var(--player-accent-electric-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]',
             )}
           >
             {LOBBY_SORT_OPTIONS.map((option) => (
