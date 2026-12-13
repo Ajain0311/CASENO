@@ -72,4 +72,14 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/maze-escape-banner.svg',
   },
+  'word-hunt': {
+    load: () => import('../puzzle/WordHuntGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag from the first letter of a listed word to its last letter (or tap both ends).',
+      'Words run in straight lines; later grids add diagonals and backwards words.',
+      'Longer words score more. Find every word for a grid bonus that rewards speed.',
+    ],
+    art: '/artwork/word-hunt-banner.svg',
+  },
 };
