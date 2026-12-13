@@ -22,4 +22,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/darts-pro-banner.svg',
   },
+  'archery-pro': {
+    load: () => import('../sports/ArcheryProGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Press and drag back, away from the target, to draw; release to loose.',
+      'Arrows drop with gravity and drift with the wind shown at the top.',
+      'Rings score 10–100, the X adds +5 and moving targets pay ×1.5.',
+    ],
+    art: '/artwork/archery-pro-banner.svg',
+  },
 };
