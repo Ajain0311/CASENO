@@ -12,9 +12,15 @@ import { getLazyGameComponent } from '@/games/registry/game-client-registry';
  * Never interacts with production auth, wallets, or backend persistence.
  */
 export function DevGamesSandboxPage() {
-  const [selectedSlug, setSelectedSlug] = useState<GameEngineId>('ocean-hunter');
+  // Deep link for automated browser verification: /dev/games-sandbox?game=<id>&seed=<seed>
+  const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const initialGame = params?.get('game');
+  const [selectedSlug, setSelectedSlug] = useState<GameEngineId>(
+    (REGISTERED_GAME_SEEDS.find((g) => g.engineKey === initialGame)?.engineKey ?? 'ocean-hunter') as GameEngineId,
+  );
+  const [finishSignal, setFinishSignal] = useState(0);
   const [difficulty, setDifficulty] = useState<CanonicalDifficulty>('medium');
-  const [seed, setSeed] = useState('dev-sandbox-seed-01');
+  const [seed, setSeed] = useState(params?.get('seed') ?? 'dev-sandbox-seed-01');
   const [paused, setPaused] = useState(false);
   const [score, setScore] = useState(0);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
@@ -78,6 +84,9 @@ export function DevGamesSandboxPage() {
             >
               {paused ? 'Resume' : 'Pause'}
             </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setFinishSignal((n) => n + 1)}>
+              Finish round
+            </Button>
             <Button
               type="button"
               size="sm"
@@ -102,14 +111,18 @@ export function DevGamesSandboxPage() {
                   paused={paused}
                   muted={true}
                   onScoreChange={setScore}
-                  onComplete={(payload) => setLastPayload(payload)}
+                  finishSignal={finishSignal}
+                  onComplete={(payload) => {
+                    (window as unknown as { __lastPayload?: unknown }).__lastPayload = { game: selectedSlug, seed, config: configSnapshot, payload };
+                    setLastPayload(payload);
+                  }}
                 />
               </Suspense>
             )}
           </div>
 
           {lastPayload && (
-            <pre className="overflow-x-auto rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] p-3 font-mono text-xs">
+            <pre data-testid="sandbox-payload" className="max-h-48 overflow-auto rounded-[var(--radius-md)] bg-[var(--bg-surface-muted)] p-3 font-mono text-xs">
               {JSON.stringify(lastPayload, null, 2)}
             </pre>
           )}
