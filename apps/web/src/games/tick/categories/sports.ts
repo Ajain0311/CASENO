@@ -42,4 +42,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/penalty-kick-banner.svg',
   },
+  'bowling-strike': {
+    load: () => import('../sports/BowlingStrikeGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag the ball sideways to set your start, pick a spin, then swipe up to roll.',
+      'Spin only bites past the oil line, so the ball hooks late into the pins.',
+      'Real 10-frame scoring: strikes and spares carry bonus balls, 300 is perfect.',
+    ],
+    art: '/artwork/bowling-strike-banner.svg',
+  },
 };
