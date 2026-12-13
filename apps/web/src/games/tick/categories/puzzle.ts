@@ -32,4 +32,14 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/pair-flip-banner.svg',
   },
+  'block-fit': {
+    load: () => import('../puzzle/BlockFitGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag a tray piece onto the 8×8 board (or tap a piece, then tap the board; keys 1–3, arrows, Enter).',
+      'Full rows and columns clear — several at once, or clears in a row, multiply the bonus.',
+      'New pieces arrive when the tray is empty. The round ends when no piece fits.',
+    ],
+    art: '/artwork/block-fit-banner.svg',
+  },
 };
