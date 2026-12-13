@@ -32,4 +32,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/archery-pro-banner.svg',
   },
+  'penalty-kick': {
+    load: () => import('../sports/PenaltyKickGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Your kick: hold to run the power meter, aim the reticle in the goal and release.',
+      'Too much power lifts the ball; the keeper guesses early and needs time to react.',
+      'In goal: drag the keeper toward the ball before it crosses the line.',
+    ],
+    art: '/artwork/penalty-kick-banner.svg',
+  },
 };
