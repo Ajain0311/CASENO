@@ -22,4 +22,14 @@ export const RACING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/rocket-dash-banner.svg',
   },
+  'ninja-run': {
+    load: () => import('../racing/NinjaRunGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Tap (or Space / Up) to jump; tap again in the air for a double jump.',
+      'Swipe down, press SLIDE or Down to slide under high saws (in the air it dives).',
+      'Spikes, saws and gaps cost a life. Grab shurikens and scrolls for bonus points.',
+    ],
+    art: '/artwork/ninja-run-banner.svg',
+  },
 };
