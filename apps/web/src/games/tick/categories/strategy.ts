@@ -42,4 +42,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/checkers-duel-banner.svg',
   },
+  'klondike-solitaire': {
+    load: () => import('../strategy/KlondikeSolitaireGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap the stock to turn a card. Tap a card or face-up run, then a glowing pile to move it.',
+      'Build each suit from Ace to King; tableau runs alternate colours and only Kings fill empty columns.',
+      'Points for every card sent home and every card uncovered; clear a deal for a big speed bonus.',
+    ],
+    art: '/artwork/klondike-solitaire-banner.svg',
+  },
 };
