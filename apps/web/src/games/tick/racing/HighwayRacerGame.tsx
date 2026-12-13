@@ -19,12 +19,14 @@ import {
   inButton,
   meter,
   RACING_CAR_COLORS,
+  rateOk,
 } from './racing-ui';
 
 interface Ui {
   drag: { id: number; x: number; lane: number; moved: boolean } | null;
   nitroPressMs: number;
   lean: number;
+  sent: number[];
 }
 
 const NITRO_BTN = { x: 350, y: 584, r: 30 };
@@ -114,11 +116,11 @@ function drawRoad(g: CanvasRenderingContext2D, dist: number): void {
 const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
   def: HIGHWAY_RACER,
   backdrop: '#052e16',
-  initUi: () => ({ drag: null, nitroPressMs: 0, lean: 0 }),
+  initUi: () => ({ drag: null, nitroPressMs: 0, lean: 0, sent: [] }),
   pointerDown: (sim, p, ui) => {
     if (inButton(NITRO_BTN, p.x, p.y)) {
       ui.nitroPressMs = 160;
-      return sim.nitro > 0 && sim.nitroMs <= 0 ? [3] : null;
+      return sim.nitro > 0 && sim.nitroMs <= 0 && rateOk(ui.sent, sim.elapsedMs) ? [3] : null;
     }
     ui.drag = { id: p.id, x: p.x, lane: sim.targetLane, moved: false };
     return null;
@@ -130,22 +132,23 @@ const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
     if (Math.abs(dx) > 22) d.moved = true;
     if (!d.moved) return null;
     const lane = Math.max(0, Math.min(V.lanes - 1, d.lane + Math.round(dx / 55)));
-    return lane !== sim.targetLane ? [4, lane] : null;
+    return lane !== sim.targetLane && rateOk(ui.sent, sim.elapsedMs) ? [4, lane] : null;
   },
   pointerUp: (sim, p, ui) => {
     const d = ui.drag;
     if (!d || d.id !== p.id) return null;
     ui.drag = null;
-    if (d.moved) return null;
+    if (d.moved || !rateOk(ui.sent, sim.elapsedMs)) return null;
     return [p.x < sim.px ? 1 : 2];
   },
-  keyDown: (_sim, key, ui) => {
-    if (key === 'ArrowLeft' || key === 'a' || key === 'A') return [1];
-    if (key === 'ArrowRight' || key === 'd' || key === 'D') return [2];
-    if (key === 'ArrowUp' || key === 'w' || key === 'W' || key === ' ') {
-      ui.nitroPressMs = 160;
-      return [3];
-    }
+  keyDown: (sim, key, ui) => {
+    const left = key === 'ArrowLeft' || key === 'a' || key === 'A';
+    const right = key === 'ArrowRight' || key === 'd' || key === 'D';
+    const nitro = key === 'ArrowUp' || key === 'w' || key === 'W' || key === ' ';
+    if (nitro) ui.nitroPressMs = 160;
+    if (left && sim.targetLane > 0 && rateOk(ui.sent, sim.elapsedMs)) return [1];
+    if (right && sim.targetLane < V.lanes - 1 && rateOk(ui.sent, sim.elapsedMs)) return [2];
+    if (nitro && sim.nitro > 0 && sim.nitroMs <= 0 && rateOk(ui.sent, sim.elapsedMs)) return [3];
     return null;
   },
   captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '],
