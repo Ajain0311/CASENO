@@ -42,4 +42,14 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/block-fit-banner.svg',
   },
+  'gem-swap': {
+    load: () => import('../puzzle/GemSwapGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag a gem onto a neighbour (or tap both) to swap; the swap must line up 3+ of one colour.',
+      'Cascades multiply points. Four in a line forges a line gem, five forges a nova gem.',
+      'Swap a nova with any gem to clear that whole colour. No moves left? The board reshuffles.',
+    ],
+    art: '/artwork/gem-swap-banner.svg',
+  },
 };

@@ -1,2 +1,2 @@
 /** Engine keys of the implemented puzzle tick games. Owned by the puzzle category agent; no imports. */
-export const PUZZLE_GAME_IDS = ['merge-tiles', 'sudoku-sprint', 'pair-flip', 'block-fit'] as const;
+export const PUZZLE_GAME_IDS = ['merge-tiles', 'sudoku-sprint', 'pair-flip', 'block-fit', 'gem-swap'] as const;
