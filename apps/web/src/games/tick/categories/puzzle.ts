@@ -52,4 +52,14 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/gem-swap-banner.svg',
   },
+  'liquid-sort': {
+    load: () => import('../puzzle/LiquidSortGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a tube, then another tube to pour (keys 1–9/0, or arrows + Enter).',
+      'Liquid pours only onto the same colour or into an empty tube. Fill each tube with one colour.',
+      'Fast, efficient solves earn bonuses. Undo (U) or Restart (R) cost a few points.',
+    ],
+    art: '/artwork/liquid-sort-banner.svg',
+  },
 };
