@@ -1,124 +1,204 @@
-import { Gamepad2, Heart, Star, Wrench } from 'lucide-react';
+import { memo } from 'react';
+import { Heart, Play, Star, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { PlayerGameCardDto } from '@caseno/shared';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { getGameArt } from '@/games/registry/game-client-registry';
+import { GameArt } from './lobby/GameArt';
 
 interface GameCardProps {
   game: PlayerGameCardDto;
   onToggleFavorite?: (game: PlayerGameCardDto) => void;
+  /** Pending state for THIS card's favourite request only. */
   favoritePending?: boolean;
+  /** `rail` is the compact variant used in horizontal rows. */
+  variant?: 'grid' | 'rail';
+  /** Optional secondary line, e.g. "Played 2 hours ago". */
+  caption?: string;
 }
 
+type CardStatus = 'playable' | 'maintenance' | 'coming-soon' | 'unavailable';
 
-export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardProps) {
-  const isMaintenance = game.availabilityState === 'MAINTENANCE';
-  const isComingSoon = game.availabilityState === 'COMING_SOON';
+function resolveStatus(game: PlayerGameCardDto): CardStatus {
+  if (game.availabilityState === 'MAINTENANCE') return 'maintenance';
+  if (game.availabilityState === 'COMING_SOON') return 'coming-soon';
+  if (game.availabilityState === 'DISABLED') return 'unavailable';
+  return game.engineRegistered ? 'playable' : 'coming-soon';
+}
+
+const STATUS_LABEL: Record<Exclude<CardStatus, 'playable'>, string> = {
+  maintenance: 'Maintenance',
+  'coming-soon': 'Coming soon',
+  unavailable: 'Unavailable',
+};
+
+function GameCardImpl({
+  game,
+  onToggleFavorite,
+  favoritePending = false,
+  variant = 'grid',
+  caption,
+}: GameCardProps) {
+  const status = resolveStatus(game);
+  const playable = status === 'playable';
+  const categoryLabel = game.categoryName ?? game.category;
+  const isRail = variant === 'rail';
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] transition-all duration-150 hover:border-[var(--player-accent-electric)]">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--player-surface-interactive)]">
-        {game.thumbnailRef || getGameArt(game.slug) ? (
-          <img
-            src={game.thumbnailRef ?? getGameArt(game.slug)}
-            alt={`${game.name} artwork`}
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--player-accent-electric)]">
-              <Gamepad2 className="h-5 w-5" />
-            </div>
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              {game.categoryName ?? game.category}
+    <article
+      className={cn(
+        'group relative flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] shadow-[var(--shadow-sm)]',
+        'transition-[transform,box-shadow,border-color] duration-[var(--motion-base)] ease-out',
+        'hover:border-[var(--player-border-glow)] hover:shadow-[var(--shadow-md)] motion-safe:hover:-translate-y-0.5',
+        'focus-within:border-[var(--player-accent-electric)] motion-safe:active:translate-y-0 motion-safe:active:scale-[0.985]',
+      )}
+    >
+      <div className="relative aspect-[16/10] w-full overflow-hidden">
+        <GameArt
+          game={game}
+          imgClassName={cn(
+            'transition-transform duration-[var(--motion-base)] ease-out motion-safe:group-hover:scale-105',
+            !playable && 'grayscale-[60%]',
+          )}
+        />
+
+        {playable && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-[var(--motion-base)] group-hover:bg-[var(--bg-canvas)]/25 group-hover:opacity-100"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] shadow-[var(--shadow-lg)] motion-safe:scale-90 motion-safe:transition-transform motion-safe:group-hover:scale-100">
+              <Play className="ml-0.5 h-5 w-5 fill-current" />
             </span>
           </div>
         )}
 
-        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
+        <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-1.5">
           {game.isFeatured && (
-            <Badge variant="success" className="gap-1">
-              <Star className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--status-gold)] backdrop-blur-sm">
+              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
               Featured
-            </Badge>
+            </span>
           )}
-          {isMaintenance ? (
-            <Badge variant="warning" className="gap-1">
-              <Wrench className="h-3 w-3" />
-              Maintenance
-            </Badge>
-          ) : isComingSoon ? (
-            <Badge variant="neutral">Coming Soon</Badge>
-          ) : (
-            <Badge variant="success">Playable</Badge>
+          {status !== 'playable' && (
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide backdrop-blur-sm',
+                status === 'maintenance'
+                  ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                  : 'border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 text-[var(--text-secondary)]',
+              )}
+            >
+              {status === 'maintenance' && <Wrench className="h-3 w-3" aria-hidden="true" />}
+              {STATUS_LABEL[status]}
+            </span>
           )}
         </div>
+      </div>
 
-        {onToggleFavorite && (
-          <button
-            type="button"
-            disabled={favoritePending}
-            aria-label={
-              game.isFavorite
-                ? `Remove ${game.name} from favorites`
-                : `Add ${game.name} to favorites`
-            }
-            aria-pressed={game.isFavorite}
-            onClick={() => onToggleFavorite(game)}
+      <div className={cn('flex flex-1 flex-col gap-1', isRail ? 'p-2.5 sm:p-3' : 'p-3 sm:p-4')}>
+        <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] sm:text-[11px]">
+          {categoryLabel}
+        </span>
+        <h3
+          className={cn(
+            'line-clamp-1 font-semibold tracking-tight text-[var(--text-primary)]',
+            isRail ? 'text-sm' : 'text-sm sm:text-base',
+          )}
+        >
+          <Link
+            to={`/player/games/${game.slug}`}
             className={cn(
-              'absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]',
+              // Stretched link: the whole card is one focusable, clickable target.
+              'outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
+              'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric)]',
+            )}
+          >
+            {game.name}
+            {!playable && <span className="sr-only"> ({STATUS_LABEL[status]})</span>}
+          </Link>
+        </h3>
+        {caption && (
+          <p className="truncate text-[11px] text-[var(--text-muted)]">{caption}</p>
+        )}
+        {!isRail && game.description && (
+          <p className="hidden text-xs leading-relaxed text-[var(--text-secondary)] sm:line-clamp-2">
+            {game.description}
+          </p>
+        )}
+        {!isRail && (
+          <div className="mt-auto flex items-center justify-between gap-2 pt-2" aria-hidden="true">
+            <span
+              className={cn(
+                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
+                playable
+                  ? 'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] group-hover:bg-[var(--player-accent-electric-hover)]'
+                  : 'border border-[var(--border-strong)] text-[var(--text-secondary)]',
+              )}
+            >
+              {playable ? (
+                <>
+                  <Play className="h-3 w-3 fill-current" />
+                  Play
+                </>
+              ) : status === 'maintenance' ? (
+                'View notice'
+              ) : (
+                'View details'
+              )}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {onToggleFavorite && (
+        <button
+          type="button"
+          disabled={favoritePending}
+          aria-label={
+            game.isFavorite
+              ? `Remove ${game.name} from favourites`
+              : `Add ${game.name} to favourites`
+          }
+          aria-pressed={game.isFavorite}
+          onClick={() => onToggleFavorite(game)}
+          className={cn(
+            'absolute right-1 top-1 z-[2] flex h-11 w-11 items-center justify-center rounded-full',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)] disabled:cursor-wait',
+          )}
+        >
+          <span
+            className={cn(
+              'flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 shadow-[var(--shadow-sm)] backdrop-blur-sm transition-[transform,color] duration-[var(--motion-fast)] motion-safe:active:scale-90',
               game.isFavorite
                 ? 'text-[var(--status-danger)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+              favoritePending && 'opacity-60',
             )}
           >
-            <Heart
-              className={cn('h-4 w-4', game.isFavorite && 'fill-current')}
-            />
-          </button>
+            <Heart className={cn('h-4 w-4', game.isFavorite && 'fill-current')} aria-hidden="true" />
+          </span>
+        </button>
+      )}
+    </article>
+  );
+}
+
+export const GameCard = memo(GameCardImpl);
+
+export function GameCardSkeleton({ variant = 'grid' }: { variant?: 'grid' | 'rail' }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]"
+    >
+      <div className="aspect-[16/10] w-full animate-pulse bg-[var(--bg-surface-muted)]" />
+      <div className={cn('space-y-2', variant === 'rail' ? 'p-2.5 sm:p-3' : 'p-3 sm:p-4')}>
+        <div className="h-2.5 w-16 animate-pulse rounded bg-[var(--bg-surface-muted)]" />
+        <div className="h-4 w-3/4 animate-pulse rounded bg-[var(--bg-surface-muted)]" />
+        {variant === 'grid' && (
+          <div className="h-8 w-20 animate-pulse rounded-full bg-[var(--bg-surface-muted)]" />
         )}
       </div>
-
-      <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--player-accent-electric)]">
-              {game.categoryName ?? game.category}
-            </span>
-            <span className="font-mono text-[10px] text-[var(--text-muted)]">
-              v{game.configVersion}
-            </span>
-          </div>
-          <h3 className="line-clamp-1 text-base font-semibold tracking-tight text-[var(--text-primary)]">
-            {game.name}
-          </h3>
-          <p className="line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-            {game.description ??
-              'Underwater arcade shooter. Aim, capture fish, and hit the round goal.'}
-          </p>
-        </div>
-
-        <div className="space-y-3 pt-1">
-
-          <Button
-            asChild
-            size="sm"
-            variant={isMaintenance || isComingSoon ? 'outline' : 'primary'}
-            className="w-full"
-          >
-            <Link to={`/player/games/${game.slug}`}>
-              {isMaintenance
-                ? 'View Maintenance Notice'
-                : isComingSoon
-                  ? 'View Details & Rules'
-                  : 'Play'}
-            </Link>
-          </Button>
-        </div>
-      </div>
-    </article>
+    </div>
   );
 }
