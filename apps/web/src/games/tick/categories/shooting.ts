@@ -52,4 +52,14 @@ export const SHOOTING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/shark-hunter-banner.svg',
   },
+  'target-master': {
+    load: () => import('../shooting/TargetMasterGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Tap a target to shoot it instantly. Bullseye 100, then 60, 40 and 20 by ring; pop-ups score 1.5x, clay discs 150+.',
+      'Hits in a row build a streak bonus; a miss resets it.',
+      'Watch your magazine: tap the ammo panel (or press R) to reload. Accuracy pays a bonus at the end.',
+    ],
+    art: '/artwork/target-master-banner.svg',
+  },
 };
