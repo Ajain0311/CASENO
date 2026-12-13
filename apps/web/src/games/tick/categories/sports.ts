@@ -62,4 +62,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/mini-golf-banner.svg',
   },
+  'cricket-hit': {
+    load: () => import('../sports/CricketHitGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Watch the line: tap the left or right half to play the ball to that side.',
+      'Swing as the ball reaches the bat — perfect timing is a six, good a four.',
+      'Miss a ball on the stumps and you are bowled; three wickets end the innings.',
+    ],
+    art: '/artwork/cricket-hit-banner.svg',
+  },
 };
