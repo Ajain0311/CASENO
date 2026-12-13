@@ -12,4 +12,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/four-in-a-row-banner.svg',
   },
+  'mine-sweep': {
+    load: () => import('../strategy/MineSweepGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a tile to reveal it; your first tap on every field is always safe.',
+      'Numbers count neighbouring mines. Flag mines (Flag mode or long-press), then tap a number to open around it.',
+      '10 points per safe tile, a big bonus per cleared field. A mine forfeits only that field\'s tile points.',
+    ],
+    art: '/artwork/mine-sweep-banner.svg',
+  },
 };
