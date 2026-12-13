@@ -12,4 +12,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/hoop-shot-banner.svg',
   },
+  'darts-pro': {
+    load: () => import('../sports/DartsProGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Move the aim over the board, then press and hold to steady your hand.',
+      'Release while the reticle is green — the sway returns if you hold too long.',
+      'Real scoring (doubles, trebles, bull). The round’s target number counts double.',
+    ],
+    art: '/artwork/darts-pro-banner.svg',
+  },
 };
