@@ -10,6 +10,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { label, rrect, vgrad } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
+import { puzzleInputAllowed } from './input-rate';
 
 const W = 480;
 const H = 640;
@@ -23,6 +24,7 @@ interface Ui {
   cur: number;
   showCur: boolean;
   last: number;
+  stamps: number[];
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
@@ -201,13 +203,13 @@ const KEY_MOVE: Record<string, [number, number]> = {
 const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
   def: PAIR_FLIP,
   backdrop: '#0a1020',
-  initUi: () => ({ face: [], matchedAt: new Map(), missAt: new Map(), dealAt: now(), cur: 0, showCur: false, last: now() }),
+  initUi: () => ({ face: [], matchedAt: new Map(), missAt: new Map(), dealAt: now(), cur: 0, showCur: false, last: now(), stamps: [] }),
   pointerDown: (sim, p, ui) => {
     ui.showCur = false;
     const i = cardAt(sim, p.x, p.y);
     if (i < 0) return null;
     ui.cur = i;
-    return sim.state[i] === PAIR_FLIP_HIDDEN ? [0, i] : null;
+    return sim.state[i] === PAIR_FLIP_HIDDEN && puzzleInputAllowed(ui.stamps, sim.elapsedMs) ? [0, i] : null;
   },
   keyDown: (sim, key, ui) => {
     const mv = KEY_MOVE[key];
@@ -221,7 +223,7 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
     }
     if ((key === 'Enter' || key === ' ') && ui.cur < n) {
       ui.showCur = true;
-      return sim.state[ui.cur] === PAIR_FLIP_HIDDEN ? [0, ui.cur] : null;
+      return sim.state[ui.cur] === PAIR_FLIP_HIDDEN && puzzleInputAllowed(ui.stamps, sim.elapsedMs) ? [0, ui.cur] : null;
     }
     return null;
   },

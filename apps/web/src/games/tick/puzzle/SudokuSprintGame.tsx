@@ -9,6 +9,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { label, rrect, vgrad } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
+import { puzzleInputAllowed } from './input-rate';
 
 const W = 480;
 const H = 640;
@@ -26,6 +27,7 @@ interface Ui {
   placedAt: Map<number, number>;
   boardAt: number;
   press: { d: number; t: number } | null;
+  stamps: number[];
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
@@ -42,7 +44,7 @@ const ease = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
 function place(sim: SudokuSprintSim, ui: Ui, d: number): [number, number] | null {
   if (sim.breakMs > 0 || ui.sel < 0) return null;
   ui.press = { d, t: now() };
-  if (sim.grid[ui.sel] !== 0) return null;
+  if (sim.grid[ui.sel] !== 0 || !puzzleInputAllowed(ui.stamps, sim.elapsedMs)) return null;
   return [d, ui.sel];
 }
 
@@ -56,7 +58,7 @@ const KEY_MOVE: Record<string, [number, number]> = {
 const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
   def: SUDOKU_SPRINT,
   backdrop: '#0b0a1a',
-  initUi: () => ({ sel: 40, flashes: [], units: [], placedAt: new Map(), boardAt: now(), press: null }),
+  initUi: () => ({ sel: 40, flashes: [], units: [], placedAt: new Map(), boardAt: now(), press: null, stamps: [] }),
   pointerDown: (sim, p, ui) => {
     const c = cellAt(p.x, p.y);
     if (c >= 0) {
