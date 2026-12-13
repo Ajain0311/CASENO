@@ -32,4 +32,14 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/stack-tower-banner.svg',
   },
+  'ball-bounce': {
+    load: () => import('../arcade/BallBounceGame'),
+    orientation: 'landscape',
+    howTo: [
+      'The ball bounces by itself — drag across the screen or hold the arrow keys to steer it onto the next platform.',
+      'Score for distance, every new platform (springs launch you higher) and each gem you grab.',
+      'Sandy slabs crumble after one bounce. Falling into the void costs one of your 3 lives.',
+    ],
+    art: '/artwork/ball-bounce-banner.svg',
+  },
 };
