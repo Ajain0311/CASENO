@@ -284,14 +284,15 @@ export const JUMP_MASTER = defineTickGame<JumpMasterConfig, JumpMasterSim>({
     description:
       'A bouncy little climber springs from ledge to ledge on its own — you steer. Ride springs, dodge spark mines (or stomp them), skip the crumbly ledges and see how high you can go.',
     instructions:
-      'Drag across the screen or hold left/right (arrow keys / A-D) to steer; jumping is automatic. Walk off one edge to wrap around to the other when steering with keys. Score 1 point per 10 px climbed, 10 per coin and 25 per stomped spark mine. Cracked ledges crumble under you, touching a mine from the side or below is fatal, and falling off the bottom ends the run.',
+      'Drag across the screen or hold left/right (arrow keys / A-D) to steer; jumping is automatic. Walk off one edge to wrap around to the other when steering with keys. Score 1 point per metre climbed, 10 per coin and 25 per stomped spark mine. Cracked ledges crumble under you, touching a mine from the side or below is fatal, and falling off the bottom ends the run.',
     controls: 'Drag, hold arrow keys or A/D to steer.',
     displayOrder: 16,
     engineVersion: '1.0.0',
     width: JUMP_MASTER_W,
     height: JUMP_MASTER_H,
     inputBounds: { aMax: 1, xMax: JUMP_MASTER_W, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
+    // max 240 s: drag-steered inputs carry x, so this keeps the worst-case payload under the API budget
+    session: { def: 120, min: 60, max: 240 },
     targetScoreByFee: [550, 750, 1000, 1300],
     params: {
       jumpVelocity: { kind: 'int', min: 620, max: 820, def: 720, label: 'Jump strength (px/s)' },

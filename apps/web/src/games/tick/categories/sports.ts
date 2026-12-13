@@ -92,4 +92,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/table-tennis-banner.svg',
   },
+  'pool-shot': {
+    load: () => import('../sports/PoolShotGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Pull back away from your target and release — longer pull, harder shot.',
+      'The guide shows first contact and where the object ball will travel.',
+      'Clear each rack within the shot limit; streaks and combos score extra.',
+    ],
+    art: '/artwork/pool-shot-banner.svg',
+  },
 };

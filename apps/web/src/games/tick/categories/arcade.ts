@@ -37,7 +37,7 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     orientation: 'landscape',
     howTo: [
       'The ball bounces by itself — drag across the screen or hold the arrow keys to steer it onto the next platform.',
-      'Score for distance, every new platform (springs launch you higher) and each gem you grab.',
+      'Score 1 point per 5 m, plus points for every new platform (springs launch you higher) and each gem you grab.',
       'Sandy slabs crumble after one bounce. Falling into the void costs one of your 3 lives.',
     ],
     art: '/artwork/ball-bounce-banner.svg',
@@ -48,7 +48,7 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     howTo: [
       'Swipe left/right (or arrow keys) to switch lanes, swipe up to jump and down to slide. Tapping the sides also steers.',
       'Dodge walls, jump orange hurdles and slide under pink laser bars. Each crash costs one of your 3 lives.',
-      'Score 1 point per 25 m and 5 per coin; grab a magnet to pull in coins from every lane.',
+      'Score 1 point per metre and 5 per coin; grab a magnet to pull in coins from every lane.',
     ],
     art: '/artwork/neon-runner-banner.svg',
   },
@@ -67,7 +67,7 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     orientation: 'portrait',
     howTo: [
       'Jumping is automatic — drag across the screen or hold the arrow keys to steer onto the next ledge.',
-      'Score 1 point per 10 px climbed, plus coins and stomped spark mines. Springs launch you extra high.',
+      'Score 1 point per metre climbed, plus coins and stomped spark mines. Springs launch you extra high.',
       'Cracked ledges crumble, blue ones slide, and mines are deadly unless you land on top. Falling off the bottom ends the run.',
     ],
     art: '/artwork/jump-master-banner.svg',

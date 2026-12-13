@@ -388,7 +388,7 @@ const client: TickClientGame<NeonRunnerConfig, NeonRunnerSim, Ui> = {
     if (sim.over) {
       rrect(g, 30, 250, W - 60, 96, 18, 'rgba(15,23,42,0.8)', 'rgba(232,121,249,0.6)', 1.5);
       label(g, sim.lives <= 0 ? 'WIPEOUT!' : "TIME'S UP!", W / 2, 282, 30, sim.lives <= 0 ? '#f0abfc' : '#67e8f9', 'center', 900);
-      label(g, `${Math.round(sim.dist / 10)} m · ${sim.coins} coins`, W / 2, 318, 15, '#e2e8f0');
+      label(g, `${Math.floor(sim.dist / 25)} m · ${sim.coins} coins`, W / 2, 318, 15, '#e2e8f0');
     }
   },
 };

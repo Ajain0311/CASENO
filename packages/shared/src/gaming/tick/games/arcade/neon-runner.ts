@@ -299,7 +299,7 @@ export const NEON_RUNNER = defineTickGame<NeonRunnerConfig, NeonRunnerSim>({
     description:
       'Sprint down a glowing three-lane synth highway. Switch lanes around walls, leap hurdles, slide under laser bars and sweep up coin trails while the pace keeps climbing.',
     instructions:
-      'Swipe or use the arrow keys: left/right to change lanes, up to jump, down to slide. You score 1 point per 25 m run and 5 per coin; magnets pull in coins from every lane for a few seconds. Walls must be dodged, hurdles jumped and bars slid under. Each crash costs a life.',
+      'Swipe or use the arrow keys: left/right to change lanes, up to jump, down to slide. You score 1 point per metre run and 5 per coin; magnets pull in coins from every lane for a few seconds. Walls must be dodged, hurdles jumped and bars slid under. Each crash costs a life.',
     controls: 'Swipe, arrow keys or WASD (up = jump, down = slide).',
     displayOrder: 14,
     engineVersion: '1.0.0',
