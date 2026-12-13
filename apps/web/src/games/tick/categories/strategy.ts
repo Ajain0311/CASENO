@@ -72,4 +72,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/mahjong-tiles-banner.svg',
   },
+  'ludo-race': {
+    load: () => import('../strategy/LudoRaceGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap Roll, then tap the token to move (a single option moves by itself).',
+      'A 6 or a 1 brings a token out and a 6 rolls again; land on a rival outside the star squares to send it back.',
+      'Squares advanced, captures, tokens home and finishing first all score; being captured loses that token\'s progress.',
+    ],
+    art: '/artwork/ludo-race-banner.svg',
+  },
 };
