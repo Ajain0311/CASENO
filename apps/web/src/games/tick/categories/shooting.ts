@@ -22,4 +22,14 @@ export const SHOOTING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/alien-attack-banner.svg',
   },
+  'bubble-burst': {
+    load: () => import('../shooting/BubbleBurstGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag to aim (the dotted guide shows wall bounces) and release to fire. Tap the spare bubble to swap.',
+      'Three or more touching bubbles of one colour pop; anything left hanging drops for a big bonus.',
+      'The ceiling lowers over time. Keep the bubbles above the red line; clear the board for a fresh one.',
+    ],
+    art: '/artwork/bubble-burst-banner.svg',
+  },
 };
