@@ -62,4 +62,14 @@ export const SHOOTING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/target-master-banner.svg',
   },
+  'submarine-battle': {
+    load: () => import('../shooting/SubmarineBattleGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Tap the water to throw a depth charge: it sinks to the depth you tapped and explodes. Drag along the sky to steer.',
+      'Deeper subs score more, and sunk subs explode into neighbours for chain multipliers.',
+      'Dodge rising torpedoes and floating mines, or blow them up. Keep your hull for an end bonus.',
+    ],
+    art: '/artwork/submarine-battle-banner.svg',
+  },
 };

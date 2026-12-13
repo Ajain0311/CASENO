@@ -82,4 +82,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/ludo-race-banner.svg',
   },
+  'chess-duel': {
+    load: () => import('../strategy/ChessDuelGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Play White against the computer. Select a piece, then choose a marked square.',
+      'Castle, capture en passant, and choose any promotion piece. A third repetition or 50 moves per side without a capture or pawn move ends in a draw.',
+      'Your net material is worth points. Checkmate adds 1,000 points and a draw adds 300.',
+    ],
+    art: '/artwork/chess-duel-banner.svg',
+  },
 };

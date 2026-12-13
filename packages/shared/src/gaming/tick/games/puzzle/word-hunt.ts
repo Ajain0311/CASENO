@@ -136,13 +136,22 @@ export class WordHuntSim extends TickSimBase {
     if (this.over || this.breakMs > 0 || a !== 0) return;
     const cells = this.line(x, y);
     if (!cells) return;
-    const w = this.words.find((p) => !p.found && ((p.start === x && p.end === y) || (p.start === y && p.end === x)));
+    const spelling = cells.map((cell) => this.letters[cell]).join('');
+    const reverse = [...spelling].reverse().join('');
+    const diagonal = x % WORD_HUNT_N !== y % WORD_HUNT_N
+      && Math.floor(x / WORD_HUNT_N) !== Math.floor(y / WORD_HUNT_N);
+    if (this.level === 1 && diagonal) return;
+    const w = this.words.find((p) => p.word === spelling || p.word === reverse);
+    if (w?.found) return;
     if (!w) {
       this.misses += 1;
       this.score = Math.max(0, this.score - this.cfg.missPenalty);
       this.emit('miss', x, y);
       return;
     }
+    // Random filler can spell a listed word too. Highlight the valid path used by the player.
+    w.start = w.word === spelling ? x : y;
+    w.end = w.word === spelling ? y : x;
     w.found = true;
     this.found += 1;
     const pts = w.word.length * this.cfg.letterPoints + (w.word.length >= 6 ? this.cfg.longWordBonus : 0);
@@ -185,7 +194,7 @@ export const WORD_HUNT = defineTickGame<WordHuntConfig, WordHuntSim>({
       'Drag from the first letter of a word to its last letter in a straight line (or tap the first and last letters). Every word on the list is hidden in the grid; longer words score more. Find them all for a grid bonus that grows the faster you finish. Later grids hide words diagonally and backwards.',
     controls: 'Drag across letters, or tap first and last letters; keyboard: arrows + Enter.',
     displayOrder: 27,
-    engineVersion: '1.0.0',
+    engineVersion: '1.0.1',
     width: 480,
     height: 640,
     inputBounds: { aMax: 0, xMax: WORD_HUNT_N * WORD_HUNT_N - 1, yMax: WORD_HUNT_N * WORD_HUNT_N - 1 },

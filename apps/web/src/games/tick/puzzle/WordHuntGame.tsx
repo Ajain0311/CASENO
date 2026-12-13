@@ -17,7 +17,7 @@ const HUES = ['#f472b6', '#60a5fa', '#34d399', '#fbbf24', '#a78bfa', '#f87171', 
 interface Ui {
   start: number;
   end: number;
-  dragging: boolean;
+  pointer: number | null;
   cur: number;
   kb: boolean;
   miss: { a: number; b: number; t: number } | null;
@@ -60,19 +60,21 @@ function capsule(g: CanvasRenderingContext2D, a: number, b: number, color: strin
 }
 
 function submit(sim: WordHuntSim, ui: Ui, a: number, b: number): [number, number, number] | null {
-  if (sim.breakMs > 0 || a === b || !sim.line(a, b) || !puzzleInputAllowed(ui.stamps, sim.elapsedMs)) return null;
+  // Three submissions per second leaves room for the longest allowed replay payload.
+  if (sim.breakMs > 0 || a === b || !sim.line(a, b) || !puzzleInputAllowed(ui.stamps, sim.elapsedMs, 3)) return null;
   return [0, a, b];
 }
 
 const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
   def: WORD_HUNT,
   backdrop: '#120a1f',
-  initUi: () => ({ start: -1, end: -1, dragging: false, cur: 0, kb: false, miss: null, foundAt: new Map(), gridAt: now(), stamps: [] }),
+  initUi: () => ({ start: -1, end: -1, pointer: null, cur: 0, kb: false, miss: null, foundAt: new Map(), gridAt: now(), stamps: [] }),
   pointerDown: (sim, p, ui) => {
+    if (ui.pointer !== null || sim.breakMs > 0) return null;
     ui.kb = false;
     const c = cellAt(p.x, p.y);
     if (c < 0) return null;
-    if (ui.start >= 0 && !ui.dragging && c !== ui.start) {
+    if (ui.start >= 0 && c !== ui.start) {
       // tap-tap mode: second tap ends the selection
       const s = ui.start;
       ui.start = -1;
@@ -80,23 +82,25 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
     }
     ui.start = c;
     ui.end = c;
-    ui.dragging = true;
+    ui.pointer = p.id;
     return null;
   },
   pointerMove: (_s, p, ui) => {
-    if (ui.dragging && ui.start >= 0) ui.end = snapEnd(ui.start, p.x, p.y);
+    if (ui.pointer === p.id && ui.start >= 0) ui.end = snapEnd(ui.start, p.x, p.y);
     return null;
   },
-  pointerUp: (sim, _p, ui) => {
-    if (!ui.dragging) return null;
-    ui.dragging = false;
-    if (ui.end === ui.start) return null; // keep start selected for tap-tap
-    const s = ui.start;
-    const e = ui.end;
+  pointerUp: (sim, p, ui) => {
+    if (ui.pointer !== p.id) return null;
+    ui.pointer = null;
+    const start = ui.start;
+    if (start < 0) return null;
+    const end = snapEnd(start, p.x, p.y);
+    if (end === start) return null; // keep start selected for tap-tap
     ui.start = -1;
-    return submit(sim, ui, s, e);
+    return submit(sim, ui, start, end);
   },
   keyDown: (sim, key, ui) => {
+    if (ui.pointer !== null || sim.breakMs > 0) return null;
     const mv: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     const m = mv[key];
     if (m) {
@@ -142,6 +146,8 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
     } else if (fx.kind === 'grid') {
       ui.gridAt = t;
       ui.foundAt.clear();
+      ui.pointer = null;
+      ui.miss = null;
       ui.start = -1;
       if (sim.level > 1) api.sfx('level');
     }
@@ -167,7 +173,7 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
       g.globalAlpha = 1;
     }
     // live selection
-    const selEnd = ui.dragging ? ui.end : ui.kb ? ui.cur : ui.start;
+    const selEnd = ui.pointer !== null ? ui.end : ui.kb ? ui.cur : ui.start;
     if (ui.start >= 0) {
       const ok = selEnd === ui.start || sim.line(ui.start, selEnd) !== null;
       g.globalAlpha = 0.6;

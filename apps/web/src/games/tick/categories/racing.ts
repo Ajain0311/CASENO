@@ -52,4 +52,14 @@ export const RACING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/drift-master-banner.svg',
   },
+  'traffic-escape': {
+    load: () => import('../racing/TrafficEscapeGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a vehicle or use its lane button or arrow key to hold or release it before the crossing.',
+      'Every exit scores; uninterrupted vehicles, ambulances and quick exit streaks earn extra.',
+      'Watch the patience bars. Held vehicles eventually restart and ambulances always proceed.',
+    ],
+    art: '/artwork/traffic-escape-banner.svg',
+  },
 };

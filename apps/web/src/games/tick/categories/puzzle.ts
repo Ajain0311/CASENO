@@ -82,4 +82,24 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/word-hunt-banner.svg',
   },
+  'slide-tiles': {
+    load: () => import('../puzzle/SlideTilesGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a tile beside the gap or use arrow keys to move the gap.',
+      'Arrange the numbers in order from top left to bottom right, with the gap last.',
+      'Solve boards for points. Fewer moves and faster solves earn a bigger bonus.',
+    ],
+    art: '/artwork/slide-tiles-banner.svg',
+  },
+  'number-drop': {
+    load: () => import('../puzzle/NumberDropGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a column or press 1–6 to drop the current capsule.',
+      'Equal numbers joined along an edge fuse to double their value. Longer chains score more.',
+      'Use the preview to plan drops. The game ends when all columns fill up.',
+    ],
+    art: '/artwork/number-drop-banner.svg',
+  },
 };

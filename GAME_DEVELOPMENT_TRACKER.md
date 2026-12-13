@@ -1,7 +1,7 @@
 # Game Development Tracker
 
 Branch: `feature/games-expansion` (not merged to `main`, not deployed). Contract: `docs/GAME_SDK.md`.
-Status keys: **Live** (on main before this branch) · **Done** (implemented + `verify:games` passing on branch) · **WIP** · **Planned**.
+Status keys: **Live** (five pre-expansion engines) · **Replay verified** (implemented and passed the integrated simulation, schema, replay, tamper and fuzz suite) · **Planned** (no recovered implementation). Browser coverage is recorded separately.
 
 ## Baseline (2026-12-13, before this branch)
 - `pnpm -r typecheck` PASS · `pnpm build` PASS (web 13.9s) · `verify:phase1` PASS · `verify:phase8` PASS.
@@ -23,64 +23,64 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 |---|---|---|---|
 | Ocean & Shooting | Ocean Hunter | `ocean-hunter` | Live |
 | | Space Shooter | `nova-raid` (Nova Raid) | Live |
-| | Shark Hunter | `shark-hunter` | Planned |
+| | Shark Hunter | `shark-hunter` | Replay verified |
 | | Deep Sea Adventure | `deep-sea-dive` | Planned |
-| | Alien Attack | `alien-attack` | Done |
-| | Bubble Shooter | `bubble-burst` | Planned |
-| | Galaxy Defender | `galaxy-defender` | Done |
-| | Asteroid Blast | `asteroid-blast` | Planned |
-| | Target Master | `target-master` | Planned |
-| | Submarine Battle | `submarine-battle` | Planned |
+| | Alien Attack | `alien-attack` | Replay verified |
+| | Bubble Shooter | `bubble-burst` | Replay verified |
+| | Galaxy Defender | `galaxy-defender` | Replay verified |
+| | Asteroid Blast | `asteroid-blast` | Replay verified |
+| | Target Master | `target-master` | Replay verified |
+| | Submarine Battle | `submarine-battle` | Replay verified |
 | Arcade | Fruit Catch | `fruit-catch` | Live |
 | | Brick Blitz | `brick-blitz` | Live |
-| | Snake | `snake-rush` | Done |
-| | Flying Obstacle | `sky-hopper` | Done |
-| | Stack Tower | `stack-tower` | Planned |
-| | Ball Bounce | `ball-bounce` | Planned |
-| | Neon Runner | `neon-runner` | Planned |
-| | Coin Collector | `coin-collector` | Planned |
-| | Jump Master | `jump-master` | Planned |
-| | Endless Road | `endless-road` | Planned |
-| Puzzle | 2048 | `merge-tiles` (Merge Tiles) | Done (reference game) |
-| | Sudoku | `sudoku-sprint` | Done |
-| | Memory Match | `pair-flip` | Done |
-| | Block Puzzle | `block-fit` | Planned |
-| | Jewel Match | `gem-swap` | Planned |
-| | Water Sort | `liquid-sort` | Planned |
-| | Maze Escape | `maze-escape` | Planned |
-| | Word Search | `word-hunt` | Planned |
-| | Sliding Puzzle | `slide-tiles` | Planned |
-| | Number Merge | `number-drop` | Planned |
-| Racing & Action | Highway Racer | `highway-racer` | Done |
-| | Bike Rush | `bike-rush` | Planned |
-| | Drift Master | `drift-master` | Planned |
-| | Traffic Escape | `traffic-escape` | Planned |
+| | Snake | `snake-rush` | Replay verified |
+| | Flying Obstacle | `sky-hopper` | Replay verified |
+| | Stack Tower | `stack-tower` | Replay verified |
+| | Ball Bounce | `ball-bounce` | Replay verified |
+| | Neon Runner | `neon-runner` | Replay verified |
+| | Coin Collector | `coin-collector` | Replay verified |
+| | Jump Master | `jump-master` | Replay verified |
+| | Endless Road | `endless-road` | Replay verified |
+| Puzzle | 2048 | `merge-tiles` (Merge Tiles) | Replay verified |
+| | Sudoku | `sudoku-sprint` | Replay verified |
+| | Memory Match | `pair-flip` | Replay verified |
+| | Block Puzzle | `block-fit` | Replay verified |
+| | Jewel Match | `gem-swap` | Replay verified |
+| | Water Sort | `liquid-sort` | Replay verified |
+| | Maze Escape | `maze-escape` | Replay verified |
+| | Word Search | `word-hunt` | Replay verified |
+| | Sliding Puzzle | `slide-tiles` | Replay verified |
+| | Number Merge | `number-drop` | Replay verified |
+| Racing & Action | Highway Racer | `highway-racer` | Replay verified |
+| | Bike Rush | `bike-rush` | Replay verified |
+| | Drift Master | `drift-master` | Replay verified |
+| | Traffic Escape | `traffic-escape` | Replay verified |
 | | Boat Racing | `boat-racing` | Planned |
 | | Hill Climb | `hill-rider` | Planned |
-| | Ninja Run | `ninja-run` | Planned |
+| | Ninja Run | `ninja-run` | Replay verified |
 | | Zombie Escape | `zombie-escape` | Planned |
 | | Tank Battle | `tank-battle` | Planned |
-| | Rocket Dash | `rocket-dash` | Planned |
+| | Rocket Dash | `rocket-dash` | Replay verified |
 | Board & Strategy | Reversi | `disc-duel` (Disc Duel) | Live |
-| | Chess | `chess-duel` | Planned |
-| | Checkers | `checkers-duel` | Planned |
-| | Ludo | `ludo-race` | Planned |
-| | Tic-Tac-Toe | `tic-tac-toe-plus` | Done |
-| | Connect Four | `four-in-a-row` | Done |
-| | Solitaire | `klondike-solitaire` | Planned |
-| | Minesweeper | `mine-sweep` | Done |
-| | Battleship | `sea-battle` | Planned |
-| | Mahjong | `mahjong-tiles` | Planned |
-| Sports & Skill | Basketball Shoot | `hoop-shot` | Done |
-| | Football Penalty | `penalty-kick` | Done |
-| | Cricket Hit | `cricket-hit` | Planned |
-| | Bowling | `bowling-strike` | Planned |
-| | Mini Golf | `mini-golf` | Planned |
-| | Table Tennis | `table-tennis` | Planned |
-| | Archery | `archery-pro` | Done |
-| | Air Hockey | `air-hockey` | Planned |
-| | Pool | `pool-shot` | Planned |
-| | Darts | `darts-pro` | Done |
+| | Chess | `chess-duel` | Replay verified |
+| | Checkers | `checkers-duel` | Replay verified |
+| | Ludo | `ludo-race` | Replay verified |
+| | Tic-Tac-Toe | `tic-tac-toe-plus` | Replay verified |
+| | Connect Four | `four-in-a-row` | Replay verified |
+| | Solitaire | `klondike-solitaire` | Replay verified |
+| | Minesweeper | `mine-sweep` | Replay verified |
+| | Battleship | `sea-battle` | Replay verified |
+| | Mahjong | `mahjong-tiles` | Replay verified |
+| Sports & Skill | Basketball Shoot | `hoop-shot` | Replay verified |
+| | Football Penalty | `penalty-kick` | Replay verified |
+| | Cricket Hit | `cricket-hit` | Replay verified |
+| | Bowling | `bowling-strike` | Replay verified |
+| | Mini Golf | `mini-golf` | Replay verified |
+| | Table Tennis | `table-tennis` | Replay verified |
+| | Archery | `archery-pro` | Replay verified |
+| | Air Hockey | `air-hockey` | Replay verified |
+| | Pool | `pool-shot` | Replay verified |
+| | Darts | `darts-pro` | Replay verified |
 
 ## Known limits (honest notes)
 - Replay stops fake scores, not bots: perfect-information puzzles/board games can be solved by a program. Keep `walletSettlementEnabled` off until monitoring (AGENTS.md §4A rule 11) exists.
@@ -91,4 +91,12 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 ## Checkpoint (integration 1, merge 00afb23)
 - 15 tick games integrated (merge-tiles + 14 from agents). `verify:games`: 15/15 pass (replay, tamper, fuzz, schema, central fields, payload ≤ 34 KB, replay ≤ 52 ms/round). `pnpm -r typecheck` PASS.
 - Browser (dev sandbox, Chrome headless, portrait 390x844 touch / landscape 844x390 touch / desktop 1280x900): 45/45 runs OK — no console errors, no horizontal overflow, every browser payload re-validated VERIFIED by the server validator.
-- Agents hit the account usage limit once and were resumed; remaining games in progress.
+- This was Claude's historical checkpoint. The recovery checkpoint below supersedes its roster and verification totals.
+
+## Recovery checkpoint
+
+- 55 registered games, including 50 tick games and five legacy engines. The five remaining slots are Deep Sea Adventure, Boat Racing, Hill Rider, Zombie Escape and Tank Battle.
+- Merged Pool Shot (`34ecd64`) and the arcade payload and presentation fixes (`152010f`) in `2a7e4dd`. Recovered and completed Traffic Escape, Chess Duel and Submarine Battle from local worktree changes. Finished Slide Tiles and Number Drop and corrected Word Hunt's repeat-path and touch behavior.
+- The compiled `verify-games` suite passed for all 50 tick engines, including the common `[10, 20, 50, 100]` coin entry tiers, 2× payout and disabled settlement defaults. Largest observed bot payload was 36.3 KB (Air Hockey). The slowest reported mean replay was 118.1 ms (Checkers Duel). These are local samples.
+- Chrome sandbox gameplay verified Word Hunt, Slide Tiles, Number Drop, Traffic Escape and Submarine Battle on desktop keyboard and portrait and landscape touch. Chess Duel passed desktop keyboard and pointer and portrait touch. The five three-viewport checks observed median frame intervals of 16.7 ms and p95 of 16.7–16.8 ms. Browser checks use the actual game clients and server replay validator with isolated practice sessions.
+- Workspace typecheck, production build and Phase 1 and 8 checks passed under available Node 20.19.2. `tsx` hit a Windows sandbox user lookup error, so the replay suite ran from the compiled API output. The repository has no `lint` script. Vite warned about the lazy Phaser chunk (381.4 KB gzip), and the shared registry output measured 127.9 KB gzip.
