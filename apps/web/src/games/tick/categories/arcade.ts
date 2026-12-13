@@ -62,4 +62,14 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/coin-collector-banner.svg',
   },
+  'jump-master': {
+    load: () => import('../arcade/JumpMasterGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Jumping is automatic — drag across the screen or hold the arrow keys to steer onto the next ledge.',
+      'Score 1 point per 10 px climbed, plus coins and stomped spark mines. Springs launch you extra high.',
+      'Cracked ledges crumble, blue ones slide, and mines are deadly unless you land on top. Falling off the bottom ends the run.',
+    ],
+    art: '/artwork/jump-master-banner.svg',
+  },
 };
