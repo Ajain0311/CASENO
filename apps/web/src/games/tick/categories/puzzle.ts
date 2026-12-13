@@ -12,4 +12,14 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/merge-tiles-banner.svg',
   },
+  'sudoku-sprint': {
+    load: () => import('../puzzle/SudokuSprintGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a cell, then a number (or use arrows and keys 1–9). Each row, column and 3×3 box holds 1–9 once.',
+      'Correct digits score; wrong ones cost points. Three mistakes forfeit the board.',
+      'Completed rows, columns and boxes earn bonuses — solve the board for a big bonus and a harder next board.',
+    ],
+    art: '/artwork/sudoku-sprint-banner.svg',
+  },
 };
