@@ -12,9 +12,10 @@ import {
   type GalaxyDefenderSim,
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
-import type { TickClientGame } from '../client-types';
+import type { TickClientGame, TickInputTuple } from '../client-types';
 import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
+import { ShootInputBudget } from './input-budget';
 
 interface Star {
   x: number;
@@ -32,6 +33,10 @@ interface Ui {
   sentY: number;
   pressed: boolean;
   keyFire: boolean;
+  sentFire: boolean;
+  pendingNova: boolean;
+  lastAimMs: number;
+  budget: ShootInputBudget;
   keyAng: number;
   hoverX: number;
   hoverY: number;
@@ -160,6 +165,10 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
       sentY: GD_CY - 120,
       pressed: false,
       keyFire: false,
+      sentFire: false,
+      pendingNova: false,
+      lastAimMs: -1000,
+      budget: new ShootInputBudget(),
       keyAng: -Math.PI / 2,
       hoverX: GD_CX,
       hoverY: GD_CY - 120,
@@ -170,14 +179,18 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
       shapes: new Map(),
     };
   },
+  // Pointer/keyboard handlers only record intent; tick() turns it into budgeted inputs.
   pointerDown: (_s, p, ui) => {
-    if (inNova(p.x, p.y)) return [3];
+    if (inNova(p.x, p.y)) {
+      ui.pendingNova = true;
+      return null;
+    }
     ui.pressed = true;
-    ui.aimX = ui.sentX = Math.round(p.x);
-    ui.aimY = ui.sentY = Math.round(p.y);
+    ui.aimX = Math.round(p.x);
+    ui.aimY = Math.round(p.y);
     ui.hoverX = p.x;
     ui.hoverY = p.y;
-    return [1, ui.aimX, ui.aimY];
+    return null;
   },
   pointerMove: (_s, p, ui) => {
     ui.hoverX = p.x;
@@ -188,28 +201,16 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
     }
   },
   pointerUp: (_s, _p, ui) => {
-    if (!ui.pressed) return null;
     ui.pressed = false;
-    return ui.keyFire ? null : [2];
   },
   keyDown: (_s, key, ui) => {
-    if (key === ' ') {
-      ui.keyFire = true;
-      ui.sentX = ui.aimX;
-      ui.sentY = ui.aimY;
-      return [1, ui.aimX, ui.aimY];
-    }
-    if (key === 'n' || key === 'N' || key === 'Shift') return [3];
-    return null;
+    if (key === ' ') ui.keyFire = true;
+    else if (key === 'n' || key === 'N' || key === 'Shift') ui.pendingNova = true;
   },
   keyUp: (_s, key, ui) => {
-    if (key === ' ') {
-      ui.keyFire = false;
-      return ui.pressed ? null : [2];
-    }
-    return null;
+    if (key === ' ') ui.keyFire = false;
   },
-  tick: (_s, ui, keys) => {
+  tick: (sim, ui, keys) => {
     const left = keys.has('ArrowLeft') || keys.has('a') || keys.has('A');
     const right = keys.has('ArrowRight') || keys.has('d') || keys.has('D');
     if (left !== right) {
@@ -219,12 +220,32 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
       ui.hoverX = ui.aimX;
       ui.hoverY = ui.aimY;
     }
-    if (Math.abs(ui.aimX - ui.sentX) + Math.abs(ui.aimY - ui.sentY) >= 3) {
+    const t = sim.elapsedMs;
+    const out: TickInputTuple[] = [];
+    if (ui.pendingNova && ui.budget.can(t, false)) {
+      ui.pendingNova = false;
+      out.push([3]);
+    }
+    const wantFire = ui.pressed || ui.keyFire;
+    if (wantFire !== ui.sentFire && ui.budget.can(t, false, out.length + 1)) {
+      ui.sentFire = wantFire;
+      if (wantFire) {
+        ui.sentX = ui.aimX;
+        ui.sentY = ui.aimY;
+        ui.lastAimMs = t;
+        out.push([1, ui.aimX, ui.aimY]);
+      } else out.push([2]);
+    } else if (
+      Math.abs(ui.aimX - ui.sentX) + Math.abs(ui.aimY - ui.sentY) >= 8 &&
+      t - ui.lastAimMs >= 80 &&
+      ui.budget.can(t, true, out.length + 1)
+    ) {
       ui.sentX = ui.aimX;
       ui.sentY = ui.aimY;
-      return [0, ui.aimX, ui.aimY];
+      ui.lastAimMs = t;
+      out.push([0, ui.aimX, ui.aimY]);
     }
-    return null;
+    return out.length ? ui.budget.use(t, out) : null;
   },
   captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '],
   hud: (sim) => [

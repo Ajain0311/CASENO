@@ -530,8 +530,8 @@ export const GALAXY_DEFENDER = defineTickGame<GalaxyDefenderConfig, GalaxyDefend
     width: GD_W,
     height: GD_H,
     inputBounds: { aMax: 3, xMax: GD_W, yMax: GD_H },
-    session: { def: 120, min: 60, max: 300 },
-    targetScoreByFee: [8800, 10800, 12800, 15000],
+    session: { def: 120, min: 60, max: 180 },
+    targetScoreByFee: [8800, 10600, 12300, 14800],
     params: {
       fireIntervalMs: { kind: 'int', min: 70, max: 250, def: 110, label: 'Fire interval (ms)' },
       bulletSpeed: { kind: 'int', min: 300, max: 900, def: 560, label: 'Bullet speed (px/s)' },
@@ -545,7 +545,8 @@ export const GALAXY_DEFENDER = defineTickGame<GalaxyDefenderConfig, GalaxyDefend
   },
   create: (seed, cfg) => new GalaxyDefenderSim(seed, cfg),
   bot: (sim, rng) => {
-    // Reads sim state only; imperfection comes from the supplied rng.
+    // Reads sim state only; imperfection comes from the supplied rng. Acts at most every 100 ms (<= 10 inputs/s).
+    if (sim.elapsedMs % 100 !== 0) return null;
     type Tgt = { x: number; y: number; vx: number; vy: number; orbiting: boolean };
     const pick = (): Tgt | null => {
       let best: Tgt | null = null;
@@ -581,7 +582,6 @@ export const GALAXY_DEFENDER = defineTickGame<GalaxyDefenderConfig, GalaxyDefend
     if (!sim.firing && !sim.overheated && sim.heat < 55) {
       return [1, Math.round(target.x), Math.round(target.y)];
     }
-    if (sim.elapsedMs % 60 !== 0) return null;
     // Lead the target with one prediction step plus a human-ish wobble.
     const dist = Math.sqrt(shootDist2(target.x, target.y, GD_CX, GD_CY));
     const t = dist / 560;
