@@ -1,4 +1,5 @@
 import type { TickGameDefinition } from '../../tick-core.js';
+import { AIR_HOCKEY } from './air-hockey.js';
 import { ARCHERY_PRO } from './archery-pro.js';
 import { BOWLING_STRIKE } from './bowling-strike.js';
 import { CRICKET_HIT } from './cricket-hit.js';
@@ -9,7 +10,7 @@ import { PENALTY_KICK } from './penalty-kick.js';
 
 /** Implemented sports tick games. Owned by the sports category agent. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const SPORTS_GAMES: TickGameDefinition<any, any>[] = [HOOP_SHOT, DARTS_PRO, ARCHERY_PRO, PENALTY_KICK, BOWLING_STRIKE, MINI_GOLF, CRICKET_HIT];
+export const SPORTS_GAMES: TickGameDefinition<any, any>[] = [HOOP_SHOT, DARTS_PRO, ARCHERY_PRO, PENALTY_KICK, BOWLING_STRIKE, MINI_GOLF, CRICKET_HIT, AIR_HOCKEY];
 
 export * from './hoop-shot.js';
 export * from './darts-pro.js';
@@ -18,3 +19,4 @@ export * from './penalty-kick.js';
 export * from './bowling-strike.js';
 export * from './mini-golf.js';
 export * from './cricket-hit.js';
+export * from './air-hockey.js';

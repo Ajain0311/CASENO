@@ -72,4 +72,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/cricket-hit-banner.svg',
   },
+  'air-hockey': {
+    load: () => import('../sports/AirHockeyGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag your mallet around the bottom half — it follows your finger or mouse.',
+      'Bank the puck off the rails into the top slot; harder shots score more.',
+      'The AI has a top speed and reaction time and gets quicker as you score.',
+    ],
+    art: '/artwork/air-hockey-banner.svg',
+  },
 };
