@@ -1,8 +1,10 @@
 import type { TickGameDefinition } from '../../tick-core.js';
 import { HIGHWAY_RACER } from './highway-racer.js';
+import { ROCKET_DASH } from './rocket-dash.js';
 
 /** Implemented racing tick games. Owned by the racing category agent. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const RACING_GAMES: TickGameDefinition<any, any>[] = [HIGHWAY_RACER];
+export const RACING_GAMES: TickGameDefinition<any, any>[] = [HIGHWAY_RACER, ROCKET_DASH];
 
 export * from './highway-racer.js';
+export * from './rocket-dash.js';

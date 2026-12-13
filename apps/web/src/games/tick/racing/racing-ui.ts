@@ -149,3 +149,14 @@ export function meter(g: CanvasRenderingContext2D, x: number, y: number, w: numb
   if (f > 0) rrect(g, x + 2, y + 2, Math.max(h - 4, (w - 4) * f), h - 4, (h - 4) / 2, color);
   label(g, text, x + w / 2, y + h / 2 + 0.5, h * 0.62, '#f8fafc', 'center', 800);
 }
+
+/**
+ * Client-side input rate guard: allow at most `max` emitted inputs per rolling second of sim time
+ * (the server rejects more than 12). Call only when about to emit; it records the emit if allowed.
+ */
+export function rateOk(times: number[], simMs: number, max = 10): boolean {
+  while (times.length > 0 && times[0]! <= simMs - 1000) times.shift();
+  if (times.length >= max) return false;
+  times.push(simMs);
+  return true;
+}
