@@ -32,4 +32,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/tic-tac-toe-plus-banner.svg',
   },
+  'checkers-duel': {
+    load: () => import('../strategy/CheckersDuelGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap one of your ivory pieces, then a green dot to move diagonally forward.',
+      'Captures are mandatory and multi-jumps continue; reach the far row to crown a king.',
+      'Each game scores its net material (captures minus losses), plus a big bonus for winning.',
+    ],
+    art: '/artwork/checkers-duel-banner.svg',
+  },
 };
