@@ -22,4 +22,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/mine-sweep-banner.svg',
   },
+  'tic-tac-toe-plus': {
+    load: () => import('../strategy/TicTacToePlusGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a square inside a glowing small board to place your cross.',
+      'The square you pick sends the house to the matching small board; three in a row wins a small board.',
+      'Win three small boards in a row. Wins, draws and every small board you take add points.',
+    ],
+    art: '/artwork/tic-tac-toe-plus-banner.svg',
+  },
 };
