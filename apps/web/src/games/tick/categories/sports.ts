@@ -52,4 +52,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/bowling-strike-banner.svg',
   },
+  'mini-golf': {
+    load: () => import('../sports/MiniGolfGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Pull back from anywhere and release to putt — longer pull, harder putt.',
+      'Walls bounce, yellow slopes push the ball, water costs a stroke.',
+      'Par scores 120 per hole, ±45 per stroke; a hole-in-one adds 150.',
+    ],
+    art: '/artwork/mini-golf-banner.svg',
+  },
 };
