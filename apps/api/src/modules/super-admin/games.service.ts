@@ -161,6 +161,22 @@ export async function createGameCatalogEntry(
       );
     }
 
+    // Validate against the engine's own strict schema (the route schema is a generic union), and
+    // never allow settlement to be switched on at creation: that only happens through the audited
+    // configuration-update path.
+    const createSchema = resolveGameConfigSchema(resolvedEngineKey);
+    if (createSchema) {
+      const check = createSchema.safeParse(input.gameConfig ?? {});
+      if (!check.success) {
+        throw new ValidationAppError('Invalid game-specific configuration parameters.', [
+          { field: 'gameConfig', message: check.error.issues[0]?.message ?? 'Invalid config.' },
+        ]);
+      }
+    }
+    if ((input.gameConfig as Record<string, unknown> | undefined)?.walletSettlementEnabled === true) {
+      throw new ValidationAppError('Wallet settlement cannot be enabled when creating a game.');
+    }
+
     const row = await tx.gameCatalogItem.create({
       data: {
         name: input.name.trim(),
