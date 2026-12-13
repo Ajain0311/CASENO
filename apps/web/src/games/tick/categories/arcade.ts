@@ -52,4 +52,14 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/neon-runner-banner.svg',
   },
+  'coin-collector': {
+    load: () => import('../arcade/CoinCollectorGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag anywhere to use the floating joystick, or steer with the arrow keys / WASD.',
+      'Coins score 10, plus up to +20 when you chain them within 2 seconds. Magnets, shields, freeze crystals and gems help out.',
+      'Drones, chasers and bouncers multiply over time — each touch costs one of your 3 lives.',
+    ],
+    art: '/artwork/coin-collector-banner.svg',
+  },
 };
