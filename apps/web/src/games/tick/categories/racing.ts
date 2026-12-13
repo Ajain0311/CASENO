@@ -32,4 +32,14 @@ export const RACING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/ninja-run-banner.svg',
   },
+  'bike-rush': {
+    load: () => import('../racing/BikeRushGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Drag left/right, hold the on-screen arrows or Left/Right (A/D) to lean.',
+      'Bends push you outward — lean against them. The shoulder is safe but slow.',
+      'Overtake traffic (close passes score more), hit yellow ramps for air and collect orbs.',
+    ],
+    art: '/artwork/bike-rush-banner.svg',
+  },
 };
