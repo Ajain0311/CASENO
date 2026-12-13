@@ -12,4 +12,14 @@ export const SHOOTING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/galaxy-defender-banner.svg',
   },
+  'alien-attack': {
+    load: () => import('../shooting/AlienAttackGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag (or use the arrow keys) to slide the cannon; hold to fire (Space). Two shots fly at once.',
+      'The formation speeds up as it thins and drops a row at each wall. Divers are worth double.',
+      'Bunkers shield you but crumble. Hit the saucer for a bonus; do not let the aliens land.',
+    ],
+    art: '/artwork/alien-attack-banner.svg',
+  },
 };
