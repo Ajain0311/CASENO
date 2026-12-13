@@ -1,0 +1,220 @@
+import {
+  TABLE_TENNIS,
+  TT_AI_Y,
+  TT_BALL_R,
+  TT_H,
+  TT_ME_Y,
+  TT_NET_Y,
+  TT_PADDLE_HALF,
+  TT_TABLE,
+  TT_W,
+  type TableTennisConfig,
+  type TableTennisSim,
+} from '@caseno/shared/gaming';
+import type { GameEngineProps } from '../../core/types';
+import type { TickClientGame } from '../client-types';
+import { circle, gloss, label, rrect } from '../fx';
+import { TickCanvasGame } from '../TickCanvasGame';
+
+interface Ui {
+  want: { x: number; y: number };
+  sent: { x: number; y: number; at: number };
+  from: { x: number; y: number };
+  scene: HTMLCanvasElement | null;
+}
+
+const TB = TT_TABLE;
+const clampWant = (x: number, y: number) => ({ x: Math.max(30, Math.min(390, x)), y: Math.max(TT_ME_Y.min, Math.min(TT_ME_Y.max, y)) });
+
+function renderScene(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  const s = 2;
+  c.width = TT_W * s;
+  c.height = TT_H * s;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.scale(s, s);
+  // arena floor
+  const fl = g.createRadialGradient(210, 330, 60, 210, 330, 460);
+  fl.addColorStop(0, '#7f1d1d');
+  fl.addColorStop(1, '#3f0d12');
+  g.fillStyle = fl;
+  g.fillRect(0, 0, TT_W, TT_H);
+  g.strokeStyle = 'rgba(255,255,255,0.05)';
+  for (let x = 0; x < TT_W; x += 30) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, TT_H);
+    g.stroke();
+  }
+  // table shadow + top
+  rrect(g, TB.left + 6, TB.top + 10, TB.right - TB.left, TB.bottom - TB.top, 6, 'rgba(0,0,0,0.45)');
+  const top = g.createLinearGradient(0, TB.top, 0, TB.bottom);
+  top.addColorStop(0, '#1d4ed8');
+  top.addColorStop(0.5, '#2563eb');
+  top.addColorStop(1, '#1d4ed8');
+  rrect(g, TB.left, TB.top, TB.right - TB.left, TB.bottom - TB.top, 4, top);
+  g.strokeStyle = '#f8fafc';
+  g.lineWidth = 3;
+  g.strokeRect(TB.left + 1.5, TB.top + 1.5, TB.right - TB.left - 3, TB.bottom - TB.top - 3);
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(210, TB.top);
+  g.lineTo(210, TB.bottom);
+  g.stroke();
+  // legs hint
+  g.fillStyle = 'rgba(15,23,42,0.6)';
+  for (const [x, y] of [[TB.left + 10, TB.top - 4], [TB.right - 18, TB.top - 4], [TB.left + 10, TB.bottom - 4], [TB.right - 18, TB.bottom - 4]] as const) g.fillRect(x, y, 8, 8);
+  return c;
+}
+
+function drawPaddle(g: CanvasRenderingContext2D, x: number, y: number, rubber: string, flip: boolean) {
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.beginPath();
+  g.ellipse(x + 3, y + 5, TT_PADDLE_HALF, 11, 0, 0, Math.PI * 2);
+  g.fill();
+  rrect(g, x - 6, flip ? y - 30 : y + 6, 12, 24, 4, '#a16207', '#713f12', 1);
+  g.beginPath();
+  g.ellipse(x, y, TT_PADDLE_HALF, 11, 0, 0, Math.PI * 2);
+  g.fillStyle = rubber;
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.35)';
+  g.lineWidth = 1.5;
+  g.stroke();
+}
+
+const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
+  def: TABLE_TENNIS,
+  backdrop: '#3f0d12',
+  initUi: () => ({ want: { x: 210, y: 600 }, sent: { x: 210, y: 600, at: -1e9 }, from: { x: 210, y: 600 }, scene: renderScene() }),
+  pointerDown: (_s, p, ui) => {
+    ui.want = clampWant(p.x, p.y);
+    return null;
+  },
+  pointerMove: (_s, p, ui) => {
+    ui.want = clampWant(p.x, p.y);
+    return null;
+  },
+  tick: (sim, ui, keys) => {
+    const dx = (keys.has('ArrowRight') || keys.has('d') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') ? 1 : 0);
+    const dy = (keys.has('ArrowDown') || keys.has('s') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') ? 1 : 0);
+    if (dx || dy) ui.want = clampWant(sim.me.x + dx * 40, sim.me.y + dy * 20);
+    // Log a new paddle target only on a real change, at most every 80 ms (≤ 13 inputs/s).
+    const moved = Math.abs(ui.want.x - ui.sent.x) + Math.abs(ui.want.y - ui.sent.y);
+    if (moved < 8 || sim.elapsedMs - ui.sent.at < 80) return null;
+    ui.sent = { x: ui.want.x, y: ui.want.y, at: sim.elapsedMs };
+    return [1, Math.round(ui.want.x), Math.round(ui.want.y)];
+  },
+  captureKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '],
+  hud: (sim) => [
+    { label: 'Game', value: `${sim.myPoints}-${sim.aiPoints}`, tone: 'accent' },
+    { label: 'Won', value: sim.gamesWon, tone: 'good' },
+    { label: 'Rally', value: sim.rally },
+  ],
+  onFx: (fx, api, sim, ui) => {
+    switch (fx.kind) {
+      case 'hit':
+        ui.from = { x: fx.x ?? sim.ball.x, y: fx.y ?? sim.ball.y };
+        api.sfx(fx.text === 'SMASH' ? 'shoot' : 'tap');
+        if (fx.text === 'SMASH') {
+          api.pop(fx.x ?? 210, (fx.y ?? 600) - 30, 'SMASH!', '#fde047', 16);
+          api.burst(fx.x ?? 210, fx.y ?? 600, '#fde047', 8, 120);
+        }
+        break;
+      case 'aiHit':
+        ui.from = { x: fx.x ?? sim.ball.x, y: fx.y ?? TT_AI_Y };
+        api.sfx('tap');
+        break;
+      case 'bounce':
+        api.sfx('tick');
+        api.burst(fx.x ?? 210, fx.y ?? 330, 'rgba(255,255,255,0.8)', 3, 40);
+        break;
+      case 'out':
+        api.sfx('bad');
+        api.pop(fx.x ?? 210, fx.y ?? 330, 'OUT', '#fca5a5', 16);
+        break;
+      case 'point':
+        if (fx.x === 1) {
+          api.sfx('good');
+          api.pop(210, 470, `POINT! ${sim.myPoints}-${sim.aiPoints}`, '#4ade80', 22);
+        } else {
+          api.sfx('lose');
+          api.pop(210, 200, `AI POINT ${sim.myPoints}-${sim.aiPoints}`, '#fca5a5', 20);
+        }
+        break;
+      case 'gameWon':
+        api.sfx('win');
+        api.shake(6);
+        api.burst(210, 330, '#fde047', 34, 250);
+        api.pop(210, 330, `GAME! ${fx.x}-${fx.y} +150`, '#fde047', 26);
+        break;
+      case 'gameLost':
+        api.sfx('lose');
+        api.pop(210, 330, `AI takes the game ${fx.y}-${fx.x}`, '#fca5a5', 20);
+        break;
+      default:
+        break;
+    }
+  },
+  draw: (g, sim, ui, t) => {
+    if (!ui.scene) ui.scene = renderScene();
+    if (ui.scene) g.drawImage(ui.scene, 0, 0, TT_W, TT_H);
+    const b = sim.ball;
+    // bounce target marker for incoming balls
+    if (sim.phase === 'rally' && !sim.bounced) {
+      const pulse = 0.4 + 0.3 * Math.sin(t / 90);
+      circle(g, sim.land.x, sim.land.y, 9, undefined, `rgba(255,255,255,${pulse * 0.6})`, 1.5);
+    }
+    // ball height (cosmetic arc between hit, bounce and the far paddle line)
+    let h = 0;
+    if (sim.phase === 'rally') {
+      if (!sim.bounced) {
+        const total = Math.abs(sim.land.y - ui.from.y) || 1;
+        const k = Math.min(1, Math.abs(b.y - ui.from.y) / total);
+        h = Math.sin(k * Math.PI) * 34;
+      } else {
+        const lineY = sim.dir === 1 ? sim.me.y : TT_AI_Y;
+        const total = Math.abs(lineY - sim.land.y) || 1;
+        const k = Math.min(1, Math.abs(b.y - sim.land.y) / total);
+        h = Math.sin(Math.min(1, k * 0.9) * Math.PI * 0.75) * 22;
+      }
+    }
+    drawPaddle(g, sim.ai.x, TT_AI_Y, '#111827', true);
+    // shadow, net (drawn between depth layers), ball
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.beginPath();
+    g.ellipse(b.x + h * 0.25, b.y + h * 0.35, TT_BALL_R, TT_BALL_R * 0.7, 0, 0, Math.PI * 2);
+    g.fill();
+    const ballAboveNet = b.y < TT_NET_Y;
+    if (ballAboveNet) circle(g, b.x, b.y - h, TT_BALL_R, gloss(g, b.x, b.y - h, TT_BALL_R, '#fff7ed', '#fb923c'));
+    g.fillStyle = 'rgba(15,23,42,0.35)';
+    g.fillRect(TB.left - 10, TT_NET_Y + 2, TB.right - TB.left + 20, 6);
+    rrect(g, TB.left - 12, TT_NET_Y - 4, TB.right - TB.left + 24, 8, 2, 'rgba(241,245,249,0.85)', '#94a3b8', 1);
+    g.strokeStyle = 'rgba(15,23,42,0.35)';
+    g.lineWidth = 1;
+    for (let x = TB.left - 10; x < TB.right + 12; x += 6) {
+      g.beginPath();
+      g.moveTo(x, TT_NET_Y - 4);
+      g.lineTo(x, TT_NET_Y + 4);
+      g.stroke();
+    }
+    if (!ballAboveNet) circle(g, b.x, b.y - h, TT_BALL_R, gloss(g, b.x, b.y - h, TT_BALL_R, '#fff7ed', '#fb923c'));
+    drawPaddle(g, sim.me.x, sim.me.y, '#dc2626', false);
+    circle(g, ui.want.x, ui.want.y, 5, undefined, 'rgba(255,255,255,0.35)', 1.2);
+
+    // scoreboard
+    rrect(g, 8, 6, TT_W - 16, 36, 10, 'rgba(15,23,42,0.8)', 'rgba(255,255,255,0.2)');
+    label(g, `YOU ${sim.myPoints}`, 22, 24, 16, '#f87171', 'left', 900);
+    label(g, `${sim.aiPoints} AI`, TT_W - 22, 24, 16, '#cbd5e1', 'right', 900);
+    label(g, `GAMES ${sim.gamesWon}-${sim.gamesLost} · to ${sim.pointsPerGame}`, 210, 24, 11, '#e2e8f0', 'center', 800);
+    if (sim.phase === 'serve') {
+      label(g, sim.serverIsMe ? 'YOUR SERVE' : 'AI SERVES', 210, sim.serverIsMe ? 470 : 200, 16, '#fef3c7', 'center', 900);
+      if (sim.elapsedMs < 3000) label(g, 'Drag your paddle · hit with the edge to angle', 210, 625, 12, 'rgba(255,255,255,0.8)', 'center', 700);
+    }
+  },
+};
+
+export default function TableTennisGame(props: GameEngineProps) {
+  return <TickCanvasGame {...props} game={client} />;
+}

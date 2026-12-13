@@ -82,4 +82,14 @@ export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/air-hockey-banner.svg',
   },
+  'table-tennis': {
+    load: () => import('../sports/TableTennisGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag your paddle behind your end of the table to meet the ball.',
+      'Centre contact goes straight, the edges angle it; step in to smash.',
+      'Shots that miss the table lose the point. Games are played to 11.',
+    ],
+    art: '/artwork/table-tennis-banner.svg',
+  },
 };
