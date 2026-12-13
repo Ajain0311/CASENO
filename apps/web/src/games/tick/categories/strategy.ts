@@ -52,4 +52,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/klondike-solitaire-banner.svg',
   },
+  'sea-battle': {
+    load: () => import('../strategy/SeaBattleGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Your fleet is placed for you; re-roll the layout if you like, then start the battle.',
+      'Tap a square of enemy waters to fire. You and the house take turns; chase every hit to sink the ship.',
+      'Hits and sinkings score points; winning adds a big bonus for every shot you did not need.',
+    ],
+    art: '/artwork/sea-battle-banner.svg',
+  },
 };
