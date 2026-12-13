@@ -25,6 +25,7 @@ import {
 import type { TickGameId } from './ids.js';
 
 export const TICK_STEP_MS = 20;
+export const DEFAULT_MAX_INPUTS_PER_SECOND = 12;
 
 export interface TickInput {
   tMs: number;
@@ -85,6 +86,11 @@ export interface TickGameMeta {
   session: { def: number; min: number; max: number };
   targetScoreByFee: FeeQuad;
   params: Record<string, TickParamDef>;
+  /**
+   * Max inputs accepted in any 1-second window (human-plausible rate; default 12). Clients must
+   * log input changes only, never every frame.
+   */
+  maxInputsPerSecond?: number;
 }
 
 export interface TickConfigBase extends CompetitiveConfigFields {
@@ -163,15 +169,56 @@ const DEFAULT_COMPETITIVE: Omit<CompetitiveConfigFields, 'targetScoreByFee'> = {
   walletSettlementEnabled: false,
 };
 
+/**
+ * Config keys owned by the platform (competitive/settlement fields, round clock, audio, and the
+ * legacy progression knob). A game may never declare a param with one of these names, so per-game
+ * params can never override central fees, payouts, caps, limits or the settlement gate.
+ */
+export const RESERVED_TICK_PARAM_KEYS: readonly string[] = [
+  'gameMode',
+  'entryFeeOptions',
+  'defaultEntryFee',
+  'targetScoreByFee',
+  'targetScore',
+  'winMultiplier',
+  'winPayoutMultiplier',
+  'entryFee',
+  'maxPayoutPerSession',
+  'dailyNetWinCap',
+  'dailyEntryLimit',
+  'sessionCooldown',
+  'walletSettlementEnabled',
+  'sessionDurationSeconds',
+  'soundEffectsEnabled',
+  'masterVolume',
+  'difficultySpeedMultiplier',
+  '__proto__',
+  'constructor',
+  'prototype',
+];
+
+export function assertTickMeta(meta: TickGameMeta): void {
+  for (const key of Object.keys(meta.params)) {
+    if (RESERVED_TICK_PARAM_KEYS.includes(key) || !/^[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(key)) {
+      throw new Error(`Tick game "${meta.id}" declares reserved or invalid param "${key}".`);
+    }
+  }
+  if (meta.targetScoreByFee.length !== 4) throw new Error(`Tick game "${meta.id}" needs 4 target scores.`);
+}
+
 export function tickDefaultConfig(meta: TickGameMeta): TickConfigBase & Record<string, unknown> {
-  const out: Record<string, unknown> = {
+  const out: Record<string, unknown> = {};
+  for (const [k, p] of Object.entries(meta.params)) {
+    if (!RESERVED_TICK_PARAM_KEYS.includes(k)) out[k] = p.def;
+  }
+  // Central fields last: they always win.
+  Object.assign(out, {
     ...DEFAULT_COMPETITIVE,
     targetScoreByFee: [...meta.targetScoreByFee],
     sessionDurationSeconds: meta.session.def,
     soundEffectsEnabled: true,
     masterVolume: 0.7,
-  };
-  for (const [k, p] of Object.entries(meta.params)) out[k] = p.def;
+  });
   return out as TickConfigBase & Record<string, unknown>;
 }
 
@@ -182,17 +229,20 @@ export function sanitizeTickConfig<C extends TickConfigBase>(
 ): C {
   const d = tickDefaultConfig(meta);
   const s = raw && typeof raw === 'object' ? raw : {};
-  const out: Record<string, unknown> = {
-    ...sanitizeCompetitiveFields(s, d),
-    sessionDurationSeconds: clampInt(s.sessionDurationSeconds, meta.session.min, meta.session.max, meta.session.def),
-    soundEffectsEnabled: pickBool(s.soundEffectsEnabled, true),
-    masterVolume: Number(clampNumber(s.masterVolume, 0, 1, 0.7).toFixed(2)),
-  };
+  const out: Record<string, unknown> = {};
   for (const [k, p] of Object.entries(meta.params)) {
+    if (RESERVED_TICK_PARAM_KEYS.includes(k)) continue;
     if (p.kind === 'bool') out[k] = pickBool(s[k], p.def);
     else if (p.kind === 'int') out[k] = clampInt(s[k], p.min, p.max, p.def);
     else out[k] = Number(clampNumber(s[k], p.min, p.max, p.def).toFixed(3));
   }
+  // Central fields last: they always win over anything a game declares.
+  Object.assign(out, {
+    ...sanitizeCompetitiveFields(s, d),
+    sessionDurationSeconds: clampInt(s.sessionDurationSeconds, meta.session.min, meta.session.max, meta.session.def),
+    soundEffectsEnabled: pickBool(s.soundEffectsEnabled, true),
+    masterVolume: Number(clampNumber(s.masterVolume, 0, 1, 0.7).toFixed(2)),
+  });
   return out as C;
 }
 
@@ -248,6 +298,15 @@ export function validateTickReplay(params: {
   if (inputs.length > Math.ceil(elapsedMs / TICK_STEP_MS) * 2 + 10) {
     return reject(reportedScore, inputs.length, 'REJECTED: too many input events.');
   }
+  const rate = Math.max(1, Math.min(50, meta.maxInputsPerSecond ?? DEFAULT_MAX_INPUTS_PER_SECOND));
+  for (let lo = 0, hi = 0; hi < inputs.length; hi += 1) {
+    const t = inputs[hi]?.tMs;
+    if (typeof t !== 'number') break;
+    while (lo < hi && typeof inputs[lo]?.tMs === 'number' && inputs[lo]!.tMs <= t - 1000) lo += 1;
+    if (hi - lo + 1 > rate) {
+      return reject(reportedScore, inputs.length, `REJECTED: more than ${rate} inputs within one second.`);
+    }
+  }
   const { aMax, xMax, yMax } = meta.inputBounds;
   let prev = 0;
   for (let i = 0; i < inputs.length; i += 1) {
@@ -299,6 +358,7 @@ export function validateTickReplay(params: {
 /** Everything the registry needs for one tick game, derived from its definition. */
 export function buildTickEngine<C extends TickConfigBase>(def: TickGameDefinition<C>) {
   const { meta } = def;
+  assertTickMeta(meta);
   const sanitize = (raw: Record<string, unknown> | undefined | null): C => sanitizeTickConfig<C>(meta, raw);
   const preset = sanitize({});
   const presets: Record<CanonicalDifficulty, C> = {
