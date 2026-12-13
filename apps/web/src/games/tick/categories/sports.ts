@@ -1,4 +1,45 @@
 import type { TickClientEntry } from '../client-types';
 
 /** Client entries (lazy loader, orientation, how-to, art) for sports tick games. Owned by the sports category agent. */
-export const SPORTS_CLIENT: Record<string, TickClientEntry> = {};
+export const SPORTS_CLIENT: Record<string, TickClientEntry> = {
+  'hoop-shot': {
+    load: () => import('../sports/HoopShotGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Drag upward and release to throw — direction aims, length sets the power.',
+      'Swishes earn a bonus, streaks of 3 and 6 multiply points, the money ball pays double.',
+      'Later racks add wind (shown at the top) and a moving hoop.',
+    ],
+    art: '/artwork/hoop-shot-banner.svg',
+  },
+  'darts-pro': {
+    load: () => import('../sports/DartsProGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Move the aim over the board, then press and hold to steady your hand.',
+      'Release while the reticle is green — the sway returns if you hold too long.',
+      'Real scoring (doubles, trebles, bull). The round’s target number counts double.',
+    ],
+    art: '/artwork/darts-pro-banner.svg',
+  },
+  'archery-pro': {
+    load: () => import('../sports/ArcheryProGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Press and drag back, away from the target, to draw; release to loose.',
+      'Arrows drop with gravity and drift with the wind shown at the top.',
+      'Rings score 10–100, the X adds +5 and moving targets pay ×1.5.',
+    ],
+    art: '/artwork/archery-pro-banner.svg',
+  },
+  'penalty-kick': {
+    load: () => import('../sports/PenaltyKickGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Your kick: hold to run the power meter, aim the reticle in the goal and release.',
+      'Too much power lifts the ball; the keeper guesses early and needs time to react.',
+      'In goal: drag the keeper toward the ball before it crosses the line.',
+    ],
+    art: '/artwork/penalty-kick-banner.svg',
+  },
+};
