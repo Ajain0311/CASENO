@@ -1,0 +1,292 @@
+import {
+  MINE_SWEEP,
+  MINE_SWEEP_FLAG,
+  MINE_SWEEP_HIDDEN,
+  MINE_SWEEP_OPEN,
+  type MineSweepConfig,
+  type MineSweepSim,
+} from '@caseno/shared/gaming';
+import type { GameEngineProps } from '../../core/types';
+import type { TickClientGame } from '../client-types';
+import { circle, label, rrect } from '../fx';
+import { TickCanvasGame } from '../TickCanvasGame';
+import { backdrop, banner, button, clamp01, easeOutCubic, hit, statChip, type Btn } from './board-kit';
+
+const W = 480;
+const H = 680;
+const AREA = { x: 12, y: 124, w: 456, h: 476 };
+const LONG_PRESS_MS = 420;
+const BTN_REVEAL: Btn = { x: 40, y: 614, w: 190, h: 48 };
+const BTN_FLAG: Btn = { x: 250, y: 614, w: 190, h: 48 };
+const NUM_COLORS = ['', '#38bdf8', '#4ade80', '#f87171', '#a78bfa', '#fb923c', '#22d3ee', '#f472b6', '#e2e8f0'];
+
+interface Ui {
+  flagMode: boolean;
+  cursor: { x: number; y: number };
+  hover: { x: number; y: number } | null;
+  press: { x: number; y: number; at: number; done: boolean } | null;
+  /** Cell -> reveal animation start (ms, performance clock). */
+  openAt: Map<number, number>;
+  origin: number;
+  boardKey: number;
+  phaseAt: number;
+  lastPhase: string;
+}
+
+function layout(sim: MineSweepSim) {
+  const cell = Math.floor(Math.min(AREA.w / sim.cols, AREA.h / sim.rows));
+  const bw = cell * sim.cols;
+  const bh = cell * sim.rows;
+  return { cell, x0: AREA.x + Math.floor((AREA.w - bw) / 2), y0: AREA.y + Math.floor((AREA.h - bh) / 2), bw, bh };
+}
+
+function cellAt(sim: MineSweepSim, px: number, py: number): { x: number; y: number } | null {
+  const L = layout(sim);
+  const x = Math.floor((px - L.x0) / L.cell);
+  const y = Math.floor((py - L.y0) / L.cell);
+  return sim.inBounds(x, y) ? { x, y } : null;
+}
+
+function drawFlag(g: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
+  g.strokeStyle = '#e2e8f0';
+  g.lineWidth = Math.max(1.5, s * 0.07);
+  g.beginPath();
+  g.moveTo(cx - s * 0.18, cy + s * 0.3);
+  g.lineTo(cx - s * 0.18, cy - s * 0.3);
+  g.stroke();
+  g.fillStyle = '#ef4444';
+  g.beginPath();
+  g.moveTo(cx - s * 0.16, cy - s * 0.3);
+  g.lineTo(cx + s * 0.28, cy - s * 0.14);
+  g.lineTo(cx - s * 0.16, cy + s * 0.02);
+  g.closePath();
+  g.fill();
+  g.fillStyle = '#94a3b8';
+  g.fillRect(cx - s * 0.3, cy + s * 0.28, s * 0.3, s * 0.06);
+}
+
+function drawMine(g: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
+  g.strokeStyle = '#0f172a';
+  g.lineWidth = Math.max(1.5, s * 0.07);
+  for (let k = 0; k < 4; k += 1) {
+    const a = (k * Math.PI) / 4;
+    g.beginPath();
+    g.moveTo(cx - Math.cos(a) * s * 0.34, cy - Math.sin(a) * s * 0.34);
+    g.lineTo(cx + Math.cos(a) * s * 0.34, cy + Math.sin(a) * s * 0.34);
+    g.stroke();
+  }
+  const grd = g.createRadialGradient(cx - s * 0.08, cy - s * 0.08, 1, cx, cy, s * 0.24);
+  grd.addColorStop(0, '#64748b');
+  grd.addColorStop(1, '#020617');
+  circle(g, cx, cy, s * 0.22, grd);
+  circle(g, cx - s * 0.07, cy - s * 0.07, s * 0.05, 'rgba(255,255,255,0.8)');
+}
+
+function act(sim: MineSweepSim, ui: Ui, x: number, y: number, flag: boolean): [number, number, number] | null {
+  if (sim.phase !== 'play') return null;
+  const i = sim.idx(x, y);
+  const st = sim.state[i];
+  ui.cursor = { x, y };
+  if (st === MINE_SWEEP_OPEN) return sim.adj[i]! > 0 ? [2, x, y] : null;
+  if (flag) return sim.generated ? [1, x, y] : null;
+  if (st === MINE_SWEEP_FLAG) return null;
+  ui.origin = i;
+  return [0, x, y];
+}
+
+const client: TickClientGame<MineSweepConfig, MineSweepSim, Ui> = {
+  def: MINE_SWEEP,
+  backdrop: '#06121a',
+  initUi: () => ({
+    flagMode: false,
+    cursor: { x: 3, y: 3 },
+    hover: null,
+    press: null,
+    openAt: new Map(),
+    origin: -1,
+    boardKey: -1,
+    phaseAt: 0,
+    lastPhase: 'play',
+  }),
+  pointerDown: (sim, p, ui) => {
+    if (hit(BTN_REVEAL, p.x, p.y)) {
+      ui.flagMode = false;
+      return null;
+    }
+    if (hit(BTN_FLAG, p.x, p.y)) {
+      ui.flagMode = true;
+      return null;
+    }
+    const c = cellAt(sim, p.x, p.y);
+    ui.press = c ? { x: c.x, y: c.y, at: sim.elapsedMs, done: false } : null;
+    return null;
+  },
+  pointerMove: (sim, p, ui) => {
+    ui.hover = cellAt(sim, p.x, p.y);
+    if (ui.press && (!ui.hover || ui.hover.x !== ui.press.x || ui.hover.y !== ui.press.y)) ui.press = null;
+  },
+  pointerUp: (sim, p, ui) => {
+    const pr = ui.press;
+    ui.press = null;
+    if (!pr || pr.done) return null;
+    const c = cellAt(sim, p.x, p.y);
+    if (!c || c.x !== pr.x || c.y !== pr.y) return null;
+    return act(sim, ui, c.x, c.y, ui.flagMode);
+  },
+  tick: (sim, ui) => {
+    const pr = ui.press;
+    if (!pr || pr.done || sim.elapsedMs - pr.at < LONG_PRESS_MS) return null;
+    pr.done = true;
+    // Long press = the opposite of the current mode's main action (flag in reveal mode).
+    return act(sim, ui, pr.x, pr.y, !ui.flagMode);
+  },
+  keyDown: (sim, key, ui) => {
+    const c = ui.cursor;
+    if (key === 'ArrowLeft') c.x = Math.max(0, c.x - 1);
+    else if (key === 'ArrowRight') c.x = Math.min(sim.cols - 1, c.x + 1);
+    else if (key === 'ArrowUp') c.y = Math.max(0, c.y - 1);
+    else if (key === 'ArrowDown') c.y = Math.min(sim.rows - 1, c.y + 1);
+    else if (key === ' ' || key === 'Enter') return act(sim, ui, Math.min(c.x, sim.cols - 1), Math.min(c.y, sim.rows - 1), ui.flagMode);
+    else if (key === 'f' || key === 'F') return act(sim, ui, Math.min(c.x, sim.cols - 1), Math.min(c.y, sim.rows - 1), true);
+    else if (key === 'm' || key === 'M' || key === 'Tab') ui.flagMode = !ui.flagMode;
+    ui.hover = null;
+    return null;
+  },
+  captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter', 'Tab'],
+  hud: (sim) => [
+    { label: 'Level', value: sim.level, tone: 'accent' },
+    { label: 'Mines', value: Math.max(0, sim.mineCount - sim.flags) },
+    { label: 'Cleared', value: sim.boardsCleared, tone: 'good' },
+  ],
+  onFx: (fx, api, sim) => {
+    const L = layout(sim);
+    const i = fx.x ?? 0;
+    const px = L.x0 + (i % sim.cols) * L.cell + L.cell / 2;
+    const py = L.y0 + Math.floor(i / sim.cols) * L.cell + L.cell / 2;
+    if (fx.kind === 'open') api.sfx('tap');
+    else if (fx.kind === 'flood') {
+      api.sfx('whoosh');
+      api.pop(px, py - 14, `+${fx.v}`, '#99f6e4', 18);
+    } else if (fx.kind === 'flag') api.sfx('select');
+    else if (fx.kind === 'unflag') api.sfx('tap');
+    else if (fx.kind === 'boom') {
+      api.sfx('boom');
+      api.shake(10);
+      api.burst(px, py, '#f97316', 30, 260);
+      api.burst(px, py, '#fde047', 14, 180);
+    } else if (fx.kind === 'cleared') {
+      api.sfx('win');
+      api.burst(W / 2, AREA.y + AREA.h / 2, '#2dd4bf', 30, 240);
+    } else if (fx.kind === 'board') api.sfx('level');
+  },
+  draw: (g, sim, ui, now) => {
+    backdrop(g, W, H, '#0b2530', '#040b10', 'rgba(45,212,191,0.12)');
+    label(g, 'MINE SWEEP', 20, 32, 24, '#5eead4', 'left', 900);
+    label(g, `Field ${sim.boardIndex + 1} · ${sim.cols}×${sim.rows} · ${sim.mineCount} mines`, 20, 58, 13, '#94a3b8', 'left', 600);
+    statChip(g, W - 20 - 92 * 2 - 6, 74, 'LEVEL', String(sim.level), '#5eead4');
+    statChip(g, W - 20 - 92, 74, 'MINES LEFT', String(Math.max(0, sim.mineCount - sim.flags)), '#f87171');
+    const secs = Math.floor(sim.boardMs / 1000);
+    label(g, `⏱ ${secs}s on this field`, 20, 94, 13, '#cbd5e1', 'left', 600);
+
+    const key = sim.boardIndex;
+    if (ui.boardKey !== key) {
+      ui.boardKey = key;
+      ui.openAt.clear();
+      ui.origin = -1;
+    }
+    if (ui.lastPhase !== sim.phase) {
+      ui.lastPhase = sim.phase;
+      ui.phaseAt = now;
+    }
+
+    const L = layout(sim);
+    rrect(g, L.x0 - 8, L.y0 - 8, L.bw + 16, L.bh + 16, 14, 'rgba(2,12,18,0.9)', 'rgba(94,234,212,0.35)', 2);
+    const ox = ui.origin >= 0 ? ui.origin % sim.cols : 0;
+    const oy = ui.origin >= 0 ? Math.floor(ui.origin / sim.cols) : 0;
+    const showMines = sim.phase === 'boom';
+    const gap = Math.max(1.5, L.cell * 0.05);
+    const cur = ui.hover ?? ui.cursor;
+    for (let y = 0; y < sim.rows; y += 1) {
+      for (let x = 0; x < sim.cols; x += 1) {
+        const i = sim.idx(x, y);
+        const st = sim.state[i];
+        const px = L.x0 + x * L.cell;
+        const py = L.y0 + y * L.cell;
+        const s = L.cell - gap * 2;
+        const cx = px + L.cell / 2;
+        const cy = py + L.cell / 2;
+        if (st === MINE_SWEEP_OPEN) {
+          if (!ui.openAt.has(i)) {
+            const d = ui.origin >= 0 ? Math.max(Math.abs(x - ox), Math.abs(y - oy)) : 0;
+            ui.openAt.set(i, now + d * 22);
+          }
+          const t = clamp01((now - ui.openAt.get(i)!) / 160);
+          if (t <= 0) {
+            rrect(g, px + gap, py + gap, s, s, 6, '#1f5662');
+          } else {
+            const k = 0.55 + 0.45 * easeOutCubic(t);
+            const ss = s * k;
+            rrect(g, cx - ss / 2, cy - ss / 2, ss, ss, 5, i === sim.exploded ? '#b91c1c' : 'rgba(15,42,52,0.95)', 'rgba(45,212,191,0.12)', 1);
+            const n = sim.adj[i]!;
+            if (n > 0) label(g, String(n), cx, cy + 1, L.cell * 0.5 * k, NUM_COLORS[n]!, 'center', 900);
+          }
+        } else {
+          const grd = g.createLinearGradient(px, py, px, py + L.cell);
+          grd.addColorStop(0, '#2b7a86');
+          grd.addColorStop(1, '#174650');
+          rrect(g, px + gap, py + gap, s, s, 6, grd);
+          g.fillStyle = 'rgba(255,255,255,0.12)';
+          g.fillRect(px + gap + 3, py + gap + 2, s - 6, 2);
+          if (showMines && sim.mines[i] && st !== MINE_SWEEP_FLAG) {
+            rrect(g, px + gap, py + gap, s, s, 6, i === sim.exploded ? '#dc2626' : 'rgba(127,29,29,0.75)');
+            drawMine(g, cx, cy, L.cell);
+          }
+          if (st === MINE_SWEEP_FLAG) {
+            drawFlag(g, cx, cy, L.cell);
+            if (showMines && !sim.mines[i]) {
+              g.strokeStyle = '#fbbf24';
+              g.lineWidth = 2.5;
+              g.beginPath();
+              g.moveTo(px + gap + 5, py + gap + 5);
+              g.lineTo(px + gap + s - 5, py + gap + s - 5);
+              g.stroke();
+            }
+          }
+          if (st === MINE_SWEEP_HIDDEN && ui.press && ui.press.x === x && ui.press.y === y && !ui.press.done) {
+            const hold = clamp01((sim.elapsedMs - ui.press.at) / LONG_PRESS_MS);
+            g.strokeStyle = '#fbbf24';
+            g.lineWidth = 3;
+            g.beginPath();
+            g.arc(cx, cy, L.cell * 0.36, -Math.PI / 2, -Math.PI / 2 + hold * Math.PI * 2);
+            g.stroke();
+          }
+        }
+        if (sim.phase === 'play' && cur.x === x && cur.y === y) {
+          rrect(g, px + 1, py + 1, L.cell - 2, L.cell - 2, 7, undefined, ui.flagMode ? '#f87171' : '#fde68a', 2);
+        }
+      }
+    }
+
+    if (!sim.generated && sim.phase === 'play') {
+      const a = 0.6 + 0.4 * Math.sin(now / 300);
+      g.globalAlpha = a;
+      label(g, 'Tap anywhere — the first tap is always safe', W / 2, L.y0 + L.bh / 2, 16, '#f0fdfa', 'center', 800);
+      g.globalAlpha = 1;
+    }
+
+    const since = now - ui.phaseAt;
+    if (sim.phase === 'boom' && since > 350) {
+      banner(g, W / 2, AREA.y + AREA.h / 2, 'BOOM!', sim.lastGain < 0 ? `${sim.lastGain} field points · new field…` : 'new field…', '#f87171', clamp01((since - 350) / 250));
+    } else if (sim.phase === 'cleared' && since > 200) {
+      banner(g, W / 2, AREA.y + AREA.h / 2, 'FIELD CLEAR!', `+${sim.lastGain} · bigger field next`, '#2dd4bf', clamp01((since - 200) / 250));
+    }
+
+    button(g, BTN_REVEAL, '⛏  Reveal', '#2dd4bf', { active: !ui.flagMode });
+    button(g, BTN_FLAG, '⚑  Flag', '#f87171', { active: ui.flagMode });
+    label(g, 'Long-press = other action · tap a number to open around it', W / 2, 672, 11, 'rgba(203,213,225,0.65)');
+  },
+};
+
+export default function MineSweepGame(props: GameEngineProps) {
+  return <TickCanvasGame {...props} game={client} />;
+}
