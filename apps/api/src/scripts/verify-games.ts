@@ -84,6 +84,20 @@ for (const id of ids) {
     assert.equal(schema.safeParse({ bogusKey: 1 }).success, false, 'unknown config key must be rejected');
     assert.equal(schema.safeParse({}).success, true, 'empty config must be accepted');
     assert.equal(cfg.walletSettlementEnabled, false, 'settlement must default off');
+    // Central competitive fields must be the platform defaults (a game can never override them).
+    assert.deepEqual(cfg.entryFeeOptions, [10, 20, 50, 100], 'central entry fees');
+    assert.equal(cfg.defaultEntryFee, 50);
+    assert.equal(cfg.winMultiplier, 2, 'fixed 2x payout');
+    assert.equal(cfg.maxPayoutPerSession, 500);
+    assert.equal(cfg.dailyNetWinCap, 2000);
+    assert.equal(cfg.dailyEntryLimit, 20);
+    assert.equal(cfg.sessionCooldown, 5);
+    assert.equal(cfg.gameMode, 'COMPETITIVE');
+    assert.ok(!('difficultySpeedMultiplier' in cfg), 'no progression knob on tick games');
+    const tiers = cfg.targetScoreByFee as number[];
+    assert.ok(tiers.length === 4 && tiers.every((t, i) => i === 0 || t >= tiers[i - 1]!), 'targets must not decrease with fee');
+    const adminCheck = schema.safeParse(cfg);
+    assert.equal(adminCheck.success, true, `admin schema must accept the default config: ${adminCheck.success ? '' : adminCheck.error.issues[0]?.message}`);
     assert.equal(spec.seed.slug, id);
     assert.ok(eng.meta.width > 0 && eng.meta.height > 0);
     assert.ok(eng.create.length >= 1);
@@ -93,10 +107,14 @@ for (const id of ids) {
     // 2. bot rounds + determinism
     const scores: number[] = [];
     let replayMs = 0;
+    let maxBytes = 0;
     for (let r = 0; r < BOT_ROUNDS; r += 1) {
       const seed = `verify-${id}-${r}`;
       const p = play(eng, seed, cfg, bot, `bot-${r}`);
-      assert.ok(completeTickPayloadSchema.safeParse(p).success, 'payload must satisfy the strict completion schema');
+      assert.ok(completeTickPayloadSchema.safeParse(p).success, `payload must satisfy the strict completion schema (${p.inputs.length} inputs)`);
+      const bytes = Buffer.byteLength(JSON.stringify({ configVersion: 1, engineVersion: '1.0.0', payload: p }));
+      assert.ok(bytes < 92 * 1024, `payload ${bytes} bytes exceeds the API body budget`);
+      maxBytes = Math.max(maxBytes, bytes);
       const rs = Date.now();
       const v = validate(seed, p);
       replayMs += Date.now() - rs;
@@ -142,9 +160,9 @@ for (const id of ids) {
     }
     // 5. calibration
     const sorted = [...scores].sort((a, b) => a - b);
-    const tiers = (cfg.targetScoreByFee as number[]).map((t) => `${Math.round((scores.filter((s) => s >= t).length / scores.length) * 100)}%`);
+    const tierWins = (cfg.targetScoreByFee as number[]).map((t) => `${Math.round((scores.filter((s) => s >= t).length / scores.length) * 100)}%`);
     report.push(
-      `${id.padEnd(18)} ok  bot median ${String(sorted[Math.floor(sorted.length / 2)]).padStart(6)}  min ${String(sorted[0]).padStart(6)}  max ${String(sorted[sorted.length - 1]).padStart(6)}  default target ${resolveDefaultTargetScore(cfg as never)}  win@tiers ${tiers.join('/')}  replay ${(replayMs / BOT_ROUNDS).toFixed(1)}ms  total ${Date.now() - t0}ms`,
+      `${id.padEnd(18)} ok  bot median ${String(sorted[Math.floor(sorted.length / 2)]).padStart(6)}  min ${String(sorted[0]).padStart(6)}  max ${String(sorted[sorted.length - 1]).padStart(6)}  default target ${resolveDefaultTargetScore(cfg as never)}  win@tiers ${tierWins.join('/')}  maxPayload ${(maxBytes / 1024).toFixed(1)}KB  replay ${(replayMs / BOT_ROUNDS).toFixed(1)}ms  total ${Date.now() - t0}ms`,
     );
   } catch (err) {
     failures.push(`${id}: ${err instanceof Error ? err.message : String(err)}`);

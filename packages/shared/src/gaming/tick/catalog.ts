@@ -25,5 +25,5 @@ for (const def of TICK_GAME_DEFINITIONS) {
 }
 
 export function getTickEngine(id: string | null | undefined): TickEngine | null {
-  return (id && TICK_ENGINES[id as TickGameId]) || null;
+  return id && Object.prototype.hasOwnProperty.call(TICK_ENGINES, id) ? TICK_ENGINES[id as TickGameId]! : null;
 }
