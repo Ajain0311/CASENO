@@ -24,7 +24,7 @@ import { normalizeDifficultyLabel } from '@caseno/shared/gaming/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/states';
-import { getLazyGameComponent } from '@/games/registry/game-client-registry';
+import { getClientGameInfo, getLazyGameComponent } from '@/games/registry/game-client-registry';
 import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import {
   checkCoinAffordability,
@@ -132,8 +132,9 @@ export function GameLaunchShell({
   const jellyJamSec = (cfgNum('jellyfishJamMs', 1200) / 1000).toFixed(1);
   const octopusPoints = cfgNum('octopusScoreValue', 350);
   const roundSeconds = cfgNum('sessionDurationSeconds', 180);
-  const needsLandscape = resolvedEngineKey === 'ocean-hunter' || resolvedEngineKey === 'nova-raid';
-  const needsPortrait = resolvedEngineKey === 'fruit-catch' || resolvedEngineKey === 'brick-blitz';
+  const clientInfo = getClientGameInfo(resolvedEngineKey);
+  const needsLandscape = clientInfo?.orientation === 'landscape';
+  const needsPortrait = clientInfo?.orientation === 'portrait';
   const roundLabel =
     Math.round(roundSeconds / 60) >= 1 ? `${Math.round(roundSeconds / 60)} min` : `${roundSeconds}s`;
   const novaLives = cfgNum('startLives', 3);
@@ -678,7 +679,14 @@ export function GameLaunchShell({
                 )}
             </div>
             <ul className="w-full space-y-1 text-left text-[11px] leading-snug text-[var(--text-secondary)]">
-              {resolvedEngineKey === 'nova-raid' ? (
+              {clientInfo?.isTick ? (
+                <>
+                  {clientInfo.howTo.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                  <li>Reach the goal within {roundLabel}. Your score is re-checked by the server from your moves.</li>
+                </>
+              ) : resolvedEngineKey === 'nova-raid' ? (
                 <>
                   <li>
                     Steer up and down (your ship fires automatically). Survive {roundLabel} with {novaLives} lives and reach the goal.

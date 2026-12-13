@@ -11,6 +11,7 @@ import {
   validateAndScoreBrickBlitz,
   validateAndScoreFruitCatch,
   GAME_ENGINE_REGISTRY,
+  TICK_ENGINES,
   legalMoves,
   NOVA_STEP_MS,
   NovaRaidSim,
@@ -52,7 +53,10 @@ async function verifyPhase8EnginesAndValidation(): Promise<void> {
   const verifySetting = getSettingDefinition('game.require_verified_scores_for_achievements');
   assert.equal(verifySetting?.editable, false, 'Security invariant must not be editable');
 
-  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 5);
+  // 5 legacy engines plus every tick-framework game (verified separately by verify:games).
+  assert.equal(Object.keys(GAME_ENGINE_REGISTRY).length, 5 + Object.keys(TICK_ENGINES).length);
+  assert.equal(isRegisteredGameEngine('not-a-game'), false);
+  assert.equal(isRegisteredGameEngine('toString'), false);
   assert.equal(isRegisteredGameEngine('fruit-catch'), true);
   assert.equal(isRegisteredGameEngine('brick-blitz'), true);
   assert.equal(isRegisteredGameEngine('ocean-hunter'), true);

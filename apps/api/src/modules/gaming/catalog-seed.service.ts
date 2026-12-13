@@ -10,6 +10,15 @@ import type { RequestActorMeta } from '../../utils/account-helpers.js';
 import { recordAuditLog } from '../audit/audit.service.js';
 import { requireDatabase } from '../hierarchy/hierarchy.service.js';
 
+const DEFAULT_CATEGORY_NAMES: Record<string, { name: string; order: number }> = {
+  shooting: { name: 'Ocean & Shooting', order: 1 },
+  arcade: { name: 'Arcade', order: 2 },
+  puzzle: { name: 'Puzzle', order: 3 },
+  racing: { name: 'Racing & Action', order: 4 },
+  strategy: { name: 'Board & Strategy', order: 5 },
+  sports: { name: 'Sports & Skill', order: 6 },
+};
+
 export interface CatalogSeedSummary {
   inserted: string[];
   skippedExisting: string[];
@@ -53,22 +62,35 @@ export async function initializeDefaultGamesCatalog(
       },
     });
 
-    for (const seed of REGISTERED_GAME_SEEDS) {
-      const existing = await tx.gameCatalogItem.findUnique({
-        where: { slug: seed.slug },
-        select: { id: true },
-      });
+    // Insert-only category rows for every category used by a registered engine (never edits
+    // existing rows, so a category the Super Admin disabled stays disabled).
+    const categorySlugs = [...new Set(REGISTERED_GAME_SEEDS.map((s) => s.categorySlug))];
+    await tx.gameCategory.createMany({
+      data: categorySlugs.map((slug) => ({
+        slug,
+        name: DEFAULT_CATEGORY_NAMES[slug]?.name ?? slug,
+        displayOrder: DEFAULT_CATEGORY_NAMES[slug]?.order ?? 100,
+        isEnabled: true,
+      })),
+      skipDuplicates: true,
+    });
 
-      if (existing) {
-        skippedExisting.push(seed.slug);
-        continue;
-      }
+    // Batched (constant query count) so the transaction stays short as the catalog grows.
+    const allSlugs = REGISTERED_GAME_SEEDS.map((s) => s.slug);
+    const existingRows = await tx.gameCatalogItem.findMany({
+      where: { slug: { in: allSlugs } },
+      select: { slug: true },
+    });
+    const have = new Set(existingRows.map((r) => r.slug));
+    const missing = REGISTERED_GAME_SEEDS.filter((s) => !have.has(s.slug));
+    skippedExisting.push(...REGISTERED_GAME_SEEDS.filter((s) => have.has(s.slug)).map((s) => s.slug));
 
-      const engineSpec = GAME_ENGINE_REGISTRY[seed.engineKey];
-      const defaultMediumConfig = engineSpec.sanitizeConfig({}, 'medium');
-
-      const created = await tx.gameCatalogItem.create({
-        data: {
+    if (missing.length > 0) {
+      const configs = new Map(
+        missing.map((seed) => [seed.slug, GAME_ENGINE_REGISTRY[seed.engineKey]!.sanitizeConfig({}, 'medium')]),
+      );
+      await tx.gameCatalogItem.createMany({
+        data: missing.map((seed) => ({
           name: seed.name,
           slug: seed.slug,
           engineKey: seed.engineKey,
@@ -84,29 +106,37 @@ export async function initializeDefaultGamesCatalog(
           achievementsEnabled: true,
           maintenanceMode: false,
           supportedDifficulties: [...seed.supportedDifficulties] as Prisma.InputJsonValue,
-          gameConfig: defaultMediumConfig as Prisma.InputJsonValue,
+          gameConfig: configs.get(seed.slug) as Prisma.InputJsonValue,
           configVersion: 1,
           createdByUserId: actor?.userId ?? null,
           updatedByUserId: actor?.userId ?? null,
-        },
+        })),
+        skipDuplicates: true,
       });
-
-      await tx.gameConfigurationVersion.create({
-        data: {
-          gameId: created.id,
-          version: 1,
-          engineKey: seed.engineKey,
-          engineVersion: seed.engineVersion,
-          supportedDifficulties: [...seed.supportedDifficulties] as Prisma.InputJsonValue,
-          gameConfig: defaultMediumConfig as Prisma.InputJsonValue,
-          maxSessionDurationMinutes,
-          achievementsEnabled: true,
-          changedByUserId: actor?.userId ?? null,
-          changeReason: 'Phase 8 idempotent default game catalog initialization.',
-        },
+      const createdRows = await tx.gameCatalogItem.findMany({
+        where: { slug: { in: missing.map((s) => s.slug) } },
+        select: { id: true, slug: true },
       });
-
-      inserted.push(seed.slug);
+      const bySlug = new Map<string, (typeof missing)[number]>(missing.map((s) => [s.slug, s]));
+      await tx.gameConfigurationVersion.createMany({
+        data: createdRows.map((row) => {
+          const seed = bySlug.get(row.slug)!;
+          return {
+            gameId: row.id,
+            version: 1,
+            engineKey: seed.engineKey,
+            engineVersion: seed.engineVersion,
+            supportedDifficulties: [...seed.supportedDifficulties] as Prisma.InputJsonValue,
+            gameConfig: configs.get(seed.slug) as Prisma.InputJsonValue,
+            maxSessionDurationMinutes,
+            achievementsEnabled: true,
+            changedByUserId: actor?.userId ?? null,
+            changeReason: 'Idempotent default game catalog initialization.',
+          };
+        }),
+        skipDuplicates: true,
+      });
+      inserted.push(...createdRows.map((r) => r.slug));
     }
 
     if (actor && inserted.length > 0) {

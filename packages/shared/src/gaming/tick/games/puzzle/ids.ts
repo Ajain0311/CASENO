@@ -1,0 +1,2 @@
+/** Engine keys of the implemented puzzle tick games. Owned by the puzzle category agent; no imports. */
+export const PUZZLE_GAME_IDS = ['merge-tiles'] as const;

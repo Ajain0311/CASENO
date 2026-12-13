@@ -1,0 +1,2 @@
+/** Engine keys of the implemented shooting tick games. Owned by the shooting category agent; no imports. */
+export const SHOOTING_GAME_IDS = [] as const;

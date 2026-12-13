@@ -1,0 +1,2 @@
+/** Engine keys of the implemented sports tick games. Owned by the sports category agent; no imports. */
+export const SPORTS_GAME_IDS = [] as const;

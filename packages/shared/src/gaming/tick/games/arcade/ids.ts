@@ -1,0 +1,2 @@
+/** Engine keys of the implemented arcade tick games. Owned by the arcade category agent; no imports. */
+export const ARCADE_GAME_IDS = [] as const;

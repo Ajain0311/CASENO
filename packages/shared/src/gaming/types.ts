@@ -37,7 +37,10 @@ export function normalizeDifficultyLabel(
   }
 }
 
-export type GameEngineId = 'ocean-hunter' | 'nova-raid' | 'disc-duel' | 'fruit-catch' | 'brick-blitz';
+import type { TickGameId } from './tick/ids.js';
+
+export type LegacyGameEngineId = 'ocean-hunter' | 'nova-raid' | 'disc-duel' | 'fruit-catch' | 'brick-blitz';
+export type GameEngineId = LegacyGameEngineId | TickGameId;
 
 export const RETIRED_GAME_ENGINE_SLUGS = [
   'solitaire',

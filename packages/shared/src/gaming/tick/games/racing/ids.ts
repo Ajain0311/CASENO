@@ -1,0 +1,2 @@
+/** Engine keys of the implemented racing tick games. Owned by the racing category agent; no imports. */
+export const RACING_GAME_IDS = [] as const;

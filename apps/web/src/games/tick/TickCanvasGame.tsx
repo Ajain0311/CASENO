@@ -1,0 +1,332 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  resolveDefaultTargetScore,
+  sanitizeTickConfig,
+  TICK_STEP_MS,
+  type TickConfigBase,
+  type TickInput,
+  type TickSim,
+} from '@caseno/shared/gaming';
+import { Timer } from 'lucide-react';
+import type { GameEngineProps } from '../core/types';
+import type { TickClientGame, TickEmit, TickHudChip, TickInputTuple, TickPointer } from './client-types';
+import { FxLayer, playSfx, type FxApi } from './fx';
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    return `{${Object.keys(o)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stableStringify(o[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+interface HudState {
+  score: number;
+  timeLeft: number;
+  chips: TickHudChip[];
+}
+
+const toList = (e: TickEmit): TickInputTuple[] => {
+  if (!e) return [];
+  return Array.isArray(e[0]) ? (e as TickInputTuple[]) : [e as TickInputTuple];
+};
+
+/**
+ * Generic host for every tick-framework game: owns the canvas, the fixed 20ms step loop, the
+ * input log, pause/finish handling, HUD and cosmetic effects. The game module only renders and
+ * maps pointer/keyboard events to integer inputs; the shared simulation decides everything.
+ */
+export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
+  props: GameEngineProps & { game: TickClientGame<C, S, U> },
+) {
+  const {
+    game,
+    seed,
+    configSnapshot,
+    paused,
+    muted,
+    fullscreen = false,
+    reducedMotion = false,
+    finishSignal = 0,
+    onScoreChange,
+    onComplete,
+  } = props;
+  const { meta } = game.def;
+  const W = meta.width;
+  const H = meta.height;
+
+  const snapshotKey = useMemo(() => stableStringify(configSnapshot), [configSnapshot]);
+  const config = useMemo(
+    () => sanitizeTickConfig<C>(meta, JSON.parse(snapshotKey) as Record<string, unknown>),
+    [snapshotKey, meta],
+  );
+  const target = resolveDefaultTargetScore(config);
+
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pausedRef = useRef(paused);
+  const mutedRef = useRef(muted);
+  const onScoreRef = useRef(onScoreChange);
+  const onCompleteRef = useRef(onComplete);
+  pausedRef.current = paused;
+  mutedRef.current = muted;
+  onScoreRef.current = onScoreChange;
+  onCompleteRef.current = onComplete;
+  const finishRef = useRef<(() => void) | null>(null);
+
+  const [hud, setHud] = useState<HudState>({ score: 0, timeLeft: config.sessionDurationSeconds, chips: [] });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+
+    const sim = game.def.create(seed, config);
+    const ui = (game.initUi ? game.initUi(sim, config) : ({} as U)) as U;
+    const inputs: TickInput[] = [];
+    const keys = new Set<string>();
+    const fxLayer = new FxLayer(reducedMotion);
+    const volume = () => (config.soundEffectsEnabled && !mutedRef.current ? config.masterVolume : 0);
+    const api: FxApi = {
+      sfx: (name) => playSfx(name, volume()),
+      burst: (x, y, color, count, speed) => fxLayer.burst(x, y, color, count, speed),
+      pop: (x, y, text, color, size) => fxLayer.pop(x, y, text, color, size),
+      shake: (n) => fxLayer.shake(n),
+    };
+    let done = false;
+    let acc = 0;
+    let last = performance.now();
+    let hudTimer = 0;
+    let lastScore = -1;
+    let raf = 0;
+    const { aMax, xMax, yMax } = meta.inputBounds;
+
+    const clampInt = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      emitHud();
+      onCompleteRef.current({
+        reportedScore: sim.score,
+        durationSeconds: Math.round(sim.elapsedMs / 1000),
+        elapsedMs: sim.elapsedMs,
+        inputs,
+        clientOutcome: sim.score >= target ? 'WIN' : 'LOSS',
+      });
+    };
+    finishRef.current = finish;
+
+    const drainFx = () => {
+      if (sim.fx.length === 0) return;
+      const list = sim.fx.splice(0, sim.fx.length);
+      if (game.onFx) for (const f of list) game.onFx(f, api, sim, ui);
+    };
+
+    /** Apply + log inputs exactly as the server replay will: at the current sim time, before the next step. */
+    const apply = (e: TickEmit) => {
+      if (done || pausedRef.current) return;
+      for (const t of toList(e)) {
+        if (done || sim.over) break;
+        const a = clampInt(t[0], aMax);
+        const x = t[1] === undefined ? undefined : clampInt(t[1], xMax);
+        const y = t[2] === undefined ? undefined : clampInt(t[2], yMax);
+        sim.input(a, x ?? 0, y ?? 0);
+        const rec: TickInput = { tMs: sim.elapsedMs, a };
+        if (x !== undefined) rec.x = x;
+        if (y !== undefined) rec.y = y;
+        inputs.push(rec);
+      }
+      drainFx();
+      if (sim.score !== lastScore) {
+        lastScore = sim.score;
+        onScoreRef.current?.(sim.score);
+      }
+      if (sim.over) finish();
+    };
+
+    function emitHud() {
+      setHud({
+        score: sim.score,
+        timeLeft: Math.max(0, Math.ceil(config.sessionDurationSeconds - sim.elapsedMs / 1000)),
+        chips: game.hud ? game.hud(sim, config) : [],
+      });
+    }
+
+    const toLogical = (e: PointerEvent): TickPointer | null => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * W,
+        y: ((e.clientY - rect.top) / rect.height) * H,
+        id: e.pointerId,
+      };
+    };
+    const onDown = (e: PointerEvent) => {
+      const p = toLogical(e);
+      if (!p) return;
+      canvas.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+      if (game.pointerDown) apply(game.pointerDown(sim, p, ui));
+    };
+    const onMove = (e: PointerEvent) => {
+      const p = toLogical(e);
+      if (p && game.pointerMove) apply(game.pointerMove(sim, p, ui));
+    };
+    const onUp = (e: PointerEvent) => {
+      const p = toLogical(e);
+      if (p && game.pointerUp) apply(game.pointerUp(sim, p, ui));
+    };
+    const capture = new Set(game.captureKeys ?? ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
+    const kd = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (capture.has(e.key)) e.preventDefault();
+      if (keys.has(e.key)) return;
+      keys.add(e.key);
+      if (game.keyDown) apply(game.keyDown(sim, e.key, ui));
+    };
+    const ku = (e: KeyboardEvent) => {
+      keys.delete(e.key);
+      if (game.keyUp) apply(game.keyUp(sim, e.key, ui));
+    };
+    const blur = () => keys.clear();
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
+    window.addEventListener('keydown', kd);
+    window.addEventListener('keyup', ku);
+    window.addEventListener('blur', blur);
+
+    const stepOnce = () => {
+      if (game.tick) apply(game.tick(sim, ui, keys));
+      if (done) return;
+      sim.step(TICK_STEP_MS);
+      drainFx();
+      if (sim.score !== lastScore) {
+        lastScore = sim.score;
+        onScoreRef.current?.(sim.score);
+      }
+      if (sim.over) finish();
+    };
+
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const delta = Math.min(100, now - last);
+      last = now;
+      if (!pausedRef.current && !done) {
+        acc += delta;
+        while (acc >= TICK_STEP_MS && !done) {
+          acc -= TICK_STEP_MS;
+          stepOnce();
+        }
+        hudTimer += delta;
+        if (hudTimer >= 120) {
+          hudTimer = 0;
+          emitHud();
+        }
+      }
+      fxLayer.update(delta / 1000);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      if (fxLayer.shakeAmt > 0) g.translate((Math.random() - 0.5) * fxLayer.shakeAmt, (Math.random() - 0.5) * fxLayer.shakeAmt);
+      game.draw(g, sim, ui, now, config);
+      fxLayer.draw(g);
+    };
+    raf = requestAnimationFrame(frame);
+    emitHud();
+
+    return () => {
+      cancelAnimationFrame(raf);
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointermove', onMove);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('keydown', kd);
+      window.removeEventListener('keyup', ku);
+      window.removeEventListener('blur', blur);
+      finishRef.current = null;
+    };
+  }, [config, seed, game, target, reducedMotion, W, H, meta]);
+
+  const lastFinish = useRef(finishSignal);
+  useEffect(() => {
+    if (finishSignal !== lastFinish.current) {
+      lastFinish.current = finishSignal;
+      finishRef.current?.();
+    }
+  }, [finishSignal]);
+
+  const mins = Math.floor(hud.timeLeft / 60);
+  const secs = String(hud.timeLeft % 60).padStart(2, '0');
+  const pct = Math.min(100, Math.round((hud.score / Math.max(1, target)) * 100));
+  const reached = hud.score >= target;
+  const ratio = W / H;
+  const toneClass = (t?: TickHudChip['tone']) =>
+    t === 'good' ? 'text-[var(--status-success)]' : t === 'bad' ? 'text-[var(--status-danger-fg)]' : t === 'accent' ? 'text-[var(--accent-primary)]' : 'text-[var(--text-primary)]';
+
+  return (
+    <div className={fullscreen ? 'flex min-h-0 flex-1 flex-col gap-1.5' : 'flex flex-col gap-2'}>
+      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs font-semibold text-[var(--text-primary)]">
+          <span className="font-mono" aria-live="polite">
+            {hud.score.toLocaleString()} <span className="text-[var(--text-muted)]">/ {target.toLocaleString()}</span>
+            {reached ? <span className="ml-2 text-[var(--status-success)]">GOAL!</span> : null}
+          </span>
+          <span className="flex items-center gap-3 font-mono">
+            {hud.chips.map((c) => (
+              <span key={c.label} className="flex items-center gap-1">
+                <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{c.label}</span>
+                <span className={toneClass(c.tone)}>{c.value}</span>
+              </span>
+            ))}
+            <span className="flex items-center gap-1">
+              <Timer className="h-3 w-3" aria-hidden /> {mins}:{secs}
+            </span>
+          </span>
+        </div>
+        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-base)]">
+          <div
+            className={`h-full transition-[width] duration-150 ${reached ? 'bg-[var(--status-success)]' : 'bg-[var(--accent-primary)]'}`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+      <div
+        className={`relative flex items-center justify-center overflow-hidden rounded-xl border border-[var(--border-strong)] ${fullscreen ? 'min-h-0 flex-1' : ''}`}
+        style={{ background: game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
+      >
+        <canvas
+          ref={canvasRef}
+          aria-label={`${meta.name} game canvas`}
+          role="img"
+          className="touch-none select-none"
+          style={
+            fullscreen
+              ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, height: `min(100cqh, calc(100cqw / ${ratio}))` }
+              : { width: `min(100%, ${Math.round(ratio >= 1 ? 720 : 440)}px)`, aspectRatio: `${W} / ${H}`, height: 'auto' }
+          }
+        />
+        {paused ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#05070d]">
+            <div className="rounded-xl border border-white/15 bg-slate-900/90 px-6 py-4 text-center text-white">
+              <p className="text-lg font-bold">Paused</p>
+              <p className="mt-1 text-xs text-slate-300">The board is hidden while paused. Press Resume to continue.</p>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {!fullscreen && <p className="text-center text-[11px] text-[var(--text-muted)]">{meta.controls}</p>}
+    </div>
+  );
+}
+
+export default TickCanvasGame;

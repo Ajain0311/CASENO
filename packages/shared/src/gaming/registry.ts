@@ -4,6 +4,7 @@ import {
   OCEAN_HUNTER_ENGINE_VERSION,
   sanitizeOceanHunterConfig,
   validateAndScoreOceanHunter,
+  type OceanHunterConfig,
   type OceanHunterSubmissionPayload,
 } from './engines/ocean-hunter.js';
 import {
@@ -37,6 +38,8 @@ import {
   validateAndScoreBrickBlitz,
 } from './engines/brick-blitz.js';
 import type { PaddleSubmissionPayload } from './engines/paddle-common.js';
+import { TICK_ENGINES } from './tick/catalog.js';
+import type { TickGameMeta, TickSubmissionPayload } from './tick/tick-core.js';
 import {
   normalizeDifficultyLabel,
   type CanonicalDifficulty,
@@ -44,6 +47,14 @@ import {
   type GameEngineId,
   type GameValidationOutcome,
 } from './types.js';
+
+export interface EngineValidateParams {
+  seed: string;
+  /** Already sanitized config snapshot. */
+  config: Record<string, unknown>;
+  payload: Record<string, unknown>;
+  authoritativeElapsedSeconds: number;
+}
 
 export interface RegisteredGameEngineSpec {
   seed: GameEngineCatalogSeed;
@@ -53,59 +64,135 @@ export interface RegisteredGameEngineSpec {
     raw: Record<string, unknown> | undefined | null,
     difficulty: CanonicalDifficulty,
   ) => Record<string, unknown>;
+  validate: (p: EngineValidateParams) => GameValidationOutcome;
+  /** Public, non-secret round parameters returned to the client when a session starts. */
+  initPayload: (configSnapshot: Record<string, unknown>) => Record<string, unknown>;
+  /** Present for games on the shared tick framework (generic payload + config schema). */
+  tickMeta?: TickGameMeta;
 }
 
-export const GAME_ENGINE_REGISTRY: Record<GameEngineId, RegisteredGameEngineSpec> = {
+type AnyRecord = Record<string, unknown>;
+const presets = (p: unknown) => p as Record<CanonicalDifficulty, AnyRecord>;
+const paddleInit = (c: AnyRecord) => ({
+  sessionDurationSeconds: c.sessionDurationSeconds,
+  startLives: c.startLives,
+});
+
+const LEGACY_ENGINES: Record<string, RegisteredGameEngineSpec> = {
   'ocean-hunter': {
     seed: OCEAN_HUNTER_CATALOG_SEED,
     engineVersion: OCEAN_HUNTER_ENGINE_VERSION,
-    difficultyPresets: OCEAN_HUNTER_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeOceanHunterConfig(raw, diff) as unknown as Record<string, unknown>,
+    difficultyPresets: presets(OCEAN_HUNTER_DIFFICULTY_PRESETS),
+    sanitizeConfig: (raw, diff) => sanitizeOceanHunterConfig(raw, diff) as unknown as AnyRecord,
+    validate: (p) =>
+      validateAndScoreOceanHunter(
+        p.seed,
+        p.config as unknown as OceanHunterConfig,
+        p.payload as unknown as OceanHunterSubmissionPayload,
+        p.authoritativeElapsedSeconds,
+      ),
+    initPayload: (c) => {
+      const cfg = c as unknown as OceanHunterConfig;
+      return {
+        practiceCreditsPerSession: cfg.practiceCreditsPerSession,
+        sessionDurationSeconds: cfg.sessionDurationSeconds,
+        maxLevels: cfg.maxLevels,
+        bossEnabled: cfg.bossEnabled,
+        speciesCount: Array.isArray(cfg.fishSpecies) ? cfg.fishSpecies.length : 0,
+      };
+    },
   },
   'nova-raid': {
     seed: NOVA_RAID_CATALOG_SEED,
     engineVersion: NOVA_RAID_ENGINE_VERSION,
-    difficultyPresets: NOVA_RAID_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeNovaRaidConfig(raw, diff) as unknown as Record<string, unknown>,
+    difficultyPresets: presets(NOVA_RAID_DIFFICULTY_PRESETS),
+    sanitizeConfig: (raw, diff) => sanitizeNovaRaidConfig(raw, diff) as unknown as AnyRecord,
+    validate: (p) =>
+      validateAndScoreNovaRaid(
+        p.seed,
+        p.config as unknown as ReturnType<typeof sanitizeNovaRaidConfig>,
+        p.payload as unknown as NovaRaidSubmissionPayload,
+        p.authoritativeElapsedSeconds,
+      ),
+    initPayload: (c) => ({
+      sessionDurationSeconds: c.sessionDurationSeconds,
+      startLives: c.startLives,
+      startBombs: c.startBombs,
+    }),
   },
   'disc-duel': {
     seed: DISC_DUEL_CATALOG_SEED,
     engineVersion: DISC_DUEL_ENGINE_VERSION,
-    difficultyPresets: DISC_DUEL_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeDiscDuelConfig(raw, diff) as unknown as Record<string, unknown>,
+    difficultyPresets: presets(DISC_DUEL_DIFFICULTY_PRESETS),
+    sanitizeConfig: (raw, diff) => sanitizeDiscDuelConfig(raw, diff) as unknown as AnyRecord,
+    validate: (p) =>
+      validateAndScoreDiscDuel(
+        p.seed,
+        p.config as unknown as ReturnType<typeof sanitizeDiscDuelConfig>,
+        p.payload as unknown as DiscDuelSubmissionPayload,
+        p.authoritativeElapsedSeconds,
+      ),
+    initPayload: (c) => ({
+      sessionDurationSeconds: c.sessionDurationSeconds,
+      aiDepth: c.aiDepth,
+    }),
   },
   'fruit-catch': {
     seed: FRUIT_CATCH_CATALOG_SEED,
     engineVersion: FRUIT_CATCH_ENGINE_VERSION,
-    difficultyPresets: FRUIT_CATCH_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeFruitCatchConfig(raw, diff) as unknown as Record<string, unknown>,
+    difficultyPresets: presets(FRUIT_CATCH_DIFFICULTY_PRESETS),
+    sanitizeConfig: (raw, diff) => sanitizeFruitCatchConfig(raw, diff) as unknown as AnyRecord,
+    validate: (p) =>
+      validateAndScoreFruitCatch(
+        p.seed,
+        p.config as unknown as ReturnType<typeof sanitizeFruitCatchConfig>,
+        p.payload as unknown as PaddleSubmissionPayload,
+        p.authoritativeElapsedSeconds,
+      ),
+    initPayload: paddleInit,
   },
   'brick-blitz': {
     seed: BRICK_BLITZ_CATALOG_SEED,
     engineVersion: BRICK_BLITZ_ENGINE_VERSION,
-    difficultyPresets: BRICK_BLITZ_DIFFICULTY_PRESETS as unknown as Record<
-      CanonicalDifficulty,
-      Record<string, unknown>
-    >,
-    sanitizeConfig: (raw, diff) =>
-      sanitizeBrickBlitzConfig(raw, diff) as unknown as Record<string, unknown>,
+    difficultyPresets: presets(BRICK_BLITZ_DIFFICULTY_PRESETS),
+    sanitizeConfig: (raw, diff) => sanitizeBrickBlitzConfig(raw, diff) as unknown as AnyRecord,
+    validate: (p) =>
+      validateAndScoreBrickBlitz(
+        p.seed,
+        p.config as unknown as ReturnType<typeof sanitizeBrickBlitzConfig>,
+        p.payload as unknown as PaddleSubmissionPayload,
+        p.authoritativeElapsedSeconds,
+      ),
+    initPayload: paddleInit,
   },
+};
+
+function tickSpecs(): Record<string, RegisteredGameEngineSpec> {
+  const out: Record<string, RegisteredGameEngineSpec> = {};
+  for (const [id, eng] of Object.entries(TICK_ENGINES)) {
+    out[id] = {
+      seed: eng.seed,
+      engineVersion: eng.meta.engineVersion,
+      difficultyPresets: presets(eng.presets),
+      sanitizeConfig: (raw, diff) => eng.sanitize(raw, diff) as unknown as AnyRecord,
+      validate: (p) =>
+        eng.validate({
+          seed: p.seed,
+          config: p.config as never,
+          payload: p.payload as unknown as TickSubmissionPayload,
+          authoritativeElapsedSeconds: p.authoritativeElapsedSeconds,
+        }),
+      initPayload: (c) => ({ sessionDurationSeconds: c.sessionDurationSeconds }),
+      tickMeta: eng.meta,
+    };
+  }
+  return out;
+}
+
+/** Every playable engine. Legacy engines first; tick games follow in category order. */
+export const GAME_ENGINE_REGISTRY: Readonly<Record<string, RegisteredGameEngineSpec>> = {
+  ...LEGACY_ENGINES,
+  ...tickSpecs(),
 };
 
 export const REGISTERED_GAME_SEEDS: readonly GameEngineCatalogSeed[] = Object.values(
@@ -115,14 +202,14 @@ export const REGISTERED_GAME_SEEDS: readonly GameEngineCatalogSeed[] = Object.va
 export function isRegisteredGameEngine(
   engineKey: string | null | undefined,
 ): engineKey is GameEngineId {
-  return Boolean(engineKey && engineKey in GAME_ENGINE_REGISTRY);
+  return typeof engineKey === 'string' && Object.prototype.hasOwnProperty.call(GAME_ENGINE_REGISTRY, engineKey);
 }
 
 export function getRegisteredGameEngine(
   engineKey: string | null | undefined,
 ): RegisteredGameEngineSpec | null {
   if (!isRegisteredGameEngine(engineKey)) return null;
-  return GAME_ENGINE_REGISTRY[engineKey];
+  return GAME_ENGINE_REGISTRY[engineKey]!;
 }
 
 export function resolveEffectiveEngineConfig(
@@ -131,7 +218,7 @@ export function resolveEffectiveEngineConfig(
   difficulty: string | undefined | null,
 ): Record<string, unknown> {
   const canonicalDifficulty = normalizeDifficultyLabel(difficulty);
-  return GAME_ENGINE_REGISTRY[engineKey].sanitizeConfig(rawConfig, canonicalDifficulty);
+  return GAME_ENGINE_REGISTRY[engineKey]!.sanitizeConfig(rawConfig, canonicalDifficulty);
 }
 
 export function validateAndScoreSession(params: {
@@ -142,42 +229,19 @@ export function validateAndScoreSession(params: {
   payload: Record<string, unknown>;
   authoritativeElapsedSeconds: number;
 }): GameValidationOutcome {
+  const spec = GAME_ENGINE_REGISTRY[params.engineKey]!;
   const diff = normalizeDifficultyLabel(params.difficulty);
-  switch (params.engineKey) {
-    case 'ocean-hunter':
-      return validateAndScoreOceanHunter(
-        params.seed,
-        sanitizeOceanHunterConfig(params.configSnapshot, diff),
-        params.payload as unknown as OceanHunterSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'nova-raid':
-      return validateAndScoreNovaRaid(
-        params.seed,
-        sanitizeNovaRaidConfig(params.configSnapshot, diff),
-        params.payload as unknown as NovaRaidSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'disc-duel':
-      return validateAndScoreDiscDuel(
-        params.seed,
-        sanitizeDiscDuelConfig(params.configSnapshot, diff),
-        params.payload as unknown as DiscDuelSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'fruit-catch':
-      return validateAndScoreFruitCatch(
-        params.seed,
-        sanitizeFruitCatchConfig(params.configSnapshot, diff),
-        params.payload as unknown as PaddleSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-    case 'brick-blitz':
-      return validateAndScoreBrickBlitz(
-        params.seed,
-        sanitizeBrickBlitzConfig(params.configSnapshot, diff),
-        params.payload as unknown as PaddleSubmissionPayload,
-        params.authoritativeElapsedSeconds,
-      );
-  }
+  return spec.validate({
+    seed: params.seed,
+    config: spec.sanitizeConfig(params.configSnapshot, diff),
+    payload: params.payload,
+    authoritativeElapsedSeconds: params.authoritativeElapsedSeconds,
+  });
+}
+
+export function buildEngineInitPayload(
+  engineKey: GameEngineId,
+  configSnapshot: Record<string, unknown>,
+): Record<string, unknown> {
+  return GAME_ENGINE_REGISTRY[engineKey]!.initPayload(configSnapshot);
 }

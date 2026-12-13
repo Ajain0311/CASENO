@@ -4,6 +4,7 @@ import type { PlayerGameCardDto } from '@caseno/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { getGameArt } from '@/games/registry/game-client-registry';
 
 interface GameCardProps {
   game: PlayerGameCardDto;
@@ -11,13 +12,6 @@ interface GameCardProps {
   favoritePending?: boolean;
 }
 
-export const GAME_ART: Record<string, string> = {
-  'ocean-hunter': '/artwork/ocean-hunter-banner.svg',
-  'nova-raid': '/artwork/nova-raid-banner.svg',
-  'disc-duel': '/artwork/disc-duel-banner.svg',
-  'fruit-catch': '/artwork/fruit-catch-banner.svg',
-  'brick-blitz': '/artwork/brick-blitz-banner.svg',
-};
 
 export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardProps) {
   const isMaintenance = game.availabilityState === 'MAINTENANCE';
@@ -26,9 +20,9 @@ export function GameCard({ game, onToggleFavorite, favoritePending }: GameCardPr
   return (
     <article className="group flex flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] transition-all duration-150 hover:border-[var(--player-accent-electric)]">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--player-surface-interactive)]">
-        {game.thumbnailRef || GAME_ART[game.slug] ? (
+        {game.thumbnailRef || getGameArt(game.slug) ? (
           <img
-            src={game.thumbnailRef ?? GAME_ART[game.slug]}
+            src={game.thumbnailRef ?? getGameArt(game.slug)}
             alt={`${game.name} artwork`}
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
