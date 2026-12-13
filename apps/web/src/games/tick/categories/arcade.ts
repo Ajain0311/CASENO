@@ -72,4 +72,14 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/jump-master-banner.svg',
   },
+  'endless-road': {
+    load: () => import('../arcade/EndlessRoadGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap (or press Up / Space) to hop forward; swipe or tap the screen edges to sidestep, swipe down to hop back.',
+      'Every new row scores 10 and coins on the grass 20. Cross water only on drifting logs, and watch the rail signals.',
+      'Cars, trains, water and drifting off the edge end the run — and the dust storm behind you keeps closing in.',
+    ],
+    art: '/artwork/endless-road-banner.svg',
+  },
 };
