@@ -1,5 +1,6 @@
 import { createSeededRng } from '../../../rng.js';
 import { defineTickGame, TickSimBase, TICK_STEP_MS, type TickConfigBase } from '../../tick-core.js';
+import { ArcadeInputMeter } from './arcade-input-meter.js';
 
 export interface SnakeRushConfig extends TickConfigBase {
   startStepMs: number;
@@ -47,6 +48,7 @@ export class SnakeRushSim extends TickSimBase {
   moveAcc = 0;
   moves = 0;
   dead = false;
+  readonly meter = new ArcadeInputMeter();
   private grow = 0;
   private readonly rng: () => number;
 
@@ -99,6 +101,7 @@ export class SnakeRushSim extends TickSimBase {
   }
 
   input(a: number): void {
+    this.meter.note(this.elapsedMs);
     if (this.over || a < 0 || a > 3 || this.queue.length >= 2) return;
     const last = this.plannedDir();
     if (a === last || (a + 2) % 4 === last) return;
@@ -272,7 +275,7 @@ function snakeRushPath(sim: SnakeRushSim, tx: number, ty: number): number {
 }
 
 function snakeRushBot(sim: SnakeRushSim, rng: () => number): [number] | null {
-  if (!sim.movesNextStep() || sim.queue.length) return null;
+  if (!sim.movesNextStep() || sim.queue.length || !sim.meter.room(sim.elapsedMs)) return null;
   const head = sim.body[0]!;
   const cur = sim.plannedDir();
   const need = sim.body.length + 2;

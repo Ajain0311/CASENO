@@ -40,7 +40,7 @@ const KEY_DIR: Record<string, number> = {
 
 /** Mirrors the sim's turn rules so only meaningful turns are logged. */
 function turn(sim: SnakeRushSim, d: number): TickEmit {
-  if (sim.over || sim.queue.length >= 2) return null;
+  if (sim.over || sim.queue.length >= 2 || !sim.meter.room(sim.elapsedMs)) return null;
   const last = sim.plannedDir();
   if (d === last || (d + 2) % 4 === last) return null;
   return [d];
