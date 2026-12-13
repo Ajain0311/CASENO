@@ -27,10 +27,10 @@ interface Ui {
 
 /** Sky palettes per stage: [top, bottom, pillar light, pillar dark]. */
 const STAGES: [string, string, string, string][] = [
-  ['#38bdf8', '#e0f2fe', '#34d399', '#047857'],
   ['#f97316', '#fde68a', '#2dd4bf', '#0f766e'],
   ['#7c3aed', '#f9a8d4', '#a78bfa', '#5b21b6'],
   ['#0b1030', '#3730a3', '#22d3ee', '#155e75'],
+  ['#0e7490', '#a5f3fc', '#f472b6', '#9d174d'],
 ];
 
 const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)] as const;
@@ -48,7 +48,7 @@ function palette(sim: SkyHopperSim): { top: string; bot: string; pl: string; pd:
   const f = Math.max(0, (s - Math.floor(s) - 0.7) / 0.3);
   const A = STAGES[i]!;
   const B = STAGES[j]!;
-  const night = (i === 3 ? 1 - f : 0) + (j === 3 ? f : 0);
+  const night = (i === 2 ? 1 - f : 0) + (j === 2 ? f : 0);
   return { top: mix(A[0], B[0], f), bot: mix(A[1], B[1], f), pl: mix(A[2], B[2], f), pd: mix(A[3], B[3], f), night };
 }
 
@@ -118,13 +118,34 @@ function drawPillar(g: CanvasRenderingContext2D, x: number, y0: number, y1: numb
   g.fillRect(x + 4, y0, SKY_HOPPER_PILLAR_W - 8, y1 - y0);
   g.fillStyle = 'rgba(255,255,255,0.25)';
   g.fillRect(x + 14, y0, 5, y1 - y0);
-  const capY = capAtBottom ? y1 - 22 : y0;
-  rrect(g, x, capY, SKY_HOPPER_PILLAR_W, 22, 6, grd, 'rgba(255,255,255,0.55)', 1.5);
+  // faceted crystal crown at the gap end (kept inside the pillar's hitbox)
+  const edge = capAtBottom ? y1 : y0;
+  const into = capAtBottom ? -1 : 1;
+  const crownH = 20;
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(x, edge + into * crownH);
+  g.lineTo(x + 10, edge);
+  g.lineTo(x + SKY_HOPPER_PILLAR_W - 10, edge);
+  g.lineTo(x + SKY_HOPPER_PILLAR_W, edge + into * crownH);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.6)';
+  g.lineWidth = 1.5;
+  g.stroke();
+  const gx = x + SKY_HOPPER_PILLAR_W / 2;
+  const gy = edge + into * 10;
   g.save();
   g.shadowColor = pal.pl;
   g.shadowBlur = 14;
-  g.fillStyle = 'rgba(255,255,255,0.75)';
-  g.fillRect(x + 4, capAtBottom ? y1 - 3 : y0 + 1, SKY_HOPPER_PILLAR_W - 8, 2);
+  g.fillStyle = 'rgba(255,255,255,0.9)';
+  g.beginPath();
+  g.moveTo(gx, gy - 6);
+  g.lineTo(gx + 6, gy);
+  g.lineTo(gx, gy + 6);
+  g.lineTo(gx - 6, gy);
+  g.closePath();
+  g.fill();
   g.restore();
 }
 
@@ -206,27 +227,34 @@ function drawPuff(g: CanvasRenderingContext2D, sim: SkyHopperSim, ui: Ui, now: n
 }
 
 function drawGround(g: CanvasRenderingContext2D, sim: SkyHopperSim, pal: ReturnType<typeof palette>): void {
+  // a glowing crystal field instead of a lawn
   const grd = g.createLinearGradient(0, GY, 0, H);
-  grd.addColorStop(0, '#65a30d');
-  grd.addColorStop(0.25, '#3f6212');
-  grd.addColorStop(1, '#1c1917');
+  grd.addColorStop(0, '#6d28d9');
+  grd.addColorStop(1, '#1e1b4b');
   g.fillStyle = grd;
   g.fillRect(0, GY, W, H - GY);
-  const off = sim.dist % 24;
-  g.fillStyle = 'rgba(190,242,100,0.55)';
-  for (let x = -off; x < W; x += 24) {
+  const off = sim.dist % 46;
+  for (let x = -off - 23; x < W + 46; x += 46) {
+    g.fillStyle = 'rgba(196,181,253,0.75)';
     g.beginPath();
-    g.moveTo(x, GY);
-    g.lineTo(x + 12, GY);
-    g.lineTo(x + 6, GY + 8);
+    g.moveTo(x, GY + 2);
+    g.lineTo(x + 7, GY - 10);
+    g.lineTo(x + 14, GY + 2);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(244,114,182,0.6)';
+    g.beginPath();
+    g.moveTo(x + 20, GY + 2);
+    g.lineTo(x + 25, GY - 6);
+    g.lineTo(x + 30, GY + 2);
     g.closePath();
     g.fill();
   }
-  g.fillStyle = 'rgba(0,0,0,0.25)';
-  const off2 = (sim.dist * 1.0) % 48;
-  for (let x = -off2; x < W; x += 48) g.fillRect(x, GY + 26, 22, 4);
+  g.fillStyle = 'rgba(255,255,255,0.12)';
+  const off2 = (sim.dist * 1.0) % 60;
+  for (let x = -off2; x < W; x += 60) g.fillRect(x, GY + 24, 26, 3);
   if (pal.night > 0) {
-    g.fillStyle = `rgba(2,6,23,${0.45 * pal.night})`;
+    g.fillStyle = `rgba(2,6,23,${0.35 * pal.night})`;
     g.fillRect(0, GY, W, H - GY);
   }
 }

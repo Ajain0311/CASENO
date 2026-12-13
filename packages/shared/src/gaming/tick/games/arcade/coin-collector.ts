@@ -349,7 +349,8 @@ export const COIN_COLLECTOR = defineTickGame<CoinCollectorConfig, CoinCollectorS
     width: COIN_COLLECTOR_W,
     height: COIN_COLLECTOR_H,
     inputBounds: { aMax: 1, xMax: COIN_COLLECTOR_DIRS - 1, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
+    // max 240 s: drag-steered inputs carry x, so this keeps the worst-case payload under the API budget
+    session: { def: 120, min: 60, max: 240 },
     targetScoreByFee: [500, 800, 1150, 1500],
     params: {
       playerSpeed: { kind: 'int', min: 120, max: 260, def: 175, label: 'Player speed (px/s)' },

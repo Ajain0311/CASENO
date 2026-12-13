@@ -296,14 +296,15 @@ export const BALL_BOUNCE = defineTickGame<BallBounceConfig, BallBounceSim>({
     description:
       'A springy ball bounces on its own across a scrolling jungle of floating slabs. Steer it onto the next platform, ride springs up to gem clusters and get off crumbling stone before it gives way.',
     instructions:
-      'Hold left/right (arrow keys or A/D) or drag across the screen to steer — the ball bounces by itself. You score 1 point per 50 px travelled, 5 for each new platform (8 for springs) and 15 per gem. Crumbling slabs break shortly after a bounce. Falling off the bottom costs a life; the run ends with no lives left.',
+      'Hold left/right (arrow keys or A/D) or drag across the screen to steer — the ball bounces by itself. You score 1 point per 5 m travelled, 5 for each new platform (8 for springs) and 15 per gem. Crumbling slabs break shortly after a bounce. Falling off the bottom costs a life; the run ends with no lives left.',
     controls: 'Drag, hold arrow keys or A/D to steer.',
     displayOrder: 13,
     engineVersion: '1.0.0',
     width: BALL_BOUNCE_W,
     height: BALL_BOUNCE_H,
     inputBounds: { aMax: 1, xMax: BALL_BOUNCE_W, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
+    // max 240 s: drag-steered inputs carry x, so this keeps the worst-case payload under the API budget
+    session: { def: 120, min: 60, max: 240 },
     targetScoreByFee: [700, 950, 1300, 1800],
     params: {
       startSpeed: { kind: 'int', min: 80, max: 240, def: 130, label: 'Starting scroll speed (px/s)' },
