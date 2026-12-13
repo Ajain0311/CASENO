@@ -32,4 +32,14 @@ export const SHOOTING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/bubble-burst-banner.svg',
   },
+  'asteroid-blast': {
+    load: () => import('../shooting/AsteroidBlastGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Arrows rotate and thrust, Space fires, H jumps to hyperspace. On touch, hold to aim and auto-fire; hold far away to fly there.',
+      'Big rocks split into smaller, faster pieces. The screen wraps at every edge.',
+      'Saucers shoot back; small hunters aim at you but are worth 1000. Spare ships add a bonus.',
+    ],
+    art: '/artwork/asteroid-blast-banner.svg',
+  },
 };
