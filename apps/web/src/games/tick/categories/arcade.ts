@@ -22,4 +22,14 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/sky-hopper-banner.svg',
   },
+  'stack-tower': {
+    load: () => import('../arcade/StackTowerGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap, click or press Space to drop the sliding block onto the tower.',
+      'Whatever hangs over the edge is sliced off. Line it up within a few pixels for a PERFECT and a streak bonus.',
+      'Three perfects in a row grow the block back. Each block slides faster; miss the tower and the run ends.',
+    ],
+    art: '/artwork/stack-tower-banner.svg',
+  },
 };
