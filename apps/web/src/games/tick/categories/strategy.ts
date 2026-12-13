@@ -62,4 +62,14 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/sea-battle-banner.svg',
   },
+  'mahjong-tiles': {
+    load: () => import('../strategy/MahjongTilesGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap two matching free tiles to remove them; a tile is free with nothing on top and its left or right side open.',
+      'Every pyramid is built to be solvable; quick successive pairs earn a streak bonus.',
+      'Hint and Shuffle cost points. Clear the pyramid fast for a big bonus.',
+    ],
+    art: '/artwork/mahjong-tiles-banner.svg',
+  },
 };
