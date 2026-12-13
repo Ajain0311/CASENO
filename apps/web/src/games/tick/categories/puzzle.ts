@@ -62,4 +62,14 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/liquid-sort-banner.svg',
   },
+  'maze-escape': {
+    load: () => import('../puzzle/MazeEscapeGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Swipe, tap a direction or use the arrow keys to run; corridors are followed automatically.',
+      'Your runner waits at each junction for the next choice. Grab gems on the way.',
+      'Reach the glowing exit fast for a speed bonus — each exit opens a bigger maze.',
+    ],
+    art: '/artwork/maze-escape-banner.svg',
+  },
 };
