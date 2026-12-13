@@ -58,7 +58,15 @@ function play(eng: TickEngine, seed: string, cfg: Record<string, unknown>, bot: 
 
 function fuzzBot(eng: TickEngine): Bot {
   const { aMax, xMax, yMax } = eng.meta.inputBounds;
-  return (_sim, rng) => (rng() < 0.08 ? [Math.floor(rng() * (aMax + 1)), Math.floor(rng() * (xMax + 1)), Math.floor(rng() * (yMax + 1))] : null);
+  // Stay under the per-second input cap (default 12) like any honest client must.
+  const cap = Math.max(1, Math.min(eng.meta.maxInputsPerSecond ?? 12, 8));
+  const recent: number[] = [];
+  return (sim, rng) => {
+    while (recent.length && recent[0]! <= sim.elapsedMs - 1000) recent.shift();
+    if (recent.length >= cap || rng() >= 0.08) return null;
+    recent.push(sim.elapsedMs);
+    return [Math.floor(rng() * (aMax + 1)), Math.floor(rng() * (xMax + 1)), Math.floor(rng() * (yMax + 1))];
+  };
 }
 
 const only = process.argv.slice(2);
