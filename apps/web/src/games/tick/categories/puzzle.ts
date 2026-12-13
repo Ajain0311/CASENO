@@ -22,4 +22,14 @@ export const PUZZLE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/sudoku-sprint-banner.svg',
   },
+  'pair-flip': {
+    load: () => import('../puzzle/PairFlipGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a card to flip it, then flip a second card (or use arrows and Enter).',
+      'Matching symbols stay up and score; each match in a row raises your streak multiplier.',
+      'A mismatch flips back and resets the streak. Clear the grid for a bonus and a bigger grid.',
+    ],
+    art: '/artwork/pair-flip-banner.svg',
+  },
 };
