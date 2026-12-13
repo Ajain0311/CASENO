@@ -32,4 +32,54 @@ export const STRATEGY_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/tic-tac-toe-plus-banner.svg',
   },
+  'checkers-duel': {
+    load: () => import('../strategy/CheckersDuelGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap one of your ivory pieces, then a green dot to move diagonally forward.',
+      'Captures are mandatory and multi-jumps continue; reach the far row to crown a king.',
+      'Each game scores its net material (captures minus losses), plus a big bonus for winning.',
+    ],
+    art: '/artwork/checkers-duel-banner.svg',
+  },
+  'klondike-solitaire': {
+    load: () => import('../strategy/KlondikeSolitaireGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap the stock to turn a card. Tap a card or face-up run, then a glowing pile to move it.',
+      'Build each suit from Ace to King; tableau runs alternate colours and only Kings fill empty columns.',
+      'Points for every card sent home and every card uncovered; clear a deal for a big speed bonus.',
+    ],
+    art: '/artwork/klondike-solitaire-banner.svg',
+  },
+  'sea-battle': {
+    load: () => import('../strategy/SeaBattleGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Your fleet is placed for you; re-roll the layout if you like, then start the battle.',
+      'Tap a square of enemy waters to fire. You and the house take turns; chase every hit to sink the ship.',
+      'Hits and sinkings score points; winning adds a big bonus for every shot you did not need.',
+    ],
+    art: '/artwork/sea-battle-banner.svg',
+  },
+  'mahjong-tiles': {
+    load: () => import('../strategy/MahjongTilesGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap two matching free tiles to remove them; a tile is free with nothing on top and its left or right side open.',
+      'Every pyramid is built to be solvable; quick successive pairs earn a streak bonus.',
+      'Hint and Shuffle cost points. Clear the pyramid fast for a big bonus.',
+    ],
+    art: '/artwork/mahjong-tiles-banner.svg',
+  },
+  'ludo-race': {
+    load: () => import('../strategy/LudoRaceGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap Roll, then tap the token to move (a single option moves by itself).',
+      'A 6 or a 1 brings a token out and a 6 rolls again; land on a rival outside the star squares to send it back.',
+      'Squares advanced, captures, tokens home and finishing first all score; being captured loses that token\'s progress.',
+    ],
+    art: '/artwork/ludo-race-banner.svg',
+  },
 };
