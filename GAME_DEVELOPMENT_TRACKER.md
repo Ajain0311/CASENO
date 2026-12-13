@@ -25,16 +25,16 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 | | Space Shooter | `nova-raid` (Nova Raid) | Live |
 | | Shark Hunter | `shark-hunter` | Planned |
 | | Deep Sea Adventure | `deep-sea-dive` | Planned |
-| | Alien Attack | `alien-attack` | Planned |
+| | Alien Attack | `alien-attack` | Done |
 | | Bubble Shooter | `bubble-burst` | Planned |
-| | Galaxy Defender | `galaxy-defender` | Planned |
+| | Galaxy Defender | `galaxy-defender` | Done |
 | | Asteroid Blast | `asteroid-blast` | Planned |
 | | Target Master | `target-master` | Planned |
 | | Submarine Battle | `submarine-battle` | Planned |
 | Arcade | Fruit Catch | `fruit-catch` | Live |
 | | Brick Blitz | `brick-blitz` | Live |
-| | Snake | `snake-rush` | Planned |
-| | Flying Obstacle | `sky-hopper` | Planned |
+| | Snake | `snake-rush` | Done |
+| | Flying Obstacle | `sky-hopper` | Done |
 | | Stack Tower | `stack-tower` | Planned |
 | | Ball Bounce | `ball-bounce` | Planned |
 | | Neon Runner | `neon-runner` | Planned |
@@ -42,8 +42,8 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 | | Jump Master | `jump-master` | Planned |
 | | Endless Road | `endless-road` | Planned |
 | Puzzle | 2048 | `merge-tiles` (Merge Tiles) | Done (reference game) |
-| | Sudoku | `sudoku-sprint` | Planned |
-| | Memory Match | `pair-flip` | Planned |
+| | Sudoku | `sudoku-sprint` | Done |
+| | Memory Match | `pair-flip` | Done |
 | | Block Puzzle | `block-fit` | Planned |
 | | Jewel Match | `gem-swap` | Planned |
 | | Water Sort | `liquid-sort` | Planned |
@@ -51,7 +51,7 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 | | Word Search | `word-hunt` | Planned |
 | | Sliding Puzzle | `slide-tiles` | Planned |
 | | Number Merge | `number-drop` | Planned |
-| Racing & Action | Highway Racer | `highway-racer` | Planned |
+| Racing & Action | Highway Racer | `highway-racer` | Done |
 | | Bike Rush | `bike-rush` | Planned |
 | | Drift Master | `drift-master` | Planned |
 | | Traffic Escape | `traffic-escape` | Planned |
@@ -65,25 +65,30 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 | | Chess | `chess-duel` | Planned |
 | | Checkers | `checkers-duel` | Planned |
 | | Ludo | `ludo-race` | Planned |
-| | Tic-Tac-Toe | `tic-tac-toe-plus` | Planned |
-| | Connect Four | `four-in-a-row` | Planned |
+| | Tic-Tac-Toe | `tic-tac-toe-plus` | Done |
+| | Connect Four | `four-in-a-row` | Done |
 | | Solitaire | `klondike-solitaire` | Planned |
-| | Minesweeper | `mine-sweep` | Planned |
+| | Minesweeper | `mine-sweep` | Done |
 | | Battleship | `sea-battle` | Planned |
 | | Mahjong | `mahjong-tiles` | Planned |
-| Sports & Skill | Basketball Shoot | `hoop-shot` | Planned |
-| | Football Penalty | `penalty-kick` | Planned |
+| Sports & Skill | Basketball Shoot | `hoop-shot` | Done |
+| | Football Penalty | `penalty-kick` | Done |
 | | Cricket Hit | `cricket-hit` | Planned |
 | | Bowling | `bowling-strike` | Planned |
 | | Mini Golf | `mini-golf` | Planned |
 | | Table Tennis | `table-tennis` | Planned |
-| | Archery | `archery-pro` | Planned |
+| | Archery | `archery-pro` | Done |
 | | Air Hockey | `air-hockey` | Planned |
 | | Pool | `pool-shot` | Planned |
-| | Darts | `darts-pro` | Planned |
+| | Darts | `darts-pro` | Done |
 
 ## Known limits (honest notes)
 - Replay stops fake scores, not bots: perfect-information puzzles/board games can be solved by a program. Keep `walletSettlementEnabled` off until monitoring (AGENTS.md §4A rule 11) exists.
 - Pause hides the board, but the client controls pausing; untimed thinking is possible for puzzles.
 - Targets are calibrated against reference bots, not real players.
 - Existing rows for Ocean Hunter / Nova Raid stay in category `arcade` (seed is insert-only); a Super Admin can move them to `shooting`.
+
+## Checkpoint (integration 1, merge 00afb23)
+- 15 tick games integrated (merge-tiles + 14 from agents). `verify:games`: 15/15 pass (replay, tamper, fuzz, schema, central fields, payload ≤ 34 KB, replay ≤ 52 ms/round). `pnpm -r typecheck` PASS.
+- Browser (dev sandbox, Chrome headless, portrait 390x844 touch / landscape 844x390 touch / desktop 1280x900): 45/45 runs OK — no console errors, no horizontal overflow, every browser payload re-validated VERIFIED by the server validator.
+- Agents hit the account usage limit once and were resumed; remaining games in progress.
