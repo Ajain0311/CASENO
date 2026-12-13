@@ -42,4 +42,14 @@ export const ARCADE_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/ball-bounce-banner.svg',
   },
+  'neon-runner': {
+    load: () => import('../arcade/NeonRunnerGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Swipe left/right (or arrow keys) to switch lanes, swipe up to jump and down to slide. Tapping the sides also steers.',
+      'Dodge walls, jump orange hurdles and slide under pink laser bars. Each crash costs one of your 3 lives.',
+      'Score 1 point per 25 m and 5 per coin; grab a magnet to pull in coins from every lane.',
+    ],
+    art: '/artwork/neon-runner-banner.svg',
+  },
 };
