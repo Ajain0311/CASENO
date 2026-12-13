@@ -42,4 +42,14 @@ export const SHOOTING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/asteroid-blast-banner.svg',
   },
+  'shark-hunter': {
+    load: () => import('../shooting/SharkHunterGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Tap to fire your single tethered harpoon (or aim with the arrow keys and press Space). Lead moving sharks.',
+      'Wait for the harpoon to reel home before the next shot; big catches reel in slower.',
+      'Big sharks take several hits. Never hit a diver: it costs points and jams the gun.',
+    ],
+    art: '/artwork/shark-hunter-banner.svg',
+  },
 };

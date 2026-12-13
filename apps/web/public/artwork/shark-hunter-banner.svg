@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-label="Shark Hunter banner">
+  <defs>
+    <linearGradient id="shSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e7490"/>
+      <stop offset="0.5" stop-color="#075985"/>
+      <stop offset="1" stop-color="#082f49"/>
+    </linearGradient>
+    <linearGradient id="shBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#475569"/>
+      <stop offset="0.55" stop-color="#475569"/>
+      <stop offset="0.6" stop-color="#f8fafc"/>
+      <stop offset="1" stop-color="#f8fafc"/>
+    </linearGradient>
+    <linearGradient id="shTiger" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a16207"/>
+      <stop offset="0.55" stop-color="#a16207"/>
+      <stop offset="0.6" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fef3c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#shSea)"/>
+  <g fill="#bae6fd" fill-opacity="0.07">
+    <path d="M80 0 h40 l90 400 h-80 z"/><path d="M300 0 h40 l90 400 h-80 z"/><path d="M500 0 h40 l90 400 h-80 z"/>
+  </g>
+  <g fill="none" stroke="#e0f2fe" stroke-opacity="0.4">
+    <circle cx="90" cy="120" r="4"/><circle cx="104" cy="96" r="3"/><circle cx="560" cy="250" r="5"/><circle cx="574" cy="222" r="3"/><circle cx="420" cy="80" r="3"/>
+  </g>
+  <!-- great white -->
+  <g transform="translate(400 150)">
+    <path d="M-110 0 L-150 -40 L-136 0 L-148 30 Z" fill="#475569"/>
+    <path d="M110 4 Q66 -48 -22 -44 Q-88 -26 -100 0 Q-66 40 10 40 Q88 30 110 4 Z" fill="url(#shBody)"/>
+    <path d="M10 -42 L-16 -92 L-40 -38 Z" fill="#475569"/>
+    <path d="M28 22 L-4 66 L-10 26 Z" fill="#475569"/>
+    <circle cx="68" cy="-12" r="4" fill="#0f172a"/>
+    <path d="M104 12 l-8 6 l-8 -6 l-8 6 l-8 -6" stroke="#f8fafc" stroke-width="2" fill="none"/>
+  </g>
+  <!-- tiger shark -->
+  <g transform="translate(150 250) scale(-1 1)">
+    <path d="M-60 0 L-82 -22 L-74 0 L-80 16 Z" fill="#a16207"/>
+    <path d="M60 2 Q36 -26 -12 -24 Q-48 -14 -54 0 Q-36 22 6 22 Q48 16 60 2 Z" fill="url(#shTiger)"/>
+    <path d="M4 -23 L-10 -48 L-22 -20 Z" fill="#a16207"/>
+    <g stroke="#292524" stroke-opacity="0.45" stroke-width="3"><path d="M10 -20 l-3 14"/><path d="M-6 -21 l-3 14"/><path d="M-22 -18 l-3 13"/></g>
+    <circle cx="38" cy="-6" r="2.5" fill="#0f172a"/>
+  </g>
+  <!-- diver -->
+  <g transform="translate(540 300)">
+    <circle cx="0" cy="0" r="30" fill="none" stroke="#fde047" stroke-width="3" stroke-opacity="0.6"/>
+    <rect x="-14" y="-14" width="12" height="8" rx="2" fill="#facc15"/>
+    <ellipse cx="0" cy="-2" rx="20" ry="8" fill="#0f172a"/>
+    <circle cx="20" cy="-4" r="7" fill="#fcd34d"/><rect x="20" y="-8" width="7" height="5" rx="2" fill="#7dd3fc"/>
+    <path d="M-18 -2 L-30 -6 M-18 2 L-30 6" stroke="#0f172a" stroke-width="4"/>
+    <rect x="-38" y="-10" width="9" height="5" fill="#22d3ee"/><rect x="-38" y="4" width="9" height="5" fill="#22d3ee"/>
+  </g>
+  <!-- harpoon + rope -->
+  <path d="M320 380 Q340 290 364 182" stroke="#fef3c7" stroke-width="2" fill="none" stroke-opacity="0.85"/>
+  <g transform="translate(364 182) rotate(-76)">
+    <rect x="-30" y="-2" width="30" height="4" fill="#cbd5e1"/>
+    <path d="M8 0 L-6 -7 L-3 0 L-6 7 Z" fill="#f8fafc"/>
+  </g>
+  <!-- seabed + gun -->
+  <path d="M0 400 L0 372 Q80 362 160 372 T320 370 T480 372 T640 368 L640 400 Z" fill="#a16207"/>
+  <rect x="280" y="372" width="80" height="24" rx="10" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+  <g transform="translate(320 374) rotate(-76)"><rect x="0" y="-7" width="44" height="14" rx="5" fill="#334155" stroke="#94a3b8" stroke-width="2"/></g>
+  <circle cx="320" cy="374" r="12" fill="#0f172a" stroke="#4ade80" stroke-width="3"/>
+  <text x="140" y="60" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="40" font-weight="900" fill="#e0f2fe" letter-spacing="3">SHARK</text>
+  <text x="140" y="100" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="40" font-weight="900" fill="#fde047" letter-spacing="3">HUNTER</text>
+</svg>
