@@ -42,4 +42,14 @@ export const RACING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/bike-rush-banner.svg',
   },
+  'drift-master': {
+    load: () => import('../racing/DriftMasterGame'),
+    orientation: 'landscape',
+    howTo: [
+      'The car accelerates by itself. Hold the left/right half of the screen (or arrows, A/D) to turn.',
+      'Turn hard at speed to slide: the drift chain grows, doubled on the yellow racing line.',
+      'Chains bank when the slide ends; barriers wipe them and slow you. Laps add a bonus.',
+    ],
+    art: '/artwork/drift-master-banner.svg',
+  },
 };
