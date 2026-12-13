@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-label="Galaxy Defender banner">
+  <defs>
+    <radialGradient id="gdNeb1" cx="22%" cy="30%" r="55%">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gdNeb2" cx="85%" cy="85%" r="50%">
+      <stop offset="0" stop-color="#0ea5e9" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gdPlanet" cx="38%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#0c4a6e"/>
+    </radialGradient>
+    <radialGradient id="gdAtmo" cx="50%" cy="50%" r="50%">
+      <stop offset="0.55" stop-color="#38bdf8" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gdBoss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fda4af"/>
+      <stop offset="1" stop-color="#881337"/>
+    </linearGradient>
+    <radialGradient id="gdRock" cx="35%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#e7e5e4"/>
+      <stop offset="1" stop-color="#44403c"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="400" fill="#050816"/>
+  <rect width="640" height="400" fill="url(#gdNeb1)"/>
+  <rect width="640" height="400" fill="url(#gdNeb2)"/>
+  <g fill="#e2e8f0">
+    <circle cx="40" cy="30" r="1.2"/><circle cx="120" cy="80" r="0.9"/><circle cx="210" cy="40" r="1.4"/>
+    <circle cx="300" cy="20" r="1"/><circle cx="380" cy="60" r="1.3"/><circle cx="470" cy="30" r="0.8"/>
+    <circle cx="560" cy="70" r="1.2"/><circle cx="610" cy="140" r="1"/><circle cx="30" cy="190" r="1.1"/>
+    <circle cx="90" cy="320" r="1.3"/><circle cx="170" cy="370" r="0.9"/><circle cx="260" cy="340" r="1"/>
+    <circle cx="430" cy="370" r="1.2"/><circle cx="520" cy="300" r="0.9"/><circle cx="600" cy="380" r="1.1"/>
+  </g>
+  <!-- planet, shield, turret -->
+  <circle cx="320" cy="230" r="120" fill="url(#gdAtmo)"/>
+  <circle cx="320" cy="230" r="98" fill="none" stroke="#67e8f9" stroke-width="4" stroke-opacity="0.7"/>
+  <circle cx="320" cy="230" r="98" fill="#22d3ee" fill-opacity="0.07"/>
+  <circle cx="320" cy="230" r="62" fill="url(#gdPlanet)"/>
+  <ellipse cx="298" cy="214" rx="26" ry="14" fill="#22c55e" fill-opacity="0.55" transform="rotate(22 298 214)"/>
+  <ellipse cx="344" cy="252" rx="18" ry="10" fill="#22c55e" fill-opacity="0.55" transform="rotate(-18 344 252)"/>
+  <path d="M320 230 L420 150" stroke="#fde047" stroke-width="3" stroke-opacity="0.35" stroke-dasharray="6 10"/>
+  <g transform="rotate(-38.66 320 230)">
+    <rect x="334" y="220" width="64" height="20" rx="6" fill="#1e293b" stroke="#7dd3fc" stroke-width="3"/>
+  </g>
+  <circle cx="320" cy="230" r="22" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+  <!-- laser bolts -->
+  <g stroke="#7dd3fc" stroke-width="5" stroke-linecap="round">
+    <line x1="430" y1="142" x2="452" y2="125"/>
+    <line x1="478" y1="104" x2="500" y2="87"/>
+  </g>
+  <!-- mothership -->
+  <g transform="translate(530 70)">
+    <ellipse cx="0" cy="6" rx="70" ry="26" fill="url(#gdBoss)"/>
+    <path d="M-30 -2 A30 26 0 0 1 30 -2 Z" fill="#7dd3fc" fill-opacity="0.85"/>
+    <circle cx="-48" cy="8" r="5" fill="#fde047"/><circle cx="-20" cy="18" r="5" fill="#f472b6"/>
+    <circle cx="14" cy="18" r="5" fill="#fde047"/><circle cx="44" cy="10" r="5" fill="#f472b6"/>
+  </g>
+  <!-- meteors -->
+  <path d="M90 120 l22 -8 l18 12 l-2 22 l-20 10 l-20 -8 z" fill="url(#gdRock)"/>
+  <circle cx="70" cy="140" r="14" fill="#f97316" fill-opacity="0.35"/>
+  <path d="M150 300 l12 -6 l12 8 l-3 14 l-14 4 l-9 -10 z" fill="url(#gdRock)"/>
+  <!-- gunship + diver -->
+  <path d="M520 300 l-26 -14 l6 14 l-6 14 z" fill="#c026d3"/>
+  <circle cx="527" cy="300" r="5" fill="#f0abfc"/>
+  <path d="M120 230 l22 -10 l-6 10 l6 10 z" fill="#f97316" transform="rotate(180 131 230)"/>
+  <circle cx="200" cy="120" r="5" fill="#fecdd3"/>
+  <text x="320" y="382" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="40" font-weight="900" fill="#e0f2fe" letter-spacing="4">GALAXY DEFENDER</text>
+</svg>
