@@ -76,6 +76,13 @@ function drawSky(g: CanvasRenderingContext2D, dist: number): void {
       g.lineTo(x - w / 2 + 6, y - 32);
       g.closePath();
       g.fill();
+      if (t === 0) {
+        const lx = x + w / 2 - 4;
+        const ly = y - 14;
+        circle(g, lx, ly, 8, 'rgba(251, 146, 60, 0.25)');
+        rrect(g, lx - 3, ly - 4, 6, 8, 2, '#fb923c', '#fde68a', 0.8);
+        g.fillStyle = '#2e1065';
+      }
       y -= 32;
     }
     g.fillRect(x - 2, y - 14, 4, 14);

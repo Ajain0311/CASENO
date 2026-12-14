@@ -49,6 +49,13 @@ function drawFineWater(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: num
       circle(g, x + side * 12, y + 12, 3, '#769478');
     }
   }
+  // Flowing water foam & sun glints
+  g.fillStyle = 'rgba(224,242,254,0.18)';
+  for (let i = 0; i < 6; i += 1) {
+    const wy = ((sim.distance * V.scale + i * 110) % (V.h + 40)) - 20;
+    const wx = sim.centerAt(distanceAt(sim, wy)) + Math.sin(i * 2.3) * 45;
+    g.fillRect(wx - 8, wy, 16, 2);
+  }
 }
 
 function drawChannel(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number): void {
@@ -167,7 +174,14 @@ function drawBoat(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number):
   g.fill();
   rrect(g, -6, -7, 12, 20, 5, '#34556a', '#9b642e', 1.2);
   rrect(g, -5, -6, 10, 5, 2, '#baeae8');
+  // Windshield specular glint + bow spray
+  g.fillStyle = 'rgba(255,255,255,0.65)';
+  g.fillRect(-4, -5, 4, 2);
   rrect(g, -2, 15, 4, 8, 1.5, '#213e48');
+  for (let i = 0; i < 3; i += 1) {
+    const sy = 24 + ((now * 0.08 + i * 7) % 18);
+    circle(g, (i - 1) * 3, sy, 2.2 - i * 0.3, 'rgba(224,242,254,0.65)');
+  }
   g.restore();
 }
 

@@ -68,6 +68,7 @@ export function usePlayerGameDetailQuery(idOrSlug: string | undefined) {
     queryKey: ['player', 'game-detail', idOrSlug],
     queryFn: () => fetchPlayerGameDetail(idOrSlug!),
     enabled: Boolean(idOrSlug),
+    staleTime: 60_000,
   });
 }
 

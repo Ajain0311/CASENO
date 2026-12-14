@@ -64,6 +64,10 @@ export class OceanHunterScene extends Phaser.Scene {
   private fishVisuals = new Map<number, FishVisual>();
   private boltVisuals = new Map<number, Phaser.GameObjects.Image>();
   private ambientBubbles: Array<{ sprite: Phaser.GameObjects.Image; speed: number }> = [];
+  private plankton: Array<{ dot: Phaser.GameObjects.Arc; vx: number; vy: number; phase: number }> = [];
+  private sunRaysGraphics?: Phaser.GameObjects.Graphics;
+  private kelpGraphics?: Phaser.GameObjects.Graphics;
+  private envTimeSec = 0;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private spaceKey?: Phaser.Input.Keyboard.Key;
   private keyA?: Phaser.Input.Keyboard.Key;
@@ -167,28 +171,68 @@ export class OceanHunterScene extends Phaser.Scene {
 
   private drawUnderwaterBackdrop(): void {
     const bg = this.add.graphics().setDepth(0);
-    bg.fillGradientStyle(0x03192b, 0x03192b, 0x064e6e, 0x042f49, 1);
+    bg.fillGradientStyle(0x021526, 0x021526, 0x064e6e, 0x042a42, 1);
     bg.fillRect(0, 0, OCEAN_HUNTER_WIDTH, OCEAN_HUNTER_HEIGHT);
 
+    // Distant underwater reef silhouettes
+    const distant = this.add.graphics().setDepth(0.5);
+    distant.fillStyle(0x04243b, 0.72);
+    distant.beginPath();
+    distant.moveTo(0, OCEAN_HUNTER_HEIGHT);
+    for (let x = 0; x <= OCEAN_HUNTER_WIDTH; x += 40) {
+      const ridge =
+        OCEAN_HUNTER_HEIGHT -
+        68 -
+        Math.sin(x * 0.014) * 26 -
+        Math.cos(x * 0.032) * 14;
+      distant.lineTo(x, ridge);
+    }
+    distant.lineTo(OCEAN_HUNTER_WIDTH, OCEAN_HUNTER_HEIGHT);
+    distant.closePath();
+    distant.fillPath();
+
+    // Animated sunlight rays + caustics
     if (this.cfg.graphicsQuality !== 'low') {
-      const rays = this.add.graphics().setDepth(1);
-      rays.fillStyle(0x38bdf8, 0.06);
-      for (let i = 0; i < 5; i += 1) {
-        const topX = 110 + i * 190;
-        rays.fillTriangle(topX, 0, topX + 70, 0, topX + 160, OCEAN_HUNTER_HEIGHT);
-      }
+      this.sunRaysGraphics = this.add.graphics().setDepth(1);
+      this.drawAnimatedSunRays(0);
     }
 
+    // Seabed + coral reef formations
     const floor = this.add.graphics().setDepth(2);
-    floor.fillStyle(0x02111d, 0.92);
-    floor.fillRect(0, OCEAN_HUNTER_HEIGHT - 28, OCEAN_HUNTER_WIDTH, 28);
-    floor.fillStyle(0x0b3954, 0.65);
+    floor.fillStyle(0x02111d, 0.96);
+    floor.fillRect(0, OCEAN_HUNTER_HEIGHT - 30, OCEAN_HUNTER_WIDTH, 30);
+    floor.fillStyle(0x0b3954, 0.78);
     for (let x = 25; x < OCEAN_HUNTER_WIDTH; x += 95) {
-      floor.fillEllipse(x, OCEAN_HUNTER_HEIGHT - 22, 74, 24);
+      floor.fillEllipse(x, OCEAN_HUNTER_HEIGHT - 24, 84, 28);
+    }
+    // Coral formations (staghorn & brain corals)
+    const coralClusters = [
+      { x: 64, color: 0xf472b6, h: 38 },
+      { x: 188, color: 0x2dd4bf, h: 32 },
+      { x: 312, color: 0xfb923c, h: 42 },
+      { x: 650, color: 0x38bdf8, h: 36 },
+      { x: 785, color: 0xf472b6, h: 40 },
+      { x: 900, color: 0xfbbf24, h: 30 },
+    ];
+    for (const c of coralClusters) {
+      floor.fillStyle(c.color, 0.52);
+      floor.fillEllipse(c.x, OCEAN_HUNTER_HEIGHT - 26, 36, 18);
+      floor.lineStyle(5, c.color, 0.6);
+      floor.beginPath();
+      floor.moveTo(c.x, OCEAN_HUNTER_HEIGHT - 26);
+      floor.lineTo(c.x - 10, OCEAN_HUNTER_HEIGHT - 26 - c.h);
+      floor.moveTo(c.x, OCEAN_HUNTER_HEIGHT - 26);
+      floor.lineTo(c.x + 11, OCEAN_HUNTER_HEIGHT - 26 - c.h * 0.85);
+      floor.strokePath();
+    }
+
+    if (this.cfg.graphicsQuality !== 'low') {
+      this.kelpGraphics = this.add.graphics().setDepth(2.5);
+      this.drawAnimatedKelp(0);
     }
 
     const bubbleCount =
-      this.cfg.graphicsQuality === 'low' ? 6 : this.cfg.graphicsQuality === 'medium' ? 14 : 24;
+      this.cfg.graphicsQuality === 'low' ? 6 : this.cfg.graphicsQuality === 'medium' ? 16 : 26;
     for (let i = 0; i < bubbleCount; i += 1) {
       const sprite = this.add
         .image(
@@ -198,11 +242,59 @@ export class OceanHunterScene extends Phaser.Scene {
         )
         .setDepth(3)
         .setAlpha(Phaser.Math.FloatBetween(0.2, 0.55))
-        .setScale(Phaser.Math.FloatBetween(0.4, 1.0));
+        .setScale(Phaser.Math.FloatBetween(0.35, 1.05));
       this.ambientBubbles.push({
         sprite,
-        speed: Phaser.Math.FloatBetween(18, 48),
+        speed: Phaser.Math.FloatBetween(18, 52),
       });
+    }
+
+    const planktonCount = this.cfg.graphicsQuality === 'low' ? 8 : 22;
+    for (let i = 0; i < planktonCount; i += 1) {
+      const dot = this.add
+        .circle(
+          Phaser.Math.Between(20, OCEAN_HUNTER_WIDTH - 20),
+          Phaser.Math.Between(20, OCEAN_HUNTER_HEIGHT - 50),
+          Phaser.Math.FloatBetween(1.2, 2.4),
+          0xbae6fd,
+          Phaser.Math.FloatBetween(0.14, 0.36),
+        )
+        .setDepth(2.8);
+      this.plankton.push({
+        dot,
+        vx: Phaser.Math.FloatBetween(-8, 8),
+        vy: Phaser.Math.FloatBetween(-4, 4),
+        phase: Phaser.Math.FloatBetween(0, Math.PI * 2),
+      });
+    }
+  }
+
+  private drawAnimatedSunRays(t: number): void {
+    const g = this.sunRaysGraphics;
+    if (!g) return;
+    g.clear();
+    g.fillStyle(0x7dd3fc, 0.055);
+    for (let i = 0; i < 5; i += 1) {
+      const sway = Math.sin(t * 0.65 + i * 1.3) * 24;
+      const topX = 110 + i * 190 + sway;
+      g.fillTriangle(topX, 0, topX + 68, 0, topX + 165, OCEAN_HUNTER_HEIGHT);
+    }
+  }
+
+  private drawAnimatedKelp(t: number): void {
+    const g = this.kelpGraphics;
+    if (!g) return;
+    g.clear();
+    const bases = [42, 128, 250, 720, 845, 928];
+    for (let i = 0; i < bases.length; i += 1) {
+      const bx = bases[i]!;
+      const sway = Math.sin(t * 1.4 + i) * 10;
+      g.lineStyle(5, i % 2 === 0 ? 0x0d9488 : 0x10b981, 0.55);
+      g.beginPath();
+      g.moveTo(bx, OCEAN_HUNTER_HEIGHT - 22);
+      g.lineTo(bx + sway * 0.5, OCEAN_HUNTER_HEIGHT - 64);
+      g.lineTo(bx + sway, OCEAN_HUNTER_HEIGHT - 104);
+      g.strokePath();
     }
   }
 
@@ -461,6 +553,23 @@ export class OceanHunterScene extends Phaser.Scene {
     if (this.pausedState || this.completed) return;
 
     const dt = Math.min(0.05, deltaMs / 1000);
+    this.envTimeSec += dt;
+
+    if (!this.cb.reducedMotion) {
+      this.drawAnimatedSunRays(this.envTimeSec);
+      this.drawAnimatedKelp(this.envTimeSec);
+      for (const p of this.plankton) {
+        p.dot.x += (p.vx + Math.sin(this.envTimeSec + p.phase) * 5) * dt;
+        p.dot.y += p.vy * dt;
+        if (p.dot.x < 10) p.dot.x = OCEAN_HUNTER_WIDTH - 10;
+        if (p.dot.x > OCEAN_HUNTER_WIDTH - 10) p.dot.x = 10;
+        if (p.dot.y < 10) p.dot.y = OCEAN_HUNTER_HEIGHT - 40;
+        if (p.dot.y > OCEAN_HUNTER_HEIGHT - 40) p.dot.y = 10;
+      }
+      for (const [id, fv] of this.fishVisuals) {
+        fv.sprite.rotation = Math.sin(this.envTimeSec * 4.5 + id) * 0.055;
+      }
+    }
 
     for (const b of this.ambientBubbles) {
       b.sprite.y -= b.speed * dt;

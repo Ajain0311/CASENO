@@ -1,0 +1,76 @@
+# CASENO Development Checkpoint (Phases 1–5A.4)
+
+**Checkpoint Branch:** `feature/platform-upgrades` (branched from `main` at `ee485ab`)  
+**Repository:** `https://github.com/Ajain0311/CASENO.git`  
+**Node / pnpm:** Node `24.x`, `pnpm@12.26.0` (always invoke `npx -y pnpm@12.26.0`)  
+
+---
+
+## 1. Environment & Local Setup (Another PC)
+```bash
+git clone https://github.com/Ajain0311/CASENO.git
+cd CASENO
+git checkout feature/platform-upgrades
+npx -y pnpm@12.26.0 install
+npx -y pnpm@12.26.0 db:generate
+npx -y pnpm@12.26.0 build
+```
+- **Dev servers:** `npx -y pnpm@12.26.0 dev:web` (Vite `http://localhost:5173`), `npx -y pnpm@12.26.0 dev:api` (Express `http://localhost:4000`).
+- **Sandbox URL:** `/dev/games-sandbox?game=<slug>&seed=<seed>` (isolated client+replay verification without DB).
+- **Required env vars (names only, no secrets):** `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, `MFA_ENCRYPTION_KEY`, `CORS_ORIGIN`.
+- **Database migrations:** `npx -y pnpm@12.26.0 db:migrate:deploy` (run against isolated dev/test DB only; never against production without explicit approval).
+
+---
+
+## 2. Completed Phases & Changes
+- **Phase 1 (Launch Redesign & Target Sync):**
+  - Replaced `GameCard -> Detail Page -> Scroll -> Play` with `GameCard -> GameLaunchOverlay -> GameLoadingScreen ("Get Ready!") -> GamePlayContainer (100dvh) -> GameResultOverlay`.
+  - Synchronized server-authorized `targetScore` and `entryFee` through `GameEngineProps` across all 55 tick games (`TickCanvasGame.tsx`) and 5 legacy engines (`OceanHunterGame.tsx`, `NovaRaidGame.tsx`, `DiscDuelGame.tsx`, `PaddleCanvasGame.tsx`).
+  - Added `preloadGameModule` in `apps/web/src/games/registry/game-client-registry.ts`.
+- **Phase 2 (Wallet Reservation Recovery & Transaction Reliability):**
+  - Fixed expired-session reservation leak in `apps/api/src/modules/gaming/gaming.service.ts` via `finalizeExpiredOrAbandonedSessionInTx` (`FOR UPDATE` row lock).
+  - Added `IDEMPOTENCY_CONFLICT` parameter validation on session-start idempotency key reuse.
+  - Added `runSerializableWithRetry` (max 3 attempts, exponential backoff + jitter for `40001`/`40P01`/`P2034`).
+  - Created `apps/api/src/scripts/reconcile-reservations.ts` (dry-run default, `--apply --batch=50`).
+- **Phase 3A & 3B (Performance & Bundle Optimization):**
+  - Eliminated unconditional `ensureUserWallet` write transaction and duplicate category query in `player.service.ts` (`getPlayerHome`).
+  - Tightened `auth.ts` (`requireAuth`) Prisma `select` (omitting password hashes & encrypted MFA secrets).
+  - Consolidated `getAdminDashboard` (4 -> 1 hierarchy query) and `getSuperAdminDashboard` (8 -> 3 count/groupBy queries).
+  - Moved `validateAndScoreSession` outside `Serializable` transaction in `completePlayerGameSession`.
+  - Lazy-loaded `GameLaunchOverlay`, `GamePlayContainer`, and `GameResultOverlay` (`GameLaunchOverlay` chunk reduced from `17.91 kB` to `5.97 kB` gzip on demand).
+- **Phase 3C (F1 Settlement Integrity & Completion Recovery):**
+  - Added in-transaction snapshot/ownership revalidation, lost completion response recovery, and non-rolled-back expiry refunds in `gaming.service.ts`.
+  - Added bounded completion retries in `GameLaunchOverlay.tsx`.
+  - **F1 Status:** Partially mitigated technically; policy core remains **UNRESOLVED** (`walletSettlementEnabled` stays `false` per `AGENTS.md` §4A.5 and `docs/WALLET_SETTLEMENT_REVIEW.md`).
+- **Phase 4 (Balancing & Calibration):**
+  - Removed per-player cross-session `difficultySpeedMultiplier` mutation in `gaming.service.ts` (`AGENTS.md` §1 fairness).
+  - Added `pnpm calibrate:games` (`apps/api/src/scripts/calibrate-games.ts`).
+  - Calibrated 8 outlier games (`deep-sea-dive`, `merge-tiles`, `maze-escape`, `rocket-dash`, `traffic-escape`, `boat-racing`, `checkers-duel`, `chess-duel`) to 21%–41% bot win rate at the 50-coin tier. Full table in `docs/GAME_BALANCING_REPORT.md`.
+- **Phase 5A.1–5A.4 (Visual Overhaul — 21 / 60 Games Individually Upgraded):**
+  - Shared `fx.ts` cached `vgrad`, circular spark bursts, pooled impact rings (`api.ring`), `bevelRect`, `shadowCircle`, `drawLightRays`, `drawAmbientParticles`.
+  - **5A.1 (5):** `ocean-hunter`, `deep-sea-dive`, `shark-hunter`, `submarine-battle`, `bubble-burst`.
+  - **5A.2 (5):** `nova-raid`, `galaxy-defender`, `alien-attack`, `asteroid-blast`, `target-master`.
+  - **5A.3 (5):** `highway-racer`, `bike-rush`, `drift-master`, `boat-racing`, `hill-rider`.
+  - **5A.4 (5):** `ninja-run`, `zombie-escape`, `jump-master`, `sky-hopper`, `neon-runner`.
+  - **Puzzle (1):** `merge-tiles` (`bevelRect` tiles).
+
+---
+
+## 3. Remaining Work & Pending QA
+- **Remaining Graphics Batches (39 / 60 games):**
+  - Remaining Puzzle (9): `sudoku-sprint`, `pair-flip`, `block-fit`, `gem-swap`, `liquid-sort`, `maze-escape`, `word-hunt`, `slide-tiles`, `number-drop`.
+  - Remaining Arcade (5): `fruit-catch`, `brick-blitz`, `snake-rush`, `stack-tower`, `ball-bounce`, `coin-collector`, `endless-road` (7 total incl. legacy `fruit-catch`/`brick-blitz`).
+  - Remaining Racing/Action (3): `traffic-escape`, `tank-battle`, `rocket-dash`.
+  - Board & Strategy (10): `disc-duel`, `chess-duel`, `checkers-duel`, `ludo-race`, `tic-tac-toe-plus`, `four-in-a-row`, `klondike-solitaire`, `mine-sweep`, `sea-battle`, `mahjong-tiles`.
+  - Sports & Skill (10): `hoop-shot`, `penalty-kick`, `cricket-hit`, `bowling-strike`, `mini-golf`, `table-tennis`, `archery-pro`, `air-hockey`, `pool-shot`, `darts-pro`.
+- **Recommended Next Phase:** **Phase 5A.5 — Puzzle & Board Game Graphics Overhaul** (remaining 9 Puzzle + `merge-tiles` visual verification, then Board & Strategy + Sports & Skill), followed by **Final Integrated QA** (`docs/FINAL_QA_PENDING.md`, including PostgreSQL integration tests and live lobby E2E).
+
+---
+
+## 4. Reference Documents
+- `AGENTS.md`
+- `DEVELOPMENT_HANDOVER.md`
+- `docs/FINAL_QA_PENDING.md`
+- `docs/GAME_BALANCING_REPORT.md`
+- `docs/GAME_VISUAL_UPGRADE_TRACKER.md`
+- `docs/WALLET_SETTLEMENT_REVIEW.md`

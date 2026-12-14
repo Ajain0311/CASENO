@@ -11,7 +11,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple, TickPointer } from '../client-types';
-import { circle, label, rrect, vgrad } from '../fx';
+import { circle, drawAmbientParticles, drawLightRays, label, rrect, vgrad } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
@@ -112,6 +112,12 @@ function drawSub(g: CanvasRenderingContext2D, sim: DeepSeaDiveSim, now: number):
   g.beginPath();
   g.ellipse(-16, 0, 6, 5 + Math.sin(now / 50) * 2.2, 0, 0, Math.PI * 2);
   g.fill();
+  // Propeller bubble wake
+  for (let i = 1; i <= 3; i += 1) {
+    const bx = -20 - i * 7 - ((now * 0.03 + i * 5) % 9);
+    const by = Math.sin(now * 0.015 + i * 2) * 3;
+    circle(g, bx, by, 2.2 - i * 0.4, 'rgba(186,230,253,0.45)');
+  }
   rrect(g, -16, -10, 34, 20, 9, '#f8b65d', '#fff3a8', 1.5);
   rrect(g, -9, -15, 12, 8, 3, '#ffd087', '#fff3a8');
   rrect(g, -8, 9, 20, 4, 2, '#714334');
@@ -122,6 +128,8 @@ function drawSub(g: CanvasRenderingContext2D, sim: DeepSeaDiveSim, now: number):
 
 function drawWater(g: CanvasRenderingContext2D, now: number): void {
   vgrad(g, W, H, '#1b5d69', '#061524');
+  drawLightRays(g, W, H, now, 'rgba(114, 255, 241, 0.045)', 4);
+  drawAmbientParticles(g, W, H, now, 16, 'rgba(186, 230, 253, 0.22)');
   const sun = g.createRadialGradient(185, 91, 10, 185, 91, 280);
   sun.addColorStop(0, '#72fff136');
   sun.addColorStop(1, '#3e80a800');
@@ -156,6 +164,30 @@ function drawWater(g: CanvasRenderingContext2D, now: number): void {
     const y = 104 + ((504 + i * 53 - (now * (0.014 + (i % 3) * 0.004)) % 504) % 504);
     const x = (i * 89 + 44) % W + Math.sin(now / 740 + i) * 10;
     circle(g, x, y, 1.2 + (i % 4) * 0.45, undefined, '#b7f6ea38');
+  }
+
+  // Seafloor terrain, sunken ruins & swaying kelp
+  g.fillStyle = '#04121d';
+  g.beginPath();
+  g.moveTo(0, H);
+  for (let x = 0; x <= W; x += 28) {
+    g.lineTo(x, H - 16 - Math.sin(x * 0.04) * 6);
+  }
+  g.lineTo(W, H);
+  g.closePath();
+  g.fill();
+  // Sunken ruin pillars
+  rrect(g, 34, H - 46, 12, 32, 2, 'rgba(30, 58, 74, 0.7)');
+  rrect(g, 52, H - 36, 12, 22, 2, 'rgba(30, 58, 74, 0.7)');
+  // Swaying kelp
+  g.strokeStyle = 'rgba(20, 184, 166, 0.45)';
+  g.lineWidth = 3.5;
+  for (const kx of [96, 210, 328, 386]) {
+    const sway = Math.sin(now / 520 + kx) * 7;
+    g.beginPath();
+    g.moveTo(kx, H - 12);
+    g.quadraticCurveTo(kx + sway, H - 36, kx + sway * 1.4, H - 58);
+    g.stroke();
   }
 }
 

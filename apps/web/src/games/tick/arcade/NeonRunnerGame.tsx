@@ -207,6 +207,12 @@ function drawRunner(g: CanvasRenderingContext2D, sim: NeonRunnerSim, now: number
   g.translate(x, y);
   g.shadowColor = '#22d3ee';
   g.shadowBlur = 14;
+  // Trailing energy ribbons
+  if (!sim.over) {
+    for (let i = 1; i <= 3; i += 1) {
+      circle(g, -i * 6, -34 + i * 2, 7 - i * 1.5, 'rgba(34, 211, 238, 0.16)');
+    }
+  }
   const run = Math.sin(sim.dist / 22);
   if (sim.sliding() && sim.height < 10) {
     rrect(g, -26, -22, 52, 20, 10, gloss(g, 0, -12, 26, '#a5f3fc', '#0891b2'));

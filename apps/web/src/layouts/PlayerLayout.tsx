@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { GameLaunchProvider } from '@/components/player/launch/GameLaunchContext';
 import {
   Activity,
   ChevronDown,
@@ -87,6 +88,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
   const logoRef = homeQuery.data?.branding.logoRef;
 
   return (
+    <GameLaunchProvider>
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <a
         href="#main-content"
@@ -402,5 +404,6 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
         </Link>
       </nav>
     </div>
+    </GameLaunchProvider>
   );
 }

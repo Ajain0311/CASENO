@@ -105,7 +105,7 @@ function PaddleCanvasGame(props: GameEngineProps & { kind: Kind }) {
     const raw = JSON.parse(snapshotKey) as Record<string, unknown>;
     return kind === 'fruit' ? sanitizeFruitCatchConfig(raw, difficulty) : sanitizeBrickBlitzConfig(raw, difficulty);
   }, [snapshotKey, difficulty, kind]);
-  const target = resolveDefaultTargetScore(config);
+  const target = props.targetScore ?? resolveDefaultTargetScore(config);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);

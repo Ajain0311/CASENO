@@ -356,7 +356,13 @@ const client: TickClientGame<JumpMasterConfig, JumpMasterSim, Ui> = {
       if (y > -30 && y < H + 30) mine(g, z.x, y, now);
     }
     const py = sy(sim, sim.h);
-    hopper(g, sim.x, py, sim, ui, now);
+    // Squash-and-stretch based on vertical velocity
+    const stretch = Math.max(-0.16, Math.min(0.18, sim.vy / 2600));
+    g.save();
+    g.translate(sim.x, py);
+    g.scale(1 - stretch * 0.65, 1 + stretch);
+    hopper(g, 0, 0, sim, ui, now);
+    g.restore();
     // wrap ghost
     if (sim.x < 16) hopper(g, sim.x + W + 28, py, sim, ui, now);
     else if (sim.x > W - 16) hopper(g, sim.x - W - 28, py, sim, ui, now);

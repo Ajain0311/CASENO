@@ -13,26 +13,23 @@ export async function getSuperAdminDashboard(): Promise<SuperAdminDashboardDto> 
   const prisma = requireDatabase();
 
   const [
-    adminsTotal,
-    adminsActive,
-    adminsSuspended,
-    playersTotal,
-    playersActive,
-    playersSuspended,
+    roles,
+    userGroups,
     recentAccountsRaw,
     recentAuditRaw,
     securityAlertsRaw,
     maintenanceSetting,
     configuredSettingsCount,
-    gamesCount,
-    enabledGamesCount,
+    gameGroups,
   ] = await Promise.all([
-    prisma.user.count({ where: { role: { name: 'ADMIN' } } }),
-    prisma.user.count({ where: { role: { name: 'ADMIN' }, status: 'ACTIVE' } }),
-    prisma.user.count({ where: { role: { name: 'ADMIN' }, status: 'SUSPENDED' } }),
-    prisma.user.count({ where: { role: { name: 'PLAYER' } } }),
-    prisma.user.count({ where: { role: { name: 'PLAYER' }, status: 'ACTIVE' } }),
-    prisma.user.count({ where: { role: { name: 'PLAYER' }, status: 'SUSPENDED' } }),
+    prisma.role.findMany({
+      where: { name: { in: ['ADMIN', 'PLAYER'] } },
+      select: { id: true, name: true },
+    }),
+    prisma.user.groupBy({
+      by: ['roleId', 'status'],
+      _count: { _all: true },
+    }),
     prisma.user.findMany({
       where: { role: { name: { in: ['ADMIN', 'PLAYER'] } } },
       orderBy: { createdAt: 'desc' },
@@ -78,9 +75,39 @@ export async function getSuperAdminDashboard(): Promise<SuperAdminDashboardDto> 
       select: { value: true },
     }),
     prisma.systemSetting.count(),
-    prisma.gameCatalogItem.count(),
-    prisma.gameCatalogItem.count({ where: { isEnabled: true } }),
+    prisma.gameCatalogItem.groupBy({
+      by: ['isEnabled'],
+      _count: { _all: true },
+    }),
   ]);
+
+  const roleIdByName = new Map(roles.map((r) => [r.name, r.id]));
+  const adminRoleId = roleIdByName.get('ADMIN');
+  const playerRoleId = roleIdByName.get('PLAYER');
+  let adminsTotal = 0;
+  let adminsActive = 0;
+  let adminsSuspended = 0;
+  let playersTotal = 0;
+  let playersActive = 0;
+  let playersSuspended = 0;
+  for (const g of userGroups) {
+    if (g.roleId === adminRoleId) {
+      adminsTotal += g._count._all;
+      if (g.status === 'ACTIVE') adminsActive += g._count._all;
+      if (g.status === 'SUSPENDED') adminsSuspended += g._count._all;
+    } else if (g.roleId === playerRoleId) {
+      playersTotal += g._count._all;
+      if (g.status === 'ACTIVE') playersActive += g._count._all;
+      if (g.status === 'SUSPENDED') playersSuspended += g._count._all;
+    }
+  }
+
+  let gamesCount = 0;
+  let enabledGamesCount = 0;
+  for (const g of gameGroups) {
+    gamesCount += g._count._all;
+    if (g.isEnabled) enabledGamesCount += g._count._all;
+  }
 
   const maintenanceMode =
     typeof maintenanceSetting?.value === 'boolean' ? maintenanceSetting.value : false;

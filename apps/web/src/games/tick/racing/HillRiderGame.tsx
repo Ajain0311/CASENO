@@ -162,10 +162,39 @@ function drawLandingGuide(g: CanvasRenderingContext2D, sim: HillRiderSim): void 
 }
 
 function drawBike(g: CanvasRenderingContext2D, sim: HillRiderSim, now: number): void {
+  // Dynamic ground contact shadow (shrinks with jump height)
+  const groundY = sim.groundAt(sim.distance);
+  const heightAbove = Math.max(0, groundY - V.wheelClearance - sim.y);
+  const shadowScale = Math.max(0.35, 1 - heightAbove / 140);
+  g.fillStyle = `rgba(15, 23, 42, ${0.38 * shadowScale})`;
+  g.beginPath();
+  g.ellipse(V.riderX, groundY - 2, 26 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+  g.fill();
+
   g.save();
   g.translate(V.riderX, sim.y);
   g.rotate(Math.atan(sim.tilt));
   if (sim.recoveryMs > 300 && Math.floor(now / 80) % 2 === 1) g.globalAlpha = 0.58;
+  // Grounded rear-wheel dust puffs
+  if (sim.grounded && sim.speed > 40) {
+    for (let i = 0; i < 3; i += 1) {
+      const dx = -24 - ((now * 0.06 + i * 9) % 22);
+      const dy = 8 - ((now * 0.02 + i * 3) % 8);
+      circle(g, dx, dy, 3.2 - i * 0.6, 'rgba(253, 230, 138, 0.32)');
+    }
+  }
+  // Forward headlight cone
+  const hg = g.createLinearGradient(12, -14, 72, -10);
+  hg.addColorStop(0, 'rgba(254, 249, 195, 0.28)');
+  hg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+  g.fillStyle = hg;
+  g.beginPath();
+  g.moveTo(12, -15);
+  g.lineTo(72, -26);
+  g.lineTo(72, -2);
+  g.lineTo(12, -11);
+  g.closePath();
+  g.fill();
   for (const x of [-18, 18]) {
     circle(g, x, 2, 11, '#181c34', '#3f4268', 2);
     circle(g, x, 2, 6.7, '#ada3bc', '#e3c3a5', 1);

@@ -11,7 +11,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, label, rrect } from '../fx';
+import { circle, drawLightRays, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
@@ -181,6 +181,7 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
       g.fillStyle = 'rgba(254,226,226,0.06)';
       g.fillRect(x, 0, 20, TM_H);
     }
+    drawLightRays(g, TM_W, TM_H, t, 'rgba(253, 224, 71, 0.06)', 4);
     // Valance with scallops and bulbs
     rrect(g, 0, 0, TM_W, 30, 0, '#b91c1c');
     for (let x = 0; x < TM_W; x += 40) {
@@ -227,7 +228,7 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
     counter.addColorStop(1, '#451a03');
     g.fillStyle = counter;
     g.fillRect(0, TM_COUNTER_Y, TM_W, TM_H - TM_COUNTER_Y);
-    rrect(g, 0, TM_COUNTER_Y - 4, TM_W, 8, 3, '#d97706');
+    rrect(g, 0, TM_COUNTER_Y - 4, TM_W, 8, 3, '#d97706', '#fde047', 1);
     for (let x = 30; x < TM_W; x += 120) circle(g, x, TM_COUNTER_Y + 30, 10, '#fde68a', '#b45309', 2);
     // Clay discs
     for (const tg of sim.targets) {

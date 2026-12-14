@@ -53,7 +53,7 @@ function drawScenery(g: CanvasRenderingContext2D, dist: number): void {
     g.fillStyle = '#15803d';
     for (let y = -stripe * 2 + off; y < V.h; y += stripe * 2) g.fillRect(x0, y, w, stripe);
   }
-  // Kerbs.
+  // Kerbs + metallic guardrail posts.
   const kerb = 24;
   const ko = dist % (kerb * 2);
   for (const x of [V.roadX - 6, V.roadX + V.roadW]) {
@@ -61,6 +61,19 @@ function drawScenery(g: CanvasRenderingContext2D, dist: number): void {
     g.fillRect(x, 0, 6, V.h);
     g.fillStyle = '#dc2626';
     for (let y = -kerb * 2 + ko; y < V.h; y += kerb * 2) g.fillRect(x, y, 6, kerb);
+    // Metallic guardrail posts
+    g.fillStyle = '#94a3b8';
+    for (let y = -kerb * 2 + ko; y < V.h; y += kerb * 4) g.fillRect(x + (x < V.roadX ? -4 : 7), y, 3, 10);
+  }
+  // Overhead highway gantry signboard every 660px
+  const gantryY = ((dist * 0.85) % 660) - 80;
+  if (gantryY > -60 && gantryY < V.h + 40) {
+    g.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    g.fillRect(V.roadX, gantryY + 12, V.roadW, 6);
+    g.fillStyle = '#475569';
+    g.fillRect(V.roadX - 8, gantryY, V.roadW + 16, 4);
+    rrect(g, V.roadX + V.roadW * 0.24, gantryY - 14, V.roadW * 0.52, 20, 4, '#065f46', '#a7f3d0', 1.5);
+    label(g, 'EXPRESS  ▲  ▲', V.roadX + V.roadW / 2, gantryY - 4, 10, '#ecfdf5');
   }
   // Trees and lamps (world-anchored).
   const spacing = 110;
@@ -272,6 +285,20 @@ const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
     g.save();
     g.translate(sim.px, V.playerY);
     g.rotate(ui.lean);
+    // Dual forward headlight cones
+    for (const hx of [-13, 13]) {
+      const hg = g.createLinearGradient(0, -V.carH / 2, 0, -V.carH / 2 - 90);
+      hg.addColorStop(0, 'rgba(254, 249, 195, 0.26)');
+      hg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      g.fillStyle = hg;
+      g.beginPath();
+      g.moveTo(hx - 4, -V.carH / 2);
+      g.lineTo(hx + 4, -V.carH / 2);
+      g.lineTo(hx + 18, -V.carH / 2 - 90);
+      g.lineTo(hx - 18, -V.carH / 2 - 90);
+      g.closePath();
+      g.fill();
+    }
     if (sim.nitroMs > 0) {
       const f = 18 + Math.random() * 16;
       for (const sx of [-10, 10]) {

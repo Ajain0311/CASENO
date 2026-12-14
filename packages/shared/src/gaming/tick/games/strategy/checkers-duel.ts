@@ -477,7 +477,7 @@ export const CHECKERS_DUEL = defineTickGame<CheckersDuelConfig, CheckersDuelSim>
     height: 640,
     inputBounds: { aMax: 0, xMax: 63, yMax: 63 },
     session: { def: 420, min: 180, max: 900 },
-    targetScoreByFee: [600, 1200, 2100, 2900],
+    targetScoreByFee: [600, 1100, 1850, 2300],
     params: {
       aiDepth: { kind: 'int', min: 1, max: 6, def: 3, label: 'House opponent max search depth (plies)' },
       aiNodeCap: { kind: 'int', min: 200, max: 4000, def: 600, label: 'House opponent node budget per move' },

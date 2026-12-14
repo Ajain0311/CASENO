@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { PlayerGameCardDto } from '@caseno/shared';
 import { cn } from '@/lib/utils';
 import { GameArt } from './lobby/GameArt';
+import { useGameLaunch } from './launch/GameLaunchContext';
 
 interface GameCardProps {
   game: PlayerGameCardDto;
@@ -42,6 +43,7 @@ function GameCardImpl({
   const playable = status === 'playable';
   const categoryLabel = game.categoryName ?? game.category;
   const isRail = variant === 'rail';
+  const gameLaunch = useGameLaunch();
 
   return (
     <article
@@ -105,17 +107,30 @@ function GameCardImpl({
             isRail ? 'text-sm' : 'text-sm sm:text-base',
           )}
         >
-          <Link
-            to={`/player/games/${game.slug}`}
-            className={cn(
-              // Stretched link: the whole card is one focusable, clickable target.
-              'outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
-              'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric-hover)]',
-            )}
-          >
-            {game.name}
-            {!playable && <span className="sr-only"> ({STATUS_LABEL[status]})</span>}
-          </Link>
+          {playable && gameLaunch ? (
+            <button
+              type="button"
+              onClick={() => gameLaunch.openGameLaunch(game)}
+              className={cn(
+                'text-left outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
+                'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric-hover)]',
+              )}
+            >
+              {game.name}
+            </button>
+          ) : (
+            <Link
+              to={`/player/games/${game.slug}`}
+              className={cn(
+                // Stretched link: the whole card is one focusable, clickable target.
+                'outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
+                'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric-hover)]',
+              )}
+            >
+              {game.name}
+              {!playable && <span className="sr-only"> ({STATUS_LABEL[status]})</span>}
+            </Link>
+          )}
         </h3>
         {caption && (
           <p className="truncate text-[11px] text-[var(--text-muted)]">{caption}</p>

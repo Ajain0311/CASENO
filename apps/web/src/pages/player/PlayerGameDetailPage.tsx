@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Gamepad2, Heart, ShieldCheck } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { GameLaunchOverlay } from '@/components/player/launch/GameLaunchOverlay';
 import type {
   FreePlayDifficulty,
   GameSessionCompletionResponseDto,
@@ -47,6 +48,7 @@ function createSessionIdempotencyKey(): string {
 
 export function PlayerGameDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const pushToast = useAppStore((s) => s.pushToast);
   const detailQuery = usePlayerGameDetailQuery(id);
   const statsQuery = usePlayerGameStatsQuery();
@@ -102,6 +104,17 @@ export function PlayerGameDetailPage() {
   }
 
   const game = detailQuery.data;
+
+  // Deep-link compatibility: open the shared GameLaunchOverlay directly for playable games
+  if (game.isPlayable) {
+    return (
+      <GameLaunchOverlay
+        game={{ ...game, engineRegistered: true }}
+        onClose={() => navigate('/player/lobby', { replace: true })}
+      />
+    );
+  }
+
   const gameStats = statsQuery.data?.find((s) => s.gameId === game.id);
   const personalBestScore = gameStats
     ? Math.max(gameStats.bestVerifiedScore, gameStats.bestReportedScore)

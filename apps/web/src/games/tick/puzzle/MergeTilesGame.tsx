@@ -1,7 +1,7 @@
 import { MERGE_TILES, type MergeTilesConfig, type MergeTilesSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { label, rrect, vgrad } from '../fx';
+import { bevelRect, label, rrect, vgrad } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
 interface Ui {
@@ -95,8 +95,8 @@ const client: TickClientGame<MergeTilesConfig, MergeTilesSim, Ui> = {
       const grd = g.createLinearGradient(cx, cy - size / 2, cx, cy + size / 2);
       grd.addColorStop(0, bg);
       grd.addColorStop(1, '#00000055');
-      rrect(g, cx - size / 2, cy - size / 2, size, size, 12, bg);
-      rrect(g, cx - size / 2, cy - size / 2, size, size, 12, grd, 'rgba(255,255,255,0.18)', 1.5);
+      bevelRect(g, cx - size / 2, cy - size / 2, size, size, 12, bg);
+      rrect(g, cx - size / 2, cy - size / 2, size, size, 12, grd, 'rgba(255,255,255,0.22)', 1.5);
       const fs = v >= 1024 ? 26 : v >= 128 ? 32 : 38;
       label(g, String(v), cx, cy + 1, fs * (n === 5 ? 0.8 : 1) * scale, fg, 'center', 900);
     }

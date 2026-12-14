@@ -231,10 +231,25 @@ const client: TickClientGame<AsteroidBlastConfig, AsteroidBlastSim, Ui> = {
     g.fillStyle = '#04050f';
     g.fillRect(0, 0, AB_W, AB_H);
     const neb = g.createRadialGradient(480, 90, 10, 480, 90, 300);
-    neb.addColorStop(0, 'rgba(244,114,182,0.16)');
+    neb.addColorStop(0, 'rgba(244,114,182,0.18)');
     neb.addColorStop(1, 'rgba(244,114,182,0)');
     g.fillStyle = neb;
     g.fillRect(0, 0, AB_W, AB_H);
+    // Distant ringed planet + faint asteroid belt silhouettes
+    circle(g, 110, 95, 34, 'rgba(56, 189, 248, 0.14)', 'rgba(125, 211, 252, 0.28)', 1.5);
+    g.strokeStyle = 'rgba(244, 114, 182, 0.22)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.ellipse(110, 95, 58, 13, 0.25, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = 'rgba(148, 163, 184, 0.12)';
+    for (let i = 0; i < 6; i += 1) {
+      const bx = ((i * 130 + t * 0.008) % (AB_W + 40)) - 20;
+      const by = 45 + (i % 3) * 145;
+      g.beginPath();
+      g.ellipse(bx, by, 7 + (i % 3) * 3, 5 + (i % 2) * 2, i, 0, Math.PI * 2);
+      g.fill();
+    }
     // Parallax stars follow the ship's motion a little.
     for (const s of ui.stars) {
       const sx = (((s.x - sim.x * s.z * 0.15) % AB_W) + AB_W) % AB_W;

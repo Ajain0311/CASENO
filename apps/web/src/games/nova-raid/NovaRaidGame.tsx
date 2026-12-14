@@ -21,6 +21,7 @@ export default function NovaRaidGame({
   seed,
   difficulty,
   configSnapshot,
+  targetScore,
   paused,
   muted,
   fullscreen = false,
@@ -45,7 +46,7 @@ export default function NovaRaidGame({
     () => sanitizeNovaRaidConfig(JSON.parse(snapshotKey) as Record<string, unknown>, difficulty),
     [snapshotKey, difficulty],
   );
-  const target = resolveDefaultTargetScore(config);
+  const target = targetScore ?? resolveDefaultTargetScore(config);
 
   const [hud, setHud] = useState<NovaHudSnapshot>({
     score: 0,

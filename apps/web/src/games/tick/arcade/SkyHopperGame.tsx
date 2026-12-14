@@ -169,6 +169,14 @@ function drawPuff(g: CanvasRenderingContext2D, sim: SkyHopperSim, ui: Ui, now: n
   const tilt = sim.dead ? Math.min(1.6, (now - ui.deadAt) / 300) : Math.max(-0.45, Math.min(1.1, sim.vy / 560));
   const flapPhase = Math.max(0, 1 - (now - ui.flapAt) / 220);
   g.save();
+  // Wing sparkle trail behind flying character
+  if (sim.started && !sim.dead) {
+    for (let i = 1; i <= 4; i += 1) {
+      const tx = SKY_HOPPER_X - i * 11;
+      const ty = y + Math.sin(now / 90 + i) * 3;
+      circle(g, tx, ty, 3.2 - i * 0.5, 'rgba(251, 207, 232, 0.45)');
+    }
+  }
   g.translate(SKY_HOPPER_X, y);
   g.rotate(tilt);
   const r = SKY_HOPPER_R + 2;

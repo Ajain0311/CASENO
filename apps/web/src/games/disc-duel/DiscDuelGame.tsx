@@ -55,6 +55,7 @@ export default function DiscDuelGameView({
   seed,
   difficulty,
   configSnapshot,
+  targetScore,
   paused,
   muted,
   fullscreen = false,
@@ -67,7 +68,7 @@ export default function DiscDuelGameView({
     () => sanitizeDiscDuelConfig(JSON.parse(snapshotKey) as Record<string, unknown>, difficulty),
     [snapshotKey, difficulty],
   );
-  const target = resolveDefaultTargetScore(config);
+  const target = targetScore ?? resolveDefaultTargetScore(config);
 
   const engineRef = useRef<DiscEngine | null>(null);
   const movesRef = useRef<DiscDuelMoveInput[]>([]);

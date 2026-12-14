@@ -64,7 +64,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     () => sanitizeTickConfig<C>(meta, JSON.parse(snapshotKey) as Record<string, unknown>),
     [snapshotKey, meta],
   );
-  const target = resolveDefaultTargetScore(config);
+  const target = props.targetScore ?? resolveDefaultTargetScore(config);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
@@ -97,6 +97,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     const api: FxApi = {
       sfx: (name) => playSfx(name, volume()),
       burst: (x, y, color, count, speed) => fxLayer.burst(x, y, color, count, speed),
+      ring: (x, y, color, maxR) => fxLayer.ring(x, y, color, maxR),
       pop: (x, y, text, color, size) => fxLayer.pop(x, y, text, color, size),
       shake: (n) => fxLayer.shake(n),
     };

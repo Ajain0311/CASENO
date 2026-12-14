@@ -283,7 +283,14 @@ const client: TickClientGame<AlienAttackConfig, AlienAttackSim, Ui> = {
       g.fillRect(s.x, s.y, s.r, s.r);
     }
     g.globalAlpha = 1;
-    // Distant hills
+    // Distant alien ringed moon
+    circle(g, AA_W * 0.82, 74, 28, 'rgba(192, 132, 252, 0.22)', 'rgba(216, 180, 254, 0.35)', 1.5);
+    g.strokeStyle = 'rgba(244, 114, 182, 0.25)';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.ellipse(AA_W * 0.82, 74, 46, 10, -0.25, 0, Math.PI * 2);
+    g.stroke();
+    // Distant hills + bioluminescent alien flora
     g.fillStyle = '#1b1240';
     g.beginPath();
     g.moveTo(0, ground - 30);
@@ -291,6 +298,16 @@ const client: TickClientGame<AlienAttackConfig, AlienAttackSim, Ui> = {
     g.lineTo(AA_W, ground);
     g.lineTo(0, ground);
     g.fill();
+    for (const fx of [36, 118, 268, 396, 488]) {
+      const sway = Math.sin(t * 0.002 + fx) * 4;
+      g.strokeStyle = 'rgba(52, 211, 153, 0.5)';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(fx, ground);
+      g.quadraticCurveTo(fx + sway, ground - 16, fx + sway * 1.4, ground - 26);
+      g.stroke();
+      circle(g, fx + sway * 1.4, ground - 26, 3.2, 'rgba(110, 231, 183, 0.75)');
+    }
     rrect(g, 0, ground, AA_W, AA_H - ground, 0, '#0f0a24');
     g.fillStyle = '#a855f7';
     g.fillRect(0, ground, AA_W, 2);
@@ -306,9 +323,17 @@ const client: TickClientGame<AlienAttackConfig, AlienAttackSim, Ui> = {
       }
     }
 
-    // UFO
+    // UFO + pulsing scanner beam
     if (sim.ufo) {
       const u = sim.ufo;
+      g.fillStyle = `rgba(244, 63, 94, ${0.08 + 0.05 * Math.sin(t * 0.01)})`;
+      g.beginPath();
+      g.moveTo(u.x - 10, AA_UFO_Y + 6);
+      g.lineTo(u.x + 10, AA_UFO_Y + 6);
+      g.lineTo(u.x + 26, AA_UFO_Y + 64);
+      g.lineTo(u.x - 26, AA_UFO_Y + 64);
+      g.closePath();
+      g.fill();
       g.save();
       g.shadowColor = '#f43f5e';
       g.shadowBlur = 16;

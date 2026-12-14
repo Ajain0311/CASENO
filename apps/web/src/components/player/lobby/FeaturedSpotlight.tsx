@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { PlayerGameCardDto } from '@caseno/shared';
 import { cn } from '@/lib/utils';
 import { GameArt } from './GameArt';
+import { useGameLaunch } from '../launch/GameLaunchContext';
 
 interface FeaturedSpotlightProps {
   games: readonly PlayerGameCardDto[];
@@ -18,6 +19,7 @@ interface FeaturedSpotlightProps {
 export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
   const [index, setIndex] = useState(0);
   const pointerStartX = useRef<number | null>(null);
+  const gameLaunch = useGameLaunch();
   const count = games.length;
   if (count === 0) return null;
 
@@ -105,29 +107,45 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Link
-              to={`/player/games/${game.slug}`}
-              className={cn(
-                'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--player-surface-card)]',
-                playable
-                  ? 'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] hover:bg-[var(--player-accent-electric-hover)]'
-                  : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]',
-              )}
-            >
-              {playable ? (
-                <>
-                  <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-                  Play now
-                </>
-              ) : (
-                <>
-                  <Info className="h-4 w-4" aria-hidden="true" />
-                  View details
-                </>
-              )}
-              <span className="sr-only">: {game.name}</span>
-            </Link>
+            {playable && gameLaunch ? (
+              <button
+                type="button"
+                onClick={() => gameLaunch.openGameLaunch(game)}
+                className={cn(
+                  'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--player-surface-card)]',
+                  'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] hover:bg-[var(--player-accent-electric-hover)]',
+                )}
+              >
+                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                Play now
+                <span className="sr-only">: {game.name}</span>
+              </button>
+            ) : (
+              <Link
+                to={`/player/games/${game.slug}`}
+                className={cn(
+                  'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
+                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--player-surface-card)]',
+                  playable
+                    ? 'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] hover:bg-[var(--player-accent-electric-hover)]'
+                    : 'border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]',
+                )}
+              >
+                {playable ? (
+                  <>
+                    <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                    Play now
+                  </>
+                ) : (
+                  <>
+                    <Info className="h-4 w-4" aria-hidden="true" />
+                    View details
+                  </>
+                )}
+                <span className="sr-only">: {game.name}</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>

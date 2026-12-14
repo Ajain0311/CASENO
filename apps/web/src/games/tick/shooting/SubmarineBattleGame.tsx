@@ -12,7 +12,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, label, rrect } from '../fx';
+import { circle, drawAmbientParticles, drawLightRays, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
@@ -273,6 +273,23 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
     sea.addColorStop(1, '#082032');
     g.fillStyle = sea;
     g.fillRect(0, SB_SURFACE, SB_W, SB_H - SB_SURFACE);
+    g.save();
+    g.beginPath();
+    g.rect(0, SB_SURFACE, SB_W, SB_H - SB_SURFACE);
+    g.clip();
+    drawLightRays(g, SB_W, SB_H, t, 'rgba(125,211,252,0.05)', 5);
+    drawAmbientParticles(g, SB_W, SB_H, t, 14, 'rgba(186,230,253,0.22)');
+    g.restore();
+    // Animated ocean surface wave
+    g.strokeStyle = 'rgba(224,242,254,0.55)';
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let x = 0; x <= SB_W; x += 20) {
+      const wy = SB_SURFACE + Math.sin(x * 0.04 + t * 0.004) * 2;
+      if (x === 0) g.moveTo(x, wy);
+      else g.lineTo(x, wy);
+    }
+    g.stroke();
     // Depth gauge
     for (let d = 1; d <= 3; d += 1) {
       const y = SB_SURFACE + d * 90;
@@ -280,13 +297,22 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
       g.fillRect(0, y, 14, 1);
       label(g, `${d * 100}m`, 18, y, 9, 'rgba(186,230,253,0.4)', 'left', 700);
     }
-    // Seabed
+    // Seabed + underwater rock & kelp silhouettes
     g.fillStyle = '#1c1917';
     g.beginPath();
     g.moveTo(0, SB_H);
     for (let x = 0; x <= SB_W; x += 32) g.lineTo(x, SB_H - 8 - Math.abs(Math.sin(x * 0.02)) * 8);
     g.lineTo(SB_W, SB_H);
     g.fill();
+    g.strokeStyle = 'rgba(20, 184, 166, 0.38)';
+    g.lineWidth = 3;
+    for (const kx of [52, 175, 340, 480, 565]) {
+      const sway = Math.sin(t * 0.002 + kx) * 6;
+      g.beginPath();
+      g.moveTo(kx, SB_H - 8);
+      g.quadraticCurveTo(kx + sway, SB_H - 26, kx + sway * 1.4, SB_H - 42);
+      g.stroke();
+    }
 
     // Throw range on the surface
     g.fillStyle = 'rgba(253,224,71,0.12)';

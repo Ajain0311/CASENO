@@ -298,6 +298,27 @@ const client: TickClientGame<SharkHunterConfig, SharkHunterSim, Ui> = {
       g.fill();
     }
     g.restore();
+    // Distant patrolling shark silhouettes & seabed ridge
+    g.fillStyle = 'rgba(4, 24, 43, 0.42)';
+    for (let i = 0; i < 2; i += 1) {
+      const sx = ((t * (0.025 + i * 0.012) + i * 320) % (SH_W + 140)) - 70;
+      const sy = 110 + i * 115 + Math.sin(t / 900 + i) * 8;
+      g.beginPath();
+      g.ellipse(sx, sy, 32, 8, 0, 0, Math.PI * 2);
+      g.moveTo(sx - 4, sy - 6);
+      g.lineTo(sx - 12, sy - 20);
+      g.lineTo(sx - 18, sy - 6);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(3, 18, 32, 0.85)';
+    g.beginPath();
+    g.moveTo(0, SH_H);
+    for (let x = 0; x <= SH_W; x += 36) {
+      g.lineTo(x, SH_H - 18 - Math.sin(x * 0.03) * 8);
+    }
+    g.lineTo(SH_W, SH_H);
+    g.closePath();
+    g.fill();
     // Surface shimmer
     g.fillStyle = 'rgba(224,242,254,0.25)';
     for (let x = 0; x < SH_W; x += 32) g.fillRect(x + ((t / 40) % 32), 2 + Math.sin(t / 300 + x) * 2, 16, 2);
