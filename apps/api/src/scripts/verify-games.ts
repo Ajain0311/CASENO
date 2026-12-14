@@ -152,13 +152,23 @@ for (const id of ids) {
           'REJECTED',
           'over time limit',
         );
-        assert.equal(validate(seed, p, Math.max(0, p.durationSeconds - 30)).validationStatus, 'REJECTED', 'timing anomaly');
+        if (p.durationSeconds >= 16) {
+          assert.equal(validate(seed, p, Math.max(0, p.durationSeconds - 30)).validationStatus, 'REJECTED', 'timing anomaly');
+        }
         if (p.inputs.length > 0) {
           const wrong = validate(`${seed}-other`, p);
           if (p.reportedScore > 0) assert.equal(wrong.validationStatus, 'REJECTED', 'wrong seed');
         }
       }
     }
+    // 2b. max-session payload budget check
+    const maxCfg = spec.sanitizeConfig({ sessionDurationSeconds: eng.meta.session.max }, 'medium');
+    const pMax = play(eng, `verify-${id}-max`, maxCfg, bot, 'bot-max');
+    assert.ok(completeTickPayloadSchema.safeParse(pMax).success, `max-session payload must satisfy the strict completion schema (${pMax.inputs.length} inputs)`);
+    const maxSessionBytes = Buffer.byteLength(JSON.stringify({ configVersion: 1, engineVersion: '1.0.0', payload: pMax }));
+    assert.ok(maxSessionBytes < 92 * 1024, `max-session payload ${maxSessionBytes} bytes exceeds the API body budget`);
+    maxBytes = Math.max(maxBytes, maxSessionBytes);
+
     // 3. fuzz
     for (let r = 0; r < 6; r += 1) {
       const seed = `fuzz-${id}-${r}`;

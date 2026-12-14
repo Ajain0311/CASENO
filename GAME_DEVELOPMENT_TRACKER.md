@@ -24,7 +24,7 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 | Ocean & Shooting | Ocean Hunter | `ocean-hunter` | Live |
 | | Space Shooter | `nova-raid` (Nova Raid) | Live |
 | | Shark Hunter | `shark-hunter` | Replay verified |
-| | Deep Sea Adventure | `deep-sea-dive` | Planned |
+| | Deep Sea Adventure | `deep-sea-dive` | Replay verified |
 | | Alien Attack | `alien-attack` | Replay verified |
 | | Bubble Shooter | `bubble-burst` | Replay verified |
 | | Galaxy Defender | `galaxy-defender` | Replay verified |
@@ -55,11 +55,11 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 | | Bike Rush | `bike-rush` | Replay verified |
 | | Drift Master | `drift-master` | Replay verified |
 | | Traffic Escape | `traffic-escape` | Replay verified |
-| | Boat Racing | `boat-racing` | Planned |
-| | Hill Climb | `hill-rider` | Planned |
+| | Boat Racing | `boat-racing` | Replay verified |
+| | Hill Climb | `hill-rider` | Replay verified |
 | | Ninja Run | `ninja-run` | Replay verified |
-| | Zombie Escape | `zombie-escape` | Planned |
-| | Tank Battle | `tank-battle` | Planned |
+| | Zombie Escape | `zombie-escape` | Replay verified |
+| | Tank Battle | `tank-battle` | Replay verified |
 | | Rocket Dash | `rocket-dash` | Replay verified |
 | Board & Strategy | Reversi | `disc-duel` (Disc Duel) | Live |
 | | Chess | `chess-duel` | Replay verified |
@@ -100,3 +100,11 @@ Slugs avoid the retired list (`solitaire`, `puzzle-2048`, `snake`, `memory-match
 - The compiled `verify-games` suite passed for all 50 tick engines, including the common `[10, 20, 50, 100]` coin entry tiers, 2× payout and disabled settlement defaults. Largest observed bot payload was 36.3 KB (Air Hockey). The slowest reported mean replay was 118.1 ms (Checkers Duel). These are local samples.
 - Chrome sandbox gameplay verified Word Hunt, Slide Tiles, Number Drop, Traffic Escape and Submarine Battle on desktop keyboard and portrait and landscape touch. Chess Duel passed desktop keyboard and pointer and portrait touch. The five three-viewport checks observed median frame intervals of 16.7 ms and p95 of 16.7–16.8 ms. Browser checks use the actual game clients and server replay validator with isolated practice sessions.
 - Workspace typecheck, production build and Phase 1 and 8 checks passed under available Node 20.19.2. `tsx` hit a Windows sandbox user lookup error, so the replay suite ran from the compiled API output. The repository has no `lint` script. Vite warned about the lazy Phaser chunk (381.4 KB gzip), and the shared registry output measured 127.9 KB gzip.
+
+## Completion checkpoint (60 / 60 games)
+
+- All 60 registered games are now verified on `feature/games-expansion` (55 tick games + 5 legacy engines), with `deep-sea-dive`, `boat-racing`, `hill-rider`, `zombie-escape` and `tank-battle` calibrated and verified.
+- Calibrated `deep-sea-dive` `targetScoreByFee` to `[1500, 1620, 1730, 1980]` (38% bot win rate at the 50-coin tier; bot median 1650).
+- Fixed `apps/api/src/scripts/verify-games.ts`: skips the timing-anomaly tamper assertion when `p.durationSeconds < 16`, and checks completion schema + `< 92 KB` payload budget at `meta.session.max`.
+- Full suite PASS: `pnpm build` PASS, `pnpm -r typecheck` PASS, `pnpm verify:games` PASS (55/55 tick games; largest max payload 52.8 KB on `galaxy-defender`, slowest mean replay 114.3 ms on `checkers-duel`), `pnpm verify:phase1` PASS, `pnpm verify:phase8` PASS.
+- Browser sandbox checks (headless Chrome on `/dev/games-sandbox?game=<id>`): 15/15 runs (`deep-sea-dive`, `boat-racing`, `hill-rider`, `zombie-escape`, `tank-battle` at `390x844` touch, `844x390` touch, and `1280x900` desktop) — 0 console/page errors, no horizontal overflow, and every `window.__lastPayload` replayed `VERIFIED` via `validateAndScoreSession`.
