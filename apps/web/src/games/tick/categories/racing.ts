@@ -62,4 +62,44 @@ export const RACING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/traffic-escape-banner.svg',
   },
+  'boat-racing': {
+    load: () => import('../racing/BoatRacingGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Hold the on-screen arrows or Left/Right (A/D) to steer through buoy gates.',
+      'Clear gates in a row to build a streak. Hitting a bank costs hull and breaks the streak.',
+      'Every third cleared gate earns a boost charge. Tap Boost or press Space to spend it.',
+    ],
+    art: '/artwork/boat-racing-banner.svg',
+  },
+  'hill-rider': {
+    load: () => import('../racing/HillRiderGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Hold Up/W for throttle or Down/S to brake. Touch controls are on the track view.',
+      'Lean with Left/A, Right/D or the lean pads. Match the wheels to the slope when landing.',
+      'Reach the finish and bank clean landing bonuses along the way.',
+    ],
+    art: '/artwork/hill-rider-banner.svg',
+  },
+  'zombie-escape': {
+    load: () => import('../racing/ZombieEscapeGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Use the arrows, WASD or the touch controls to move through the garden.',
+      'Collect lanterns to open the exit. Cross it for a bonus and a fresh garden.',
+      'Tap Flash or press Space to briefly stop nearby walkers.',
+    ],
+    art: '/artwork/zombie-escape-banner.svg',
+  },
+  'tank-battle': {
+    load: () => import('../racing/TankBattleGame'),
+    orientation: 'landscape',
+    howTo: [
+      'Move with the arrows, WASD or the drag pad.',
+      'Tap the arena to launch a spring orb, or press Space to aim at a rival.',
+      'Bounce orbs off walls and padded bumpers to earn bank-hit bonuses.',
+    ],
+    art: '/artwork/tank-battle-banner.svg',
+  },
 };

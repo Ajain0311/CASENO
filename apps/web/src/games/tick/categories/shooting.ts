@@ -72,4 +72,14 @@ export const SHOOTING_CLIENT: Record<string, TickClientEntry> = {
     ],
     art: '/artwork/submarine-battle-banner.svg',
   },
+  'deep-sea-dive': {
+    load: () => import('../shooting/DeepSeaDiveGame'),
+    orientation: 'portrait',
+    howTo: [
+      'Tap a destination, drag to steer or use the arrow keys. Swim into shells, fossils and crystals to pick them up.',
+      'Return to the surface dock to unload cargo for points and refill your air.',
+      'Deep water and orange thermal vents use air faster. If your tank empties, only banked cargo counts.',
+    ],
+    art: '/artwork/deep-sea-dive-banner.svg',
+  },
 };
