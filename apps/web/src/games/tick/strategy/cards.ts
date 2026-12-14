@@ -53,21 +53,31 @@ function face(id: number): HTMLCanvasElement {
   text(g, suit, 11, 26, 12, col);
   g.restore();
   if (rank >= 10) {
-    // Court card: original medallion design (letter + suit band), no traditional artwork.
+    // Court card: illustrated royal crest medallion + crown/filigree.
     const mg = g.createLinearGradient(16, 18, 44, 66);
-    mg.addColorStop(0, isRed(id) ? '#fee2e2' : '#e0e7ff');
-    mg.addColorStop(1, isRed(id) ? '#fca5a5' : '#a5b4fc');
+    mg.addColorStop(0, isRed(id) ? '#fff1f2' : '#eef2ff');
+    mg.addColorStop(1, isRed(id) ? '#fecdd3' : '#c7d2fe');
     g.beginPath();
-    g.roundRect(17, 17, CARD_W - 34, CARD_H - 34, 6);
+    g.roundRect(16, 16, CARD_W - 32, CARD_H - 32, 6);
     g.fillStyle = mg;
     g.fill();
     g.strokeStyle = '#b45309';
     g.lineWidth = 1.5;
     g.stroke();
-    text(g, RANKS[rank]!, CARD_W / 2, CARD_H / 2 - 5, 24, col, 900);
-    text(g, suit, CARD_W / 2, CARD_H / 2 + 15, 13, col);
+    // Royal crown silhouette above court letter.
     g.fillStyle = '#d97706';
-    for (let k = 0; k < 3; k += 1) g.fillRect(22 + k * 7, 20, 4, 3);
+    g.beginPath();
+    g.moveTo(22, 26);
+    g.lineTo(24, 20);
+    g.lineTo(27, 23);
+    g.lineTo(30, 19);
+    g.lineTo(33, 23);
+    g.lineTo(36, 20);
+    g.lineTo(38, 26);
+    g.closePath();
+    g.fill();
+    text(g, RANKS[rank]!, CARD_W / 2, CARD_H / 2 + 2, 22, col, 900);
+    text(g, suit, CARD_W / 2, CARD_H / 2 + 19, 12, col);
   } else {
     text(g, suit, CARD_W / 2, CARD_H / 2 + 2, rank === 0 ? 34 : 28, col);
   }

@@ -24,11 +24,34 @@ const hash = (i: number): number => {
 
 function drawBackdrop(g: CanvasRenderingContext2D, dist: number, now: number): void {
   const grd = g.createLinearGradient(0, 0, 0, V.h);
-  grd.addColorStop(0, '#1e1033');
-  grd.addColorStop(0.5, '#2e1065');
-  grd.addColorStop(1, '#0c0a1d');
+  grd.addColorStop(0, '#120826');
+  grd.addColorStop(0.5, '#25104f');
+  grd.addColorStop(1, '#09071a');
   g.fillStyle = grd;
   g.fillRect(0, 0, V.w, V.h);
+
+  // Twinkling parallax starfield + procedural nebula glow.
+  for (let s = 0; s < 28; s += 1) {
+    const sx = ((hash(s * 17) * V.w * 2 - dist * 0.12) % V.w + V.w) % V.w;
+    const sy = hash(s * 31) * V.h;
+    const tw = 0.4 + 0.5 * Math.sin(now * 0.004 + s);
+    circle(g, sx, sy, 0.8 + (s % 2) * 0.7, `rgba(224,242,254,${tw})`);
+  }
+  const neb = g.createRadialGradient(V.w * 0.72, V.h * 0.35, 10, V.w * 0.72, V.h * 0.35, 160);
+  neb.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+  neb.addColorStop(0.5, 'rgba(168, 85, 247, 0.10)');
+  neb.addColorStop(1, 'rgba(168, 85, 247, 0)');
+  g.fillStyle = neb;
+  g.fillRect(0, 0, V.w, V.h);
+
+  // Distant ringed planet with atmospheric edge.
+  const px = ((V.w * 0.75 - dist * 0.04) % (V.w + 160) + (V.w + 160)) % (V.w + 160) - 80;
+  circle(g, px, 110, 34, 'rgba(99, 102, 241, 0.25)', 'rgba(165, 180, 252, 0.35)', 1.5);
+  g.strokeStyle = 'rgba(196, 181, 253, 0.28)';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.ellipse(px, 110, 52, 11, -0.25, 0, Math.PI * 2);
+  g.stroke();
   // Far glowing crystals (parallax 0.25).
   for (let layer = 0; layer < 2; layer += 1) {
     const par = layer === 0 ? 0.22 : 0.5;
@@ -210,7 +233,14 @@ function drawRocket(g: CanvasRenderingContext2D, sim: RocketDashSim, now: number
   g.strokeStyle = '#334155';
   g.lineWidth = 1.2;
   g.stroke();
-  circle(g, 3, 0, 3.6, '#38bdf8', '#0c4a6e', 1.2);
+  // Metallic hull panel seam & cockpit reflection.
+  g.strokeStyle = 'rgba(51,65,85,0.45)';
+  g.beginPath();
+  g.moveTo(-4, -6.5);
+  g.lineTo(-4, 6.5);
+  g.stroke();
+  circle(g, 3, 0, 3.8, '#38bdf8', '#0c4a6e', 1.2);
+  circle(g, 2, -1, 1.3, 'rgba(255,255,255,0.75)');
   g.restore();
 }
 

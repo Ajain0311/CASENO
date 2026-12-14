@@ -19,6 +19,14 @@ const H = BALL_BOUNCE_H;
 const R = BALL_BOUNCE_R;
 const PH = BALL_BOUNCE_PLAT_H;
 
+interface Impact {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   dragging: boolean;
   dragX: number;
@@ -26,6 +34,7 @@ interface Ui {
   springAt: Map<number, number>;
   trail: { x: number; y: number }[];
   flies: { x: number; y: number; p: number }[];
+  impacts: Impact[];
 }
 
 const LEFT_KEYS = ['ArrowLeft', 'a', 'A'];
@@ -47,19 +56,29 @@ function hills(g: CanvasRenderingContext2D, off: number, base: number, amp: numb
 
 function drawBackground(g: CanvasRenderingContext2D, sim: BallBounceSim, ui: Ui, now: number): void {
   const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, '#0f766e');
-  grd.addColorStop(0.55, '#4c1d95');
-  grd.addColorStop(1, '#1e1b4b');
+  grd.addColorStop(0, '#0b1330');
+  grd.addColorStop(0.55, '#1e1646');
+  grd.addColorStop(1, '#120b29');
   g.fillStyle = grd;
   g.fillRect(0, 0, W, H);
   const sun = g.createRadialGradient(470, 80, 5, 470, 80, 120);
-  sun.addColorStop(0, 'rgba(254,240,138,0.9)');
-  sun.addColorStop(0.25, 'rgba(253,186,116,0.35)');
-  sun.addColorStop(1, 'rgba(253,186,116,0)');
+  sun.addColorStop(0, 'rgba(103,232,249,0.75)');
+  sun.addColorStop(0.28, 'rgba(168,85,247,0.3)');
+  sun.addColorStop(1, 'rgba(168,85,247,0)');
   g.fillStyle = sun;
   g.fillRect(0, 0, W, H);
+  // Subtle futuristic horizon grid lines.
+  g.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+  g.lineWidth = 1;
+  const gridOff = (sim.dist * 0.35) % 40;
+  for (let x = -gridOff; x <= W; x += 40) {
+    g.beginPath();
+    g.moveTo(x, 190);
+    g.lineTo(x, H);
+    g.stroke();
+  }
   hills(g, sim.dist * 0.08, 250, 50, 0.009, 'rgba(30,27,75,0.55)');
-  hills(g, sim.dist * 0.25, 300, 40, 0.016, 'rgba(19,78,74,0.65)');
+  hills(g, sim.dist * 0.25, 300, 40, 0.016, 'rgba(15,62,78,0.65)');
   // fireflies
   for (const f of ui.flies) {
     const x = (((f.x - sim.dist * 0.4) % W) + W) % W;
@@ -102,16 +121,9 @@ function drawPlatform(g: CanvasRenderingContext2D, p: BallBouncePlatform, ui: Ui
     }
     g.stroke();
   } else {
-    // mossy top with tufts
-    rrect(g, x, y - 2, p.w, 7, 4, '#22c55e');
-    g.fillStyle = '#86efac';
-    for (let tx = x + 6; tx < x + p.w - 4; tx += 14) {
-      g.beginPath();
-      g.moveTo(tx, y - 1);
-      g.lineTo(tx + 3, y - 6);
-      g.lineTo(tx + 6, y - 1);
-      g.fill();
-    }
+    // Illuminated futuristic cyan landing strip.
+    rrect(g, x, y - 2, p.w, 6, 3, '#06b6d4');
+    rrect(g, x + 4, y - 1, Math.max(0, p.w - 8), 2, 1, '#a5f3fc');
   }
   if (p.kind === 'spring') {
     const cx = x + p.w / 2;
@@ -136,6 +148,41 @@ function drawPlatform(g: CanvasRenderingContext2D, p: BallBouncePlatform, ui: Ui
 
 function drawBall(g: CanvasRenderingContext2D, sim: BallBounceSim, ui: Ui, now: number): void {
   if (sim.elapsedMs - sim.respawnMs < 1000 && Math.floor(now / 90) % 2 === 0) return;
+
+  // Dynamic ground contact shadow projected onto the platform directly below.
+  const under = sim.platforms.find((pl) => !pl.broken && sim.ballX >= pl.x && sim.ballX <= pl.x + pl.w && pl.y >= sim.ballY);
+  if (under) {
+    const gap = Math.max(0, under.y - (sim.ballY + R));
+    const k = Math.max(0, 1 - gap / 180);
+    if (k > 0.05) {
+      g.save();
+      g.globalAlpha = k * 0.45;
+      g.fillStyle = '#020617';
+      g.beginPath();
+      g.ellipse(sim.ballX, under.y + 1, R * (0.45 + 0.55 * k), 3.5 * k, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }
+
+  // Expanding impact rings.
+  for (let i = ui.impacts.length - 1; i >= 0; i -= 1) {
+    const imp = ui.impacts[i]!;
+    if (now >= imp.until) {
+      ui.impacts.splice(i, 1);
+      continue;
+    }
+    const t = (now - imp.start) / (imp.until - imp.start);
+    g.save();
+    g.globalAlpha = (1 - t) * 0.85;
+    g.strokeStyle = imp.color;
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.ellipse(imp.x, imp.y, 10 + t * 28, 4 + t * 10, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+  }
+
   for (let i = 0; i < ui.trail.length; i += 1) {
     const t = ui.trail[i]!;
     g.globalAlpha = (i / ui.trail.length) * 0.25;
@@ -186,6 +233,7 @@ const client: TickClientGame<BallBounceConfig, BallBounceSim, Ui> = {
     springAt: new Map(),
     trail: [],
     flies: Array.from({ length: 18 }, () => ({ x: Math.random() * W, y: 60 + Math.random() * 220, p: Math.random() * 6 })),
+    impacts: [],
   }),
   pointerDown: (_sim, p, ui) => {
     ui.dragging = true;
@@ -224,12 +272,14 @@ const client: TickClientGame<BallBounceConfig, BallBounceSim, Ui> = {
     switch (fx.kind) {
       case 'bounce':
         ui.squashAt = performance.now();
+        ui.impacts.push({ x, y: y + R * 0.5, start: ui.squashAt, until: ui.squashAt + 340, color: fx.text === 'crumble' ? '#fbbf24' : '#67e8f9' });
         api.burst(x, y, fx.text === 'crumble' ? '#d6a456' : '#bbf7d0', 5, 80);
         if (fx.v) api.pop(x, y - 30, `+${fx.v}`, '#e2e8f0', 13);
         api.sfx('bounce');
         break;
       case 'spring': {
         ui.squashAt = performance.now();
+        ui.impacts.push({ x, y: y + R * 0.5, start: ui.squashAt, until: ui.squashAt + 420, color: '#fda4af' });
         const p = sim.platforms.find((pl) => pl.kind === 'spring' && x >= pl.x - 20 && x <= pl.x + pl.w + 20);
         if (p) ui.springAt.set(p.id, performance.now());
         api.burst(x, y, '#fda4af', 12, 160);

@@ -13,6 +13,14 @@ const PINK = '#ff92b8';
 const GOLD = '#fff1a2';
 const PAD = { x: 100, y: 381 };
 
+interface Ripple {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   map: HTMLCanvasElement;
   sent: number[];
@@ -20,6 +28,7 @@ interface Ui {
   dx: number;
   dy: number;
   shot: [number, number] | null;
+  ripples: Ripple[];
 }
 
 function map(): HTMLCanvasElement {
@@ -50,6 +59,10 @@ function map(): HTMLCanvasElement {
   g.stroke();
   circle(g, 320, 201, 88, undefined, '#cec3f369', 1.5);
   circle(g, 320, 201, 113, undefined, '#cec3f333', 1);
+  // Decorative corner arcade foliage & terrain patches.
+  for (const [fx, fy] of [[V.left + 22, V.top + 22], [V.right - 22, V.top + 22], [V.left + 22, V.bottom - 22], [V.right - 22, V.bottom - 22]] as const) {
+    circle(g, fx, fy, 14, 'rgba(34, 197, 94, 0.16)', 'rgba(74, 222, 128, 0.25)', 1);
+  }
   g.restore();
   for (const b of TANK_BATTLE_BUMPERS) {
     circle(g, b.x + 3, b.y + 4, b.r + 2, '#1a1f3f');
@@ -61,15 +74,21 @@ function map(): HTMLCanvasElement {
   return canvas;
 }
 
-function cart(g: CanvasRenderingContext2D, body: TankBattleCart, rival: boolean, glow: boolean): void {
+function cart(g: CanvasRenderingContext2D, body: TankBattleCart, rival: boolean, glow: boolean, now = 0): void {
   g.save();
   g.translate(body.x, body.y);
+  // Soft ground contact shadow.
+  g.fillStyle = 'rgba(10,12,24,0.42)';
+  g.beginPath();
+  g.ellipse(2, 5, 19, 14, 0, 0, Math.PI * 2);
+  g.fill();
   g.rotate(Math.atan2(body.aimY, body.aimX));
   const rim = rival ? PINK : BLUE;
   rrect(g, -17, -15, 29, 30, 8, '#22213b');
   rrect(g, -15, -17, 28, 8, 4, rim);
   rrect(g, -15, 9, 28, 8, 4, rim);
-  for (let i = -10; i <= 8; i += 6) {
+  const treadOff = (now * 0.025) % 6;
+  for (let i = -12 + treadOff; i <= 10; i += 6) {
     rrect(g, i, -16, 2, 6, 1, '#664b82');
     rrect(g, i, 10, 2, 6, 1, '#664b82');
   }
@@ -82,7 +101,7 @@ function cart(g: CanvasRenderingContext2D, body: TankBattleCart, rival: boolean,
 const client: TickClientGame<TankBattleConfig, TankBattleSim, Ui> = {
   def: TANK_BATTLE,
   backdrop: '#281d40',
-  initUi: () => ({ map: map(), sent: [], padId: null, dx: 0, dy: 0, shot: null }),
+  initUi: () => ({ map: map(), sent: [], padId: null, dx: 0, dy: 0, shot: null, ripples: [] }),
   captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', ' '],
   keyDown: (sim, key, ui) => {
     if (key === ' ' && sim.rival.hearts > 0) ui.shot = [sim.rival.x, sim.rival.y];
@@ -124,16 +143,21 @@ const client: TickClientGame<TankBattleConfig, TankBattleSim, Ui> = {
     { label: 'Rivals cleared', value: sim.wins, tone: 'accent' },
     { label: 'Bank hits', value: sim.banks },
   ],
-  onFx: (fx, api) => {
+  onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 320;
     const y = fx.y ?? 201;
     if (fx.kind === 'orb') api.sfx('pop');
-    else if (fx.kind === 'bank') api.sfx('bounce');
-    else if (fx.kind === 'hurt') {
+    else if (fx.kind === 'bank') {
+      const rNow = performance.now();
+      ui.ripples.push({ x, y, start: rNow, until: rNow + 280, color: GOLD });
+      api.sfx('bounce');
+    } else if (fx.kind === 'hurt') {
       api.sfx('bad');
       api.burst(x, y, PINK, 10, 130);
       api.shake(3);
     } else if (fx.kind === 'hit' || fx.kind === 'clear') {
+      const rNow = performance.now();
+      ui.ripples.push({ x, y, start: rNow, until: rNow + 360, color: fx.kind === 'clear' ? GOLD : BLUE });
       api.sfx(fx.kind === 'clear' ? 'level' : 'good');
       api.burst(x, y, fx.kind === 'clear' ? GOLD : BLUE, 17, 130);
       api.pop(x, y - 14, `+${fx.v}`, GOLD, 17);
@@ -141,6 +165,15 @@ const client: TickClientGame<TankBattleConfig, TankBattleSim, Ui> = {
   },
   draw: (g, sim, ui, now) => {
     g.drawImage(ui.map, 0, 0);
+    for (let i = ui.ripples.length - 1; i >= 0; i -= 1) {
+      const rp = ui.ripples[i]!;
+      if (now >= rp.until) {
+        ui.ripples.splice(i, 1);
+        continue;
+      }
+      const rt = (now - rp.start) / (rp.until - rp.start);
+      circle(g, rp.x, rp.y, 8 + rt * 24, undefined, rp.color, 2 * (1 - rt));
+    }
     label(g, 'Tank Battle', 25, 25, 25, '#fff1eb', 'left');
     label(g, 'YOU', 225, 24, 12, BLUE, 'right');
     for (let i = 0; i < 5; i += 1) circle(g, 240 + i * 19, 24, 6, i < sim.player.hearts ? BLUE : '#705f84');
@@ -148,9 +181,9 @@ const client: TickClientGame<TankBattleConfig, TankBattleSim, Ui> = {
     for (let i = 0; i < sim.rival.hearts; i += 1) circle(g, 431 + i * 19, 24, 6, PINK);
 
     if (sim.playerGuardMs > 0) g.globalAlpha = 0.57 + 0.37 * Math.sin(now / 65);
-    cart(g, sim.player, false, sim.playerCooldown === 0);
+    cart(g, sim.player, false, sim.playerCooldown === 0, now);
     g.globalAlpha = 1;
-    if (sim.rival.hearts > 0) cart(g, sim.rival, true, sim.rivalCooldown < 200);
+    if (sim.rival.hearts > 0) cart(g, sim.rival, true, sim.rivalCooldown < 200, now);
     for (const orb of sim.orbs) {
       const color = orb.rival ? PINK : orb.bounces > 0 ? GOLD : BLUE;
       circle(g, orb.x - orb.vx * 0.023, orb.y - orb.vy * 0.023, 4, `${color}63`);

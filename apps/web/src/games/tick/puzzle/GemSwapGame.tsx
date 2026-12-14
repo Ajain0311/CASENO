@@ -114,6 +114,10 @@ function drawGem(g: CanvasRenderingContext2D, color: number, special: number, x:
     return;
   }
   const [lt, mid, dk] = GEM[color % GEM.length]!;
+  // Contact shadow
+  shapePath(g, color, x, y + 2.5, r * 0.88);
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  g.fill();
   const grd = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r * 1.1);
   grd.addColorStop(0, lt);
   grd.addColorStop(0.45, mid);
@@ -121,13 +125,25 @@ function drawGem(g: CanvasRenderingContext2D, color: number, special: number, x:
   shapePath(g, color, x, y, r * 0.88);
   g.fillStyle = grd;
   g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.35)';
+  g.strokeStyle = 'rgba(255,255,255,0.42)';
   g.lineWidth = 1.5;
   g.stroke();
-  // facet highlight
+  // Inner crystal crown table facet
+  shapePath(g, color, x, y, r * 0.48);
+  g.fillStyle = 'rgba(255,255,255,0.14)';
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.35)';
+  g.lineWidth = 1;
+  g.stroke();
+  // Primary + secondary specular highlight + animated sparkle
   g.beginPath();
   g.ellipse(x - r * 0.22, y - r * 0.3, r * 0.26, r * 0.13, -0.5, 0, Math.PI * 2);
-  g.fillStyle = 'rgba(255,255,255,0.55)';
+  g.fillStyle = 'rgba(255,255,255,0.62)';
+  g.fill();
+  const glint = 0.35 + 0.65 * Math.max(0, Math.sin(t / 320 + color * 1.7));
+  g.fillStyle = `rgba(255,255,255,${0.7 * glint})`;
+  g.beginPath();
+  g.arc(x + r * 0.26, y - r * 0.26, r * 0.08 * (0.7 + 0.5 * glint), 0, Math.PI * 2);
   g.fill();
   if (special === GEM_SWAP_ROW || special === GEM_SWAP_COL) {
     g.save();
@@ -317,7 +333,7 @@ const client: TickClientGame<GemSwapConfig, GemSwapSim, Ui> = {
     vgrad(g, W, H, '#0d1b38', '#060b18');
     label(g, 'GEM SWAP', BX, 36, 24, '#93c5fd', 'left', 900);
     label(g, 'match 3 · 4 = line gem · 5 = nova', W - BX, 38, 12, 'rgba(191,219,254,0.6)', 'right', 700);
-    rrect(g, BX - 8, BY - 8, BS + 16, BS + 16, 16, '#0b1530', 'rgba(147,197,253,0.3)', 2);
+    rrect(g, BX - 8, BY - 8, BS + 16, BS + 16, 16, '#0b1530', 'rgba(251,191,36,0.45)', 2.5);
     for (let i = 0; i < N * N; i += 1) {
       const x = BX + (i % N) * CELL;
       const y = BY + Math.floor(i / N) * CELL;

@@ -37,3 +37,49 @@ This document tracks all outstanding verification items across Phases 1–3 befo
   - Define whether player-attributable replay/score mismatches, post-start abandonment, and post-start expiry settle as `LOSS` instead of `REFUNDED`.
   - Distinguish platform-attributable failures (`CLIENT_INIT_FAILED`, deploy version mismatch, server error) for guaranteed refund.
   - Execute PostgreSQL integration tests for all 16 Phase 3C recovery/concurrency scenarios against an isolated test DB.
+
+## 6. Phase 5A.5 — Visual Interaction Verification Pending
+- [ ] Liquid Sort pouring animation (mid-pour stream, tube tilt, and settling wave).
+- [ ] Gem Swap cascading animation (match clear, gravity cascade, and chain combo glow).
+- [ ] Block Fit placement animation (drag preview, valid/invalid highlight, and row-clear wave).
+- [ ] Sudoku Sprint selection and completion animation (cell highlight, row/box completion pulse).
+- [ ] Pair Flip matching and mismatch animations (perspective card flip, match glow, and mismatch return).
+
+## 7. Phase 5A.7 — Visual Evidence Pending
+- [ ] Disc Duel correct before screenshot (captured on `[aria-label="Disc Duel board"]`).
+- [ ] Disc Duel mid-flipping animation capture.
+- [ ] Chess Duel checkmate visual state capture.
+- [ ] Checkers Duel King promotion animation capture.
+- [ ] Mahjong Tiles pair matching animation capture.
+
+## 8. Phase 5A.8 — Mid-Action Captures Pending
+- [ ] Snake Rush consuming fruit / golden fruit capture.
+- [ ] Stack Tower perfect placement ripple capture.
+- [ ] Ball Bounce landing impact ring capture.
+- [ ] Coin Collector coin collection pulse capture.
+- [ ] Endless Road mid-hop / vehicle movement capture.
+
+## 9. Phase 5A.9 — Mid-Action Captures Pending
+- [ ] Cricket Hit ball contact / boundary celebration capture.
+- [ ] Penalty Kick goal net ripple / goalkeeper dive capture.
+- [ ] Hoop Shot ball entering hoop / net swish capture.
+- [ ] Bowling Strike pin collision scatter capture.
+- [ ] Mini Golf ball entering cup ripple capture.
+
+## 10. Phase 5A.10 — Mid-Action Captures Pending
+- [ ] Darts Pro dart impact scoring ripple capture.
+- [ ] Archery Pro bullseye hit ring capture.
+- [ ] Air Hockey goal / collision shockwave capture.
+- [ ] Table Tennis table bounce ripple capture.
+- [ ] Pool Shot ball pocket-entry ripple capture.
+
+## 11. Phase 5A.11 & 5A.12 — Mid-Action Captures Pending
+- [ ] Four in a Row disc dropping mid-fall capture.
+- [ ] Mine Sweep cascading reveal capture.
+- [ ] Klondike Solitaire card flipping / dragging capture.
+- [ ] Sea Battle selection splash ripple capture.
+- [ ] Ludo Race dice roll / token movement capture.
+- [ ] Fruit Catch basket catch compression & sparks capture.
+- [ ] Brick Blitz brick fragmentation & impact ring capture.
+- [ ] Rocket Dash active thrust exhaust & planet parallax capture.
+- [ ] Tank Battle bank-hit shockwave ripple capture.

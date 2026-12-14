@@ -24,6 +24,50 @@ interface Ui {
   motes: { x: number; y: number; s: number }[];
   lastDx: number;
   lastDy: number;
+  collectAt: number;
+}
+
+let templeCache: HTMLCanvasElement | null = null;
+
+function getTempleFloor(): HTMLCanvasElement {
+  if (templeCache) return templeCache;
+  const c = document.createElement('canvas');
+  c.width = W * 2;
+  c.height = H * 2;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(2, 2);
+
+  const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, H * 0.72);
+  bg.addColorStop(0, '#134e4a');
+  bg.addColorStop(0.65, '#0b2f35');
+  bg.addColorStop(1, '#05161a');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  for (let y = M; y < H - M; y += 36) {
+    for (let x = M; x < W - M; x += 36) {
+      const even = ((x + y) / 36) % 2 === 0;
+      g.fillStyle = even ? 'rgba(45,212,191,0.06)' : 'rgba(6,24,28,0.22)';
+      g.fillRect(x, y, 36, 36);
+      g.strokeStyle = 'rgba(20, 184, 166, 0.08)';
+      g.lineWidth = 1;
+      g.strokeRect(x + 0.5, y + 0.5, 35, 35);
+    }
+  }
+
+  // Temple outer walls & corner treasure medallions.
+  g.fillStyle = 'rgba(0,0,0,0.48)';
+  g.fillRect(0, 0, W, M - 5);
+  g.fillRect(0, H - M + 5, W, M - 5);
+  g.fillRect(0, 0, M - 5, H);
+  g.fillRect(W - M + 5, 0, M - 5, H);
+  rrect(g, M - 4, M - 4, W - 2 * M + 8, H - 2 * M + 8, 14, undefined, '#eab308', 3);
+  for (const [cx, cy] of [[M + 4, M + 4], [W - M - 4, M + 4], [M + 4, H - M - 4], [W - M - 4, H - M - 4]] as const) {
+    circle(g, cx, cy, 6, '#f59e0b', '#fef08a', 1.5);
+  }
+  templeCache = c;
+  return c;
 }
 
 const toIndex = (dx: number, dy: number): number => {
@@ -33,24 +77,12 @@ const toIndex = (dx: number, dy: number): number => {
 };
 
 function drawFloor(g: CanvasRenderingContext2D, ui: Ui, now: number): void {
-  const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, H * 0.7);
-  bg.addColorStop(0, '#134e4a');
-  bg.addColorStop(1, '#061a1f');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, W, H);
-  for (let y = M; y < H - M; y += 36) {
-    for (let x = M; x < W - M; x += 36) {
-      if (((x + y) / 36) % 2 === 0) {
-        g.fillStyle = 'rgba(45,212,191,0.05)';
-        g.fillRect(x, y, 36, 36);
-      }
-    }
-  }
-  // sweeping light
+  g.drawImage(getTempleFloor(), 0, 0, W, H);
+  // sweeping treasure torchlight
   const sx = ((now / 12) % (W + 300)) - 150;
   const sweep = g.createLinearGradient(sx - 80, 0, sx + 80, 0);
   sweep.addColorStop(0, 'rgba(255,255,255,0)');
-  sweep.addColorStop(0.5, 'rgba(255,255,255,0.04)');
+  sweep.addColorStop(0.5, 'rgba(253,224,71,0.045)');
   sweep.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = sweep;
   g.fillRect(0, 0, W, H);
@@ -58,32 +90,37 @@ function drawFloor(g: CanvasRenderingContext2D, ui: Ui, now: number): void {
     const y = ((m.y - now * 0.01 * m.s) % H + H) % H;
     circle(g, m.x, y, 1.2 * m.s, 'rgba(153,246,228,0.35)');
   }
-  // walls
-  g.save();
-  g.shadowColor = '#facc15';
-  g.shadowBlur = 12;
-  rrect(g, M - 4, M - 4, W - 2 * M + 8, H - 2 * M + 8, 14, undefined, '#eab308', 3);
-  g.restore();
-  g.fillStyle = 'rgba(0,0,0,0.45)';
-  g.fillRect(0, 0, W, M - 5);
-  g.fillRect(0, H - M + 5, W, M - 5);
-  g.fillRect(0, 0, M - 5, H);
-  g.fillRect(W - M + 5, 0, M - 5, H);
 }
 
 function drawCoin(g: CanvasRenderingContext2D, x: number, y: number, now: number, id: number): void {
-  const w = Math.max(2, Math.abs(Math.cos(now / 200 + id)) * 9);
+  const w = Math.max(2.2, Math.abs(Math.cos(now / 200 + id)) * 9.5);
+  // Soft ground contact shadow.
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.beginPath();
+  g.ellipse(x, y + 11, w * 0.85, 2.6, 0, 0, Math.PI * 2);
+  g.fill();
+
   g.save();
   g.shadowColor = '#facc15';
-  g.shadowBlur = 12;
+  g.shadowBlur = 10;
   g.beginPath();
-  g.ellipse(x, y, w, 9, 0, 0, Math.PI * 2);
-  g.fillStyle = gloss(g, x, y, 9, '#fef9c3', '#d97706');
+  g.ellipse(x, y, w, 9.5, 0, 0, Math.PI * 2);
+  g.fillStyle = gloss(g, x, y, 9.5, '#fef9c3', '#d97706');
   g.fill();
+  g.strokeStyle = '#92400e';
+  g.lineWidth = 1;
+  g.stroke();
   g.restore();
-  if (w > 5) {
-    g.fillStyle = 'rgba(255,255,255,0.7)';
-    g.fillRect(x - w * 0.3, y - 5, 2, 7);
+
+  if (w > 4.8) {
+    // Engraved inner coin rim & emblem.
+    g.strokeStyle = 'rgba(180, 83, 9, 0.55)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.ellipse(x, y, w * 0.68, 6.4, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    g.fillRect(x - w * 0.25, y - 4, 1.8, 6);
   }
 }
 
@@ -227,7 +264,11 @@ function drawPlayer(g: CanvasRenderingContext2D, sim: CoinCollectorSim, ui: Ui, 
   g.shadowBlur = 10;
   circle(g, x - ui.lastDx * 3, y - r - 9, 3, '#fde047');
   g.restore();
-  circle(g, x, y, r, gloss(g, x, y, r, '#ccfbf1', '#14b8a6'));
+  const collectT = Math.max(0, 1 - (now - ui.collectAt) / 260);
+  if (collectT > 0) {
+    circle(g, sim.x, sim.y, r + (1 - collectT) * 18, undefined, `rgba(253, 224, 71, ${collectT * 0.7})`, 2);
+  }
+  circle(g, x, y, r + collectT * 2, gloss(g, x, y, r, '#ccfbf1', '#14b8a6'));
   // eyes look where we move
   for (const s of [-1, 1]) {
     const ex = x + s * 4.5 + ui.lastDx * 2;
@@ -258,6 +299,7 @@ const client: TickClientGame<CoinCollectorConfig, CoinCollectorSim, Ui> = {
     joy: null,
     lastDx: 0,
     lastDy: 1,
+    collectAt: -1000,
     motes: Array.from({ length: 24 }, () => ({ x: Math.random() * W, y: Math.random() * H, s: 0.6 + Math.random() * 1.2 })),
   }),
   pointerDown: (_s, p, ui) => {
@@ -309,16 +351,18 @@ const client: TickClientGame<CoinCollectorConfig, CoinCollectorSim, Ui> = {
     { label: 'Coins', value: sim.coinsTaken, tone: 'accent' },
     ...(sim.chain > 0 && sim.elapsedMs - sim.lastCoinMs < 2000 ? [{ label: 'Chain', value: `x${sim.chain + 1}`, tone: 'good' as const }] : []),
   ],
-  onFx: (fx, api) => {
+  onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 0;
     const y = fx.y ?? 0;
     switch (fx.kind) {
       case 'coin':
+        ui.collectAt = performance.now();
         api.burst(x, y, '#facc15', 10, 140);
         api.pop(x, y - 14, `+${fx.v}`, '#fde68a', 16);
         api.sfx(fx.text ? 'good' : 'coin');
         break;
       case 'power': {
+        ui.collectAt = performance.now();
         const names: Record<string, string> = { magnet: 'MAGNET!', shield: 'SHIELD!', freeze: 'FREEZE!', gem: '+50 GEM!' };
         api.burst(x, y, '#e0f2fe', 20, 200);
         api.pop(x, y - 18, names[fx.text ?? ''] ?? 'POWER!', '#f0f9ff', 18);

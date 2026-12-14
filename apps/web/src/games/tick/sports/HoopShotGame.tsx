@@ -25,24 +25,36 @@ interface Ui {
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 
-function drawBackground(g: CanvasRenderingContext2D) {
+let arenaCache: HTMLCanvasElement | null = null;
+
+function getArenaBackdrop(): HTMLCanvasElement {
+  if (arenaCache) return arenaCache;
+  const c = document.createElement('canvas');
+  c.width = HOOP_W * 2;
+  c.height = HOOP_H * 2;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(2, 2);
+
   const bg = g.createLinearGradient(0, 0, 0, HOOP_H);
-  bg.addColorStop(0, '#120c2e');
-  bg.addColorStop(0.55, '#1e1446');
+  bg.addColorStop(0, '#100a2a');
+  bg.addColorStop(0.55, '#1d1344');
   bg.addColorStop(1, '#2a1a3d');
   g.fillStyle = bg;
   g.fillRect(0, 0, HOOP_W, HOOP_H);
-  // arena lights
+
+  // Arena spotlights.
   for (const lx of [70, 210, 350]) {
     const lg = g.createRadialGradient(lx, -20, 4, lx, -20, 260);
-    lg.addColorStop(0, 'rgba(255,236,190,0.28)');
+    lg.addColorStop(0, 'rgba(255,236,190,0.3)');
     lg.addColorStop(1, 'rgba(255,236,190,0)');
     g.fillStyle = lg;
     g.fillRect(0, 0, HOOP_W, 320);
     circle(g, lx, 10, 7, '#fff7d6');
   }
-  // crowd silhouettes
-  g.fillStyle = 'rgba(10,6,26,0.7)';
+
+  // Crowd silhouettes.
+  g.fillStyle = 'rgba(10,6,26,0.72)';
   for (let i = 0; i < 22; i += 1) {
     const x = i * 20 + ((i * 37) % 9);
     const y = 448 + ((i * 53) % 14);
@@ -53,22 +65,48 @@ function drawBackground(g: CanvasRenderingContext2D) {
   }
   g.fillStyle = '#0e0a22';
   g.fillRect(0, 490, HOOP_W, HOOP_FLOOR - 490);
-  // floor
+  // Courtside LED banner.
+  rrect(g, 0, HOOP_FLOOR - 14, HOOP_W, 14, 0, '#1e1b4b');
+  label(g, 'CASENO ARENA   ·   HOOP SHOT', HOOP_W / 2, HOOP_FLOOR - 7, 7, '#fde68a', 'center', 800);
+
+  // Polished hardwood floor + individual planks + court markings + subtle floor reflection.
   const fl = g.createLinearGradient(0, HOOP_FLOOR, 0, HOOP_H);
-  fl.addColorStop(0, '#c98b4a');
+  fl.addColorStop(0, '#d49452');
+  fl.addColorStop(0.5, '#b67536');
   fl.addColorStop(1, '#7a4a22');
   g.fillStyle = fl;
   g.fillRect(0, HOOP_FLOOR, HOOP_W, HOOP_H - HOOP_FLOOR);
-  g.strokeStyle = 'rgba(60,30,10,0.35)';
+  g.strokeStyle = 'rgba(60,30,10,0.3)';
   g.lineWidth = 1;
-  for (let x = 0; x < HOOP_W; x += 46) {
+  for (let x = 0; x < HOOP_W; x += 40) {
     g.beginPath();
     g.moveTo(x, HOOP_FLOOR);
     g.lineTo(x - 18, HOOP_H);
     g.stroke();
   }
-  g.fillStyle = 'rgba(255,255,255,0.75)';
+  for (let y = HOOP_FLOOR + 14; y < HOOP_H; y += 16) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(HOOP_W, y);
+    g.stroke();
+  }
+  // Subtle arena light reflection on hardwood.
+  const sheen = g.createLinearGradient(0, HOOP_FLOOR, HOOP_W, HOOP_FLOOR);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)');
+  sheen.addColorStop(0.5, 'rgba(255,248,220,0.14)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sheen;
+  g.fillRect(0, HOOP_FLOOR, HOOP_W, HOOP_H - HOOP_FLOOR);
+
+  g.fillStyle = 'rgba(255,255,255,0.8)';
   g.fillRect(0, HOOP_FLOOR, HOOP_W, 3);
+
+  arenaCache = c;
+  return c;
+}
+
+function drawBackground(g: CanvasRenderingContext2D) {
+  g.drawImage(getArenaBackdrop(), 0, 0, HOOP_W, HOOP_H);
 }
 
 function drawBall(g: CanvasRenderingContext2D, x: number, y: number, spin: number) {
@@ -227,11 +265,13 @@ const client: TickClientGame<HoopShotConfig, HoopShotSim, Ui> = {
     g.fillStyle = '#334155';
     g.fillRect(bbx + 4, ry - 48, 26, 8);
     rrect(g, bbx + 14, HOOP_FLOOR - 16, 40, 16, 4, '#1e293b');
-    // backboard (side view with a hint of the face)
+    // backboard (side view with shooter's square accent)
     const bd = g.createLinearGradient(bbx - 4, ry - 92, bbx + 10, ry + 14);
-    bd.addColorStop(0, 'rgba(224,242,254,0.85)');
+    bd.addColorStop(0, 'rgba(224,242,254,0.88)');
     bd.addColorStop(1, 'rgba(125,211,252,0.45)');
-    rrect(g, bbx - 4, ry - 92, 9, 106, 2, bd, 'rgba(255,255,255,0.8)', 1);
+    rrect(g, bbx - 4, ry - 92, 9, 106, 2, bd, 'rgba(255,255,255,0.85)', 1.2);
+    g.fillStyle = '#ef4444';
+    g.fillRect(bbx - 4, ry - 36, 3, 28);
     // back half of the rim
     g.strokeStyle = '#c2410c';
     g.lineWidth = 3;

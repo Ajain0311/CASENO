@@ -118,14 +118,33 @@ const client: TickClientGame<MazeEscapeConfig, MazeEscapeSim, Ui> = {
     label(g, `Maze ${sim.level} · ${sim.cols}×${sim.rows}`, W - 18, 35, 13, 'rgba(204,251,241,0.7)', 'right', 700);
     const { cs, ox, oy } = geo(sim);
     const reveal = Math.min(1, (t - ui.mazeAt) / 450);
-    rrect(g, ox - 6, oy - 6, sim.cols * cs + 12, sim.rows * cs + 12, 10, '#07121f');
-    // exit portal
+    rrect(g, ox - 6, oy - 6, sim.cols * cs + 12, sim.rows * cs + 12, 10, '#07121f', 'rgba(45,212,191,0.35)', 2);
+    // Textured dungeon floor tiles
+    for (let c = 0; c < sim.cols * sim.rows; c += 1) {
+      const col = c % sim.cols;
+      const row = Math.floor(c / sim.cols);
+      if ((col + row) % 2 === 0) {
+        g.fillStyle = 'rgba(148, 163, 184, 0.05)';
+        g.fillRect(ox + col * cs + 1, oy + row * cs + 1, cs - 2, cs - 2);
+      }
+    }
+    // Rotating exit portal ring
     const ex = ox + ((sim.exit % sim.cols) + 0.5) * cs;
     const ey = oy + (Math.floor(sim.exit / sim.cols) + 0.5) * cs;
     const pg = g.createRadialGradient(ex, ey, 1, ex, ey, cs * 0.7);
     pg.addColorStop(0, 'rgba(134,239,172,0.95)');
     pg.addColorStop(1, 'rgba(34,197,94,0)');
     circle(g, ex, ey, cs * (0.55 + 0.08 * Math.sin(t / 180)), pg);
+    g.save();
+    g.translate(ex, ey);
+    g.rotate(t * 0.004);
+    g.strokeStyle = 'rgba(134, 239, 172, 0.75)';
+    g.lineWidth = 2;
+    g.setLineDash([cs * 0.25, cs * 0.18]);
+    g.beginPath();
+    g.arc(0, 0, cs * 0.36, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
     // gems
     for (const c of sim.gems) {
       const gx = ox + ((c % sim.cols) + 0.5) * cs;
@@ -180,6 +199,9 @@ const client: TickClientGame<MazeEscapeConfig, MazeEscapeSim, Ui> = {
     if (!lastT || Math.abs(lastT.x - pl.x) + Math.abs(lastT.y - pl.y) > 2) ui.trail.push({ x: pl.x, y: pl.y, t });
     ui.trail = ui.trail.filter((p) => t - p.t < 420);
     for (const p of ui.trail) circle(g, p.x, p.y, cs * 0.2 * (1 - (t - p.t) / 420), `rgba(253,224,71,${0.35 * (1 - (t - p.t) / 420)})`);
+    // Torchlight aura + ground shadow + directional explorer character
+    circle(g, pl.x, pl.y, cs * 0.95, 'rgba(251, 191, 36, 0.08)');
+    circle(g, pl.x, pl.y + cs * 0.14, cs * 0.3, 'rgba(0,0,0,0.4)');
     const rg = g.createRadialGradient(pl.x - cs * 0.1, pl.y - cs * 0.1, 1, pl.x, pl.y, cs * 0.34);
     rg.addColorStop(0, '#fffbeb');
     rg.addColorStop(1, '#f59e0b');
@@ -187,6 +209,10 @@ const client: TickClientGame<MazeEscapeConfig, MazeEscapeSim, Ui> = {
     g.shadowBlur = 14;
     circle(g, pl.x, pl.y, cs * 0.32, rg);
     g.shadowBlur = 0;
+    const fx = sim.dir >= 0 ? DX[sim.dir]! * cs * 0.12 : 0;
+    const fy = sim.dir >= 0 ? DY[sim.dir]! * cs * 0.12 : 0;
+    circle(g, pl.x + fx - cs * 0.08, pl.y + fy - cs * 0.04, Math.max(1.5, cs * 0.055), '#1e293b');
+    circle(g, pl.x + fx + cs * 0.08, pl.y + fy - cs * 0.04, Math.max(1.5, cs * 0.055), '#1e293b');
     if (sim.dir < 0 && sim.breakMs <= 0) {
       // hint arrows for open directions while waiting
       for (let d = 0; d < 4; d += 1) {

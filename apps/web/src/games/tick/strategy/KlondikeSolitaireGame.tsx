@@ -32,10 +32,44 @@ interface Sel {
 interface Ui {
   sel: Sel | null;
   pos: Map<number, { x: number; y: number }>;
+  flipAt: Map<number, number>;
+  foundAt: Map<number, number>;
+  wasUp: Set<number>;
   lastNow: number;
   dealKey: number;
   wonAt: number;
   shake: { pile: number; at: number } | null;
+}
+
+let tableCache: HTMLCanvasElement | null = null;
+
+function getTableSurface(): HTMLCanvasElement {
+  if (tableCache) return tableCache;
+  const c = document.createElement('canvas');
+  c.width = W * 2;
+  c.height = H * 2;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(2, 2);
+
+  // Polished mahogany outer table frame.
+  rrect(g, 0, 0, W, H, 0, '#3a1809');
+  feltPanel(g, 6, 6, W - 12, H - 12, 14, '#1b7a4b', '#062616');
+  rrect(g, 6, 6, W - 12, H - 12, 14, undefined, '#9a6838', 2);
+
+  // Subtle felt weave & ambient overhead table lamp glow.
+  const lamp = g.createRadialGradient(W / 2, H * 0.35, 30, W / 2, H * 0.35, 340);
+  lamp.addColorStop(0, 'rgba(254, 249, 195, 0.08)');
+  lamp.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = lamp;
+  g.fillRect(6, 6, W - 12, H - 12);
+
+  // Gold-trimmed foundation slot frames.
+  for (let f = 0; f < 4; f += 1) {
+    rrect(g, COL_X(3 + f) - 1, TOP_Y - 1, CARD_W + 2, CARD_H + 2, 7, undefined, 'rgba(253, 224, 71, 0.35)', 1.5);
+  }
+  tableCache = c;
+  return c;
 }
 
 /** Target top-left of every card, computed from the sim state. */
@@ -132,7 +166,7 @@ function tap(sim: KlondikeSolitaireSim, ui: Ui, px: number, py: number): TickInp
 const client: TickClientGame<KlondikeSolitaireConfig, KlondikeSolitaireSim, Ui> = {
   def: KLONDIKE_SOLITAIRE,
   backdrop: '#062616',
-  initUi: () => ({ sel: null, pos: new Map(), lastNow: 0, dealKey: -1, wonAt: 0, shake: null }),
+  initUi: () => ({ sel: null, pos: new Map(), flipAt: new Map(), foundAt: new Map(), wasUp: new Set(), lastNow: 0, dealKey: -1, wonAt: 0, shake: null }),
   pointerDown: (sim, p, ui) => {
     if (hit(BTN_NEW, p.x, p.y)) {
       ui.sel = null;
@@ -157,12 +191,13 @@ const client: TickClientGame<KlondikeSolitaireConfig, KlondikeSolitaireSim, Ui> 
     { label: 'Home', value: `${sim.foundationCount()}/52`, tone: 'accent' },
     { label: 'Cleared', value: sim.dealsCleared, tone: 'good' },
   ],
-  onFx: (fx, api, sim) => {
+  onFx: (fx, api, sim, ui) => {
     if (fx.kind === 'draw') api.sfx('tap');
     else if (fx.kind === 'recycle') api.sfx('whoosh');
     else if (fx.kind === 'move') api.sfx('drop');
     else if (fx.kind === 'foundation') {
       const f = (fx.x ?? 1) - KLONDIKE_FOUNDATION0;
+      ui.foundAt.set(f, performance.now());
       api.sfx('coin');
       api.pop(COL_X(3 + f) + CARD_W / 2, TOP_Y + 8, `+${fx.v}`, '#fde68a', 16);
     } else if (fx.kind === 'reveal') {
@@ -180,7 +215,7 @@ const client: TickClientGame<KlondikeSolitaireConfig, KlondikeSolitaireSim, Ui> 
   draw: (g, sim, ui, now) => {
     const dt = ui.lastNow ? Math.min(0.05, (now - ui.lastNow) / 1000) : 0;
     ui.lastNow = now;
-    feltPanel(g, 0, 0, W, H, 0, '#1b7a4b', '#062616');
+    g.drawImage(getTableSurface(), 0, 0, W, H);
     label(g, 'KLONDIKE', 14, 26, 22, '#fef3c7', 'left', 900);
     label(g, `Deal ${sim.dealIndex + 1} · recycles left ${sim.recyclesLeft} · ${Math.floor(sim.dealMs / 1000)}s`, 14, 50, 12, '#bbf7d0', 'left', 600);
     label(g, `${sim.foundationCount()}/52 home`, W - 14, 26, 15, '#fde68a', 'right', 800);
@@ -189,6 +224,9 @@ const client: TickClientGame<KlondikeSolitaireConfig, KlondikeSolitaireSim, Ui> 
     if (ui.dealKey !== sim.dealIndex) {
       ui.dealKey = sim.dealIndex;
       ui.pos.clear();
+      ui.flipAt.clear();
+      ui.foundAt.clear();
+      ui.wasUp.clear();
       ui.sel = null;
     }
     if (ui.sel && !sim.canLift(ui.sel.pile, ui.sel.index)) ui.sel = null;
@@ -221,6 +259,10 @@ const client: TickClientGame<KlondikeSolitaireConfig, KlondikeSolitaireSim, Ui> 
     const moving: { card: number; x: number; y: number; up: boolean; lift: number }[] = [];
     const shakeOn = ui.shake && performance.now() - ui.shake.at < 300 ? ui.shake : null;
     for (const L of lay) {
+      if (L.up && !ui.wasUp.has(L.card)) {
+        ui.wasUp.add(L.card);
+        if (ui.pos.has(L.card)) ui.flipAt.set(L.card, now);
+      }
       let p = ui.pos.get(L.card);
       if (!p) {
         p = { x: COL_X(0), y: TOP_Y };
@@ -236,8 +278,25 @@ const client: TickClientGame<KlondikeSolitaireConfig, KlondikeSolitaireSim, Ui> 
       const lift = selected ? 6 : 0;
       const jig = shakeOn && L.pile === shakeOn.pile ? Math.sin(now / 20) * 3 : 0;
       const inFlight = Math.abs(L.x - p.x) + Math.abs(L.y - p.y) > 2;
+      const fAge = now - (ui.flipAt.get(L.card) ?? -1e9);
+      const flipping = fAge >= 0 && fAge < 220;
       if (inFlight || selected) moving.push({ card: L.card, x: p.x + jig, y: p.y, up: L.up, lift });
-      else drawCard(g, L.card, p.x + jig, p.y, L.up);
+      else if (flipping) {
+        const sx = Math.max(0.12, Math.abs(Math.cos((fAge / 220) * Math.PI)));
+        g.save();
+        g.translate(p.x + jig + CARD_W / 2, p.y);
+        g.scale(sx, 1);
+        drawCard(g, L.card, -CARD_W / 2, 0, fAge > 110 ? L.up : false);
+        g.restore();
+      } else drawCard(g, L.card, p.x + jig, p.y, L.up);
+    }
+    // foundation placement glow pulse
+    for (let f = 0; f < 4; f += 1) {
+      const fAge = now - (ui.foundAt.get(f) ?? -1e9);
+      if (fAge >= 0 && fAge < 420) {
+        const fp = fAge / 420;
+        rrect(g, COL_X(3 + f) - fp * 4, TOP_Y - fp * 4, CARD_W + fp * 8, CARD_H + fp * 8, 8, undefined, `rgba(253,224,71,${(1 - fp) * 0.9})`, 2.5);
+      }
     }
     for (const m of moving) {
       g.save();

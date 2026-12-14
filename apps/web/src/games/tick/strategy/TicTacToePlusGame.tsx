@@ -21,6 +21,65 @@ const SB = CELL * 3;
 const CYAN = '#22d3ee';
 const PINK = '#f472b6';
 
+const WIN_LINES = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6],
+] as const;
+
+let arenaCache: HTMLCanvasElement | null = null;
+
+function getArenaBase(): HTMLCanvasElement {
+  if (arenaCache) return arenaCache;
+  const pad = 12;
+  const size = SB * 3 + pad * 2;
+  const c = document.createElement('canvas');
+  c.width = size * 2;
+  c.height = size * 2;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(2, 2);
+
+  const bg = g.createLinearGradient(0, 0, 0, size);
+  bg.addColorStop(0, '#140e34');
+  bg.addColorStop(1, '#080519');
+  rrect(g, 0, 0, size, size, 18, bg, 'rgba(167,139,250,0.42)', 2);
+  rrect(g, pad - 2, pad - 2, SB * 3 + 4, SB * 3 + 4, 12, '#09061d', 'rgba(139,92,246,0.22)', 1);
+
+  // Subtle recessed small-board wells and inner grid lines.
+  for (let b = 0; b < 9; b += 1) {
+    const bx = pad + (b % 3) * SB;
+    const by = pad + Math.floor(b / 3) * SB;
+    rrect(g, bx + 4, by + 4, SB - 8, SB - 8, 10, 'rgba(19, 14, 48, 0.55)');
+    g.strokeStyle = 'rgba(196,181,253,0.24)';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    for (let k = 1; k < 3; k += 1) {
+      g.moveTo(bx + k * CELL, by + 10);
+      g.lineTo(bx + k * CELL, by + SB - 10);
+      g.moveTo(bx + 10, by + k * CELL);
+      g.lineTo(bx + SB - 10, by + k * CELL);
+    }
+    g.stroke();
+  }
+
+  // Crisp dimensional macro grid separators.
+  g.strokeStyle = '#9f85f7';
+  g.lineWidth = 4;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (let k = 1; k < 3; k += 1) {
+    g.moveTo(pad + k * SB, pad + 3);
+    g.lineTo(pad + k * SB, pad + SB * 3 - 3);
+    g.moveTo(pad + 3, pad + k * SB);
+    g.lineTo(pad + SB * 3 - 3, pad + k * SB);
+  }
+  g.stroke();
+
+  arenaCache = c;
+  return c;
+}
+
 interface Ui {
   cursor: { r: number; c: number };
   hover: { r: number; c: number } | null;
@@ -29,6 +88,8 @@ interface Ui {
   boardAt: Map<number, number>;
   resultAt: number;
   resultKey: number;
+  lastPhase: string;
+  phaseAt: number;
 }
 
 /** Global cell index (board*9+cell) -> screen row/col on the 9x9 grid. */
@@ -86,7 +147,7 @@ function place(sim: TicTacToePlusSim, ui: Ui, r: number, c: number): [number, nu
 const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
   def: TIC_TAC_TOE_PLUS,
   backdrop: '#0d0820',
-  initUi: () => ({ cursor: { r: 4, c: 4 }, hover: null, down: -1, born: new Map(), boardAt: new Map(), resultAt: 0, resultKey: -1 }),
+  initUi: () => ({ cursor: { r: 4, c: 4 }, hover: null, down: -1, born: new Map(), boardAt: new Map(), resultAt: 0, resultKey: -1, lastPhase: 'you', phaseAt: 0 }),
   pointerDown: (_s, p, ui) => {
     const rc = pointRC(p.x, p.y);
     ui.down = rc ? fromRC(rc.r, rc.c) : -1;
@@ -155,7 +216,15 @@ const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
     statChip(g, 220, 70, 'LOSSES', String(sim.losses), PINK);
     statChip(g, W - 24 - 92, 70, 'BOARDS', `${sim.boardsWon(TTT_PLUS_YOU)} : ${sim.boardsWon(TTT_PLUS_HOUSE)}`, '#fde68a');
 
-    rrect(g, X0 - 10, Y0 - 10, SB * 3 + 20, SB * 3 + 20, 18, 'rgba(10,6,28,0.92)', 'rgba(167,139,250,0.35)', 2);
+    if (sim.phase !== ui.lastPhase) {
+      ui.lastPhase = sim.phase;
+      ui.phaseAt = now;
+    }
+    const turnFlash = 1 - clamp01((now - ui.phaseAt) / 360);
+    g.drawImage(getArenaBase(), X0 - 12, Y0 - 12, SB * 3 + 24, SB * 3 + 24);
+    if (turnFlash > 0 && sim.phase !== 'result') {
+      rrect(g, X0 - 12, Y0 - 12, SB * 3 + 24, SB * 3 + 24, 18, undefined, sim.phase === 'you' ? `rgba(34,211,238,${0.45 * turnFlash})` : `rgba(244,114,182,${0.4 * turnFlash})`, 3);
+    }
     const active = sim.phase === 'you' ? new Set(sim.activeBoards()) : sim.phase === 'house' ? new Set(sim.activeBoards()) : new Set<number>();
     const yourTurn = sim.phase === 'you';
     for (let b = 0; b < 9; b += 1) {
@@ -166,34 +235,7 @@ const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
         const col = yourTurn ? `rgba(34,211,238,${0.1 + 0.08 * pulse})` : `rgba(244,114,182,${0.07 + 0.05 * pulse})`;
         rrect(g, bx + 4, by + 4, SB - 8, SB - 8, 12, col, yourTurn ? `rgba(34,211,238,${0.5 + 0.4 * pulse})` : 'rgba(244,114,182,0.45)', 2);
       }
-      // thin inner grid
-      g.strokeStyle = 'rgba(196,181,253,0.28)';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      for (let k = 1; k < 3; k += 1) {
-        g.moveTo(bx + k * CELL, by + 10);
-        g.lineTo(bx + k * CELL, by + SB - 10);
-        g.moveTo(bx + 10, by + k * CELL);
-        g.lineTo(bx + SB - 10, by + k * CELL);
-      }
-      g.stroke();
     }
-    // thick macro grid
-    g.save();
-    g.strokeStyle = '#a78bfa';
-    g.shadowColor = '#a78bfa';
-    g.shadowBlur = 8;
-    g.lineWidth = 4;
-    g.lineCap = 'round';
-    g.beginPath();
-    for (let k = 1; k < 3; k += 1) {
-      g.moveTo(X0 + k * SB, Y0 + 2);
-      g.lineTo(X0 + k * SB, Y0 + SB * 3 - 2);
-      g.moveTo(X0 + 2, Y0 + k * SB);
-      g.lineTo(X0 + SB * 3 - 2, Y0 + k * SB);
-    }
-    g.stroke();
-    g.restore();
 
     // marks
     for (let i = 0; i < 81; i += 1) {
@@ -214,6 +256,10 @@ const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
       g.globalAlpha = 1;
     }
     // finished small boards
+    const winLine = sim.phase === 'result'
+      ? WIN_LINES.find(([a, b, c]) => sim.small[a] && sim.small[a] !== TTT_PLUS_TIED && sim.small[a] === sim.small[b] && sim.small[a] === sim.small[c])
+      : undefined;
+    const winSet = winLine ? new Set<number>(winLine) : null;
     for (let b = 0; b < 9; b += 1) {
       const st = sim.small[b]!;
       if (!st) {
@@ -224,14 +270,36 @@ const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
       const t = easeOutCubic(clamp01((now - ui.boardAt.get(b)!) / 380));
       const cx = X0 + (b % 3) * SB + SB / 2;
       const cy = Y0 + Math.floor(b / 3) * SB + SB / 2;
-      if (st === TTT_PLUS_YOU) drawX(g, cx, cy, 44, t, 11);
-      else if (st === TTT_PLUS_HOUSE) drawO(g, cx, cy, 48, t, 11);
+      const winPulse = winSet?.has(b) ? 1 + Math.sin(now * 0.008) * 0.06 : 1;
+      if (st === TTT_PLUS_YOU) drawX(g, cx, cy, 44 * winPulse, t, 11);
+      else if (st === TTT_PLUS_HOUSE) drawO(g, cx, cy, 48 * winPulse, t, 11);
       else if (st === TTT_PLUS_TIED) {
         g.globalAlpha = 0.6 * t;
         rrect(g, cx - SB / 2 + 8, cy - SB / 2 + 8, SB - 16, SB - 16, 12, 'rgba(71,85,105,0.55)');
         label(g, 'TIED', cx, cy, 18, '#cbd5e1', 'center', 900);
         g.globalAlpha = 1;
       }
+    }
+    // animated winning macro line
+    if (winLine && sim.phase === 'result') {
+      const a = winLine[0];
+      const c = winLine[2];
+      const ax = X0 + (a % 3) * SB + SB / 2;
+      const ay = Y0 + Math.floor(a / 3) * SB + SB / 2;
+      const cx = X0 + (c % 3) * SB + SB / 2;
+      const cy = Y0 + Math.floor(c / 3) * SB + SB / 2;
+      const lt = easeOutCubic(clamp01((now - ui.resultAt) / 360));
+      g.save();
+      g.strokeStyle = '#fde047';
+      g.shadowColor = '#fde047';
+      g.shadowBlur = 12;
+      g.lineWidth = 7;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.lineTo(ax + (cx - ax) * lt, ay + (cy - ay) * lt);
+      g.stroke();
+      g.restore();
     }
     // last move + cursor
     if (sim.lastCell >= 0) {

@@ -221,14 +221,28 @@ function faceImage(kind: number): HTMLCanvasElement {
   const g = c.getContext('2d')!;
   g.scale(2, 2);
   const grd = g.createLinearGradient(0, 0, TW, TH);
-  grd.addColorStop(0, '#fffdf5');
-  grd.addColorStop(1, '#ece3cc');
+  grd.addColorStop(0, '#fffef7');
+  grd.addColorStop(0.55, '#f9f2e1');
+  grd.addColorStop(1, '#e8dcc0');
   g.beginPath();
   g.roundRect(1, 1, TW - 2, TH - 2, 7);
   g.fillStyle = grd;
   g.fill();
-  g.strokeStyle = 'rgba(120,90,40,0.35)';
+  g.strokeStyle = 'rgba(120,90,40,0.42)';
   g.lineWidth = 1;
+  g.stroke();
+  // Carved inner ivory bezel & corner pips.
+  g.strokeStyle = 'rgba(158,122,68,0.22)';
+  g.lineWidth = 0.9;
+  g.beginPath();
+  g.roundRect(4.5, 4.5, TW - 9, TH - 9, 4.5);
+  g.stroke();
+  // Top-left ceramic specular highlight.
+  g.strokeStyle = 'rgba(255,255,255,0.75)';
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.moveTo(7, 3);
+  g.lineTo(TW - 10, 3);
   g.stroke();
   g.save();
   g.translate(3, 4);
@@ -247,8 +261,9 @@ function drawTile(g: CanvasRenderingContext2D, x: number, y: number, kind: numbe
     g.scale(scale, scale);
     g.translate(-(x + TW / 2), -(y + TH / 2));
   }
-  // body / side
-  rrect(g, x + SIDE, y + SIDE, TW - 2, TH - 2, 8, '#0f766e');
+  // Soft contact shadow + layered jade tile side.
+  rrect(g, x + SIDE + 2, y + SIDE + 3, TW - 2, TH - 2, 8, 'rgba(0,0,0,0.34)');
+  rrect(g, x + SIDE, y + SIDE, TW - 2, TH - 2, 8, '#0c5952');
   rrect(g, x + 2, y + 2, TW - 1, TH - 1, 8, '#14b8a6');
   if (glow) {
     g.shadowColor = glow;
@@ -256,7 +271,7 @@ function drawTile(g: CanvasRenderingContext2D, x: number, y: number, kind: numbe
   }
   g.drawImage(faceImage(kind), x, y, TW, TH);
   g.shadowBlur = 0;
-  if (dim) rrect(g, x + 1, y + 1, TW - 2, TH - 2, 7, 'rgba(30,20,10,0.22)');
+  if (dim) rrect(g, x + 1, y + 1, TW - 2, TH - 2, 7, 'rgba(18,12,8,0.32)');
   if (glow) rrect(g, x + 1, y + 1, TW - 2, TH - 2, 7, undefined, glow, 3);
   g.restore();
 }
@@ -340,6 +355,9 @@ const client: TickClientGame<MahjongTilesConfig, MahjongTilesSim, Ui> = {
   },
   draw: (g, sim, ui, now, cfg) => {
     backdrop(g, W, H, '#3b1d12', '#140905', 'rgba(251,146,60,0.12)');
+    // Lacquered table mat beneath the pyramid.
+    rrect(g, 16, 86, W - 32, 504, 16, 'rgba(20, 10, 6, 0.55)', 'rgba(217, 155, 82, 0.25)', 1.5);
+    rrect(g, 22, 92, W - 44, 492, 12, 'rgba(13, 46, 38, 0.42)', 'rgba(16, 185, 129, 0.16)', 1);
     label(g, 'MAHJONG TILES', 20, 30, 24, '#fed7aa', 'left', 900);
     label(g, `Pyramid ${sim.boardIndex + 1} · ${sim.remaining()} tiles left · ${sim.availablePairs().length} open pairs`, 20, 56, 13, '#fdba74', 'left', 600);
     if (sim.streak > 0 && sim.phase === 'play') label(g, `Streak x${sim.streak + 1}`, W - 20, 30, 16, '#fbbf24', 'right', 900);
@@ -372,16 +390,28 @@ const client: TickClientGame<MahjongTilesConfig, MahjongTilesSim, Ui> = {
       const t = clamp01((now - ui.dealAt - k * 6) / 260);
       if (t <= 0) return;
       const free = sim.isFree(i);
-      const glow = i === ui.sel ? '#fbbf24' : hint && (hint[0] === i || hint[1] === i) ? `rgba(56,189,248,${0.5 + 0.5 * pulse})` : undefined;
+      const sel = i === ui.sel;
+      const glow = sel ? '#fbbf24' : hint && (hint[0] === i || hint[1] === i) ? `rgba(56,189,248,${0.5 + 0.5 * pulse})` : undefined;
       const jig = shake && shake.i === i ? Math.sin(now / 18) * 3 : 0;
-      drawTile(g, x + jig, y - (i === ui.sel ? 3 : 0), f, { dim: !free, glow, scale: 0.6 + 0.4 * easeOutCubic(t), alpha: t });
+      drawTile(g, x + jig, y - (sel ? 5 : 0), f, { dim: !free, glow, scale: (sel ? 1.04 : 1) * (0.6 + 0.4 * easeOutCubic(t)), alpha: t });
     });
-    // matched tiles float away
+    // matched tiles float away with sparkle particles
     ui.ghosts = ui.ghosts.filter((gh) => now - gh.at < 420);
     for (const gh of ui.ghosts) {
       const t = (now - gh.at) / 420;
       const { x, y } = tileXY(gh.i);
       drawTile(g, x, y - t * 30, gh.face, { alpha: 1 - t, scale: 1 + t * 0.15, glow: '#fde68a' });
+      g.save();
+      g.globalAlpha = 1 - t;
+      g.fillStyle = '#fde68a';
+      for (let s = 0; s < 4; s += 1) {
+        const ang = s * (Math.PI / 2) + t * 3;
+        const dist = 16 + t * 26;
+        g.beginPath();
+        g.arc(x + TW / 2 + Math.cos(ang) * dist, y + TH / 2 - t * 30 + Math.sin(ang) * dist, 2.5 * (1 - t * 0.5), 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
     }
 
     const since = now - ui.phaseAt;

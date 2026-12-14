@@ -303,8 +303,14 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
       const glow = ma !== undefined ? Math.max(0, 1 - (t - ma) / 600) : 0;
       const cw = c.w * sx * ease;
       const chh = c.h * ease;
+      const lift = Math.sin(p * Math.PI) * 7;
       const x = c.x - cw / 2 + shake;
-      const y = c.y - chh / 2 + (1 - ease) * 30;
+      const y = c.y - chh / 2 + (1 - ease) * 30 - lift;
+      // Soft contact shadow
+      g.fillStyle = `rgba(0,0,0,${0.32 * ease})`;
+      g.beginPath();
+      g.roundRect(x + 2, y + 4 + lift * 0.6, cw, chh, 10);
+      g.fill();
       g.save();
       g.globalAlpha = ease * (matched && glow === 0 ? 0.55 : 1);
       if (glow > 0) {
@@ -315,8 +321,12 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
         const grd = g.createLinearGradient(x, y, x + cw, y + chh);
         grd.addColorStop(0, '#0f766e');
         grd.addColorStop(1, '#1e3a8a');
-        rrect(g, x, y, cw, chh, 10, grd, 'rgba(94,234,212,0.55)', 2);
+        rrect(g, x, y, cw, chh, 10, grd, 'rgba(94,234,212,0.65)', 2);
         g.shadowBlur = 0;
+        // Metallic inner frame & corner pips
+        if (cw > 18) {
+          rrect(g, x + 5 * sx, y + 5, Math.max(2, cw - 10 * sx), chh - 10, 6, undefined, 'rgba(253,230,138,0.28)', 1);
+        }
         // back pattern: nested diamonds
         g.strokeStyle = 'rgba(204,251,241,0.28)';
         g.lineWidth = 1.5;

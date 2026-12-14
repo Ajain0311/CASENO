@@ -1,4 +1,4 @@
-# CASENO Development Checkpoint (Phases 1–5A.4)
+# CASENO Development Checkpoint (Phases 1–5A.12)
 
 **Checkpoint Branch:** `feature/platform-upgrades` (branched from `main` at `ee485ab`)  
 **Repository:** `https://github.com/Ajain0311/CASENO.git`  
@@ -46,24 +46,38 @@ npx -y pnpm@12.26.0 build
   - Removed per-player cross-session `difficultySpeedMultiplier` mutation in `gaming.service.ts` (`AGENTS.md` §1 fairness).
   - Added `pnpm calibrate:games` (`apps/api/src/scripts/calibrate-games.ts`).
   - Calibrated 8 outlier games (`deep-sea-dive`, `merge-tiles`, `maze-escape`, `rocket-dash`, `traffic-escape`, `boat-racing`, `checkers-duel`, `chess-duel`) to 21%–41% bot win rate at the 50-coin tier. Full table in `docs/GAME_BALANCING_REPORT.md`.
-- **Phase 5A.1–5A.4 (Visual Overhaul — 21 / 60 Games Individually Upgraded):**
+- **Phase 5A.1–5A.12 (Complete 60-Game Visual Overhaul — 60 / 60 Games Individually Upgraded):**
   - Shared `fx.ts` cached `vgrad`, circular spark bursts, pooled impact rings (`api.ring`), `bevelRect`, `shadowCircle`, `drawLightRays`, `drawAmbientParticles`.
   - **5A.1 (5):** `ocean-hunter`, `deep-sea-dive`, `shark-hunter`, `submarine-battle`, `bubble-burst`.
   - **5A.2 (5):** `nova-raid`, `galaxy-defender`, `alien-attack`, `asteroid-blast`, `target-master`.
   - **5A.3 (5):** `highway-racer`, `bike-rush`, `drift-master`, `boat-racing`, `hill-rider`.
   - **5A.4 (5):** `ninja-run`, `zombie-escape`, `jump-master`, `sky-hopper`, `neon-runner`.
-  - **Puzzle (1):** `merge-tiles` (`bevelRect` tiles).
+  - **5A.5 (6):** `merge-tiles`, `sudoku-sprint`, `pair-flip`, `block-fit`, `gem-swap`, `liquid-sort`.
+  - **5A.6 (5):** `maze-escape`, `word-hunt`, `slide-tiles`, `number-drop`, `traffic-escape`.
+  - **5A.7 (5):** `chess-duel`, `checkers-duel`, `disc-duel`, `tic-tac-toe-plus`, `mahjong-tiles`.
+  - **5A.8 (5):** `snake-rush`, `stack-tower`, `ball-bounce`, `coin-collector`, `endless-road`.
+  - **5A.9 (5):** `cricket-hit`, `penalty-kick`, `hoop-shot`, `bowling-strike`, `mini-golf`.
+  - **5A.10 (5):** `darts-pro`, `archery-pro`, `air-hockey`, `table-tennis`, `pool-shot`.
+  - **5A.11 (5):** `four-in-a-row`, `mine-sweep`, `klondike-solitaire`, `sea-battle`, `ludo-race`.
+  - **5A.12 (4):** `fruit-catch`, `brick-blitz`, `rocket-dash`, `tank-battle`.
+  - **Consolidated Evidence:** `docs/visual-review/ALL_60_GAMES_PREVIEW.png` and `docs/GAME_GRAPHICS_FINAL_REPORT.md`.
 
 ---
 
-## 3. Remaining Work & Pending QA
-- **Remaining Graphics Batches (39 / 60 games):**
-  - Remaining Puzzle (9): `sudoku-sprint`, `pair-flip`, `block-fit`, `gem-swap`, `liquid-sort`, `maze-escape`, `word-hunt`, `slide-tiles`, `number-drop`.
-  - Remaining Arcade (5): `fruit-catch`, `brick-blitz`, `snake-rush`, `stack-tower`, `ball-bounce`, `coin-collector`, `endless-road` (7 total incl. legacy `fruit-catch`/`brick-blitz`).
-  - Remaining Racing/Action (3): `traffic-escape`, `tank-battle`, `rocket-dash`.
-  - Board & Strategy (10): `disc-duel`, `chess-duel`, `checkers-duel`, `ludo-race`, `tic-tac-toe-plus`, `four-in-a-row`, `klondike-solitaire`, `mine-sweep`, `sea-battle`, `mahjong-tiles`.
-  - Sports & Skill (10): `hoop-shot`, `penalty-kick`, `cricket-hit`, `bowling-strike`, `mini-golf`, `table-tennis`, `archery-pro`, `air-hockey`, `pool-shot`, `darts-pro`.
-- **Recommended Next Phase:** **Phase 5A.5 — Puzzle & Board Game Graphics Overhaul** (remaining 9 Puzzle + `merge-tiles` visual verification, then Board & Strategy + Sports & Skill), followed by **Final Integrated QA** (`docs/FINAL_QA_PENDING.md`, including PostgreSQL integration tests and live lobby E2E).
+## 3. Remaining Issues, Pending QA & Next Development Phases
+- **Preserved Outstanding Issues:**
+  - **F1 Settlement Integrity Blocker** (`docs/WALLET_SETTLEMENT_REVIEW.md`, `AGENTS.md` §4A.5 — `walletSettlementEnabled` stays `false`).
+  - **PostgreSQL Transaction Integration Tests & Reservation Reconciliation Verification** (`docs/FINAL_QA_PENDING.md` §2).
+  - **Authentication & Session Recovery Integration Tests** (`docs/FINAL_QA_PENDING.md` §1, §5).
+  - **Registry Bundle Optimization** (`registry` chunk currently `136.33 KB` gzip — metadata vs. simulation split pending).
+  - **Mid-Action Animation Captures & Physical Android Device Testing** (`docs/FINAL_QA_PENDING.md` §6–§11).
+  - **Remaining Graphics Quality Concerns:** Mid-action interaction states (e.g., Liquid Sort mid-pour, Disc Duel mid-flip, Klondike Solitaire card drag) require live interactive verification.
+- **Next Development Phases:**
+  - **Phase 5B:** Game sound effects and music.
+  - **Phase 5C:** Mobile controls and responsiveness.
+  - **Phase 6:** Platform-wide UI/UX improvements.
+  - **Phase 7:** Security, settlement integrity and CI/CD.
+  - **Phase 8:** Complete integrated QA and production readiness.
 
 ---
 
@@ -72,5 +86,6 @@ npx -y pnpm@12.26.0 build
 - `DEVELOPMENT_HANDOVER.md`
 - `docs/FINAL_QA_PENDING.md`
 - `docs/GAME_BALANCING_REPORT.md`
+- `docs/GAME_GRAPHICS_FINAL_REPORT.md`
 - `docs/GAME_VISUAL_UPGRADE_TRACKER.md`
 - `docs/WALLET_SETTLEMENT_REVIEW.md`

@@ -21,6 +21,7 @@ interface Ui {
   sent: { x: number; y: number; at: number };
   results: ('goal' | 'miss' | 'save' | 'conceded')[];
   scene: HTMLCanvasElement | null;
+  netRippleAt: number;
 }
 
 const G = PEN_GOAL;
@@ -128,10 +129,16 @@ function renderScene(): HTMLCanvasElement | null {
 
 function drawKeeper(g: CanvasRenderingContext2D, x: number, y: number, kit: string, diving: number) {
   const tilt = clamp((x - 210) / 150, -1, 1) * 1.1 * diving;
+  // Ground contact shadow.
+  g.fillStyle = 'rgba(0,0,0,0.32)';
+  g.beginPath();
+  g.ellipse(x, y + 66, 22 + Math.abs(tilt) * 14, 6, 0, 0, Math.PI * 2);
+  g.fill();
+
   g.save();
   g.translate(x, y + 26);
   g.rotate(tilt);
-  // legs
+  // legs + socks
   g.strokeStyle = '#111827';
   g.lineWidth = 8;
   g.lineCap = 'round';
@@ -141,9 +148,12 @@ function drawKeeper(g: CanvasRenderingContext2D, x: number, y: number, kit: stri
   g.moveTo(6, 8);
   g.lineTo(12, 40);
   g.stroke();
-  // torso
-  rrect(g, -14, -34, 28, 46, 8, kit);
-  rrect(g, -14, -34, 28, 46, 8, 'rgba(255,255,255,0.12)');
+  // shorts
+  rrect(g, -13, 4, 26, 12, 4, '#0f172a');
+  // torso & jersey collar
+  rrect(g, -14, -34, 28, 42, 8, kit);
+  rrect(g, -14, -34, 28, 42, 8, 'rgba(255,255,255,0.12)');
+  rrect(g, -6, -34, 12, 5, 2, '#0f172a');
   label(g, '1', 0, -12, 14, '#0f172a', 'center', 900);
   // head
   circle(g, 0, -44, 9, '#e0ac69');
@@ -162,20 +172,32 @@ function drawKeeper(g: CanvasRenderingContext2D, x: number, y: number, kit: stri
   g.lineCap = 'butt';
 }
 
-function drawBall(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  g.fillStyle = 'rgba(0,0,0,0.25)';
+function drawBall(g: CanvasRenderingContext2D, x: number, y: number, r: number, spin = 0) {
   circle(g, x, y, r, gloss(g, x, y, r, '#ffffff', '#cbd5e1'));
+  g.save();
+  g.translate(x, y);
+  g.rotate(spin);
   g.fillStyle = '#1f2937';
   g.beginPath();
   for (let i = 0; i < 5; i += 1) {
     const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-    const px = x + Math.cos(a) * r * 0.38;
-    const py = y + Math.sin(a) * r * 0.38;
+    const px = Math.cos(a) * r * 0.38;
+    const py = Math.sin(a) * r * 0.38;
     if (i === 0) g.moveTo(px, py);
     else g.lineTo(px, py);
   }
   g.closePath();
   g.fill();
+  g.strokeStyle = 'rgba(31,41,55,0.45)';
+  g.lineWidth = Math.max(1, r * 0.08);
+  for (let i = 0; i < 5; i += 1) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * r * 0.36, Math.sin(a) * r * 0.36);
+    g.lineTo(Math.cos(a) * r * 0.88, Math.sin(a) * r * 0.88);
+    g.stroke();
+  }
+  g.restore();
 }
 
 const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
@@ -189,6 +211,7 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
     sent: { x: 210, y: 236, at: -1e9 },
     results: [],
     scene: renderScene(),
+    netRippleAt: -1e9,
   }),
   pointerDown: (sim, p, ui) => {
     if (sim.mode === 'shoot') ui.press = { px: p.x, py: p.y, ax: ui.aim.x, ay: ui.aim.y };
@@ -274,6 +297,7 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
         break;
       case 'goal':
         ui.results.push('goal');
+        ui.netRippleAt = performance.now();
         api.sfx('win');
         api.shake(6);
         api.burst(x, y, '#fde047', 26, 220);
@@ -306,6 +330,7 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
         break;
       case 'conceded':
         ui.results.push('conceded');
+        ui.netRippleAt = performance.now();
         api.sfx('lose');
         api.pop(x, y - 30, 'GOAL…', '#fca5a5', 20);
         break;
@@ -316,6 +341,20 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
   draw: (g, sim, ui, t) => {
     if (!ui.scene) ui.scene = renderScene();
     if (ui.scene) g.drawImage(ui.scene, 0, 0, PEN_W, PEN_H);
+    const ripAge = t - ui.netRippleAt;
+    if (ripAge >= 0 && ripAge < 520) {
+      const rp = ripAge / 520;
+      g.save();
+      g.strokeStyle = `rgba(254, 240, 138, ${(1 - rp) * 0.55})`;
+      g.lineWidth = 2;
+      for (let ry = G.top + 18; ry < G.bottom - 10; ry += 22) {
+        g.beginPath();
+        g.moveTo(G.left + 12, ry);
+        g.quadraticCurveTo(PEN_W / 2, ry + Math.sin(rp * Math.PI * 3 + ry) * 8 * (1 - rp), G.right - 12, ry);
+        g.stroke();
+      }
+      g.restore();
+    }
     const shooting = sim.mode === 'shoot';
     const k = sim.flightProgress();
     const diving = sim.phase === 'flight' || sim.phase === 'result' ? 1 : 0.2;
@@ -356,7 +395,7 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
     g.beginPath();
     g.ellipse(bx, Math.max(by, PEN_SPOT.y - (PEN_SPOT.y - G.bottom) * k) + br, br, br * 0.3, 0, 0, Math.PI * 2);
     g.fill();
-    drawBall(g, bx, by, br);
+    drawBall(g, bx, by, br, k * 10);
 
     // aim reticle + power meter (shooting)
     if (shooting && (sim.phase === 'ready' || sim.phase === 'charging')) {

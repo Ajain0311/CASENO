@@ -19,6 +19,13 @@ const H = ENDLESS_ROAD_H;
 const C = ENDLESS_ROAD_CELL;
 const BASE = H - 70;
 
+interface HopDust {
+  x: number;
+  row: number;
+  start: number;
+  until: number;
+}
+
 interface Ui {
   cam: number;
   last: number;
@@ -27,6 +34,7 @@ interface Ui {
   from: { x: number; row: number };
   pos: { x: number; row: number };
   dust: { x: number; y: number; r: number; s: number }[];
+  hops: HopDust[];
 }
 
 const CAR_COLORS = ['#f87171', '#60a5fa', '#fbbf24', '#a78bfa'];
@@ -80,37 +88,73 @@ function drawRow(g: CanvasRenderingContext2D, sim: EndlessRoadSim, r: EndlessRoa
     return;
   }
   if (r.kind === 'road') {
-    g.fillStyle = '#3f4656';
+    g.fillStyle = '#363d4d';
     g.fillRect(0, y, W, C);
+    // Guardrail posts along road shoulders.
+    g.fillStyle = '#94a3b8';
+    g.fillRect(0, y + 2, 10, C - 4);
+    g.fillRect(W - 10, y + 2, 10, C - 4);
     const prev = sim.rows[idx - 1];
     if (prev?.kind === 'road') {
       g.fillStyle = 'rgba(255,255,255,0.55)';
-      for (let x = 6; x < W; x += 34) g.fillRect(x, y + C - 1.5, 18, 3);
+      for (let x = 14; x < W - 14; x += 34) g.fillRect(x, y + C - 1.5, 18, 3);
     } else {
-      g.fillStyle = '#9ca3af';
+      g.fillStyle = '#cbd5e1';
       g.fillRect(0, y + C - 3, W, 3);
     }
     for (const it of r.items) {
       const x = sim.itemX(r, it, t);
       if (x > W + 10 || x + it.len < -10) continue;
       const color = CAR_COLORS[it.look % CAR_COLORS.length]!;
-      g.fillStyle = 'rgba(0,0,0,0.25)';
+      // Contact shadow.
+      g.fillStyle = 'rgba(0,0,0,0.32)';
       g.fillRect(x + 3, y + C - 9, it.len, 6);
-      rrect(g, x, y + 7, it.len, C - 14, 9, color, 'rgba(0,0,0,0.3)', 1);
+      // Visible wheels along top and bottom edges.
+      g.fillStyle = '#0f172a';
+      g.fillRect(x + 6, y + 4, 9, 4);
+      g.fillRect(x + it.len - 15, y + 4, 9, 4);
+      g.fillRect(x + 6, y + C - 8, 9, 4);
+      g.fillRect(x + it.len - 15, y + C - 8, 9, 4);
+
+      // Headlight beam cone.
+      g.fillStyle = 'rgba(254, 240, 138, 0.14)';
+      g.beginPath();
+      if (r.dir > 0) {
+        g.moveTo(x + it.len, y + 10);
+        g.lineTo(x + it.len + 26, y + 4);
+        g.lineTo(x + it.len + 26, y + C - 4);
+        g.lineTo(x + it.len, y + C - 10);
+      } else {
+        g.moveTo(x, y + 10);
+        g.lineTo(x - 26, y + 4);
+        g.lineTo(x - 26, y + C - 4);
+        g.lineTo(x, y + C - 10);
+      }
+      g.closePath();
+      g.fill();
+
+      rrect(g, x, y + 7, it.len, C - 14, 9, color, 'rgba(0,0,0,0.35)', 1.2);
+      // Roof specular highlight.
+      g.fillStyle = 'rgba(255,255,255,0.22)';
+      g.fillRect(x + 6, y + 9, it.len - 12, 2);
       // cabin/windows
       const long = it.len > C;
       const cabW = long ? it.len - 16 : it.len * 0.5;
       const cabX = r.dir > 0 ? x + (long ? 6 : it.len * 0.18) : x + it.len - cabW - (long ? 6 : it.len * 0.18);
-      rrect(g, cabX, y + 11, cabW, C - 22, 5, 'rgba(219,234,254,0.85)');
+      rrect(g, cabX, y + 11, cabW, C - 22, 5, 'rgba(219,234,254,0.88)');
       if (long) {
         g.fillStyle = color;
         for (let wx = cabX + 14; wx < cabX + cabW - 6; wx += 16) g.fillRect(wx, y + 11, 3, C - 22);
       }
-      // headlights
+      // headlights & tail lights
       const hx = r.dir > 0 ? x + it.len - 3 : x + 1;
+      const tx = r.dir > 0 ? x + 1 : x + it.len - 3;
       g.fillStyle = '#fef9c3';
-      g.fillRect(hx, y + 10, 2, 4);
-      g.fillRect(hx, y + C - 14, 2, 4);
+      g.fillRect(hx, y + 10, 2.5, 4);
+      g.fillRect(hx, y + C - 14, 2.5, 4);
+      g.fillStyle = '#ef4444';
+      g.fillRect(tx, y + 10, 2, 4);
+      g.fillRect(tx, y + C - 14, 2, 4);
     }
     return;
   }
@@ -226,6 +270,7 @@ const client: TickClientGame<EndlessRoadConfig, EndlessRoadSim, Ui> = {
     from: { x: sim.px, row: sim.row },
     pos: { x: sim.px, row: sim.row },
     dust: Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.random() * 90, r: 10 + Math.random() * 26, s: 0.5 + Math.random() })),
+    hops: [],
   }),
   pointerDown: (_s, p, ui) => {
     ui.start = { x: p.x, y: p.y };
@@ -261,10 +306,13 @@ const client: TickClientGame<EndlessRoadConfig, EndlessRoadSim, Ui> = {
     const x = fx.x ?? 0;
     const y = rowY(ui, fx.y ?? 0) - C / 2;
     switch (fx.kind) {
-      case 'hop':
+      case 'hop': {
+        const hNow = performance.now();
+        ui.hops.push({ x: ui.pos.x, row: ui.pos.row, start: hNow, until: hNow + 280 });
         ui.from = { ...ui.pos };
         api.sfx('tap');
         break;
+      }
       case 'coin':
         api.burst(x, y, '#facc15', 12, 150);
         api.pop(x, y - 18, `+${fx.v}`, '#fde68a', 16);
@@ -306,7 +354,31 @@ const client: TickClientGame<EndlessRoadConfig, EndlessRoadSim, Ui> = {
       if (!r) continue;
       drawRow(g, sim, r, i, rowY(ui, i), now);
     }
+
+    // Hop dust rings.
+    for (let i = ui.hops.length - 1; i >= 0; i -= 1) {
+      const h = ui.hops[i]!;
+      if (now >= h.until) {
+        ui.hops.splice(i, 1);
+        continue;
+      }
+      const ht = (now - h.start) / (h.until - h.start);
+      const hy = rowY(ui, h.row) - C / 2 + 8;
+      g.save();
+      g.globalAlpha = (1 - ht) * 0.55;
+      circle(g, h.x, hy, 5 + ht * 13, undefined, '#fef3c7', 1.8);
+      g.restore();
+    }
+
     drawPlayer(g, sim, ui, now);
+
+    // Warm golden-hour sunset horizon wash at the top edge.
+    const sunset = g.createLinearGradient(0, 0, 0, 88);
+    sunset.addColorStop(0, 'rgba(251, 146, 60, 0.28)');
+    sunset.addColorStop(0.55, 'rgba(244, 114, 182, 0.10)');
+    sunset.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    g.fillStyle = sunset;
+    g.fillRect(0, 0, W, 88);
 
     // the dust storm rolling in from behind
     const sy = rowY(ui, sim.storm);

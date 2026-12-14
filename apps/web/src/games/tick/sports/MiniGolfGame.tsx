@@ -19,6 +19,7 @@ interface Ui {
   drag: { sx: number; sy: number; cx: number; cy: number } | null;
   key: { ang: number; pow: number; active: boolean };
   cache: { hole: GolfHole; canvas: HTMLCanvasElement | null } | null;
+  sunkAt: number;
 }
 
 function tracePath(g: CanvasRenderingContext2D, o: [number, number][]) {
@@ -47,6 +48,12 @@ function renderHole(h: GolfHole): HTMLCanvasElement | null {
     const y = (i * 211) % GOLF_H;
     circle(g, x, y, 6 + (i % 5) * 2, `rgba(22,101,52,${0.35 + (i % 3) * 0.15})`);
     if (i % 9 === 0) circle(g, x + 4, y - 3, 2.5, ['#f472b6', '#facc15', '#f8fafc'][i % 3]!);
+  }
+  // Decorative corner trees with soft shadows (outside playable outline).
+  for (const [tx, ty] of [[24, 96], [GOLF_W - 24, 108], [26, GOLF_H - 36], [GOLF_W - 26, GOLF_H - 40]] as const) {
+    circle(g, tx + 4, ty + 5, 16, 'rgba(0,0,0,0.35)');
+    circle(g, tx, ty, 16, '#15803d', '#166534', 1.5);
+    circle(g, tx - 4, ty - 4, 8, 'rgba(134,239,172,0.28)');
   }
   // shadow + green
   g.save();
@@ -117,7 +124,7 @@ const enc = (v: number) => Math.max(0, Math.min(600, v + GOLF_DRAG_OFFSET));
 const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
   def: MINI_GOLF,
   backdrop: '#052e16',
-  initUi: () => ({ drag: null, key: { ang: -Math.PI / 2, pow: 70, active: false }, cache: null }),
+  initUi: () => ({ drag: null, key: { ang: -Math.PI / 2, pow: 70, active: false }, cache: null, sunkAt: -1e9 }),
   pointerDown: (sim, p, ui) => {
     if (sim.phase !== 'aim') return null;
     ui.drag = { sx: p.x, sy: p.y, cx: p.x, cy: p.y };
@@ -165,7 +172,7 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
     { label: 'Par', value: sim.hole.par },
     { label: 'Strokes', value: sim.strokes, tone: sim.strokes > sim.hole.par ? 'bad' : 'good' },
   ],
-  onFx: (fx, api) => {
+  onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 210;
     const y = fx.y ?? 300;
     switch (fx.kind) {
@@ -190,6 +197,7 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
         api.pop(x, y - 18, 'SPLASH +1', '#bae6fd', 16);
         break;
       case 'sunk': {
+        ui.sunkAt = performance.now();
         const big = (fx.v ?? 0) >= 165;
         api.sfx(fx.text === 'HOLE IN ONE!' ? 'win' : big ? 'great' : 'good');
         api.burst(x, y, big ? '#fde047' : '#f8fafc', big ? 30 : 14, big ? 220 : 140);
@@ -249,7 +257,12 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
         g.stroke();
       }
     }
-    // cup + flag
+    // cup + flag + sunk ripple
+    const sunkAge = t - ui.sunkAt;
+    if (sunkAge >= 0 && sunkAge < 520) {
+      const sp = sunkAge / 520;
+      circle(g, sim.cup.x, sim.cup.y, GOLF_CUP_R + sp * 28, undefined, `rgba(253,224,71,${(1 - sp) * 0.85})`, 2.5);
+    }
     circle(g, sim.cup.x, sim.cup.y, GOLF_CUP_R + 2, 'rgba(255,255,255,0.35)');
     circle(g, sim.cup.x, sim.cup.y, GOLF_CUP_R, '#0a0a0a');
     if (sim.phase !== 'holed') {
@@ -315,13 +328,19 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
       circle(g, b.x, b.y, GOLF_BALL_R + 6 + pulse * 4, undefined, `rgba(255,255,255,${0.3 + pulse * 0.4})`, 1.5);
       if (sim.totalStrokes === 0) label(g, 'Pull back and release to putt', GOLF_W / 2, 612, 13, '#f8fafc', 'center', 800);
     }
-    // ball
+    // ball with dimples & rolling rotation
     if (sim.phase !== 'holed') {
       g.fillStyle = 'rgba(0,0,0,0.3)';
       g.beginPath();
       g.ellipse(b.x + 2, b.y + 3, GOLF_BALL_R, GOLF_BALL_R * 0.8, 0, 0, Math.PI * 2);
       g.fill();
       circle(g, b.x, b.y, GOLF_BALL_R, gloss(g, b.x, b.y, GOLF_BALL_R, '#ffffff', '#cbd5e1'));
+      const spin = (b.x + b.y) * 0.08;
+      g.fillStyle = 'rgba(148,163,184,0.55)';
+      for (let di = 0; di < 3; di += 1) {
+        const a = spin + (di * Math.PI * 2) / 3;
+        circle(g, b.x + Math.cos(a) * GOLF_BALL_R * 0.42, b.y + Math.sin(a) * GOLF_BALL_R * 0.42, 1.1, 'rgba(148,163,184,0.55)');
+      }
     }
     // header + card
     rrect(g, 8, 6, GOLF_W - 16, 50, 12, 'rgba(2,44,34,0.85)', 'rgba(187,247,208,0.3)');

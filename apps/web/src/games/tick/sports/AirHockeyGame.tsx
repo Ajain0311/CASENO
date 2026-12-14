@@ -15,11 +15,20 @@ import type { TickClientGame } from '../client-types';
 import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
+interface Impact {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   want: { x: number; y: number };
   sent: { x: number; y: number; at: number };
   trail: { x: number; y: number }[];
   table: HTMLCanvasElement | null;
+  impacts: Impact[];
 }
 
 const T = HOCKEY_T;
@@ -39,27 +48,27 @@ function renderTable(): HTMLCanvasElement | null {
   g.scale(s, s);
   g.fillStyle = '#070b18';
   g.fillRect(0, 0, HOCKEY_W, HOCKEY_H);
-  // rails
-  rrect(g, T.left - 14, T.top - 14, T.right - T.left + 28, T.bottom - T.top + 28, 26, '#1e293b', '#38bdf8', 2);
+  // rails with cyan/magenta neon trim
+  rrect(g, T.left - 14, T.top - 14, T.right - T.left + 28, T.bottom - T.top + 28, 26, '#131b2e', '#38bdf8', 2.2);
   const surf = g.createLinearGradient(0, T.top, 0, T.bottom);
-  surf.addColorStop(0, '#dbeafe');
-  surf.addColorStop(0.5, '#f0f9ff');
-  surf.addColorStop(1, '#dbeafe');
-  rrect(g, T.left, T.top, T.right - T.left, T.bottom - T.top, 16, surf);
+  surf.addColorStop(0, '#0c162e');
+  surf.addColorStop(0.5, '#132242');
+  surf.addColorStop(1, '#0c162e');
+  rrect(g, T.left, T.top, T.right - T.left, T.bottom - T.top, 16, surf, 'rgba(232,121,249,0.45)', 1.5);
   // air holes
-  g.fillStyle = 'rgba(100,116,139,0.25)';
+  g.fillStyle = 'rgba(148,163,184,0.16)';
   for (let y = T.top + 14; y < T.bottom; y += 18) for (let x = T.left + 14; x < T.right; x += 18) g.fillRect(x, y, 1.6, 1.6);
-  // markings
-  g.strokeStyle = 'rgba(239,68,68,0.7)';
-  g.lineWidth = 3;
+  // center & goal markings
+  g.strokeStyle = 'rgba(232,121,249,0.55)';
+  g.lineWidth = 2.5;
   g.beginPath();
   g.moveTo(T.left, HOCKEY_MID);
   g.lineTo(T.right, HOCKEY_MID);
   g.stroke();
-  circle(g, 210, HOCKEY_MID, 54, undefined, 'rgba(239,68,68,0.6)', 3);
-  circle(g, 210, HOCKEY_MID, 6, 'rgba(239,68,68,0.7)');
-  g.strokeStyle = 'rgba(37,99,235,0.6)';
-  for (const [y, a0, a1] of [[T.top, 0, Math.PI], [T.bottom, Math.PI, Math.PI * 2]] as const) {
+  circle(g, 210, HOCKEY_MID, 54, undefined, 'rgba(56,189,248,0.55)', 2.5);
+  circle(g, 210, HOCKEY_MID, 6, 'rgba(56,189,248,0.75)');
+  for (const [y, a0, a1, col] of [[T.top, 0, Math.PI, 'rgba(232,121,249,0.65)'], [T.bottom, Math.PI, Math.PI * 2, 'rgba(56,189,248,0.65)']] as const) {
+    g.strokeStyle = col;
     g.beginPath();
     g.arc(210, y, HOCKEY_GOAL_HALF + 14, a0, a1);
     g.stroke();
@@ -84,7 +93,7 @@ function drawMallet(g: CanvasRenderingContext2D, x: number, y: number, light: st
 const client: TickClientGame<AirHockeyConfig, AirHockeySim, Ui> = {
   def: AIR_HOCKEY,
   backdrop: '#070b18',
-  initUi: () => ({ want: { x: 210, y: 560 }, sent: { x: 210, y: 560, at: -1e9 }, trail: [], table: renderTable() }),
+  initUi: () => ({ want: { x: 210, y: 560 }, sent: { x: 210, y: 560, at: -1e9 }, trail: [], table: renderTable(), impacts: [] }),
   pointerDown: (_s, p, ui) => {
     ui.want = clampWant(p.x, p.y);
     return null;
@@ -113,13 +122,19 @@ const client: TickClientGame<AirHockeyConfig, AirHockeySim, Ui> = {
     const x = fx.x ?? 210;
     const y = fx.y ?? 330;
     switch (fx.kind) {
-      case 'hit':
+      case 'hit': {
+        const iNow = performance.now();
+        ui.impacts.push({ x, y, start: iNow, until: iNow + 300, color: '#38bdf8' });
         api.sfx((fx.v ?? 0) > 700 ? 'shoot' : 'hit');
         api.burst(x, y, '#38bdf8', (fx.v ?? 0) > 700 ? 10 : 4, 120);
         break;
-      case 'wall':
+      }
+      case 'wall': {
+        const iNow = performance.now();
+        ui.impacts.push({ x, y, start: iNow, until: iNow + 260, color: '#e879f9' });
         api.sfx('bounce');
         break;
+      }
       case 'goal':
         api.sfx('great');
         api.shake(7);
@@ -153,12 +168,28 @@ const client: TickClientGame<AirHockeyConfig, AirHockeySim, Ui> = {
         break;
     }
   },
-  draw: (g, sim, ui) => {
+  draw: (g, sim, ui, t) => {
     if (!ui.table) ui.table = renderTable();
     if (ui.table) g.drawImage(ui.table, 0, 0, HOCKEY_W, HOCKEY_H);
+    // Subtle animated LED rail strips.
+    const ledAlpha = 0.35 + 0.25 * Math.sin(t / 280);
+    g.fillStyle = `rgba(56, 189, 248, ${ledAlpha})`;
+    g.fillRect(T.left - 8, T.top + 30, 3, HOCKEY_H - T.top * 2 - 60);
+    g.fillStyle = `rgba(232, 121, 249, ${ledAlpha})`;
+    g.fillRect(T.right + 5, T.top + 30, 3, HOCKEY_H - T.top * 2 - 60);
     // score watermark
-    label(g, String(sim.aiGoals), 210, HOCKEY_MID - 90, 64, 'rgba(217,70,239,0.16)', 'center', 900);
-    label(g, String(sim.myGoals), 210, HOCKEY_MID + 90, 64, 'rgba(14,165,233,0.18)', 'center', 900);
+    label(g, String(sim.aiGoals), 210, HOCKEY_MID - 90, 64, 'rgba(217,70,239,0.22)', 'center', 900);
+    label(g, String(sim.myGoals), 210, HOCKEY_MID + 90, 64, 'rgba(56,189,248,0.24)', 'center', 900);
+    // collision shockwave rings
+    for (let i = ui.impacts.length - 1; i >= 0; i -= 1) {
+      const imp = ui.impacts[i]!;
+      if (t >= imp.until) {
+        ui.impacts.splice(i, 1);
+        continue;
+      }
+      const rt = (t - imp.start) / (imp.until - imp.start);
+      circle(g, imp.x, imp.y, 8 + rt * 26, undefined, imp.color, 2 * (1 - rt));
+    }
     // puck trail
     const p = sim.puck;
     ui.trail.push({ x: p.x, y: p.y });
@@ -174,15 +205,15 @@ const client: TickClientGame<AirHockeyConfig, AirHockeySim, Ui> = {
     g.beginPath();
     g.ellipse(p.x + 2, p.y + 4, HOCKEY_PUCK_R, HOCKEY_PUCK_R * 0.85, 0, 0, Math.PI * 2);
     g.fill();
-    circle(g, p.x, p.y, HOCKEY_PUCK_R, gloss(g, p.x, p.y, HOCKEY_PUCK_R, '#475569', '#0f172a'));
+    circle(g, p.x, p.y, HOCKEY_PUCK_R, gloss(g, p.x, p.y, HOCKEY_PUCK_R, '#f8fafc', '#94a3b8'));
     circle(g, p.x, p.y, HOCKEY_PUCK_R - 3, undefined, sp > 700 ? '#fde047' : '#38bdf8', 2);
     // target ghost for the player's mallet
-    circle(g, ui.want.x, ui.want.y, 6, undefined, 'rgba(14,165,233,0.45)', 1.5);
+    circle(g, ui.want.x, ui.want.y, 6, undefined, 'rgba(56,189,248,0.55)', 1.5);
     if (sim.phase === 'goal') {
       rrect(g, 110, HOCKEY_MID - 26, 200, 52, 14, 'rgba(2,6,23,0.8)', '#38bdf8', 2);
       label(g, `${sim.myGoals}  :  ${sim.aiGoals}`, 210, HOCKEY_MID, 26, '#f8fafc', 'center', 900);
     } else if (sim.elapsedMs < 2500 && sim.myGoals + sim.aiGoals === 0) {
-      label(g, 'Drag your mallet · score in the top slot', 210, HOCKEY_MID + 140, 13, 'rgba(15,23,42,0.7)', 'center', 800);
+      label(g, 'Drag your mallet · score in the top slot', 210, HOCKEY_MID + 140, 13, 'rgba(226,232,240,0.8)', 'center', 800);
     }
   },
 };

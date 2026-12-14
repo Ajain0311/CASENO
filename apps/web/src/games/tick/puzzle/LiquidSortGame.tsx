@@ -165,6 +165,11 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
       const left = x - TUBE_W / 2 + sx;
       const tube = sim.tubes[i]!;
       g.globalAlpha = intro;
+      // Soft contact shadow below tube
+      g.fillStyle = 'rgba(0,0,0,0.36)';
+      g.beginPath();
+      g.ellipse(x + sx, y + TUBE_H + 5, TUBE_W * 0.44, 5, 0, 0, Math.PI * 2);
+      g.fill();
       // liquid
       const base = y + TUBE_H - 8;
       g.save();
@@ -191,21 +196,24 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
         g.fillRect(left + 4, yy, TUBE_W - 8, hgt + 0.5);
         g.globalAlpha = intro;
         if (k === units.length - 1 && hgt > 3) {
-          g.fillStyle = 'rgba(255,255,255,0.35)';
+          g.fillStyle = 'rgba(255,255,255,0.4)';
           g.beginPath();
-          g.ellipse(x + sx, yy + 1, (TUBE_W - 10) / 2, 3, 0, 0, Math.PI * 2);
+          g.ellipse(x + sx, yy + 1 + Math.sin(t / 160 + i) * 0.8, (TUBE_W - 10) / 2, 3.2, 0, 0, Math.PI * 2);
           g.fill();
         }
       });
       g.restore();
-      // glass
+      // glass + flared top lip + dual edge reflections
       g.beginPath();
       g.roundRect(left, y, TUBE_W, TUBE_H, [6, 6, TUBE_W / 2, TUBE_W / 2]);
-      g.strokeStyle = ui.sel === i ? '#fde68a' : ui.kb && ui.cur === i ? '#7dd3fc' : 'rgba(203,213,225,0.55)';
+      g.strokeStyle = ui.sel === i ? '#fde68a' : ui.kb && ui.cur === i ? '#7dd3fc' : 'rgba(203,213,225,0.65)';
       g.lineWidth = ui.sel === i || (ui.kb && ui.cur === i) ? 3 : 2;
       g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.08)';
-      g.fillRect(left + 7, y + 10, 5, TUBE_H - 30);
+      rrect(g, left - 3, y - 3, TUBE_W + 6, 6, 3, 'rgba(255,255,255,0.14)', 'rgba(226,232,240,0.45)', 1);
+      g.fillStyle = 'rgba(255,255,255,0.12)';
+      g.fillRect(left + 6, y + 8, 5, TUBE_H - 28);
+      g.fillStyle = 'rgba(255,255,255,0.06)';
+      g.fillRect(left + TUBE_W - 9, y + 12, 3, TUBE_H - 34);
       const full = tube.length === LIQUID_SORT_CAP && tube.every((c) => c === tube[0]);
       if (full) {
         const da = ui.doneAt.get(i);

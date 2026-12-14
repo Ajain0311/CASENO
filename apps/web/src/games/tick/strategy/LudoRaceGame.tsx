@@ -51,6 +51,7 @@ interface Ui {
   rollAt: number;
   gameKey: number;
   resultAt: number;
+  homeAt: number;
 }
 
 const px = (c: number) => BX + c * CS + CS / 2;
@@ -140,14 +141,14 @@ function boardImage(): HTMLCanvasElement {
   const g = c.getContext('2d')!;
   g.scale(2, 2);
   const S = CS * 15;
-  rrect(g, 0, 0, S, S, 16, '#0b1024');
-  // bases
+  rrect(g, 0, 0, S, S, 16, '#0b1024', '#eab308', 2);
+  // bases with ornamental inner trim
   BASE_ORIGIN.forEach(([bc, br], p) => {
     const grd = g.createLinearGradient(bc * CS, br * CS, (bc + 6) * CS, (br + 6) * CS);
     grd.addColorStop(0, COLORS[p]!);
     grd.addColorStop(1, DARK[p]!);
-    rrect(g, bc * CS + 3, br * CS + 3, CS * 6 - 6, CS * 6 - 6, 14, grd);
-    rrect(g, bc * CS + CS - 4, br * CS + CS - 4, CS * 4 + 8, CS * 4 + 8, 12, 'rgba(11,16,36,0.85)');
+    rrect(g, bc * CS + 3, br * CS + 3, CS * 6 - 6, CS * 6 - 6, 14, grd, 'rgba(255,255,255,0.28)', 1.2);
+    rrect(g, bc * CS + CS - 4, br * CS + CS - 4, CS * 4 + 8, CS * 4 + 8, 12, 'rgba(11,16,36,0.88)', 'rgba(253,224,71,0.22)', 1);
     for (const [sc, sr] of BASE_SPOTS) {
       g.beginPath();
       g.arc((bc + sc - 0.5) * CS + CS / 2, (br + sr - 0.5) * CS + CS / 2, CS * 0.42, 0, Math.PI * 2);
@@ -196,7 +197,7 @@ function boardImage(): HTMLCanvasElement {
 const client: TickClientGame<LudoRaceConfig, LudoRaceSim, Ui> = {
   def: LUDO_RACE,
   backdrop: '#060a1a',
-  initUi: (sim) => ({ disp: sim.tokens.map((t) => [...t]), stepAt: 0, rollSeen: 0, rollAt: 0, gameKey: 0, resultAt: 0 }),
+  initUi: (sim) => ({ disp: sim.tokens.map((t) => [...t]), stepAt: 0, rollSeen: 0, rollAt: 0, gameKey: 0, resultAt: 0, homeAt: -1e9 }),
   pointerDown: (sim, p) => {
     if (sim.turn !== 0) return null;
     if (sim.phase === 'roll' && (hit(BTN_ROLL, p.x, p.y) || hit({ x: DIE.x, y: DIE.y, w: DIE.s, h: DIE.s }, p.x, p.y))) return [0];
@@ -230,7 +231,7 @@ const client: TickClientGame<LudoRaceConfig, LudoRaceSim, Ui> = {
     { label: 'Captures', value: sim.captures, tone: 'good' },
     { label: 'Wins', value: sim.wins },
   ],
-  onFx: (fx, api) => {
+  onFx: (fx, api, _sim, ui) => {
     if (fx.kind === 'roll') api.sfx(fx.v === 6 ? 'coin' : 'tick');
     else if (fx.kind === 'move') api.sfx(fx.x === 0 ? 'tap' : 'drop');
     else if (fx.kind === 'capture') {
@@ -245,6 +246,7 @@ const client: TickClientGame<LudoRaceConfig, LudoRaceSim, Ui> = {
         api.burst(px(cc), py(rr), COLORS[0]!, 18, 160);
       } else api.sfx('hit');
     } else if (fx.kind === 'home') {
+      ui.homeAt = performance.now();
       if (fx.x === 0) {
         api.sfx('level');
         api.pop(px(7), py(7) - 20, '+100', '#a5f3fc', 20);
@@ -270,7 +272,13 @@ const client: TickClientGame<LudoRaceConfig, LudoRaceSim, Ui> = {
       label(g, `${home}/${sim.tokens[p]!.length}`, x + 28, 47, 13, '#e2e8f0', 'center', 800);
     }
 
+    rrect(g, BX - 8, BY - 8, CS * 15 + 16, CS * 15 + 16, 18, '#3b1c0c', '#eab308', 2);
     g.drawImage(boardImage(), BX, BY, CS * 15, CS * 15);
+    const homeAge = now - ui.homeAt;
+    if (homeAge >= 0 && homeAge < 480) {
+      const hp = homeAge / 480;
+      circle(g, BX + CS * 7.5, BY + CS * 7.5, 14 + hp * 38, undefined, `rgba(253,224,71,${(1 - hp) * 0.85})`, 2.5);
+    }
 
     // animate displayed progress one square at a time
     if (ui.gameKey !== sim.gameIndex || ui.disp.length !== sim.tokens.length || ui.disp[0]!.length !== sim.tokens[0]!.length) {
@@ -306,7 +314,9 @@ const client: TickClientGame<LudoRaceConfig, LudoRaceSim, Ui> = {
         const n = seen.get(key) ?? 0;
         seen.set(key, n + 1);
         const off = n * 4;
-        token(g, px(cc) + off, py(rr) - off, p, p === 0 ? String(k + 1) : '', p === 0 && opts.includes(k), now);
+        const stepping = d !== sim.tokens[p]![k]!;
+        const hop = stepping ? Math.abs(Math.sin(((now - ui.stepAt) / STEP_MS) * Math.PI)) * 5 : 0;
+        token(g, px(cc) + off, py(rr) - off - hop, p, p === 0 ? String(k + 1) : '', p === 0 && opts.includes(k), now);
       });
     }
 
