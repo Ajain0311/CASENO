@@ -1,64 +1,117 @@
+import { useMemo } from 'react';
 import {
   ArrowRight,
   Clock,
   Coins,
-  Gamepad2,
   Heart,
+  History,
+  LayoutGrid,
   Megaphone,
   RotateCcw,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
-import { GAME_ART } from '@/components/player/GameCard';
 import { Link } from 'react-router-dom';
 import type { PlayerGameCardDto } from '@caseno/shared';
-import { GameCard } from '@/components/player/GameCard';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/primitives';
 import { ErrorState } from '@/components/ui/states';
-import { usePlayerHomeQuery, useTogglePlayerFavoriteMutation } from '@/hooks/usePlayer';
+import { FeaturedSpotlight } from '@/components/player/lobby/FeaturedSpotlight';
+import { GameBrowser } from '@/components/player/lobby/GameBrowser';
+import { GameGridSkeleton } from '@/components/player/lobby/GameGrid';
+import { GameRail } from '@/components/player/lobby/GameRail';
+import { LOBBY_CATALOG_QUERY, formatRelativeTime } from '@/components/player/lobby/lobby-utils';
+import { useFavoriteToggle } from '@/components/player/lobby/useFavoriteToggle';
+import { useLobbyFilters } from '@/components/player/lobby/useLobbyFilters';
+import {
+  usePlayerGameStatsQuery,
+  usePlayerGamesQuery,
+  usePlayerHomeQuery,
+} from '@/hooks/usePlayer';
 import { ApiClientError } from '@/services/api-client';
 import { formatCoinAmount } from '@/services/coins.service';
 
+const RAIL_LIMIT = 12;
+
+const quickLinkClass =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]';
+
+function LobbySkeleton() {
+  return (
+    <div className="space-y-8" role="status" aria-label="Loading lobby">
+      <div className="h-24 w-full animate-pulse rounded-[var(--radius-lg)] bg-[var(--bg-surface-muted)]" />
+      <div className="h-[300px] w-full animate-pulse rounded-[var(--radius-lg)] bg-[var(--bg-surface-muted)] sm:h-[340px] lg:h-[380px]" />
+      <GameGridSkeleton count={5} />
+      <span className="sr-only">Loading your lobby…</span>
+    </div>
+  );
+}
+
 export function PlayerLobbyPage() {
   const homeQuery = usePlayerHomeQuery();
-  const favoriteMutation = useTogglePlayerFavoriteMutation();
+  const catalogQuery = usePlayerGamesQuery(LOBBY_CATALOG_QUERY);
+  const statsQuery = usePlayerGameStatsQuery();
+  const filtersController = useLobbyFilters();
+  const favorites = useFavoriteToggle();
 
-  const handleToggleFavorite = (game: PlayerGameCardDto) => {
-    void favoriteMutation.mutate({
-      gameId: game.id,
-      nextFavorite: !game.isFavorite,
-    });
-  };
+  const catalog = catalogQuery.data?.items;
 
-  if (homeQuery.isLoading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-40 w-full rounded-[var(--radius-lg)]" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-60 w-full" />
-          <Skeleton className="h-60 w-full" />
-          <Skeleton className="h-60 w-full" />
-        </div>
-      </div>
-    );
-  }
+  const catalogById = useMemo(
+    () => new Map((catalog ?? []).map((game) => [game.id, game])),
+    [catalog],
+  );
+
+  const recentlyPlayed = useMemo(() => {
+    if (!statsQuery.data) return [];
+    return statsQuery.data
+      .filter((s) => s.lastPlayedAt)
+      .sort((a, b) => Date.parse(b.lastPlayedAt!) - Date.parse(a.lastPlayedAt!))
+      .map((s) => catalogById.get(s.gameId))
+      .filter((g): g is PlayerGameCardDto => Boolean(g))
+      .slice(0, RAIL_LIMIT);
+  }, [statsQuery.data, catalogById]);
+
+  const lastPlayedById = useMemo(
+    () => new Map((statsQuery.data ?? []).map((s) => [s.gameId, s.lastPlayedAt])),
+    [statsQuery.data],
+  );
+
+  const favoriteGames = useMemo(
+    () => (catalog ?? []).filter((g) => g.isFavorite).slice(0, RAIL_LIMIT),
+    [catalog],
+  );
+
+  const newArrivals = useMemo(
+    () =>
+      [...(catalog ?? [])]
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .slice(0, RAIL_LIMIT),
+    [catalog],
+  );
+
+  // Only games the administrator actually featured; prefer catalog copies (live favourite state).
+  const spotlightGames = useMemo(
+    () => (homeQuery.data?.featuredGames ?? []).map((g) => catalogById.get(g.id) ?? g),
+    [homeQuery.data?.featuredGames, catalogById],
+  );
+
+  const captionForRecent = useMemo(
+    () => (game: PlayerGameCardDto) => {
+      const at = lastPlayedById.get(game.id);
+      return at ? `Played ${formatRelativeTime(at)}` : undefined;
+    },
+    [lastPlayedById],
+  );
+
+  if (homeQuery.isLoading) return <LobbySkeleton />;
 
   if (homeQuery.isError || !homeQuery.data) {
     return (
       <ErrorState
-        title="Player Home Unavailable"
+        title="Lobby unavailable"
         message={
           homeQuery.error instanceof ApiClientError
             ? homeQuery.error.message
-            : 'Unable to load your Player lobby right now.'
+            : 'We could not load your lobby right now. Check your connection and try again.'
         }
         onRetry={() => void homeQuery.refetch()}
       />
@@ -67,317 +120,195 @@ export function PlayerLobbyPage() {
 
   const data = homeQuery.data;
   const sym = data.coinSymbol;
+  const sections = data.homeSections;
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-hero)] p-5 sm:p-7">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="neutral">Free-Play Player Portal</Badge>
-              {data.maintenanceMode && (
-                <Badge variant="warning">Scheduled Maintenance Active</Badge>
-              )}
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+    <div className="space-y-8 sm:space-y-10">
+      {/* Welcome + wallet summary */}
+      <section
+        aria-labelledby="lobby-welcome"
+        className="relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-hero)] p-4 sm:p-6"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,var(--player-border-glow),transparent_70%)]"
+        />
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-1.5">
+            {data.maintenanceMode && (
+              <Badge variant="warning" className="mb-1">
+                Scheduled maintenance active
+              </Badge>
+            )}
+            <h1
+              id="lobby-welcome"
+              className="truncate text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"
+            >
               Welcome back, {data.player.displayName}
             </h1>
-            <p className="max-w-xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
+            <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
               {data.branding.nonMonetaryNotice}
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <Button asChild size="sm">
-                <Link to="/player/games">
-                  <Gamepad2 className="h-4 w-4" />
-                  Explore Games ({data.allGamesCount})
-                </Link>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/player/game-history">
-                  Game History
-                </Link>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link to="/player/coin-returns/new">
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Request Coin Return
-                </Link>
-              </Button>
-            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:min-w-[320px]">
-            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                <Coins className="h-3.5 w-3.5 text-[var(--accent-player)]" />
-                Available {sym}
-              </p>
-              <p className="mt-1 font-mono text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-                {formatCoinAmount(data.wallet.availableBalance)}
-              </p>
-              <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                Spendable points
-              </p>
-            </div>
-            <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
-              <p className="text-[11px] font-medium text-[var(--text-secondary)]">
-                Reserved {sym}
-              </p>
-              <p className="mt-1 font-mono text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-                {formatCoinAmount(data.wallet.reservedBalance)}
-              </p>
-              <Link
-                to="/player/wallet"
-                className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-[var(--player-accent-electric)] hover:underline"
-              >
-                Wallet Details <ArrowRight className="h-3 w-3" />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:shrink-0">
+            <Link
+              to="/player/wallet"
+              className="group flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--player-surface-interactive)] text-[var(--status-gold)]">
+                <Coins className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[11px] font-medium text-[var(--text-muted)]">
+                  Available {sym}
+                </span>
+                <span className="block font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                  {formatCoinAmount(data.wallet.availableBalance)}
+                </span>
+              </span>
+              <span className="ml-auto border-l border-[var(--border-subtle)] pl-3 text-right">
+                <span className="block text-[11px] font-medium text-[var(--text-muted)]">Reserved</span>
+                <span className="block font-mono text-sm font-semibold tabular-nums text-[var(--text-secondary)]">
+                  {formatCoinAmount(data.wallet.reservedBalance)}
+                </span>
+              </span>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform motion-safe:group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+              <span className="sr-only">Open wallet details</span>
+            </Link>
+            <nav aria-label="Quick links" className="flex flex-wrap gap-2">
+              <Link to="/player/game-history" className={quickLinkClass}>
+                <History className="h-4 w-4" aria-hidden="true" />
+                History
               </Link>
-            </div>
+              <Link to="/player/coin-returns/new" className={quickLinkClass}>
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Coin return
+              </Link>
+            </nav>
           </div>
         </div>
       </section>
 
-      {data.featuredGames[0] ? (
-        <section
-          aria-label="Featured Arcade Spotlight"
-          className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12">
-            <div className="relative aspect-[16/9] lg:col-span-7 lg:aspect-auto lg:min-h-[240px]">
-              <img
-                src={
-                  data.featuredGames[0].thumbnailRef ??
-                  (GAME_ART[data.featuredGames[0].slug] ?? '/artwork/ocean-hunter-banner.svg')
-                }
-                alt={`${data.featuredGames[0].name} featured banner`}
-                loading="lazy"
-                className="h-full w-full object-cover"
-              />
+      {data.lobbyEnabled && sections.showFeatured && spotlightGames.length > 0 && (
+        <FeaturedSpotlight games={spotlightGames} />
+      )}
+
+      {sections.showAnnouncements && (data.bannerAnnouncement || data.announcements.length > 0) && (
+        <section aria-label="Platform announcements" className="space-y-2.5">
+          {data.bannerAnnouncement && (
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-sm">
+              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+              <p className="text-[var(--text-primary)]">{data.bannerAnnouncement}</p>
             </div>
-            <div className="flex flex-col justify-between gap-4 p-5 sm:p-6 lg:col-span-5">
-              <div className="space-y-2">
+          )}
+          {data.announcements.map((ann) => (
+            <article
+              key={ann.id}
+              className="flex items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
+            >
+              <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="success">Featured Arcade</Badge>
-                  <Badge variant="neutral">
-                    {data.featuredGames[0].categoryName ?? data.featuredGames[0].category}
+                  <Badge
+                    variant={
+                      ann.severity === 'MAINTENANCE'
+                        ? 'warning'
+                        : ann.severity === 'NOTICE'
+                          ? 'success'
+                          : 'neutral'
+                    }
+                  >
+                    {ann.severity}
                   </Badge>
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">{ann.title}</h2>
                 </div>
-                <h2 className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
-                  {data.featuredGames[0].name}
-                </h2>
-                <p className="text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-                  {data.featuredGames[0].description}
-                </p>
+                <p className="text-sm text-[var(--text-secondary)]">{ann.body}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button asChild size="sm">
-                  <Link to={`/player/games/${data.featuredGames[0].slug}`}>
-                    <Gamepad2 className="h-4 w-4" />
-                    Play {data.featuredGames[0].name}
-                  </Link>
-                </Button>
-                <Button asChild size="sm" variant="outline">
-                  <Link to="/player/achievements">Achievements</Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {data.homeSections.showAnnouncements &&
-        (data.bannerAnnouncement || data.announcements.length > 0) && (
-          <section aria-label="Platform announcements" className="space-y-2.5">
-            {data.bannerAnnouncement && (
-              <div className="flex items-start gap-2.5 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-xs">
-                <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-[var(--player-accent-electric)]" />
-                <p className="text-[var(--text-primary)]">{data.bannerAnnouncement}</p>
-              </div>
-            )}
-            {data.announcements.map((ann) => (
-              <div
-                key={ann.id}
-                className="flex items-start justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant={
-                        ann.severity === 'MAINTENANCE'
-                          ? 'warning'
-                          : ann.severity === 'NOTICE'
-                            ? 'success'
-                            : 'neutral'
-                      }
-                    >
-                      {ann.severity}
-                    </Badge>
-                    <h2 className="text-xs font-semibold text-[var(--text-primary)] sm:text-sm">
-                      {ann.title}
-                    </h2>
-                  </div>
-                  <p className="text-xs text-[var(--text-secondary)]">{ann.body}</p>
-                </div>
-                <span className="shrink-0 text-[10px] text-[var(--text-muted)]">
-                  {new Date(ann.createdAt).toLocaleDateString()}
-                </span>
-              </div>
-            ))}
-          </section>
-        )}
-
-      {data.homeSections.showCategories && data.categories.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold tracking-tight sm:text-lg">
-              Game Categories
-            </h2>
-            <Link
-              to="/player/games"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--player-accent-electric)] hover:underline"
-            >
-              Browse All Games <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
-            {data.categories.map((cat) => (
-              <Link
-                key={cat.id}
-                to={`/player/games?category=${encodeURIComponent(cat.slug)}`}
-                className="flex flex-col justify-between rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)] p-3 transition-colors hover:border-[var(--player-accent-electric)]"
-              >
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  {cat.name}
-                </span>
-                <span className="mt-2 font-mono text-[11px] text-[var(--text-muted)]">
-                  {cat.gameCount ?? 0} title{cat.gameCount === 1 ? '' : 's'}
-                </span>
-              </Link>
-            ))}
-          </div>
+              <time dateTime={ann.createdAt} className="shrink-0 text-[11px] text-[var(--text-muted)]">
+                {new Date(ann.createdAt).toLocaleDateString()}
+              </time>
+            </article>
+          ))}
         </section>
       )}
 
-      {!data.lobbyEnabled && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ShieldAlert className="h-4 w-4 text-[var(--status-warning)]" />
-              Game Lobby Currently Paused
-            </CardTitle>
-            <CardDescription>
-              The administrator has temporarily paused game browsing. Wallet and coin return functions remain accessible.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      )}
-
-      {data.lobbyEnabled && data.homeSections.showFeatured && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight sm:text-lg">
-              <Sparkles className="h-4 w-4 text-[var(--player-accent-electric)]" />
-              Featured Games
+      {!data.lobbyEnabled ? (
+        <section
+          aria-labelledby="lobby-paused"
+          className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5"
+        >
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
+          <div className="space-y-1">
+            <h2 id="lobby-paused" className="text-base font-semibold text-[var(--text-primary)]">
+              Game lobby paused
             </h2>
-            <Link
-              to="/player/games?featuredOnly=true"
-              className="text-xs text-[var(--player-accent-electric)] hover:underline"
-            >
-              View featured
-            </Link>
+            <p className="text-sm text-[var(--text-secondary)]">
+              Game browsing is temporarily paused by the administrator. Your wallet and coin return
+              pages remain available.
+            </p>
           </div>
-          {data.featuredGames.length === 0 ? (
-            <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border-subtle)] p-6 text-center text-xs text-[var(--text-secondary)]">
-              No featured games have been selected by the administrator yet. Browse the full catalog in Games.
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {data.featuredGames.map((game) => (
-                <GameCard
-                  key={game.id}
-                  game={game}
-                  onToggleFavorite={handleToggleFavorite}
-                  favoritePending={favoriteMutation.isPending}
-                />
-              ))}
-            </div>
+        </section>
+      ) : (
+        <>
+          {sections.showRecentlyPlayed && (
+            <GameRail
+              title="Recently played"
+              icon={<Clock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />}
+              games={recentlyPlayed}
+              loading={(statsQuery.isLoading || catalogQuery.isLoading) && recentlyPlayed.length === 0}
+              action={recentlyPlayed.length > 0 ? { to: '/player/game-history', label: 'History' } : undefined}
+              captionFor={captionForRecent}
+              onToggleFavorite={favorites.toggle}
+              isFavoritePending={favorites.isPending}
+              emptyMessage={
+                statsQuery.isError
+                  ? undefined
+                  : 'Games you play will appear here so you can jump straight back in.'
+              }
+            />
           )}
-        </section>
-      )}
 
-      {data.lobbyEnabled && data.homeSections.showFavorites && data.favoriteGames.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight sm:text-lg">
-              <Heart className="h-4 w-4 text-[var(--status-danger)]" />
-              Your Favorites
-            </h2>
-            <Link
-              to="/player/favorites"
-              className="text-xs text-[var(--player-accent-electric)] hover:underline"
-            >
-              Manage favorites
-            </Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.favoriteGames.map((game) => (
-              <GameCard
-                key={game.id}
-                game={game}
-                onToggleFavorite={handleToggleFavorite}
-                favoritePending={favoriteMutation.isPending}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {data.lobbyEnabled && data.homeSections.showNewGames && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold tracking-tight sm:text-lg">
-              Catalog Highlights
-            </h2>
-            <Link
-              to="/player/games"
-              className="text-xs text-[var(--player-accent-electric)] hover:underline"
-            >
-              View all ({data.allGamesCount})
-            </Link>
-          </div>
-          {data.newGames.length === 0 ? (
-            <div className="rounded-[var(--radius-lg)] border border-dashed border-[var(--border-subtle)] p-6 text-center text-xs text-[var(--text-secondary)]">
-              No games are currently enabled in the catalog. Check back once your Super Admin publishes titles.
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {data.newGames.map((game) => (
-                <GameCard
-                  key={game.id}
-                  game={game}
-                  onToggleFavorite={handleToggleFavorite}
-                  favoritePending={favoriteMutation.isPending}
-                />
-              ))}
-            </div>
+          {sections.showFavorites && favoriteGames.length > 0 && (
+            <GameRail
+              title="Your favourites"
+              icon={<Heart className="h-4 w-4 fill-current text-[var(--status-danger)]" aria-hidden="true" />}
+              games={favoriteGames}
+              action={{ to: '/player/favorites', label: 'See all' }}
+              onToggleFavorite={favorites.toggle}
+              isFavoritePending={favorites.isPending}
+            />
           )}
-        </section>
-      )}
 
-      {data.homeSections.showRecentlyPlayed && (
-        <section className="rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-[var(--text-muted)]" />
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                Recently Played
-              </h2>
-            </div>
-          </div>
-          <p className="mt-2 text-xs text-[var(--text-secondary)]">
-            No play history yet. Completed server-authoritative free-play rounds will appear here automatically.
-          </p>
-        </section>
+          {sections.showNewGames && newArrivals.length > 0 && (
+            <GameRail
+              title="New arrivals"
+              icon={<Sparkles className="h-4 w-4 text-[var(--status-gold)]" aria-hidden="true" />}
+              games={newArrivals}
+              action={{ to: '/player/games?sort=newest', label: 'See all' }}
+              onToggleFavorite={favorites.toggle}
+              isFavoritePending={favorites.isPending}
+            />
+          )}
+
+          <GameBrowser
+            title="All games"
+            titleIcon={<LayoutGrid className="h-5 w-5 text-[var(--text-muted)]" aria-hidden="true" />}
+            games={catalog}
+            totalItems={catalogQuery.data?.pagination?.totalItems}
+            isLoading={catalogQuery.isLoading}
+            isError={catalogQuery.isError}
+            error={catalogQuery.error}
+            onRetry={() => void catalogQuery.refetch()}
+            categories={data.categories}
+            showCategories={sections.showCategories}
+            controller={filtersController}
+            onToggleFavorite={favorites.toggle}
+            isFavoritePending={favorites.isPending}
+          />
+        </>
       )}
     </div>
   );

@@ -31,7 +31,8 @@
     "verify:phase5": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase5.ts",
     "verify:phase6": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase6.ts",
     "verify:phase7": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase7.ts",
-    "verify:phase8": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase8.ts"
+    "verify:phase8": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase8.ts",
+    "verify:games": "pnpm --filter @caseno/api exec tsx src/scripts/verify-games.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3"

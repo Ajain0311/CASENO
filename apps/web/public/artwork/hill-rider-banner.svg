@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-labelledby="title">
+  <title id="title">Hill Rider</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#222340"/><stop offset=".72" stop-color="#c57f7e"/><stop offset="1" stop-color="#f8bd91"/></linearGradient>
+    <linearGradient id="land" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#aa796b"/><stop offset="1" stop-color="#28283f"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffd2a2" stop-opacity=".7"/><stop offset="1" stop-color="#ffd2a2" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#sky)"/>
+  <circle cx="503" cy="98" r="98" fill="url(#glow)"/><circle cx="503" cy="98" r="39" fill="#ffe0a4"/>
+  <path d="m0 168 46-27 66 19 64-51 25 23 49-65 48 60 43 10 62-38 54 45 32-20 67 32 84-21v265H0z" fill="#7c6385"/>
+  <path d="m0 197 69-23 43 16 72-35 44 14 46-18 69 45 45-19 78 27 49-36 40 17 85-14v229H0z" fill="#5f536f"/>
+  <path d="M0 285c63 9 110-13 157-57 42-39 76-51 106-39 38 14 62 73 119 79 67 8 158-43 258-79v211H0z" fill="url(#land)" stroke="#efb585" stroke-width="5"/>
+  <path d="M8 315c98 3 142-52 187-80 45-27 63-19 105 10m78 48c82 12 166-44 242-58M74 342c40-4 91-27 118-47m267 32 98-39" fill="none" stroke="#aa7378" stroke-opacity=".81" stroke-width="3" stroke-dasharray="21 12"/>
+  <g transform="translate(306 164) rotate(17)">
+    <g fill="#25263f" stroke="#45446a" stroke-width="3"><circle cx="-31" cy="3" r="18"/><circle cx="31" cy="3" r="18"/></g>
+    <g fill="none" stroke="#b7a3bf" stroke-width="2.5"><circle cx="-31" cy="3" r="12"/><circle cx="31" cy="3" r="12"/><path d="M-31-9v24m-12-12h24M31-9v24m-12-12h24"/></g>
+    <path d="m-31 3 16-17h31L1 0zm47-17L31 3 14-29" fill="none" stroke="#99e9c3" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+    <path d="M-18-19h18" stroke="#292944" stroke-width="6" stroke-linecap="round"/>
+    <rect x="-11" y="-16" width="19" height="12" rx="4" fill="#f2a77f"/>
+    <path d="m-17-18 10-15 21 10" fill="none" stroke="#e7cba1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="-1" cy="-42" r="10" fill="#fbb284" stroke="#2a344e" stroke-width="3"/><path d="M3-43h7" stroke="#435576" stroke-width="4"/>
+  </g>
+  <g opacity=".75" fill="#fbc59b"><circle cx="203" cy="189" r="4"/><circle cx="190" cy="194" r="3"/><circle cx="176" cy="201" r="2"/></g>
+  <text x="320" y="356" fill="#fff3dc" font-family="system-ui,sans-serif" text-anchor="middle" font-size="50" font-weight="850" letter-spacing="2">HILL RIDER</text>
+</svg>

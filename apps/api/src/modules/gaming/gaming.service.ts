@@ -16,6 +16,7 @@ import type {
 } from '@caseno/shared';
 import {
   ALLOWED_GAME_SESSION_TRANSITIONS,
+  buildEngineInitPayload,
   getRegisteredGameEngine,
   isRegisteredGameEngine,
   normalizeDifficultyLabel,
@@ -27,11 +28,11 @@ import {
   type OceanHunterConfig,
 } from '@caseno/shared/gaming';
 import {
-  perGameCompletionSchemas,
   type CompleteGameSessionInput,
   type ListPlayerGameHistoryQuery,
   type StartGameSessionInput,
 } from '@caseno/validation';
+import { resolveCompletionSchema } from './engine-schemas.js';
 import type { AuthContext } from '../../types/express.js';
 import type { RequestActorMeta } from '../../utils/account-helpers.js';
 import {
@@ -173,42 +174,6 @@ function toGameSessionDto(row: {
     validationStatus: row.validationStatus as GameResultValidationStatus,
     createdAt: row.createdAt.toISOString(),
   };
-}
-
-function buildEngineInitPayload(
-  engineKey: GameEngineId,
-  _initSeed: string,
-  configSnapshot: Record<string, unknown>,
-): Record<string, unknown> {
-  switch (engineKey) {
-    case 'ocean-hunter': {
-      const cfg = configSnapshot as unknown as OceanHunterConfig;
-      return {
-        practiceCreditsPerSession: cfg.practiceCreditsPerSession,
-        sessionDurationSeconds: cfg.sessionDurationSeconds,
-        maxLevels: cfg.maxLevels,
-        bossEnabled: cfg.bossEnabled,
-        speciesCount: Array.isArray(cfg.fishSpecies) ? cfg.fishSpecies.length : 0,
-      };
-    }
-    case 'nova-raid':
-      return {
-        sessionDurationSeconds: configSnapshot.sessionDurationSeconds,
-        startLives: configSnapshot.startLives,
-        startBombs: configSnapshot.startBombs,
-      };
-    case 'disc-duel':
-      return {
-        sessionDurationSeconds: configSnapshot.sessionDurationSeconds,
-        aiDepth: configSnapshot.aiDepth,
-      };
-    case 'fruit-catch':
-    case 'brick-blitz':
-      return {
-        sessionDurationSeconds: configSnapshot.sessionDurationSeconds,
-        startLives: configSnapshot.startLives,
-      };
-  }
 }
 
 export function readCompetitiveSettings(
@@ -537,11 +502,7 @@ export async function startPlayerGameSession(
         }
       }
 
-      const initPayload = buildEngineInitPayload(
-        resolvedEngineKey,
-        initSeed,
-        effectiveConfigSnapshot,
-      );
+      const initPayload = buildEngineInitPayload(resolvedEngineKey, effectiveConfigSnapshot);
 
       // Server-side sessionCooldown and dailyEntryLimit apply ONLY to competitive sessions (never practice)
       let playerWalletId: string | null = null;
@@ -1007,7 +968,7 @@ export async function completePlayerGameSession(
   }
   const engineKey = owned.engineKey;
 
-  const payloadSchema = perGameCompletionSchemas[engineKey];
+  const payloadSchema = resolveCompletionSchema(engineKey);
   if (!payloadSchema) {
     throw new ValidationAppError('No validation schema registered for this game.');
   }

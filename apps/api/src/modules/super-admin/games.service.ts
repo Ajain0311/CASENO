@@ -1,4 +1,5 @@
 import { ensureDefaultGamesCatalog } from '../gaming/catalog-seed.service.js';
+import { resolveGameConfigSchema } from '../gaming/engine-schemas.js';
 import type { Prisma } from '@prisma/client';
 import type {
   AnnouncementSeverity,
@@ -18,7 +19,6 @@ import {
   normalizeDifficultyLabel,
 } from '@caseno/shared/gaming';
 import {
-  perGameConfigSchemas,
   type CreateAnnouncementInput,
   type CreateGameCatalogInput,
   type CreateGameCategoryInput,
@@ -147,6 +147,9 @@ export async function createGameCatalogEntry(
       throw new ConflictAppError('A game with this slug already exists.', 'GAME_SLUG_TAKEN');
     }
 
+    if (input.engineKey && !isRegisteredGameEngine(input.engineKey)) {
+      throw new ValidationAppError('Unknown game engine key.');
+    }
     const resolvedEngineKey =
       input.engineKey ?? (isRegisteredGameEngine(slug) ? slug : null);
     const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
@@ -156,6 +159,22 @@ export async function createGameCatalogEntry(
       throw new ValidationAppError(
         'Only catalog entries linked to a registered Phase 8 engine may be marked playable.',
       );
+    }
+
+    // Validate against the engine's own strict schema (the route schema is a generic union), and
+    // never allow settlement to be switched on at creation: that only happens through the audited
+    // configuration-update path.
+    const createSchema = resolveGameConfigSchema(resolvedEngineKey);
+    if (createSchema) {
+      const check = createSchema.safeParse(input.gameConfig ?? {});
+      if (!check.success) {
+        throw new ValidationAppError('Invalid game-specific configuration parameters.', [
+          { field: 'gameConfig', message: check.error.issues[0]?.message ?? 'Invalid config.' },
+        ]);
+      }
+    }
+    if ((input.gameConfig as Record<string, unknown> | undefined)?.walletSettlementEnabled === true) {
+      throw new ValidationAppError('Wallet settlement cannot be enabled when creating a game.');
     }
 
     const row = await tx.gameCatalogItem.create({
@@ -223,6 +242,9 @@ export async function updateGameCatalogEntry(
     const configChanged =
       input.supportedDifficulties !== undefined || input.gameConfig !== undefined;
 
+    if (input.engineKey && !isRegisteredGameEngine(input.engineKey)) {
+      throw new ValidationAppError('Unknown game engine key.');
+    }
     const resolvedEngineKey =
       input.engineKey !== undefined ? input.engineKey : existing.engineKey;
     const engineSpec = getRegisteredGameEngine(resolvedEngineKey);
@@ -232,8 +254,8 @@ export async function updateGameCatalogEntry(
       );
     }
 
-    if (input.gameConfig !== undefined && resolvedEngineKey && perGameConfigSchemas[resolvedEngineKey]) {
-      const check = perGameConfigSchemas[resolvedEngineKey]!.safeParse(input.gameConfig);
+    if (input.gameConfig !== undefined && resolveGameConfigSchema(resolvedEngineKey)) {
+      const check = resolveGameConfigSchema(resolvedEngineKey)!.safeParse(input.gameConfig);
       if (!check.success) {
         throw new ValidationAppError('Invalid game-specific configuration parameters.', [
           { field: 'gameConfig', message: check.error.issues[0]?.message ?? 'Invalid config.' },
@@ -856,8 +878,8 @@ export async function updateSuperAdminGameConfiguration(
         : {};
 
     if (input.gameConfig !== undefined) {
-      if (resolvedEngineKey && perGameConfigSchemas[resolvedEngineKey]) {
-        const schemaCheck = perGameConfigSchemas[resolvedEngineKey]!.safeParse(
+      if (resolveGameConfigSchema(resolvedEngineKey)) {
+        const schemaCheck = resolveGameConfigSchema(resolvedEngineKey)!.safeParse(
           input.gameConfig,
         );
         if (!schemaCheck.success) {

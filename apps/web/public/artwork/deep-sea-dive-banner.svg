@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="title">
+  <title id="title">Deep Sea Adventure</title>
+  <defs>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#267787"/>
+      <stop offset=".58" stop-color="#103b56"/>
+      <stop offset="1" stop-color="#051628"/>
+    </linearGradient>
+    <linearGradient id="beam">
+      <stop stop-color="#ecffb2" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#ecffb2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="hull" x2="0" y2="1">
+      <stop stop-color="#fff0a6"/>
+      <stop offset="1" stop-color="#e38845"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#water)"/>
+  <path d="M0 41Q32 57 64 41T128 41T192 41T256 41T320 41T384 41T448 41T512 41T576 41T640 41" fill="none" stroke="#a6f5db" stroke-opacity=".45" stroke-width="2"/>
+  <path d="M420 0l-89 324 174-324m24 0-36 277L628 0" fill="#65eac8" opacity=".11"/>
+  <path d="M0 354q47-17 93 9 42 24 101 16 81-6 135-37 62-37 119-24 78 18 120-26 32-31 72-26v134H0Z" fill="#081f34"/>
+  <path d="M0 374q180-48 280-10 120 46 193-13 59-44 167-49v98H0Z" fill="#061423"/>
+  <g fill="none" stroke="#a7f9de" stroke-opacity=".58">
+    <circle cx="371" cy="131" r="6"/><circle cx="379" cy="113" r="4"/><circle cx="360" cy="105" r="3"/>
+    <circle cx="556" cy="67" r="9"/><circle cx="580" cy="48" r="4"/><circle cx="572" cy="112" r="4"/>
+  </g>
+  <g transform="translate(460 208) rotate(9)">
+    <path d="M44-22 180-66V62L44 16Z" fill="url(#beam)"/>
+    <ellipse cx="-59" cy="0" rx="9" ry="20" fill="#845453" stroke="#e6a476" stroke-width="2"/>
+    <rect x="-49" y="-26" width="109" height="52" rx="24" fill="url(#hull)" stroke="#ffe6a5" stroke-width="3"/>
+    <rect x="-28" y="-40" width="32" height="18" rx="6" fill="#ffd787" stroke="#fff0a7" stroke-width="3"/>
+    <rect x="-35" y="24" width="69" height="7" rx="3.5" fill="#6f4748"/>
+    <circle cx="21" cy="-1" r="17" fill="#204e68" stroke="#fff5bc" stroke-width="3"/>
+    <circle cx="26" cy="-7" r="5" fill="#90eeda"/>
+  </g>
+  <g transform="translate(525 313)">
+    <circle r="25" fill="#93f7d7" opacity=".17"/>
+    <path d="M0-22l16 12-5 21-19 9-10-20Z" fill="#a8ffe0" stroke="#caffec" stroke-width="2"/>
+    <path d="M0-20l1 24 10 7M1 4l-9 16M1 4-18 0" fill="none" stroke="#3c968c" stroke-width="2"/>
+  </g>
+  <g fill="#edfff2" font-family="system-ui,sans-serif" font-size="56" font-weight="860">
+    <text x="45" y="182">Deep Sea</text>
+    <text x="45" y="249">Adventure</text>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" role="img" aria-labelledby="title">
+  <title id="title">Boat Racing</title>
+  <defs>
+    <linearGradient id="sea" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#38b9a1"/><stop offset="1" stop-color="#174259"/></linearGradient>
+    <linearGradient id="sand" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c09872"/><stop offset="1" stop-color="#6f5960"/></linearGradient>
+    <linearGradient id="shade" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset=".58" stop-color="#163746" stop-opacity="0"/><stop offset="1" stop-color="#142940"/></linearGradient>
+    <linearGradient id="spray" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#edffe2"/><stop offset="1" stop-color="#d6efdb" stop-opacity="0"/></linearGradient>
+    <g id="rock"><circle r="10" fill="#597365"/><circle cx="-6" cy="2" r="7" fill="#78957a"/><circle cx="3" cy="-5" r="4" fill="#aac99e"/></g>
+  </defs>
+  <rect width="640" height="400" fill="url(#sand)"/>
+  <path d="M128-20c36 58 63 110 53 175-9 57-65 126-110 260h456c-12-103-6-169 17-226 27-70 42-148-6-209z" fill="url(#sea)" stroke="#e5d8a9" stroke-width="8"/>
+  <path d="M146-20c36 57 61 110 50 177-11 63-65 131-108 255m423 2c-11-107-6-175 17-231 23-58 37-133-10-203" fill="none" stroke="#b6f5d8" stroke-opacity=".42" stroke-width="2"/>
+  <path d="M237 47h43m68 20h54m47 52h25m-237 2h48m-36 102h37m126-1h39m-288 61h72m166 22h61m-193 20h55m66-83h44" stroke="#c7f6e1" stroke-opacity=".32" stroke-width="3" stroke-linecap="round"/>
+  <use href="#rock" x="151" y="121"/><use href="#rock" x="125" y="221"/><use href="#rock" x="98" y="274"/><use href="#rock" x="550" y="224"/><use href="#rock" x="562" y="167"/><use href="#rock" x="557" y="306"/>
+  <path d="M276 103h114m-102 75h139" stroke="#f5edbd" stroke-width="3" stroke-dasharray="8 7"/>
+  <g stroke="#f2e9b9" stroke-width="3"><circle cx="276" cy="103" r="8" fill="#f4ad6d"/><circle cx="390" cy="103" r="8" fill="#8ce6cc"/><circle cx="288" cy="178" r="9" fill="#f4ad6d"/><circle cx="427" cy="178" r="9" fill="#8ce6cc"/></g>
+  <g transform="translate(332 247) rotate(-14)">
+    <path d="M-12 17c-4 49-16 80-40 108m65-108c4 49 16 80 40 108" fill="none" stroke="url(#spray)" stroke-width="6"/>
+    <path d="M5-42q18 23 21 47l-7 32h-31l-9-28q5-27 26-51z" fill="#18384a"/>
+    <path d="M0-47q20 25 20 49l-6 30h-28l-7-29q1-24 21-50z" fill="#ffdcaa" stroke="#b87c52" stroke-width="3"/>
+    <path d="M0-38 13 1l-4 18H-9L-14 1z" fill="#ffefd0"/>
+    <rect x="-10" y="-9" width="20" height="31" rx="7" fill="#31556b"/><path d="M-8-2H8" stroke="#a2e3dc" stroke-width="6"/>
+    <rect x="-3" y="23" width="6" height="15" rx="2" fill="#31556b"/>
+  </g>
+  <rect width="640" height="400" fill="url(#shade)"/>
+  <text x="320" y="355" fill="#fff6dd" font-family="system-ui,sans-serif" text-anchor="middle" font-size="49" font-weight="850" letter-spacing="2">BOAT RACING</text>
+</svg>

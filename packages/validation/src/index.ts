@@ -269,13 +269,16 @@ const difficultyEnum = z.enum([
   'expert',
 ]);
 
-export const gameEngineKeyEnum = z.enum([
-  'ocean-hunter',
-  'nova-raid',
-  'disc-duel',
-  'fruit-catch',
-  'brick-blitz',
-]);
+/**
+ * Engine key shape. Whether the key names a registered engine is enforced by the API against
+ * the shared engine registry (games are added per category without editing this package).
+ */
+export const gameEngineKeyEnum = z
+  .string()
+  .trim()
+  .min(2)
+  .max(60)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Engine key must be lowercase alphanumeric with hyphens.');
 
 export const oceanHunterFishSpeciesSchema = z
   .object({
@@ -544,6 +547,35 @@ export const brickBlitzConfigSchema = z
   })
   .strict()
   .superRefine(refineCompetitive);
+
+/** Structural copy of the shared tick-game parameter declaration (no package cycle). */
+export type TickParamShape =
+  | { kind: 'int'; min: number; max: number }
+  | { kind: 'num'; min: number; max: number }
+  | { kind: 'bool' };
+
+/** Strict config schema for a tick-framework game, generated from its declared parameters. */
+export function buildTickConfigSchema(spec: {
+  session: { min: number; max: number };
+  params: Record<string, TickParamShape>;
+}): z.ZodTypeAny {
+  const shape: Record<string, z.ZodTypeAny> = {
+    ...competitiveConfigShape,
+    sessionDurationSeconds: z.number().int().min(spec.session.min).max(spec.session.max).optional(),
+    soundEffectsEnabled: z.boolean().optional(),
+    masterVolume: z.number().min(0).max(1).optional(),
+  };
+  for (const [key, p] of Object.entries(spec.params)) {
+    if (!/^[a-zA-Z][a-zA-Z0-9]{0,63}$/.test(key) || key in shape) continue;
+    shape[key] =
+      p.kind === 'bool'
+        ? z.boolean().optional()
+        : p.kind === 'int'
+          ? z.number().int().min(p.min).max(p.max).optional()
+          : z.number().min(p.min).max(p.max).optional();
+  }
+  return z.object(shape).strict().superRefine(refineCompetitive);
+}
 
 export const perGameConfigSchemas: Record<string, z.ZodTypeAny> = {
   'fruit-catch': fruitCatchConfigSchema,
@@ -1246,6 +1278,29 @@ export const completePaddlePayloadSchema = z
           .strict(),
       )
       .max(40_000),
+    clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
+  })
+  .strict();
+
+/** Generic completion payload for every tick-framework game: integer input log only. */
+export const completeTickPayloadSchema = z
+  .object({
+    reportedScore: z.number().int().min(0).max(5_000_000),
+    durationSeconds: z.number().int().min(0).max(28_800),
+    elapsedMs: z.number().int().min(0).max(1_800_000),
+    inputs: z
+      .array(
+        z
+          .object({
+            tMs: z.number().int().min(0).max(1_800_000),
+            a: z.number().int().min(0).max(255),
+            x: z.number().int().min(0).max(4095).optional(),
+            y: z.number().int().min(0).max(4095).optional(),
+          })
+          .strict(),
+      )
+      // Bounded by the 100 KB API body limit; games must log input changes only.
+      .max(4_000),
     clientOutcome: z.enum(['WIN', 'LOSS', 'COMPLETED']).optional(),
   })
   .strict();
