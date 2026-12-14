@@ -225,6 +225,10 @@ const DevGamesSandboxPage = import.meta.env.DEV
     )
   : null;
 
+const DevAudioSandboxPage = import.meta.env.DEV
+  ? lazy(() => import('@/games/dev/DevAudioSandboxPage'))
+  : null;
+
 function RouteFallback() {
   return (
     <div className="mx-auto max-w-5xl p-6">
@@ -405,6 +409,17 @@ export function App() {
                     element={
                       <Suspense fallback={<RouteFallback />}>
                         <DevGamesSandboxPage />
+                      </Suspense>
+                    }
+                  />
+                )}
+
+                {DevAudioSandboxPage && (
+                  <Route
+                    path="/dev/audio-sandbox"
+                    element={
+                      <Suspense fallback={<RouteFallback />}>
+                        <DevAudioSandboxPage />
                       </Suspense>
                     }
                   />

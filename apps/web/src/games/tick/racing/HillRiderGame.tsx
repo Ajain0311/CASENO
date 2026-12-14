@@ -261,21 +261,25 @@ const client: TickClientGame<HillRiderConfig, HillRiderSim, Ui> = {
     { label: 'Clean jumps', value: sim.cleanLandings, tone: 'good' },
     { label: 'Chances', value: sim.chances, tone: sim.chances <= 1 ? 'bad' : undefined },
   ],
+  audioParams: (sim) => ({
+    speed: Math.min(1, Math.max(0.2, Math.abs(sim.speed ?? 100) / 300)),
+    intensity: sim.mask ? 0.85 : 0.5,
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? V.riderX;
     const y = fx.y ?? 213;
     switch (fx.kind) {
       case 'launch':
-        api.sfx('whoosh');
+        api.gameSfx?.('throttleRev');
         api.burst(x, y + 6, '#d7a086', 8, 76);
         break;
       case 'land':
-        api.sfx(fx.text === 'CLEAN' ? 'good' : 'bounce');
+        api.gameSfx?.('suspensionLand');
         api.burst(x, y + 6, '#f7c694', 12, 120);
         api.pop(x + 28, y - 43, `${fx.text} +${fx.v}`, '#f9e6b2', 16);
         break;
       case 'marker':
-        api.sfx('tap');
+        api.gameSfx?.('coinPickup');
         api.pop(x + 14, y - 10, '+20', '#c4f3d3', 14);
         break;
       case 'finish':
@@ -283,7 +287,7 @@ const client: TickClientGame<HillRiderConfig, HillRiderSim, Ui> = {
         api.burst(x + 18, y - 25, '#b7efcc', 26, 170);
         break;
       case 'crash':
-        api.sfx('hit');
+        api.gameSfx?.('flipCrash');
         api.shake(7);
         api.burst(x, y + 8, '#ffae83', 21, 150);
         api.pop(x, y - 41, 'HARD LANDING', '#ffcfba', 17);

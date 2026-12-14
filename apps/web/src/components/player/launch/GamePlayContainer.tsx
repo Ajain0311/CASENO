@@ -1,8 +1,15 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Pause, Play, Smartphone, Volume2, VolumeX, X } from 'lucide-react';
+import { Maximize2, Minimize2, Pause, Play, SlidersHorizontal, Smartphone, Volume2, VolumeX, X } from 'lucide-react';
 import { normalizeDifficultyLabel } from '@caseno/shared/gaming/types';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/states';
+import { AudioSettingsPanel } from '@/components/player/AudioSettingsPanel';
+import {
+  getAudioPreferences,
+  setAudioPreferences,
+  subscribeAudioPreferences,
+} from '@/games/audio/AudioPreferences';
+import { playSound } from '@/games/audio/SoundLibrary';
 import { getClientGameInfo, getLazyGameComponent } from '@/games/registry/game-client-registry';
 import type { AuthorizedGameSessionBoundary } from './launch-types';
 
@@ -24,8 +31,15 @@ export function GamePlayContainer({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => getAudioPreferences().masterMuted);
+  const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    return subscribeAudioPreferences((prefs) => {
+      setMuted(prefs.masterMuted);
+    });
+  }, []);
   const [rotateDismissed, setRotateDismissed] = useState(false);
   const [needsRotate, setNeedsRotate] = useState(false);
 
@@ -118,12 +132,33 @@ export function GamePlayContainer({
 
           <button
             type="button"
-            onClick={() => setMuted((m) => !m)}
+            onClick={() => {
+              const next = !muted;
+              setMuted(next);
+              setAudioPreferences({ masterMuted: next });
+              if (!next) {
+                playSound('ui.toggle');
+              }
+            }}
             aria-label={muted ? 'Unmute sound' : 'Mute sound'}
             data-testid="gameplay-mute-btn"
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15"
           >
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playSound('ui.tap');
+              setAudioMenuOpen((o) => !o);
+            }}
+            aria-label="Audio settings"
+            aria-expanded={audioMenuOpen}
+            data-testid="gameplay-audio-settings-btn"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
           </button>
 
           <button
@@ -150,6 +185,19 @@ export function GamePlayContainer({
           </button>
         </div>
       </div>
+
+      {/* Compact audio settings popover */}
+      {audioMenuOpen && (
+        <div
+          className="fixed right-3 top-12 z-[60] w-80 max-w-[calc(100vw-1.5rem)]"
+          data-testid="gameplay-audio-popover"
+        >
+          <AudioSettingsPanel
+            compact
+            onClose={() => setAudioMenuOpen(false)}
+          />
+        </div>
+      )}
 
       {/* Game canvas viewport */}
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-1 sm:p-2">

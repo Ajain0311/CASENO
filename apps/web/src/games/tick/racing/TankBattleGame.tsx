@@ -143,22 +143,27 @@ const client: TickClientGame<TankBattleConfig, TankBattleSim, Ui> = {
     { label: 'Rivals cleared', value: sim.wins, tone: 'accent' },
     { label: 'Bank hits', value: sim.banks },
   ],
+  audioParams: (sim) => ({
+    speed: Math.min(1, 0.35 + sim.orbs.length * 0.12),
+    intensity: 0.65,
+  }),
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 320;
     const y = fx.y ?? 201;
-    if (fx.kind === 'orb') api.sfx('pop');
+    const pan = (x / 640) * 2 - 1;
+    if (fx.kind === 'orb') api.gameSfx?.('cannonBoom', { pan });
     else if (fx.kind === 'bank') {
       const rNow = performance.now();
       ui.ripples.push({ x, y, start: rNow, until: rNow + 280, color: GOLD });
-      api.sfx('bounce');
+      api.gameSfx?.('shellImpact', { pan, volumeScale: 0.75 });
     } else if (fx.kind === 'hurt') {
-      api.sfx('bad');
+      api.gameSfx?.('shellImpact', { pan });
       api.burst(x, y, PINK, 10, 130);
       api.shake(3);
     } else if (fx.kind === 'hit' || fx.kind === 'clear') {
       const rNow = performance.now();
       ui.ripples.push({ x, y, start: rNow, until: rNow + 360, color: fx.kind === 'clear' ? GOLD : BLUE });
-      api.sfx(fx.kind === 'clear' ? 'level' : 'good');
+      api.gameSfx?.(fx.kind === 'clear' ? 'teamScore' : 'shellImpact', { pan });
       api.burst(x, y, fx.kind === 'clear' ? GOLD : BLUE, 17, 130);
       api.pop(x, y - 14, `+${fx.v}`, GOLD, 17);
     }

@@ -195,10 +195,11 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? SB_W / 2;
     const y = fx.y ?? 200;
+    const pan = (x / SB_W) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'drop':
-        api.sfx('whoosh');
+        api.gameSfx?.('torpedoLaunch', { pan });
         break;
       case 'splash':
         api.burst(x, y, '#e0f2fe', 10, 120);
@@ -206,27 +207,27 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
         break;
       case 'blast':
         api.burst(x, y, (fx.v ?? 0) > 0 ? '#fdba74' : '#bae6fd', (fx.v ?? 0) > 0 ? 18 : 14, 170);
-        api.sfx('boom');
+        api.gameSfx?.('hullImpact', { pan });
         api.shake((fx.v ?? 0) > 0 ? 7 : 4);
         break;
       case 'sunkSub':
         api.burst(x, y, SUB_COL[fx.v ?? 0] ?? '#fff', 22, 200);
         api.pop(x, y - 20, fx.text ?? '', (fx.text ?? '').includes('CHAIN') ? '#fde047' : '#e0f2fe', (fx.text ?? '').includes('CHAIN') ? 20 : 16);
-        api.sfx((fx.text ?? '').includes('CHAIN') ? 'great' : 'good');
+        api.gameSfx?.('targetSunk', { pan });
         break;
       case 'dent':
         api.pop(x, y - 16, fx.text ?? '', '#cbd5e1', 13);
-        api.sfx('hit');
+        api.gameSfx?.('hullImpact', { pan, volumeScale: 0.7 });
         break;
       case 'defuse':
         api.pop(x, y - 12, fx.text ?? '', '#86efac', 13);
-        api.sfx('pop');
+        api.gameSfx?.('sonarPing', { pan });
         break;
       case 'torpedo':
-        api.sfx('tap');
+        api.gameSfx?.('sonarPing', { pan, volumeScale: 0.8 });
         break;
       case 'mine':
-        api.sfx('bounce');
+        api.gameSfx?.('sonarPing', { pan, pitchShift: 0.85 });
         break;
       case 'fizz':
         api.burst(x, y, '#e0f2fe', 6, 70);
@@ -235,7 +236,7 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
         ui.hitFlash = t;
         api.burst(x, y, '#f97316', 26, 200);
         api.shake(12);
-        api.sfx('bad');
+        api.gameSfx?.('hullImpact', { pan });
         break;
       case 'shipSunk':
         ui.banner = { text: 'SHIP LOST', at: t, color: '#f87171' };

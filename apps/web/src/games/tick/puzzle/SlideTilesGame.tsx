@@ -61,11 +61,12 @@ const client: TickClientGame<SlideTilesConfig, SlideTilesSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     if (fx.kind === 'slide' && fx.x !== undefined && fx.y !== undefined && fx.v !== undefined) {
       ui.slides.set(fx.v, { from: fx.x, to: fx.y, at: performance.now() });
-      api.sfx('tap');
+      api.gameSfx?.('ceramicSlide');
+      if (fx.y === fx.v - 1) api.gameSfx?.('lockedPlace');
     } else if (fx.kind === 'clear') {
       ui.gained = fx.v ?? 0;
       api.burst(W / 2, TOP + SIDE / 2, '#ffd790', 30, 280);
-      api.sfx('win');
+      api.gameSfx?.('boardSolve');
     } else if (fx.kind === 'board') {
       ui.slides.clear();
     }

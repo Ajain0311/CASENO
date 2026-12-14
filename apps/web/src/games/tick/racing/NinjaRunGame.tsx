@@ -272,33 +272,38 @@ const client: TickClientGame<NinjaRunConfig, NinjaRunSim, Ui> = {
     { label: 'Shuriken', value: sim.shurikens, tone: 'accent' },
     { label: 'Speed', value: Math.round(sim.speed / 3) },
   ],
+  audioParams: (sim) => ({
+    speed: Math.min(1, sim.speed / 360),
+    intensity: 0.65,
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? V.x;
     const y = fx.y ?? 200;
     switch (fx.kind) {
       case 'jump':
-        api.sfx('bounce');
+        api.gameSfx?.('ninjaJump');
         break;
       case 'double':
-        api.sfx('whoosh');
+        api.gameSfx?.('ninjaJump', { pitchShift: 1.2 });
         api.burst(x, y, '#e2e8f0', 8, 110);
         break;
       case 'slide':
-        api.sfx('drop');
+        api.gameSfx?.('footstep');
         api.burst(x + 6, y, '#94a3b8', 6, 90);
         break;
       case 'dive':
-        api.sfx('whoosh');
+        api.gameSfx?.('ninjaJump', { pitchShift: 0.85 });
         break;
       case 'land':
+        api.gameSfx?.('ninjaLand');
         api.burst(x, y, '#6b7280', 4, 60);
         break;
       case 'shuriken':
-        api.sfx('coin');
+        api.gameSfx?.('scrollCollect', { pitchShift: 1.1 });
         api.burst(x, y, '#fbbf24', 6, 100);
         break;
       case 'scroll':
-        api.sfx('great');
+        api.gameSfx?.('scrollCollect');
         api.burst(x, y, '#fca5a5', 16, 160);
         api.pop(x, y - 16, `SCROLL +${fx.v}`, '#fecaca', 18);
         break;

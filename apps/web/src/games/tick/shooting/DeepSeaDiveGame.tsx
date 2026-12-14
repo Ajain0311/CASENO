@@ -236,18 +236,23 @@ const client: TickClientGame<DeepSeaDiveConfig, DeepSeaDiveSim, Ui> = {
     { label: 'Sector', value: sim.sector },
     { label: 'Recovered', value: sim.recovered, tone: 'good' },
   ],
+  audioParams: (sim, cfg) => ({
+    speed: Math.min(1, Math.hypot(sim.goalX - sim.x, sim.goalY - sim.y) / 140),
+    tension: Math.max(0, Math.min(1, 1 - sim.tankMs / Math.max(1, cfg.airSeconds * 1000))),
+    intensity: sim.inVent ? 0.9 : 0.45,
+  }),
   onFx: (fx, api) => {
     if (fx.kind === 'relic' && fx.x !== undefined && fx.y !== undefined) {
       api.burst(fx.x, fx.y, '#a9ecdf', 9, 92);
-      api.sfx('select');
+      api.gameSfx?.('treasureChime', { pan: (fx.x / W) * 2 - 1 });
     } else if (fx.kind === 'bank') {
       api.burst(DOCK.x, DOCK.y, '#b9ffd8', 18, 145);
       api.pop(DOCK.x, DOCK.y + 30, `+${fx.v ?? 0} banked`, '#d4ffdf');
-      api.sfx('great');
+      api.gameSfx?.('depthMilestone');
     } else if (fx.kind === 'sector') {
-      api.sfx('level');
+      api.gameSfx?.('diveMove');
     } else if (fx.kind === 'air') {
-      api.sfx('lose');
+      api.gameSfx?.('hazardHit');
     }
   },
   draw: (g, sim, ui, now, cfg) => {

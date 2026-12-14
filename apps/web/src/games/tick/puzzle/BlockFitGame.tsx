@@ -206,7 +206,7 @@ const client: TickClientGame<BlockFitConfig, BlockFitSim, Ui> = {
     const t = now();
     if (fx.kind === 'place') {
       ui.placedAt = t;
-      api.sfx('drop');
+      api.gameSfx?.('blockPlace');
     } else if (fx.kind === 'line' && fx.x !== undefined && fx.y !== undefined) {
       ui.lines.push({ kind: fx.x, idx: fx.y, t });
       for (let j = 0; j < BLOCK_FIT_N; j += 4) {
@@ -220,15 +220,16 @@ const client: TickClientGame<BlockFitConfig, BlockFitSim, Ui> = {
       const px = BX + (c % BLOCK_FIT_N) * CELL + CELL / 2;
       const py = BY + Math.floor(c / BLOCK_FIT_N) * CELL;
       api.pop(px, py, `+${fx.v}${(fx.y ?? 1) >= 2 ? `  COMBO x${fx.y}` : ''}`, '#fde68a', n >= 2 ? 24 : 19);
-      api.sfx(n >= 2 ? 'great' : 'good');
+      api.gameSfx?.('lineClear', { step: Math.min(6, n) });
       api.shake(n >= 2 ? 5 : 2);
     } else if (fx.kind === 'allclear') {
       api.pop(W / 2, BY + BS / 2, 'BOARD CLEAR!', '#86efac', 34);
-      api.sfx('win');
+      api.gameSfx?.('lineClear', { pitchShift: 1.25 });
     } else if (fx.kind === 'refill') {
       ui.trayAt = t;
+      api.gameSfx?.('blockPick');
     } else if (fx.kind === 'stuck') {
-      api.sfx('lose');
+      api.gameSfx?.('invalidPlace');
     }
   },
   draw: (g, sim, ui, t) => {

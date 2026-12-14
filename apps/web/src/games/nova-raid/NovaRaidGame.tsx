@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import { Bomb, Heart, Shield, Timer } from 'lucide-react';
 import { sanitizeNovaRaidConfig, resolveDefaultTargetScore } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../core/types';
+import { useGameAudio } from '../audio/useGameAudio';
 import { NovaRaidScene, type NovaHudSnapshot } from './NovaRaidScene';
 
 function stableStringify(value: unknown): string {
@@ -47,6 +48,12 @@ export default function NovaRaidGame({
     [snapshotKey, difficulty],
   );
   const target = targetScore ?? resolveDefaultTargetScore(config);
+
+  useGameAudio('nova-raid', {
+    paused,
+    muted,
+    musicAllowed: config.soundEffectsEnabled,
+  });
 
   const [hud, setHud] = useState<NovaHudSnapshot>({
     score: 0,

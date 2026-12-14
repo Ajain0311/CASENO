@@ -165,19 +165,20 @@ const client: TickClientGame<AsteroidBlastConfig, AsteroidBlastSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? AB_W / 2;
     const y = fx.y ?? AB_H / 2;
+    const pan = (x / AB_W) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'shoot':
         if (t - ui.lastShotSfx > 70) {
           ui.lastShotSfx = t;
-          api.sfx('shoot');
+          api.gameSfx?.('laserBurst', { pan });
         }
         break;
       case 'rock': {
         const s = fx.v ?? 1;
         api.burst(x, y, '#a8a29e', 8 + s * 6, 90 + s * 40);
         api.burst(x, y, '#fdba74', 4 + s * 2, 80);
-        api.sfx(s >= 2 ? 'boom' : 'hit');
+        api.gameSfx?.('rockBreak', { pan, volumeScale: s >= 2 ? 1.1 : 0.85 });
         if (s === 3) api.shake(4);
         break;
       }
@@ -195,11 +196,11 @@ const client: TickClientGame<AsteroidBlastConfig, AsteroidBlastSim, Ui> = {
         break;
       case 'wave':
         ui.banner = { text: fx.text ?? '', at: t };
-        api.sfx('level');
+        api.gameSfx?.('comboStep');
         break;
       case 'cleared':
         api.pop(x, y + 30, fx.text ?? '', '#fde047', 20);
-        api.sfx('great');
+        api.gameSfx?.('mineralChime');
         break;
       case 'ufo':
         ui.banner = { text: (fx.v ?? 0) ? 'HUNTER SAUCER!' : 'SAUCER', at: t };
@@ -211,7 +212,7 @@ const client: TickClientGame<AsteroidBlastConfig, AsteroidBlastSim, Ui> = {
       case 'ufoDown':
         api.burst(x, y, (fx.v ?? 0) ? '#fb923c' : '#4ade80', 36, 240);
         api.shake(8);
-        api.sfx('great');
+        api.gameSfx?.('mineralChime', { pan });
         break;
       case 'hyperOut':
       case 'hyperIn':
@@ -221,7 +222,7 @@ const client: TickClientGame<AsteroidBlastConfig, AsteroidBlastSim, Ui> = {
         break;
       case 'life':
         api.pop(x, y - 24, fx.text ?? '', '#86efac', 20);
-        api.sfx('coin');
+        api.gameSfx?.('mineralChime', { pan });
         break;
       default:
         break;

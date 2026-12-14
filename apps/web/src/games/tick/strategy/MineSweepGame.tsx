@@ -174,30 +174,31 @@ const client: TickClientGame<MineSweepConfig, MineSweepSim, Ui> = {
     const i = fx.x ?? 0;
     const px = L.x0 + (i % sim.cols) * L.cell + L.cell / 2;
     const py = L.y0 + Math.floor(i / sim.cols) * L.cell + L.cell / 2;
+    const pan = (px / W) * 2 - 1;
     if (fx.kind === 'open') {
       const rNow = performance.now();
       ui.ripples.push({ x: px, y: py, start: rNow, until: rNow + 320 });
-      api.sfx('tap');
+      api.gameSfx?.('cellPress', { pan });
     } else if (fx.kind === 'flood') {
       const rNow = performance.now();
       ui.ripples.push({ x: px, y: py, start: rNow, until: rNow + 420 });
-      api.sfx('whoosh');
+      api.gameSfx?.('cascadeReveal', { pan });
       api.pop(px, py - 14, `+${fx.v}`, '#99f6e4', 18);
     } else if (fx.kind === 'flag') {
       ui.flagAt.set(i, performance.now());
-      api.sfx('select');
+      api.gameSfx?.('flagToggle', { pan });
     } else if (fx.kind === 'unflag') {
       ui.flagAt.delete(i);
-      api.sfx('tap');
+      api.gameSfx?.('flagToggle', { pan, pitchShift: 0.85 });
     } else if (fx.kind === 'boom') {
       api.sfx('boom');
       api.shake(10);
       api.burst(px, py, '#f97316', 30, 260);
       api.burst(px, py, '#fde047', 14, 180);
     } else if (fx.kind === 'cleared') {
-      api.sfx('win');
+      api.gameSfx?.('boardSolved');
       api.burst(W / 2, AREA.y + AREA.h / 2, '#2dd4bf', 30, 240);
-    } else if (fx.kind === 'board') api.sfx('level');
+    } else if (fx.kind === 'board') api.gameSfx?.('cascadeReveal', { pitchShift: 1.1 });
   },
   draw: (g, sim, ui, now) => {
     backdrop(g, W, H, '#0b2530', '#040b10', 'rgba(45,212,191,0.12)');

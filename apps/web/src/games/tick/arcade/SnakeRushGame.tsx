@@ -341,45 +341,46 @@ const client: TickClientGame<SnakeRushConfig, SnakeRushSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = cx(fx.x ?? 0);
     const y = cy(fx.y ?? 0);
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'eat':
         ui.eatAt = performance.now();
         api.burst(x, y, '#fb7185', 12, 150);
         api.pop(x, y - 12, `+${fx.v}`, '#fecdd3', 17);
         if (fx.text) api.pop(x, y - 32, `COMBO ${fx.text}`, '#5eead4', 14);
-        api.sfx(fx.text ? 'good' : 'pop');
+        api.gameSfx?.('fruitEat', { pan, step: fx.text ? 3 : 0 });
         break;
       case 'gold':
         ui.eatAt = performance.now();
         api.burst(x, y, '#facc15', 22, 220);
         api.burst(x, y, '#fef08a', 10, 120);
         api.pop(x, y - 14, `+${fx.v}`, '#fde047', 22);
-        api.sfx('great');
+        api.gameSfx?.('goldenFruit', { pan });
         api.shake(3);
         break;
       case 'goldSpawn':
         api.burst(x, y, '#fde047', 10, 90);
-        api.sfx('select');
+        api.gameSfx?.('goldenFruit', { pan, volumeScale: 0.7 });
         break;
       case 'goldGone':
         api.burst(x, y, '#94a3b8', 8, 70);
         break;
       case 'rock':
         api.burst(x, y, '#a78bfa', 10, 110);
-        api.sfx('drop');
+        api.gameSfx?.('snakeBump', { pan, volumeScale: 0.7 });
         break;
       case 'level':
         ui.banner = { text: `LEVEL ${fx.v}`, at: performance.now() };
-        api.sfx('level');
+        api.gameSfx?.('goldenFruit', { pitchShift: 1.15 });
         break;
       case 'turn':
-        api.sfx('tick');
+        api.gameSfx?.('snakeTurn', { pan });
         break;
       case 'die':
         ui.deadAt = performance.now();
         api.burst(x, y, '#f43f5e', 26, 240);
         api.shake(10);
-        api.sfx('lose');
+        api.gameSfx?.('snakeBump', { pan });
         break;
       default:
         break;

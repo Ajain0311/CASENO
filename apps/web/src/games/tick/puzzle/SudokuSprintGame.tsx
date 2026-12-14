@@ -92,30 +92,30 @@ const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
     if (fx.kind === 'place' && fx.x !== undefined) {
       ui.placedAt.set(fx.x, t);
       api.burst(cx(fx.x), cy(fx.x), '#67e8f9', 6, 90);
-      api.sfx('select');
+      api.gameSfx?.('pencilWrite', { pan: (cx(fx.x) / W) * 2 - 1 });
     } else if (fx.kind === 'wrong' && fx.x !== undefined) {
       ui.flashes.push({ cell: fx.x, digit: fx.v ?? 0, t });
-      api.sfx('bad');
+      api.gameSfx?.('wrongEntry', { pan: (cx(fx.x) / W) * 2 - 1 });
       api.shake(5);
     } else if (fx.kind === 'unit' && fx.x !== undefined) {
       ui.units.push({ u: fx.x, t });
       const at = fx.y ?? 40;
       api.pop(cx(at), cy(at) - 18, `+${fx.v}`, '#fde68a', 18);
-      api.sfx('good');
+      api.gameSfx?.('houseClear');
     } else if (fx.kind === 'solved') {
       api.pop(W / 2, BY + BS / 2 - 40, fx.text === 'flawless' ? 'FLAWLESS!' : 'SOLVED!', '#86efac', 34);
       api.burst(W / 2, BY + BS / 2, '#a5b4fc', 40, 260);
       api.burst(W / 2, BY + BS / 2, '#fde68a', 30, 200);
-      api.sfx('win');
+      api.gameSfx?.('houseClear', { pitchShift: 1.2 });
     } else if (fx.kind === 'failed') {
-      api.sfx('lose');
+      api.gameSfx?.('wrongEntry');
       api.shake(8);
     } else if (fx.kind === 'board') {
       ui.boardAt = t;
       ui.placedAt.clear();
       ui.flashes.length = 0;
       ui.units.length = 0;
-      if (sim.board > 1) api.sfx('level');
+      if (sim.board > 1) api.gameSfx?.('cellSelect');
     }
   },
   draw: (g, sim, ui, t, cfg) => {

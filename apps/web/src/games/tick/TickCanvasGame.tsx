@@ -8,6 +8,9 @@ import {
   type TickSim,
 } from '@caseno/shared/gaming';
 import { Timer } from 'lucide-react';
+import { ambientManager } from '../audio/AmbientManager';
+import { playGameSound } from '../audio/GameSoundBank';
+import { useGameAudio } from '../audio/useGameAudio';
 import type { GameEngineProps } from '../core/types';
 import type { TickClientGame, TickEmit, TickHudChip, TickInputTuple, TickPointer } from './client-types';
 import { FxLayer, playSfx, type FxApi } from './fx';
@@ -77,6 +80,12 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
   onCompleteRef.current = onComplete;
   const finishRef = useRef<(() => void) | null>(null);
 
+  useGameAudio(meta.id, {
+    paused,
+    muted,
+    musicAllowed: config.soundEffectsEnabled,
+  });
+
   const [hud, setHud] = useState<HudState>({ score: 0, timeLeft: config.sessionDurationSeconds, chips: [] });
 
   useEffect(() => {
@@ -96,6 +105,13 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     const volume = () => (config.soundEffectsEnabled && !mutedRef.current ? config.masterVolume : 0);
     const api: FxApi = {
       sfx: (name) => playSfx(name, volume()),
+      gameSfx: (eventId, opts) => {
+        const v = volume();
+        if (v > 0) playGameSound(meta.id, eventId, { ...opts, volumeScale: (opts?.volumeScale ?? 1) * v });
+      },
+      ambient: (params) => {
+        if (volume() > 0) ambientManager.updateParams(params);
+      },
       burst: (x, y, color, count, speed) => fxLayer.burst(x, y, color, count, speed),
       ring: (x, y, color, maxR) => fxLayer.ring(x, y, color, maxR),
       pop: (x, y, text, color, size) => fxLayer.pop(x, y, text, color, size),
@@ -233,6 +249,9 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
         if (hudTimer >= 120) {
           hudTimer = 0;
           emitHud();
+          if (game.audioParams && volume() > 0) {
+            ambientManager.updateParams(game.audioParams(sim, config));
+          }
         }
       }
       fxLayer.update(delta / 1000);

@@ -63,10 +63,14 @@ const client: TickClientGame<MergeTilesConfig, MergeTilesSim, Ui> = {
     if (fx.kind === 'merge' && fx.x !== undefined) {
       const cx = BOARD.x + (fx.x % n) * cell + cell / 2;
       const cy = BOARD.y + Math.floor(fx.x / n) * cell + cell / 2;
-      api.burst(cx, cy, colorFor(fx.v ?? 2)[0], 10, 140);
-      api.pop(cx, cy - 10, `+${fx.v}`, '#fde68a', 18);
-      api.sfx((fx.v ?? 0) >= 128 ? 'great' : 'merge');
-    } else if (fx.kind === 'move') api.sfx('tap');
+      const val = fx.v ?? 2;
+      api.burst(cx, cy, colorFor(val)[0], 10, 140);
+      api.pop(cx, cy - 10, `+${val}`, '#fde68a', 18);
+      const step = Math.max(0, Math.min(10, Math.round(Math.log2(Math.max(4, val))) - 2));
+      if (val >= 256) api.gameSfx?.('milestone');
+      else if (val >= 64) api.gameSfx?.('doubleMerge', { step: step % 5 });
+      else api.gameSfx?.('tileMerge', { step });
+    } else if (fx.kind === 'move') api.gameSfx?.('tileSlide');
     else if (fx.kind === 'stuck') api.sfx('lose');
   },
   draw: (g, sim, ui, now) => {

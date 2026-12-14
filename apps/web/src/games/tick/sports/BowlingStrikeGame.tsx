@@ -238,13 +238,13 @@ const client: TickClientGame<BowlingStrikeConfig, BowlingStrikeSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     switch (fx.kind) {
       case 'roll':
-        api.sfx('whoosh');
+        api.gameSfx?.('ballRoll');
         ui.roll = 0;
         break;
       case 'pin': {
         const pNow = performance.now();
         ui.impacts.push({ x: fx.x ?? 210, y: fx.y ?? 150, start: pNow, until: pNow + 300 });
-        api.sfx((fx.v ?? 0) > 250 ? 'boom' : 'hit');
+        api.gameSfx?.('pinScatter', { pan: ((fx.x ?? 210) / 420) * 2 - 1 });
         api.burst(fx.x ?? 210, fx.y ?? 150, '#f8fafc', 4, 90);
         if ((fx.v ?? 0) > 250) api.shake(3);
         break;
@@ -255,12 +255,12 @@ const client: TickClientGame<BowlingStrikeConfig, BowlingStrikeSim, Ui> = {
       case 'result': {
         const call = fx.text ?? '';
         if (call === 'STRIKE!') {
-          api.sfx('win');
+          api.gameSfx?.('strikeFanfare');
           api.shake(7);
           api.burst(210, 130, '#facc15', 34, 260);
           api.pop(210, 260, 'STRIKE!', '#facc15', 34);
         } else if (call === 'SPARE!') {
-          api.sfx('great');
+          api.gameSfx?.('spareChime');
           api.burst(210, 130, '#38bdf8', 24, 200);
           api.pop(210, 260, 'SPARE!', '#7dd3fc', 30);
         } else {

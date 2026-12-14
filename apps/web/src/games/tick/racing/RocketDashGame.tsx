@@ -266,28 +266,32 @@ const client: TickClientGame<RocketDashConfig, RocketDashSim, Ui> = {
     { label: 'Stars', value: sim.stars + sim.gems, tone: 'accent' },
     { label: 'Speed', value: Math.round(sim.scroll / 2) },
   ],
+  audioParams: (sim) => ({
+    speed: Math.min(1, Math.max(0.2, sim.scroll / 220)),
+    intensity: 0.72,
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? V.rocketX;
     const y = fx.y ?? V.h / 2;
     switch (fx.kind) {
       case 'thrust':
-        api.sfx('engine');
+        api.gameSfx?.('thrusterPulse');
         break;
       case 'star':
-        api.sfx('coin');
+        api.gameSfx?.('energyCell');
         api.burst(x, y, '#facc15', 8, 120);
         break;
       case 'gem':
-        api.sfx('great');
+        api.gameSfx?.('speedMilestone');
         api.burst(x, y, '#22d3ee', 18, 180);
         api.pop(x, y - 16, `GEM +${fx.v}`, '#a5f3fc', 18);
         break;
       case 'graze':
-        api.sfx('whoosh');
+        api.gameSfx?.('thrusterPulse', { pitchShift: 1.25 });
         api.pop(x + 20, y - 22, `CLOSE +${fx.v}`, '#fdba74', 15);
         break;
       case 'crash':
-        api.sfx('boom');
+        api.gameSfx?.('hullDamage');
         api.shake(12);
         api.burst(x, y, '#fb923c', 24, 240);
         api.burst(x, y, '#e5e7eb', 10, 140);

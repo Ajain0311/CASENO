@@ -197,30 +197,31 @@ const client: TickClientGame<SeaBattleConfig, SeaBattleSim, Ui> = {
     const big = { x: BIG.x + (i % N) * BIG.cell + BIG.cell / 2, y: BIG.y + Math.floor(i / N) * BIG.cell + BIG.cell / 2 };
     const mini = { x: MINI.x + (i % N) * MINI.cell + MINI.cell / 2, y: MINI.y + Math.floor(i / N) * MINI.cell + MINI.cell / 2 };
     const now = performance.now();
+    const pan = (big.x / W) * 2 - 1;
     if (fx.kind === 'miss') {
-      api.sfx('drop');
+      api.gameSfx?.('waterSplash', { pan });
       ui.splashes.push({ board: 'enemy', cell: i, kind: 'miss', at: now });
     } else if (fx.kind === 'hit' || fx.kind === 'sunk') {
-      api.sfx(fx.kind === 'sunk' ? 'boom' : 'hit');
+      api.gameSfx?.('fleetScore', { pan, volumeScale: fx.kind === 'sunk' ? 1.15 : 0.9 });
       api.burst(big.x, big.y, '#f97316', fx.kind === 'sunk' ? 30 : 14, fx.kind === 'sunk' ? 240 : 150);
       api.pop(big.x, big.y - 18, `+${fx.v}`, '#fde68a', fx.kind === 'sunk' ? 22 : 16);
       if (fx.kind === 'sunk') api.shake(6);
       ui.splashes.push({ board: 'enemy', cell: i, kind: 'hit', at: now });
     } else if (fx.kind === 'hmiss') {
-      api.sfx('tick');
+      api.gameSfx?.('turnChange');
       ui.splashes.push({ board: 'home', cell: i, kind: 'miss', at: now });
     } else if (fx.kind === 'hhit' || fx.kind === 'hsunk') {
-      api.sfx('bad');
+      api.gameSfx?.('fleetScore', { pitchShift: 0.75 });
       api.burst(mini.x, mini.y, '#ef4444', 10, 90);
       api.shake(fx.kind === 'hsunk' ? 5 : 2);
       ui.splashes.push({ board: 'home', cell: i, kind: 'hit', at: now });
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('fleetScore', { pitchShift: 1.25 });
       api.burst(W / 2, 290, '#fde047', 40, 280);
     } else if (fx.kind === 'loss') api.sfx('lose');
-    else if (fx.kind === 'reroll') api.sfx('whoosh');
-    else if (fx.kind === 'start') api.sfx('level');
-    else if (fx.kind === 'setup') api.sfx('select');
+    else if (fx.kind === 'reroll') api.gameSfx?.('gridSelect');
+    else if (fx.kind === 'start') api.gameSfx?.('turnChange');
+    else if (fx.kind === 'setup') api.gameSfx?.('gridSelect');
     if (ui.splashes.length > 12) ui.splashes.splice(0, ui.splashes.length - 12);
   },
   draw: (g, sim, ui, now) => {

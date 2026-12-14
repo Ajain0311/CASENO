@@ -2,7 +2,9 @@
  * Cosmetic effects shared by tick games: Web Audio synth presets, particles, floating text and
  * canvas drawing helpers. Purely visual/audible — nothing here feeds the simulation.
  */
-let audioCtx: AudioContext | null = null;
+import { playSound, type SoundId } from '../audio/SoundLibrary';
+import type { AmbienceParams } from '../audio/AmbientManager';
+import type { GameSoundOptions } from '../audio/GameSoundBank';
 
 export type SfxName =
   | 'tap'
@@ -25,55 +27,31 @@ export type SfxName =
   | 'whoosh'
   | 'engine';
 
-type Note = [f0: number, f1: number, dur: number, type: OscillatorType, delay?: number, gain?: number];
-const PRESETS: Record<SfxName, Note[]> = {
-  tap: [[520, 520, 0.04, 'triangle']],
-  select: [[660, 760, 0.06, 'triangle']],
-  good: [[620, 940, 0.09, 'sine']],
-  great: [[660, 990, 0.08, 'sine'], [880, 1320, 0.12, 'sine', 0.07]],
-  bad: [[240, 110, 0.22, 'sawtooth', 0, 0.8]],
-  drop: [[300, 180, 0.08, 'triangle']],
-  merge: [[500, 800, 0.08, 'sine'], [800, 1000, 0.06, 'triangle', 0.05]],
-  pop: [[900, 1400, 0.05, 'square', 0, 0.5]],
-  level: [[523, 523, 0.1, 'triangle'], [659, 659, 0.1, 'triangle', 0.09], [784, 1046, 0.18, 'triangle', 0.18]],
-  win: [[523, 523, 0.12, 'triangle'], [659, 659, 0.12, 'triangle', 0.1], [784, 784, 0.12, 'triangle', 0.2], [1046, 1046, 0.3, 'triangle', 0.3]],
-  lose: [[330, 300, 0.16, 'sawtooth', 0, 0.7], [220, 150, 0.3, 'sawtooth', 0.14, 0.7]],
-  shoot: [[880, 220, 0.07, 'square', 0, 0.45]],
-  hit: [[400, 200, 0.06, 'square', 0, 0.6]],
-  boom: [[160, 40, 0.35, 'sawtooth']],
-  bounce: [[330, 420, 0.05, 'square', 0, 0.5]],
-  coin: [[988, 988, 0.05, 'square', 0, 0.45], [1319, 1319, 0.12, 'square', 0.05, 0.45]],
-  tick: [[1200, 1200, 0.02, 'square', 0, 0.3]],
-  whoosh: [[700, 200, 0.18, 'sine', 0, 0.6]],
-  engine: [[90, 120, 0.12, 'sawtooth', 0, 0.35]],
+const SFX_TO_CENTRAL: Record<SfxName, SoundId> = {
+  tap: 'game.tileMove',
+  select: 'game.puzzleSelect',
+  good: 'game.match',
+  great: 'game.combo',
+  bad: 'game.incorrect',
+  drop: 'game.land',
+  merge: 'game.match',
+  pop: 'game.pickup',
+  level: 'game.levelUp',
+  win: 'result.victory',
+  lose: 'result.unsuccessful',
+  shoot: 'game.jump',
+  hit: 'game.impactSoft',
+  boom: 'game.impactStrong',
+  bounce: 'game.bounce',
+  coin: 'game.pickup',
+  tick: 'game.timerWarn',
+  whoosh: 'game.jump',
+  engine: 'game.impactSoft',
 };
 
 export function playSfx(name: SfxName, volume: number): void {
   if (volume <= 0 || typeof window === 'undefined') return;
-  try {
-    const Ctor =
-      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    audioCtx = audioCtx ?? new Ctor();
-    if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
-    const ctx = audioCtx;
-    for (const [f0, f1, dur, type, delay = 0, gain = 1] of PRESETS[name]) {
-      const t = ctx.currentTime + delay;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(f0, t);
-      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-      g.gain.setValueAtTime(0.07 * volume * gain, t);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-      o.connect(g);
-      g.connect(ctx.destination);
-      o.start(t);
-      o.stop(t + dur + 0.02);
-    }
-  } catch {
-    // audio unavailable until a user gesture
-  }
+  playSound(SFX_TO_CENTRAL[name], volume);
 }
 
 interface Particle {
@@ -107,6 +85,8 @@ interface Ring {
 
 export interface FxApi {
   sfx: (name: SfxName) => void;
+  gameSfx?: (eventId: string, opts?: GameSoundOptions) => void;
+  ambient?: (params: AmbienceParams) => void;
   burst: (x: number, y: number, color: string, count?: number, speed?: number) => void;
   ring: (x: number, y: number, color: string, maxR?: number) => void;
   pop: (x: number, y: number, text: string, color?: string, size?: number) => void;

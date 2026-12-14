@@ -270,32 +270,33 @@ const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
     const sq = fx.x ?? -1;
     const x = sq >= 0 ? centerX(sq) : W / 2;
     const y = sq >= 0 ? centerY(sq) : BY + BOARD / 2;
+    const pan = (x / W) * 2 - 1;
     if (fx.kind === 'newgame') {
       ui.selection = -1;
       ui.promotion = null;
       ui.cursor = 52;
     } else if (fx.kind === 'move') {
-      api.sfx(fx.v === 1 ? 'tap' : 'drop');
+      api.gameSfx?.(fx.v === 1 ? 'piecePlace' : 'pieceLift', { pan });
     } else if (fx.kind === 'castle') {
-      api.sfx('whoosh');
+      api.gameSfx?.('pieceCapture', { pan });
     } else if (fx.kind === 'capture' || fx.kind === 'lost') {
       const won = fx.kind === 'capture';
       const color = won ? MINT : '#ffb3a9';
       const now = performance.now();
       ui.captures.push({ x, y, start: now, until: now + 380, color });
-      api.sfx(won ? 'great' : 'bad');
+      api.gameSfx?.('pieceCapture', { pan, volumeScale: won ? 1 : 0.75 });
       api.burst(x, y, color, 12, 130);
       api.pop(x, y - 18, `${won ? '+' : '−'}${fx.v}`, color, 17);
     } else if (fx.kind === 'promote') {
-      api.sfx('level');
+      api.gameSfx?.('checkmate', { pan });
       api.burst(x, y, GOLD, 18, 160);
     } else if (fx.kind === 'check') {
-      api.sfx('tick');
+      api.gameSfx?.('checkAlert');
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('checkmate');
       api.burst(x, y, GOLD, 28, 210);
     } else if (fx.kind === 'draw' || fx.kind === 'loss') {
-      api.sfx(fx.kind === 'draw' ? 'good' : 'lose');
+      api.gameSfx?.(fx.kind === 'draw' ? 'piecePlace' : 'checkAlert');
     }
   },
   draw: (g, sim, ui, now) => {

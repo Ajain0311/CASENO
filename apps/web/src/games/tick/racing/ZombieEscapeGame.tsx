@@ -111,20 +111,25 @@ const client: TickClientGame<ZombieEscapeConfig, ZombieEscapeSim, Ui> = {
     { label: 'Hearts', value: sim.lives, tone: sim.lives === 1 ? 'bad' : 'accent' },
     { label: 'Escapes', value: sim.escapes },
   ],
+  audioParams: (sim) => ({
+    intensity: 0.7,
+    tension: Math.min(1, Math.max(0.25, sim.walkers.length / 8)),
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? 240;
     const y = fx.y ?? 290;
+    const pan = (x / V.w) * 2 - 1;
     if (fx.kind === 'light' || fx.kind === 'escape') {
-      api.sfx(fx.kind === 'escape' ? 'level' : 'coin');
+      api.gameSfx?.('escapeMilestone', { pan });
       api.burst(x, y, MINT, 16, 160);
       api.pop(x, y - 12, `+${fx.v}`, MINT, 19);
     } else if (fx.kind === 'gate') {
-      api.sfx('good');
+      api.gameSfx?.('runnerStep', { pan });
     } else if (fx.kind === 'bump') {
-      api.sfx('bad');
+      api.gameSfx?.('zombieGroan', { pan });
       api.shake(4);
     } else if (fx.kind === 'pulse') {
-      api.sfx('whoosh');
+      api.gameSfx?.('runnerJump', { pan });
       api.burst(x, y, '#ffddac', 20, 210);
     }
   },

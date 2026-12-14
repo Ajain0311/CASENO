@@ -170,42 +170,45 @@ const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
     { label: 'Fuel', value: `${Math.ceil(sim.fuel)}%`, tone: sim.fuel < 25 ? 'bad' : 'good' },
     { label: 'Nitro', value: sim.nitro, tone: 'accent' },
   ],
+  audioParams: (sim) => ({
+    speed: Math.max(0.15, Math.min(1, (sim.speed ?? 120) / 360)),
+    intensity: sim.nitro > 0 ? 0.85 : 0.6,
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? V.w / 2;
     const y = fx.y ?? V.playerY;
+    const pan = (x / V.w) * 2 - 1;
     switch (fx.kind) {
       case 'steer':
-        api.sfx('tap');
+        api.gameSfx?.('laneShift', { pan });
         break;
       case 'near':
-        api.sfx('whoosh');
+        api.gameSfx?.('nearMiss', { pan });
         api.burst(x, y, '#e2e8f0', 6, 120);
         api.pop(x, y - 30, `${fx.text ?? 'NEAR'} +${fx.v}`, fx.text === 'CLOSE!' ? '#fb923c' : '#fde68a', 17);
         break;
       case 'star':
-        api.sfx('coin');
+        api.gameSfx?.('boostPickup', { pan });
         api.burst(x, y, '#facc15', 10, 150);
         api.pop(x, y - 16, `+${fx.v}`, '#fde68a', 15);
         break;
       case 'fuel':
-        api.sfx('good');
+        api.gameSfx?.('boostPickup', { pan, pitchShift: 0.9 });
         api.burst(x, y, '#f87171', 12, 140);
         api.pop(x, y - 18, 'FUEL +45%', '#fecaca', 16);
         break;
       case 'nitroPick':
-        api.sfx('select');
+        api.gameSfx?.('boostPickup', { pan, pitchShift: 1.15 });
         api.burst(x, y, '#60a5fa', 12, 150);
         api.pop(x, y - 18, 'NITRO +1', '#bfdbfe', 16);
         break;
       case 'nitro':
-        api.sfx('engine');
-        api.sfx('whoosh');
+        api.gameSfx?.('boostPickup', { pan, pitchShift: 1.25 });
         api.shake(4);
         api.burst(x, y + 40, '#38bdf8', 18, 200);
         break;
       case 'smash':
-        api.sfx('boom');
-        api.sfx('hit');
+        api.gameSfx?.('crashImpact', { pan });
         api.shake(7);
         api.burst(x, y, '#fb923c', 22, 240);
         api.burst(x, y, '#e5e7eb', 10, 160);

@@ -235,7 +235,7 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
   ],
   onFx: (fx, api, sim, ui) => {
     const t = now();
-    if (fx.kind === 'flip') api.sfx('tap');
+    if (fx.kind === 'flip') api.gameSfx?.('cardFlip');
     else if (fx.kind === 'match' && fx.x !== undefined && fx.y !== undefined) {
       for (const i of [fx.x, fx.y]) {
         ui.matchedAt.set(i, t);
@@ -244,22 +244,22 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
       }
       const c = cardCenter(sim, fx.y);
       api.pop(c.x, c.y - c.h / 2 - 6, `+${fx.v} ${fx.text ?? ''}`, '#fde68a', 18);
-      api.sfx(sim.streak >= 3 ? 'great' : 'good');
+      api.gameSfx?.(sim.streak >= 3 ? 'streakMatch' : 'pairMatch', { pan: (c.x / W) * 2 - 1, step: Math.min(6, sim.streak) });
     } else if (fx.kind === 'miss' && fx.x !== undefined && fx.y !== undefined) {
       ui.missAt.set(fx.x, t);
       ui.missAt.set(fx.y, t);
-      api.sfx('drop');
+      api.gameSfx?.('pairMismatch');
     } else if (fx.kind === 'clear') {
       api.pop(W / 2, H / 2 - 30, fx.text === 'perfect' ? 'PERFECT GRID!' : 'GRID CLEARED!', '#86efac', 30);
       api.burst(W / 2, H / 2, '#86efac', 36, 240);
-      api.sfx('win');
+      api.gameSfx?.('streakMatch');
     } else if (fx.kind === 'deal') {
       ui.dealAt = t;
       ui.face = [];
       ui.matchedAt.clear();
       ui.missAt.clear();
       ui.cur = Math.min(ui.cur, sim.cards.length - 1);
-      if (sim.level > 1) api.sfx('whoosh');
+      if (sim.level > 1) api.gameSfx?.('cardFlip');
     }
   },
   draw: (g, sim, ui, t) => {

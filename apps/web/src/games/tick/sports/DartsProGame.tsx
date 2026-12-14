@@ -238,7 +238,7 @@ const client: TickClientGame<DartsProConfig, DartsProSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     switch (fx.kind) {
       case 'throw':
-        api.sfx('whoosh');
+        api.gameSfx?.('dartThrow');
         break;
       case 'steady':
         api.sfx('tick');
@@ -247,31 +247,34 @@ const client: TickClientGame<DartsProConfig, DartsProSim, Ui> = {
         const pts = fx.v ?? 0;
         const x = fx.x ?? DARTS_CX;
         const y = fx.y ?? DARTS_CY;
+        const pan = (x / (DARTS_CX * 2)) * 2 - 1;
         const big = pts >= 40;
         const rNow = performance.now();
         ui.ripples.push({ x, y, start: rNow, until: rNow + 380, color: pts === 0 ? '#fca5a5' : big ? '#fde047' : '#38bdf8' });
         if (pts === 0) {
-          api.sfx('bad');
+          api.gameSfx?.('boardThud', { pan, pitchShift: 0.75 });
           api.pop(x, y - 18, 'MISS', '#fca5a5', 16);
           break;
         }
-        api.sfx(big ? 'great' : 'hit');
+        api.gameSfx?.('boardThud', { pan });
+        if (fx.text?.startsWith('BULL')) api.gameSfx?.('bullseyeHit', { pan });
+        else if (big) api.gameSfx?.('tripleScore', { pan });
         api.burst(x, y, big ? '#fde047' : '#e2e8f0', big ? 16 : 6, big ? 170 : 90);
         api.pop(x, y - 20, `${fx.text} +${pts}`, big ? '#fde047' : '#f1f5f9', big ? 20 : 15);
         if (fx.text?.startsWith('BULL')) api.shake(4);
         break;
       }
       case 'ton':
-        api.sfx('win');
+        api.gameSfx?.('bullseyeHit');
         api.shake(6);
         api.burst(DARTS_CX, DARTS_CY, '#f472b6', 30, 260);
         api.pop(DARTS_CX, DARTS_CY - 40, `${fx.text} +${fx.v}`, '#f9a8d4', 26);
         break;
       case 'visit':
-        api.sfx('coin');
+        api.gameSfx?.('tripleScore');
         break;
       case 'round':
-        if ((fx.x ?? 1) > 1) api.sfx('level');
+        if ((fx.x ?? 1) > 1) api.gameSfx?.('tripleScore', { pitchShift: 1.1 });
         break;
       default:
         break;

@@ -290,12 +290,16 @@ const client: TickClientGame<GemSwapConfig, GemSwapSim, Ui> = {
     const t = now();
     if (fx.kind === 'invalid' && fx.x !== undefined && fx.y !== undefined) {
       ui.invalid = { a: fx.x, b: fx.y, t };
-      api.sfx('bad');
-    } else if (fx.kind === 'swap') api.sfx('whoosh');
-    else if (fx.kind === 'clear') ui.gains.push(fx.v ?? 0);
-    else if (fx.kind === 'special') api.sfx('level');
-    else if (fx.kind === 'cascade') ui.banner = { text: (fx.x ?? 0) >= 5 ? `MEGA CHAIN x${fx.x}` : `CHAIN x${fx.x}`, t: t + 400 };
-    else if (fx.kind === 'shuffle') ui.banner = { text: 'NO MOVES · SHUFFLE', t: t + 500 };
+      api.gameSfx?.('gemSelect', { pitchShift: 0.6 });
+    } else if (fx.kind === 'swap') api.gameSfx?.('gemSwap');
+    else if (fx.kind === 'clear') {
+      ui.gains.push(fx.v ?? 0);
+      api.gameSfx?.('gemMatch');
+    } else if (fx.kind === 'special') api.gameSfx?.('cascadeCombo');
+    else if (fx.kind === 'cascade') {
+      ui.banner = { text: (fx.x ?? 0) >= 5 ? `MEGA CHAIN x${fx.x}` : `CHAIN x${fx.x}`, t: t + 400 };
+      api.gameSfx?.('cascadeCombo', { step: Math.min(8, fx.x ?? 1) });
+    } else if (fx.kind === 'shuffle') ui.banner = { text: 'NO MOVES · SHUFFLE', t: t + 500 };
   },
   draw: (g, sim, ui, t) => {
     const dt = Math.min(50, Math.max(0, t - ui.last));

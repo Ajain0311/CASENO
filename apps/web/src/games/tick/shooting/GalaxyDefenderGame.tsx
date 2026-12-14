@@ -257,19 +257,20 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? GD_CX;
     const y = fx.y ?? GD_CY;
+    const pan = (x / (GD_CX * 2)) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'shot':
         if (t - ui.lastShotSfx > 90) {
           ui.lastShotSfx = t;
-          api.sfx('shoot');
+          api.gameSfx?.('plasmaShot', { pan });
         }
         break;
       case 'kill': {
         const k = fx.v ?? 0;
         api.burst(x, y, KIND_COLOR[k] ?? '#fff', k === 4 ? 60 : k === 1 ? 22 : 14, k === 4 ? 280 : 170);
         api.burst(x, y, '#fde68a', 6, 90);
-        api.sfx(k === 4 ? 'boom' : k === 1 ? 'boom' : 'hit');
+        api.gameSfx?.('enemyHit', { pan, volumeScale: k === 4 || k === 1 ? 1.15 : 0.85 });
         if (k === 1) api.shake(4);
         break;
       }
@@ -278,7 +279,7 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
         break;
       case 'hurt':
         api.burst(x, y, '#fef3c7', 4, 90);
-        api.sfx('tap');
+        api.gameSfx?.('enemyHit', { pan, volumeScale: 0.65 });
         break;
       case 'impact':
         api.burst(x, y, '#38bdf8', 18, 200);
@@ -290,29 +291,30 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
         break;
       case 'zap':
         api.burst(x, y, '#fca5a5', 6, 80);
-        api.sfx('pop');
+        api.gameSfx?.('crystalPickup', { pan });
         break;
       case 'wave':
         ui.banner = { text: fx.text ?? '', at: t };
-        api.sfx('level');
+        api.gameSfx?.('waveTransition');
         break;
       case 'boss':
         ui.banner = { text: 'MOTHERSHIP INBOUND', at: t };
-        api.sfx('whoosh');
+        api.gameSfx?.('waveTransition', { pitchShift: 0.75 });
         break;
       case 'bossDown':
         api.burst(x, y, '#f43f5e', 50, 320);
         api.burst(x, y, '#fde047', 40, 220);
         api.shake(16);
-        api.sfx('great');
+        api.gameSfx?.('waveTransition', { pitchShift: 1.25 });
         break;
       case 'nova':
         ui.novaFlash = t;
         api.shake(12);
-        api.sfx('boom');
+        api.gameSfx?.('enemyHit', { volumeScale: 1.2 });
         break;
       case 'pickup':
         api.pop(x, y - 18, fx.text ?? '', '#86efac', 18);
+        api.gameSfx?.('crystalPickup', { pan });
         api.burst(x, y, '#86efac', 16, 150);
         api.sfx('coin');
         break;

@@ -83,3 +83,7 @@ This document tracks all outstanding verification items across Phases 1–3 befo
 - [ ] Brick Blitz brick fragmentation & impact ring capture.
 - [ ] Rocket Dash active thrust exhaust & planet parallax capture.
 - [ ] Tank Battle bank-hit shockwave ripple capture.
+
+## 12. Phase 5B — Game Audio Listening & Device QA Pending
+- [ ] Subjective speaker/headphone listening review across all 60 games (`docs/audio-review/CASENO_AUDIO_SHOWCASE.wav` and live `/dev/audio-sandbox`).
+- [ ] Real iOS Safari & Android Chrome mobile autoplay unlock, Bluetooth audio routing, and background-tab audio suspension verification.

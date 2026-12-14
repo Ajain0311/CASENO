@@ -88,12 +88,14 @@ const client: TickClientGame<NumberDropConfig, NumberDropSim, Ui> = {
     { label: 'Drops', value: sim.drops },
   ],
   onFx: (fx, api) => {
-    if (fx.kind === 'drop') api.sfx('drop');
+    if (fx.kind === 'drop') api.gameSfx?.('blockDrop');
     if (fx.kind === 'full') api.sfx('lose');
     if (fx.kind === 'merge' && fx.x !== undefined && fx.y !== undefined) {
       const x = centerX(fx.x);
       const y = centerY(fx.y);
-      api.sfx('merge');
+      const pan = (x / W) * 2 - 1;
+      const val = fx.v ?? 4;
+      api.gameSfx?.(val >= 64 ? 'chainMerge' : 'numberMerge', { pan, step: Math.min(8, Math.round(Math.log2(Math.max(4, val)))) });
       api.burst(x, y, '#7cfbd3', 10, 140);
       api.pop(x, y - 12, `+${fx.v}`, '#eafff9', 17);
     }

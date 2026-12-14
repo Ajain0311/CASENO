@@ -269,13 +269,14 @@ const client: TickClientGame<BallBounceConfig, BallBounceSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     const x = fx.x ?? 0;
     const y = fx.y ?? 0;
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'bounce':
         ui.squashAt = performance.now();
         ui.impacts.push({ x, y: y + R * 0.5, start: ui.squashAt, until: ui.squashAt + 340, color: fx.text === 'crumble' ? '#fbbf24' : '#67e8f9' });
         api.burst(x, y, fx.text === 'crumble' ? '#d6a456' : '#bbf7d0', 5, 80);
         if (fx.v) api.pop(x, y - 30, `+${fx.v}`, '#e2e8f0', 13);
-        api.sfx('bounce');
+        api.gameSfx?.('elasticBounce', { pan });
         break;
       case 'spring': {
         ui.squashAt = performance.now();
@@ -284,17 +285,17 @@ const client: TickClientGame<BallBounceConfig, BallBounceSim, Ui> = {
         if (p) ui.springAt.set(p.id, performance.now());
         api.burst(x, y, '#fda4af', 12, 160);
         if (fx.v) api.pop(x, y - 30, `BOING +${fx.v}`, '#fecdd3', 15);
-        api.sfx('level');
+        api.gameSfx?.('springBoost', { pan });
         break;
       }
       case 'gem':
         api.burst(x, y, '#67e8f9', 14, 160);
         api.pop(x, y - 16, `+${fx.v}`, '#a5f3fc', 17);
-        api.sfx('coin');
+        api.gameSfx?.('comboRing', { pan });
         break;
       case 'crumble':
         api.burst(x, y + 6, '#b45309', 18, 140);
-        api.sfx('drop');
+        api.gameSfx?.('platformCrack', { pan });
         break;
       case 'fall':
         api.shake(8);

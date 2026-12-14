@@ -181,20 +181,21 @@ const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
     const rc = fx.x !== undefined && fx.x >= 0 ? toRC(fx.x) : { r: 4, c: 4 };
     const px = X0 + rc.c * CELL + CELL / 2;
     const py = Y0 + rc.r * CELL + CELL / 2;
-    if (fx.kind === 'place') api.sfx(fx.v === TTT_PLUS_YOU ? 'tap' : 'select');
+    const pan = (px / W) * 2 - 1;
+    if (fx.kind === 'place') api.gameSfx?.(fx.v === TTT_PLUS_YOU ? 'markX' : 'markO', { pan });
     else if (fx.kind === 'board') {
       const b = fx.x ?? 0;
       const bx = X0 + (b % 3) * SB + SB / 2;
       const by = Y0 + Math.floor(b / 3) * SB + SB / 2;
       if (fx.v === TTT_PLUS_YOU) {
-        api.sfx('great');
+        api.gameSfx?.('miniWin', { pan });
         api.burst(bx, by, CYAN, 18, 180);
       } else if (fx.v === TTT_PLUS_HOUSE) {
-        api.sfx('bad');
+        api.gameSfx?.('markO', { pan, pitchShift: 0.7 });
         api.burst(bx, by, PINK, 12, 140);
-      } else api.sfx('drop');
+      } else api.gameSfx?.('markO');
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('lineSweep');
       api.burst(px, py, '#fde047', 30, 240);
       api.pop(W / 2, Y0 - 16, `+${fx.v}`, '#fde68a', 26);
     } else if (fx.kind === 'loss') {
@@ -202,9 +203,9 @@ const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
       api.shake(6);
       if ((fx.v ?? 0) > 0) api.pop(W / 2, Y0 - 16, `+${fx.v}`, '#f9a8d4', 20);
     } else if (fx.kind === 'draw') {
-      api.sfx('good');
+      api.gameSfx?.('miniWin', { pitchShift: 0.85 });
       api.pop(W / 2, Y0 - 16, `+${fx.v}`, '#c4b5fd', 22);
-    } else if (fx.kind === 'newgame') api.sfx('whoosh');
+    } else if (fx.kind === 'newgame') api.gameSfx?.('markX');
   },
   draw: (g, sim, ui, now) => {
     backdrop(g, W, H, '#1a0f3d', '#07040f', 'rgba(168,85,247,0.16)');

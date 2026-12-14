@@ -200,23 +200,24 @@ const client: TickClientGame<PoolShotConfig, PoolShotSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 320;
     const y = fx.y ?? 200;
+    const pan = (x / 640) * 2 - 1;
     switch (fx.kind) {
       case 'shot':
-        api.sfx('hit');
+        api.gameSfx?.('cueStrike', { pan });
         break;
       case 'click': {
         const cNow = performance.now();
         ui.ripples.push({ x, y, start: cNow, until: cNow + 260, color: '#f8fafc' });
-        api.sfx('tap');
+        api.gameSfx?.('ballClack', { pan });
         break;
       }
       case 'cushion':
-        api.sfx('bounce');
+        api.gameSfx?.('cushionThud', { pan });
         break;
       case 'pot': {
         const pNow = performance.now();
         ui.ripples.push({ x, y, start: pNow, until: pNow + 420, color: '#fde047' });
-        api.sfx(fx.text ? 'great' : 'coin');
+        api.gameSfx?.('pocketDrop', { pan, step: fx.text ? 3 : 0 });
         api.burst(x, y, '#fde047', fx.text ? 22 : 12, 150);
         api.pop(x, y + (y < 200 ? 30 : -30), `+${fx.v}`, '#fde68a', 18);
         if (fx.text) {

@@ -1,4 +1,5 @@
 import type { TickConfigBase, TickFx, TickGameDefinition, TickSim } from '@caseno/shared/gaming';
+import type { AmbienceParams } from '../audio/AmbientManager';
 import type { FxApi } from './fx';
 
 /** One logged input: action id plus optional integer coordinates (logical canvas units). */
@@ -41,6 +42,8 @@ export interface TickClientGame<C extends TickConfigBase = TickConfigBase, S ext
   hud?: (sim: S, cfg: C) => TickHudChip[];
   /** Map a cosmetic sim event to sound / particles. */
   onFx?: (fx: TickFx, api: FxApi, sim: S, ui: U) => void;
+  /** Optional continuous ambience / engine modulation parameters derived from sim state. */
+  audioParams?: (sim: S, cfg: C) => AmbienceParams;
   /** Keys whose default browser action should be suppressed while playing. */
   captureKeys?: string[];
 }

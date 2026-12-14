@@ -121,29 +121,30 @@ const client: TickClientGame<AirHockeyConfig, AirHockeySim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 210;
     const y = fx.y ?? 330;
+    const pan = (x / 420) * 2 - 1;
     switch (fx.kind) {
       case 'hit': {
         const iNow = performance.now();
         ui.impacts.push({ x, y, start: iNow, until: iNow + 300, color: '#38bdf8' });
-        api.sfx((fx.v ?? 0) > 700 ? 'shoot' : 'hit');
+        api.gameSfx?.('puckHit', { pan, pitchShift: (fx.v ?? 0) > 700 ? 1.15 : 1 });
         api.burst(x, y, '#38bdf8', (fx.v ?? 0) > 700 ? 10 : 4, 120);
         break;
       }
       case 'wall': {
         const iNow = performance.now();
         ui.impacts.push({ x, y, start: iNow, until: iNow + 260, color: '#e879f9' });
-        api.sfx('bounce');
+        api.gameSfx?.('railClick', { pan });
         break;
       }
       case 'goal':
-        api.sfx('great');
+        api.gameSfx?.('goalHorn');
         api.shake(7);
         api.burst(x, y + 10, '#22c55e', 30, 240);
         api.pop(210, 200, `GOAL! +${fx.v}`, '#4ade80', 28);
         ui.trail = [];
         break;
       case 'conceded':
-        api.sfx('bad');
+        api.gameSfx?.('goalConcede');
         api.shake(4);
         api.burst(x, y - 10, '#ef4444', 20, 200);
         api.pop(210, 460, 'AI SCORES', '#f87171', 24);

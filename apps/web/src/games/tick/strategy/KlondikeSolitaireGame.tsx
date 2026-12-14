@@ -192,25 +192,25 @@ const client: TickClientGame<KlondikeSolitaireConfig, KlondikeSolitaireSim, Ui> 
     { label: 'Cleared', value: sim.dealsCleared, tone: 'good' },
   ],
   onFx: (fx, api, sim, ui) => {
-    if (fx.kind === 'draw') api.sfx('tap');
-    else if (fx.kind === 'recycle') api.sfx('whoosh');
-    else if (fx.kind === 'move') api.sfx('drop');
+    if (fx.kind === 'draw') api.gameSfx?.('cardDeal');
+    else if (fx.kind === 'recycle') api.gameSfx?.('cardFlip');
+    else if (fx.kind === 'move') api.gameSfx?.('cardPlace');
     else if (fx.kind === 'foundation') {
       const f = (fx.x ?? 1) - KLONDIKE_FOUNDATION0;
       ui.foundAt.set(f, performance.now());
-      api.sfx('coin');
+      api.gameSfx?.('foundationPlace', { step: f });
       api.pop(COL_X(3 + f) + CARD_W / 2, TOP_Y + 8, `+${fx.v}`, '#fde68a', 16);
     } else if (fx.kind === 'reveal') {
       const t = (fx.x ?? KLONDIKE_TABLEAU0) - KLONDIKE_TABLEAU0;
       const lay = layout(sim).filter((l) => l.pile === fx.x);
       const top = lay[lay.length - 1];
       if (top) api.burst(COL_X(t) + CARD_W / 2, top.y + CARD_H / 2, '#a7f3d0', 10, 120);
-      api.sfx('select');
+      api.gameSfx?.('cardFlip', { pan: (COL_X(t) / W) * 2 - 1 });
     } else if (fx.kind === 'won') {
-      api.sfx('win');
+      api.gameSfx?.('foundationPlace', { pitchShift: 1.25 });
       api.burst(W / 2, 300, '#fde047', 40, 280);
-    } else if (fx.kind === 'deal' || fx.kind === 'redeal') api.sfx('level');
-    else if (fx.kind === 'auto') api.sfx('great');
+    } else if (fx.kind === 'deal' || fx.kind === 'redeal') api.gameSfx?.('cardDeal');
+    else if (fx.kind === 'auto') api.gameSfx?.('foundationPlace');
   },
   draw: (g, sim, ui, now) => {
     const dt = ui.lastNow ? Math.min(0.05, (now - ui.lastNow) / 1000) : 0;

@@ -197,34 +197,35 @@ const client: TickClientGame<HoopShotConfig, HoopShotSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     const x = fx.x ?? HOOP_W / 2;
     const y = fx.y ?? 200;
+    const pan = (x / HOOP_W) * 2 - 1;
     switch (fx.kind) {
       case 'throw':
-        api.sfx('whoosh');
+        api.gameSfx?.('ballRelease', { pan });
         break;
       case 'rim':
-        api.sfx('bounce');
+        api.gameSfx?.('rimBounce', { pan });
         api.burst(x, y, '#fb923c', 5, 90);
         ui.rimFlash = now();
         if ((fx.v ?? 0) > 400) api.shake(3);
         break;
       case 'board':
-        api.sfx('hit');
+        api.gameSfx?.('rimBounce', { pan, pitchShift: 0.8 });
         api.burst(x, y, '#bae6fd', 5, 80);
         break;
       case 'floor':
-        if ((fx.v ?? 0) > 300) api.sfx('drop');
+        if ((fx.v ?? 0) > 300) api.gameSfx?.('rimBounce', { pan, pitchShift: 0.7 });
         break;
       case 'score': {
         ui.netAt = now();
         const swish = fx.text === 'SWISH!';
-        api.sfx(swish ? 'great' : 'good');
+        api.gameSfx?.('netSwish', { pan, step: Math.min(6, sim.streak) });
         api.burst(x, y + 20, swish ? '#fde047' : '#fb923c', swish ? 22 : 12, swish ? 200 : 140);
         api.pop(x - 40, y - 30, `+${fx.v}`, '#fde68a', 24);
         if (fx.text) api.pop(x - 40, y - 60, fx.text, swish ? '#67e8f9' : '#f0abfc', 18);
         break;
       }
       case 'streak':
-        api.sfx('level');
+        api.gameSfx?.('streakShot');
         api.shake(5);
         api.pop(HOOP_W / 2, 150, `STREAK x${fx.v}!`, '#4ade80', 26);
         break;
@@ -235,7 +236,7 @@ const client: TickClientGame<HoopShotConfig, HoopShotSim, Ui> = {
         api.sfx('tap');
         break;
       case 'perfectRack':
-        api.sfx('win');
+        api.gameSfx?.('streakShot', { pitchShift: 1.15 });
         api.burst(HOOP_W / 2, 200, '#fde047', 30, 240);
         api.pop(HOOP_W / 2, 200, `PERFECT RACK +${fx.v}`, '#fde047', 22);
         break;

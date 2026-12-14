@@ -117,27 +117,32 @@ const client: TickClientGame<DriftMasterConfig, DriftMasterSim, Ui> = {
     { label: 'Best lap', value: sim.bestLapMs ? `${(sim.bestLapMs / 1000).toFixed(1)}s` : '--' },
     { label: 'Best drift', value: sim.bestChain, tone: 'good' },
   ],
+  audioParams: (sim) => ({
+    speed: Math.min(1, Math.hypot(sim.vx, sim.vy) / 280),
+    intensity: 0.72,
+  }),
   onFx: (fx, api, _sim, ui) => {
     const sx = (fx.x ?? 0) - ui.camX + V.w / 2;
     const sy = (fx.y ?? 0) - ui.camY + V.h / 2;
+    const pan = Math.max(-1, Math.min(1, (sx / V.w) * 2 - 1));
     switch (fx.kind) {
       case 'driftStart':
-        api.sfx('whoosh');
+        api.gameSfx?.('tireScreech', { pan });
         break;
       case 'drift':
-        api.sfx((fx.v ?? 0) >= 150 ? 'great' : 'good');
+        api.gameSfx?.('driftCombo', { pan, step: (fx.v ?? 0) >= 150 ? 4 : 0 });
         api.pop(sx, sy - 30, `DRIFT +${fx.v}`, (fx.v ?? 0) >= 150 ? '#fb923c' : '#fde68a', (fx.v ?? 0) >= 150 ? 22 : 18);
         break;
       case 'lost':
         api.pop(sx, sy - 40, `CHAIN LOST (${fx.v})`, '#fca5a5', 16);
         break;
       case 'bump':
-        api.sfx('hit');
+        api.gameSfx?.('barrierScrape', { pan });
         api.shake(7);
         api.burst(sx, sy, '#e5e7eb', 10, 150);
         break;
       case 'lap':
-        api.sfx('level');
+        api.gameSfx?.('apexBoost');
         api.pop(V.w / 2, 120, `${fx.text ?? 'LAP'} +${fx.v}`, '#a7f3d0', 24);
         api.burst(sx, sy, '#22c55e', 20, 200);
         break;

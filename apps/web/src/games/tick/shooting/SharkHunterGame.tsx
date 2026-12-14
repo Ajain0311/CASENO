@@ -219,27 +219,32 @@ const client: TickClientGame<SharkHunterConfig, SharkHunterSim, Ui> = {
     { label: 'Combo', value: `x${(sim.multiplierTenths / 10).toFixed(1)}`, tone: sim.streak >= 2 ? 'good' : undefined },
     { label: 'Harpoon', value: sim.state === 'ready' ? 'READY' : sim.state === 'jammed' ? 'JAMMED' : 'REELING', tone: sim.state === 'jammed' ? 'bad' : sim.state === 'ready' ? 'good' : undefined },
   ],
+  audioParams: (sim) => ({
+    intensity: sim.state === 'reeling' ? 0.85 : 0.45,
+    tension: sim.state === 'jammed' ? 0.9 : 0.35,
+  }),
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? SH_W / 2;
     const y = fx.y ?? SH_H / 2;
+    const pan = (x / SH_W) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'fire':
-        api.sfx('shoot');
+        api.gameSfx?.('harpoonShot', { pan });
         break;
       case 'catch': {
         const sp = fx.v ?? 0;
         api.burst(x, y, '#f87171', sp >= 3 ? 26 : 14, 150);
         api.burst(x, y, '#bae6fd', 10, 120);
         api.pop(x, y - 22, fx.text ?? '', sp >= 3 || sp === 5 ? '#fde047' : '#e0f2fe', sp >= 3 ? 22 : 17);
-        api.sfx(sp >= 3 || sp === 5 ? 'great' : 'good');
+        api.gameSfx?.(sp >= 3 || sp === 5 ? 'comboChain' : 'sharkCapture', { pan });
         if (sp === 4) api.shake(8);
         break;
       }
       case 'wound':
         api.burst(x, y, '#fca5a5', 8, 110);
         api.pop(x, y - 16, fx.text ?? '', '#e2e8f0', 13);
-        api.sfx('hit');
+        api.gameSfx?.('sharkHit', { pan });
         break;
       case 'diver':
         api.pop(x, y - 22, fx.text ?? '', '#f87171', 20);
@@ -256,15 +261,15 @@ const client: TickClientGame<SharkHunterConfig, SharkHunterSim, Ui> = {
         api.sfx('tick');
         break;
       case 'landed':
-        api.sfx('coin');
+        api.gameSfx?.('sharkCapture', { pan });
         break;
       case 'frenzy':
         ui.banner = { text: 'FEEDING FRENZY!', at: t, color: '#fde047' };
-        api.sfx('level');
+        api.gameSfx?.('comboChain');
         break;
       case 'bigShark':
         ui.banner = { text: 'GREAT WHITE!', at: t, color: '#e0f2fe' };
-        api.sfx('whoosh');
+        api.gameSfx?.('sharkHit');
         break;
       case 'bonus':
         api.pop(x, y, fx.text ?? '', '#86efac', 20);

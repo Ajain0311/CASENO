@@ -209,24 +209,29 @@ const client: TickClientGame<BoatRacingConfig, BoatRacingSim, Ui> = {
     { label: 'Streak', value: s.streak, tone: 'accent' },
     { label: 'Hull', value: s.hull, tone: s.hull <= 1 ? 'bad' : undefined },
   ],
+  audioParams: (s) => ({
+    speed: s.boostMs > 0 ? 0.95 : 0.55,
+    intensity: s.steer !== 0 ? 0.85 : 0.6,
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? V.w / 2;
     const y = fx.y ?? V.boatY;
+    const pan = (x / V.w) * 2 - 1;
     if (fx.kind === 'gate') {
-      api.sfx('good');
+      api.gameSfx?.('gateClear', { pan });
       api.burst(x, y, '#c6ffe8', 10, 90);
       api.pop(x, y - 18, `+${fx.v}`, '#eefeda', 18);
     }
     if (fx.kind === 'miss') {
-      api.sfx('drop');
+      api.gameSfx?.('waterSpray', { pan });
       api.pop(x, y - 22, 'MISSED', '#ffe1af', 14);
     }
     if (fx.kind === 'boost') {
-      api.sfx('whoosh');
+      api.gameSfx?.('wakeBoost', { pan });
       api.burst(x, y + 12, '#ffdc8e', 14, 140);
     }
     if (fx.kind === 'bank') {
-      api.sfx('hit');
+      api.gameSfx?.('buoyHit', { pan });
       api.shake(7);
       api.burst(x, y, '#ffb986', 18, 110);
       api.pop(x, y - 22, 'HULL HIT', '#ffd4b2', 16);

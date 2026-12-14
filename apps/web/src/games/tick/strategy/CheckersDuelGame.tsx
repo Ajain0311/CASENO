@@ -196,28 +196,29 @@ const client: TickClientGame<CheckersDuelConfig, CheckersDuelSim, Ui> = {
     const sq = fx.x ?? -1;
     const x = sq >= 0 ? sqX(sq) : W / 2;
     const y = sq >= 0 ? sqY(sq) : BY + SQ * 4;
-    if (fx.kind === 'move') api.sfx(fx.v === 1 ? 'tap' : 'drop');
-    else if (fx.kind === 'jump') api.sfx('hit');
+    const pan = (x / W) * 2 - 1;
+    if (fx.kind === 'move') api.gameSfx?.(fx.v === 1 ? 'discSelect' : 'discSlide', { pan });
+    else if (fx.kind === 'jump') api.gameSfx?.('jumpCapture', { pan });
     else if (fx.kind === 'capture') {
       api.burst(x, y, '#f87171', 14, 160);
       api.pop(x, y - 16, `+${fx.v}`, '#fde68a', 18);
-      api.sfx('great');
+      api.gameSfx?.('jumpCapture', { pan, pitchShift: 1.1 });
     } else if (fx.kind === 'lost') {
-      api.sfx('bad');
+      api.gameSfx?.('discSlide', { pan, pitchShift: 0.7 });
       api.shake(4);
     } else if (fx.kind === 'crown') {
       const tNow = performance.now();
       ui.rings.push({ x, y, start: tNow, until: tNow + 520, color: '#fbbf24' });
-      api.sfx('level');
+      api.gameSfx?.('kingCrown', { pan });
       api.burst(x, y, '#fbbf24', 22, 200);
       api.pop(x, y - 18, `KING +${fx.v}`, '#fbbf24', 18);
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('kingCrown');
       api.burst(W / 2, BY + SQ * 4, '#fbbf24', 34, 260);
     } else if (fx.kind === 'loss') api.sfx('lose');
-    else if (fx.kind === 'draw') api.sfx('good');
+    else if (fx.kind === 'draw') api.gameSfx?.('discSlide');
     else if (fx.kind === 'newgame') {
-      api.sfx('whoosh');
+      api.gameSfx?.('discSelect');
       ui.sel = -1;
       ui.anim = null;
     }

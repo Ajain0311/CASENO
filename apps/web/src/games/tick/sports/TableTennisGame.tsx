@@ -138,7 +138,7 @@ const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
     switch (fx.kind) {
       case 'hit':
         ui.from = { x: fx.x ?? sim.ball.x, y: fx.y ?? sim.ball.y };
-        api.sfx(fx.text === 'SMASH' ? 'shoot' : 'tap');
+        api.gameSfx?.('paddlePing', { pan: ((fx.x ?? 210) / 420) * 2 - 1, pitchShift: fx.text === 'SMASH' ? 1.2 : 1 });
         if (fx.text === 'SMASH') {
           api.pop(fx.x ?? 210, (fx.y ?? 600) - 30, 'SMASH!', '#fde047', 16);
           api.burst(fx.x ?? 210, fx.y ?? 600, '#fde047', 8, 120);
@@ -146,25 +146,25 @@ const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
         break;
       case 'aiHit':
         ui.from = { x: fx.x ?? sim.ball.x, y: fx.y ?? TT_AI_Y };
-        api.sfx('tap');
+        api.gameSfx?.('paddlePing', { pan: ((fx.x ?? 210) / 420) * 2 - 1, pitchShift: 0.9 });
         break;
       case 'bounce': {
         const bNow = performance.now();
         ui.bounces.push({ x: fx.x ?? 210, y: fx.y ?? 330, start: bNow, until: bNow + 300 });
-        api.sfx('tick');
+        api.gameSfx?.('tablePong', { pan: ((fx.x ?? 210) / 420) * 2 - 1 });
         api.burst(fx.x ?? 210, fx.y ?? 330, 'rgba(255,255,255,0.8)', 3, 40);
         break;
       }
       case 'out':
-        api.sfx('bad');
+        api.gameSfx?.('pointLost');
         api.pop(fx.x ?? 210, fx.y ?? 330, 'OUT', '#fca5a5', 16);
         break;
       case 'point':
         if (fx.x === 1) {
-          api.sfx('good');
+          api.gameSfx?.('rallyPoint');
           api.pop(210, 470, `POINT! ${sim.myPoints}-${sim.aiPoints}`, '#4ade80', 22);
         } else {
-          api.sfx('lose');
+          api.gameSfx?.('pointLost');
           api.pop(210, 200, `AI POINT ${sim.myPoints}-${sim.aiPoints}`, '#fca5a5', 20);
         }
         break;

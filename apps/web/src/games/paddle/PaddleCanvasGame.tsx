@@ -22,6 +22,8 @@ import {
   type PaddleMove,
 } from '@caseno/shared/gaming';
 import { Heart, Timer } from 'lucide-react';
+import { playGameSound } from '../audio/GameSoundBank';
+import { useGameAudio } from '../audio/useGameAudio';
 import type { GameEngineProps } from '../core/types';
 
 type Kind = 'fruit' | 'brick';
@@ -38,31 +40,16 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-let audioCtx: AudioContext | null = null;
-function blip(on: boolean, muted: boolean, vol: number, f0: number, f1: number, dur: number, type: OscillatorType = 'triangle'): void {
+function blip(
+  on: boolean,
+  muted: boolean,
+  vol: number,
+  gameId: 'fruit-catch' | 'brick-blitz',
+  eventId: string,
+  step?: number,
+): void {
   if (!on || muted || vol <= 0 || typeof window === 'undefined') return;
-  try {
-    const Ctor =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    audioCtx = audioCtx ?? new Ctor();
-    if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
-    const t = audioCtx.currentTime;
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(f0, t);
-    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
-    g.gain.setValueAtTime(0.06 * vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    o.start(t);
-    o.stop(t + dur);
-  } catch {
-    // audio blocked before a user gesture
-  }
+  playGameSound(gameId, eventId, { volumeScale: vol, step });
 }
 
 const ROW_COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#8b5cf6'];
@@ -332,6 +319,12 @@ function PaddleCanvasGame(props: GameEngineProps & { kind: Kind }) {
   }, [snapshotKey, difficulty, kind]);
   const target = props.targetScore ?? resolveDefaultTargetScore(config);
 
+  useGameAudio(kind === 'fruit' ? 'fruit-catch' : 'brick-blitz', {
+    paused,
+    muted,
+    musicAllowed: config.soundEffectsEnabled,
+  });
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
   const mutedRef = useRef(muted);
@@ -458,10 +451,16 @@ function PaddleCanvasGame(props: GameEngineProps & { kind: Kind }) {
             const ang = (k / 6) * Math.PI * 2;
             sparks.push({ x: c.x, y: c.y, vx: Math.cos(ang) * 2.4, vy: Math.sin(ang) * 2.4 - 1, color: col, age: 0, maxAge: 22 });
           }
-          blip(sfx, mutedRef.current, vol, 600 + Math.min(c.combo, 5) * 80, 900, 0.08);
+          blip(
+            sfx,
+            mutedRef.current,
+            vol,
+            'fruit-catch',
+            c.kind === 'golden' ? 'specialFruit' : c.combo > 1 ? 'comboChime' : 'basketCatch',
+            Math.min(6, c.combo),
+          );
         }
-        if (e.bombHit) blip(sfx, mutedRef.current, vol, 180, 60, 0.3, 'sawtooth');
-        else if (e.lifeLost) blip(sfx, mutedRef.current, vol, 220, 90, 0.2, 'sawtooth');
+        if (e.bombHit || e.lifeLost) blip(sfx, mutedRef.current, vol, 'fruit-catch', 'hazardMiss');
       } else {
         const e = ev as ReturnType<BrickBlitzSim['step']>;
         for (const h of e.brickHit) {
@@ -473,14 +472,14 @@ function PaddleCanvasGame(props: GameEngineProps & { kind: Kind }) {
               sparks.push({ x: h.x, y: h.y, vx: Math.cos(ang) * 2.6, vy: Math.sin(ang) * 2.6, color: '#fde047', age: 0, maxAge: 20 });
             }
           }
-          blip(sfx, mutedRef.current, vol, h.destroyed ? 700 : 480, h.destroyed ? 1000 : 520, 0.06);
+          blip(sfx, mutedRef.current, vol, 'brick-blitz', h.destroyed ? 'brickBreak' : 'wallBounce');
         }
         if (e.paddleHit) {
           paddleHitAt = performance.now();
-          blip(sfx, mutedRef.current, vol, 330, 330, 0.05, 'square');
+          blip(sfx, mutedRef.current, vol, 'brick-blitz', 'paddleHit');
         }
-        if (e.lostBall) blip(sfx, mutedRef.current, vol, 200, 60, 0.35, 'sawtooth');
-        if (e.levelCleared) blip(sfx, mutedRef.current, vol, 500, 1200, 0.3);
+        if (e.lostBall) blip(sfx, mutedRef.current, vol, 'brick-blitz', 'wallBounce');
+        if (e.levelCleared) blip(sfx, mutedRef.current, vol, 'brick-blitz', 'levelClear');
       }
       if (sim.score !== lastScore) {
         lastScore = sim.score;

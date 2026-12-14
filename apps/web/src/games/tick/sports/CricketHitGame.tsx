@@ -144,7 +144,7 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     switch (fx.kind) {
       case 'bowl':
-        api.sfx('whoosh');
+        api.gameSfx?.('ballBowl');
         break;
       case 'swing': {
         ui.swingAt = now();
@@ -153,14 +153,16 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
         const ad = Math.abs(dt);
         const text = ad <= 32 ? 'PERFECT' : dt < 0 ? `EARLY ${Math.round(ad)}ms` : `LATE ${Math.round(ad)}ms`;
         ui.feedback = { text, at: now(), color: ad <= 32 ? '#4ade80' : ad <= 64 ? '#facc15' : '#f87171' };
-        api.sfx('tap');
+        api.gameSfx?.('batSweet', { volumeScale: 0.7 });
         break;
       }
       case 'runs': {
         const r = fx.v ?? 0;
         ui.hit = { at: now(), side: fx.x ?? 1, runs: r };
         ui.history.push(String(r));
-        api.sfx(r === 6 ? 'win' : r === 4 ? 'great' : 'hit');
+        api.gameSfx?.('batSweet');
+        if (r === 6) api.gameSfx?.('boundarySix');
+        else if (r === 4) api.gameSfx?.('boundaryFour');
         if (r >= 4) {
           api.shake(r === 6 ? 7 : 4);
           api.burst(210, CRICKET_BAT_Y - 30, r === 6 ? '#fde047' : '#38bdf8', r === 6 ? 32 : 20, 230);
@@ -171,7 +173,7 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
       }
       case 'wicket':
         ui.history.push('W');
-        api.sfx('lose');
+        api.gameSfx?.('wicketMiss');
         api.shake(6);
         api.burst(210, CRICKET_BAT_Y + 20, '#fef3c7', 20, 200);
         api.pop(210, 300, fx.text ?? 'OUT!', '#f87171', 34);
@@ -181,7 +183,7 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
         if (ui.history.length >= 6 && sim.ball % 6 === 0) ui.history = [];
         break;
       case 'overDone':
-        api.sfx('level');
+        api.gameSfx?.('boundaryFour', { volumeScale: 0.8 });
         api.pop(210, 260, `END OF OVER ${fx.x}`, '#f8fafc', 18);
         break;
       default:

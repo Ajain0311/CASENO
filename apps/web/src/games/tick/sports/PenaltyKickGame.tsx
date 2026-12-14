@@ -281,6 +281,7 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     const x = fx.x ?? 210;
     const y = fx.y ?? 200;
+    const pan = (x / PEN_W) * 2 - 1;
     switch (fx.kind) {
       case 'kickSetup':
         if (sim.elapsedMs > 0) api.sfx('select');
@@ -292,13 +293,13 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
         api.sfx('tick');
         break;
       case 'kick':
-        api.sfx('shoot');
+        api.gameSfx?.('ballKick', { pan });
         api.burst(PEN_SPOT.x, PEN_SPOT.y + 10, '#86efac', 8, 90);
         break;
       case 'goal':
         ui.results.push('goal');
         ui.netRippleAt = performance.now();
-        api.sfx('win');
+        api.gameSfx?.('netRipple', { pan });
         api.shake(6);
         api.burst(x, y, '#fde047', 26, 220);
         api.pop(x, y - 30, `${fx.text} +${fx.v}`, '#fde047', 22);
@@ -306,11 +307,11 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
       case 'saved':
         if (sim.mode === 'shoot') {
           ui.results.push('miss');
-          api.sfx('bad');
+          api.gameSfx?.('keeperSave', { pan, pitchShift: 0.85 });
           api.pop(x, y - 30, 'SAVED', '#fca5a5', 22);
         } else {
           ui.results.push('save');
-          api.sfx('great');
+          api.gameSfx?.('keeperSave', { pan, pitchShift: 1.15 });
           api.shake(5);
           api.burst(x, y, '#7dd3fc', 24, 200);
           api.pop(x, y - 30, `${fx.text} +${fx.v}`, '#7dd3fc', 22);
@@ -318,7 +319,7 @@ const client: TickClientGame<PenaltyKickConfig, PenaltyKickSim, Ui> = {
         break;
       case 'post':
       case 'wide':
-        api.sfx(fx.kind === 'post' ? 'hit' : 'whoosh');
+        api.gameSfx?.('postHit', { pan, volumeScale: fx.kind === 'post' ? 1 : 0.65 });
         if (fx.kind === 'post') api.shake(4);
         if (sim.mode === 'shoot') {
           ui.results.push('miss');

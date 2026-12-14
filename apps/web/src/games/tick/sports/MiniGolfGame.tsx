@@ -175,20 +175,21 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 210;
     const y = fx.y ?? 300;
+    const pan = (x / GOLF_W) * 2 - 1;
     switch (fx.kind) {
       case 'putt':
-        api.sfx('tap');
+        api.gameSfx?.('puttStrike', { pan });
         break;
       case 'wall':
-        api.sfx('bounce');
+        api.gameSfx?.('railBounce', { pan });
         api.burst(x, y, '#fde68a', 4, 60);
         break;
       case 'blade':
-        api.sfx('hit');
+        api.gameSfx?.('railBounce', { pan, pitchShift: 1.25 });
         api.shake(3);
         break;
       case 'lip':
-        api.sfx('tick');
+        api.gameSfx?.('railBounce', { pan, pitchShift: 1.4 });
         api.pop(x, y - 16, 'Too fast!', '#fef08a', 13);
         break;
       case 'splash':
@@ -199,7 +200,8 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
       case 'sunk': {
         ui.sunkAt = performance.now();
         const big = (fx.v ?? 0) >= 165;
-        api.sfx(fx.text === 'HOLE IN ONE!' ? 'win' : big ? 'great' : 'good');
+        api.gameSfx?.('cupDrop', { pan });
+        if (big || fx.text === 'HOLE IN ONE!') api.gameSfx?.('holeBirdie');
         api.burst(x, y, big ? '#fde047' : '#f8fafc', big ? 30 : 14, big ? 220 : 140);
         api.pop(x, y - 30, fx.text ?? '', big ? '#fde047' : '#f8fafc', 22);
         api.pop(x, y - 6, `+${fx.v}`, '#bbf7d0', 16);
@@ -211,7 +213,7 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
         api.pop(x, y - 20, 'PICKED UP', '#fca5a5', 18);
         break;
       case 'hole':
-        if ((fx.x ?? 1) > 1) api.sfx('level');
+        if ((fx.x ?? 1) > 1) api.gameSfx?.('holeBirdie');
         api.pop(GOLF_W / 2, 330, `HOLE ${fx.x} · PAR ${fx.v}`, '#f8fafc', 22);
         break;
       default:

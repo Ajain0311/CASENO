@@ -324,32 +324,34 @@ const client: TickClientGame<ArcheryProConfig, ArcheryProSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     switch (fx.kind) {
       case 'loose':
-        api.sfx('whoosh');
+        api.gameSfx?.('bowRelease');
         break;
       case 'hit': {
         ui.hitAt = performance.now();
         const big = fx.text === 'X' || fx.text === '10';
-        api.sfx(big ? 'great' : 'hit');
+        const pan = ((fx.x ?? 400) / ARCH_W) * 2 - 1;
+        api.gameSfx?.('targetImpact', { pan });
+        if (big) api.gameSfx?.('goldRing', { pan });
         api.burst(fx.x ?? 400, fx.y ?? 200, big ? '#facc15' : '#e2e8f0', big ? 18 : 8, big ? 180 : 100);
         api.pop((fx.x ?? 400) - 30, (fx.y ?? 200) - 34, `${fx.text === 'X' ? 'X!' : fx.text} +${fx.v}`, big ? '#fde047' : '#ffffff', big ? 22 : 17);
         api.shake(big ? 4 : 2);
         break;
       }
       case 'miss':
-        api.sfx('drop');
+        api.gameSfx?.('targetImpact', { volumeScale: 0.6, pitchShift: 0.75 });
         api.burst(fx.x ?? 300, ARCH_GROUND, '#a16207', 8, 80);
         api.pop(fx.x ?? 300, ARCH_GROUND - 30, 'MISS', '#fecaca', 16);
         break;
       case 'perfect':
-        api.sfx('win');
+        api.gameSfx?.('goldRing', { pitchShift: 1.15 });
         api.pop(ARCH_W / 2, 150, `PERFECT END +${fx.v}`, '#fde047', 24);
         api.burst(fx.x ?? 400, fx.y ?? 200, '#fde047', 30, 220);
         break;
       case 'endDone':
-        api.sfx('coin');
+        api.gameSfx?.('endRound');
         break;
       case 'end':
-        if ((fx.x ?? 1) > 1) api.sfx('level');
+        if ((fx.x ?? 1) > 1) api.gameSfx?.('endRound');
         api.pop(ARCH_W / 2, 120, `END ${fx.x}${sim.isMoving() ? ' · MOVING TARGET' : ''}`, '#0f172a', 20);
         break;
       default:

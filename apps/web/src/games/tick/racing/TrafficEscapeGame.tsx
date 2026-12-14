@@ -240,39 +240,40 @@ const client: TickClientGame<TrafficEscapeConfig, TrafficEscapeSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = Math.max(38, Math.min(V.w - 38, fx.x ?? V.cx));
     const y = Math.max(36, Math.min(V.h - 36, fx.y ?? V.cy));
+    const pan = (x / V.w) * 2 - 1;
     const now = performance.now();
     switch (fx.kind) {
       case 'stop':
-        api.sfx('tap');
+        api.gameSfx?.('blockedBump', { pan });
         ui.pulses.push({ x, y, start: now, until: now + 380, color: '#ffca76' });
         ui.lastToggleAt = now;
         break;
       case 'go':
-        api.sfx('select');
+        api.gameSfx?.('vehicleStart', { pan });
         ui.pulses.push({ x, y, start: now, until: now + 380, color: '#8ff0cf' });
         ui.lastToggleAt = now;
         break;
       case 'siren':
-        api.sfx('whoosh');
+        api.gameSfx?.('hornHonk', { pan, pitchShift: 1.15 });
         api.pop(V.cx, V.cy - 84, 'AMBULANCE', '#bae6fd', 18);
         break;
       case 'exit':
-        api.sfx('coin');
+        api.gameSfx?.('escapeSuccess', { pan });
         ui.pulses.push({ x, y, start: now, until: now + 450, color: '#baf7d4' });
         api.burst(x, y, '#8ff0cf', 8, 120);
         api.pop(x, y, `+${fx.v}`, '#baf7d4', 18);
         break;
       case 'impatient':
-        api.sfx('bad');
+        api.gameSfx?.('hornHonk', { pan });
         ui.pulses.push({ x, y, start: now, until: now + 420, color: '#ff806b' });
         api.pop(x, y - 24, 'GOING!', '#ffb780', 15);
         break;
       case 'level':
-        api.sfx('level');
+        api.gameSfx?.('escapeSuccess');
         api.pop(V.cx, V.cy - 85, `STAGE ${fx.v}`, '#bce6ff', 21);
         break;
       case 'crash':
-        api.sfx('boom');
+        api.gameSfx?.('blockedBump', { pan, volumeScale: 1.3 });
         api.burst(x, y, '#ff9b68', 22, 185);
         api.shake(9);
         api.pop(x, y - 28, 'COLLISION', '#ffd2bf', 18);

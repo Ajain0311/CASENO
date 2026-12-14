@@ -18,6 +18,7 @@ import {
 } from '@/hooks/usePlayer';
 import { usePlayerWalletOverviewQuery } from '@/hooks/useCoins';
 import { preloadGameModule } from '@/games/registry/game-client-registry';
+import { playSound } from '@/games/audio/SoundLibrary';
 import { checkCoinAffordability, resolveAvailableBalance } from '@/lib/wallet-balance';
 import { cn } from '@/lib/utils';
 import { CoinSelector, GoldCoinIcon } from './CoinSelector';
@@ -76,6 +77,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
 
   // Preload the game's JS module as soon as the launch overlay opens
   useEffect(() => {
+    playSound('ui.modalOpen');
     const key = detail?.engineKey ?? game.engineKey ?? game.slug;
     preloadGameModule(key);
   }, [detail?.engineKey, game.engineKey, game.slug]);
@@ -157,6 +159,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
         targetScore: session.targetScore ?? selectedTarget,
         potentialPayout: grossPayout,
       });
+      playSound('ui.gameStart');
       setPhase('PLAYING');
     } catch (err) {
       setLaunchError(friendlyLaunchError(err));
@@ -388,7 +391,10 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
                 <CoinSelector
                   feeOptions={feeConfig.feeOptions}
                   selectedIndex={selectedFeeIndex}
-                  onSelect={setSelectedFeeIndex}
+                  onSelect={(idx) => {
+                    playSound('ui.coinTier');
+                    setSelectedFeeIndex(idx);
+                  }}
                   wallet={wallet}
                   balanceLoading={walletQuery.isLoading}
                 />

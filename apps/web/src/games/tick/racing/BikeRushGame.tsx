@@ -248,33 +248,35 @@ const client: TickClientGame<BikeRushConfig, BikeRushSim, Ui> = {
     { label: 'Passed', value: sim.overtakes, tone: 'accent' },
     { label: 'km/h', value: Math.round(sim.speed / 8) },
   ],
+  audioParams: (sim) => ({
+    speed: Math.max(0.18, Math.min(1, sim.speed / 1200)),
+    intensity: 0.7,
+  }),
   onFx: (fx, api) => {
     switch (fx.kind) {
       case 'pass':
-        api.sfx('tick');
+        api.gameSfx?.('nearPass', { volumeScale: 0.65 });
         break;
       case 'near':
-        api.sfx('whoosh');
+        api.gameSfx?.('nearPass');
         api.pop(SW / 2, 200, `CLOSE PASS +${fx.v}`, '#fde68a', 17);
         break;
       case 'orb':
-        api.sfx('coin');
+        api.gameSfx?.('milestoneChime');
         api.burst(SW / 2, 270, '#a78bfa', 8, 120);
         break;
       case 'jump':
-        api.sfx('engine');
-        api.sfx('whoosh');
+        api.gameSfx?.('bikeLean', { pitchShift: 1.2 });
         api.pop(SW / 2, 180, 'AIR!', '#7dd3fc', 20);
         break;
       case 'land':
-        api.sfx('great');
+        api.gameSfx?.('milestoneChime');
         api.shake(4);
         api.burst(SW / 2, 330, '#d6d3d1', 12, 150);
         api.pop(SW / 2, 190, `JUMP +${fx.v}`, '#bae6fd', 18);
         break;
       case 'crash':
-        api.sfx('boom');
-        api.sfx('bad');
+        api.gameSfx?.('bikeCrash');
         api.shake(14);
         api.burst(SW / 2, 290, '#f97316', 26, 260);
         api.pop(SW / 2, 200, 'CRASH!', '#fca5a5', 24);

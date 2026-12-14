@@ -232,31 +232,31 @@ const client: TickClientGame<LudoRaceConfig, LudoRaceSim, Ui> = {
     { label: 'Wins', value: sim.wins },
   ],
   onFx: (fx, api, _sim, ui) => {
-    if (fx.kind === 'roll') api.sfx(fx.v === 6 ? 'coin' : 'tick');
-    else if (fx.kind === 'move') api.sfx(fx.x === 0 ? 'tap' : 'drop');
+    if (fx.kind === 'roll') api.gameSfx?.('diceRoll', { pitchShift: fx.v === 6 ? 1.12 : 1 });
+    else if (fx.kind === 'move') api.gameSfx?.('tokenStep', { pitchShift: fx.x === 0 ? 1.05 : 0.9 });
     else if (fx.kind === 'capture') {
       const [cc, rr] = LUDO_TRACK[fx.v ?? 0]!;
       if (fx.x === 0) {
-        api.sfx('great');
+        api.gameSfx?.('tokenCapture');
         api.burst(px(cc), py(rr), COLORS[fx.y ?? 1]!, 22, 200);
         api.pop(px(cc), py(rr) - 18, '+60', '#fde68a', 18);
       } else if (fx.y === 0) {
-        api.sfx('bad');
+        api.gameSfx?.('tokenCapture', { pitchShift: 0.75 });
         api.shake(5);
         api.burst(px(cc), py(rr), COLORS[0]!, 18, 160);
-      } else api.sfx('hit');
+      } else api.gameSfx?.('tokenCapture', { volumeScale: 0.7 });
     } else if (fx.kind === 'home') {
       ui.homeAt = performance.now();
       if (fx.x === 0) {
-        api.sfx('level');
+        api.gameSfx?.('homeEntry');
         api.pop(px(7), py(7) - 20, '+100', '#a5f3fc', 20);
-      } else api.sfx('select');
+      } else api.gameSfx?.('safeZone');
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('homeEntry', { pitchShift: 1.15 });
       api.burst(px(7), py(7), '#fde047', 40, 260);
     } else if (fx.kind === 'loss') api.sfx('lose');
     else if (fx.kind === 'nomove') api.sfx('bad');
-    else if (fx.kind === 'newgame') api.sfx('whoosh');
+    else if (fx.kind === 'newgame') api.gameSfx?.('diceRoll');
   },
   draw: (g, sim, ui, now) => {
     backdrop(g, W, H, '#111a3d', '#04060f', 'rgba(99,102,241,0.14)');

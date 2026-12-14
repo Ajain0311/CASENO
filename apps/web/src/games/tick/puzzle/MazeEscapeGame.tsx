@@ -94,6 +94,14 @@ const client: TickClientGame<MazeEscapeConfig, MazeEscapeSim, Ui> = {
     { label: 'Maze', value: sim.level, tone: 'accent' },
     { label: 'Gems', value: sim.gems.size, tone: 'good' },
   ],
+  audioParams: (sim) => {
+    const px = sim.pos % sim.cols;
+    const py = Math.floor(sim.pos / sim.cols);
+    const ex = sim.exit % sim.cols;
+    const ey = Math.floor(sim.exit / sim.cols);
+    const dist = Math.hypot(ex - px, ey - py);
+    return { intensity: Math.max(0.25, Math.min(1, 1 - dist / Math.max(4, sim.cols))) };
+  },
   onFx: (fx, api, sim, ui) => {
     const { cs, ox, oy } = geo(sim);
     const cx = (c: number) => ox + ((c % sim.cols) + 0.5) * cs;
@@ -101,15 +109,15 @@ const client: TickClientGame<MazeEscapeConfig, MazeEscapeSim, Ui> = {
     if (fx.kind === 'gem' && fx.x !== undefined) {
       api.burst(cx(fx.x), cy(fx.x), '#f0abfc', 10, 120);
       api.pop(cx(fx.x), cy(fx.x) - 14, `+${fx.v}`, '#f5d0fe', 15);
-      api.sfx('coin');
+      api.gameSfx?.('relicPickup', { pan: (cx(fx.x) / W) * 2 - 1 });
     } else if (fx.kind === 'exit') {
       api.burst(cx(sim.exit), cy(sim.exit), '#86efac', 30, 220);
-      api.sfx('win');
-    } else if (fx.kind === 'turn') api.sfx('tick');
+      api.gameSfx?.('portalEscape');
+    } else if (fx.kind === 'turn') api.gameSfx?.('stoneStep');
     else if (fx.kind === 'maze') {
       ui.mazeAt = now();
       ui.trail = [];
-      if (sim.level > 1) api.sfx('level');
+      if (sim.level > 1) api.gameSfx?.('portalEscape', { pitchShift: 1.1 });
     }
   },
   draw: (g, sim, ui, t, cfg) => {

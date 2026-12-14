@@ -189,19 +189,19 @@ const client: TickClientGame<StackTowerConfig, StackTowerSim, Ui> = {
         ui.rings.push({ cx, level, w: sim.w, at: performance.now() });
         api.burst(cx, sy + BH / 2, `hsl(${hueFor(level)},100%,80%)`, 16, 180);
         api.pop(cx, sy - 18, fx.text === 'grow' ? 'PERFECT · GROW!' : `PERFECT +${fx.v}`, '#fef9c3', 17);
-        api.sfx(sim.streak >= 3 ? 'great' : 'good');
+        api.gameSfx?.('perfectStack', { step: Math.min(8, sim.streak) });
         break;
       }
       case 'place':
         ui.placeAt = performance.now();
         api.burst(fx.x ?? W / 2, sy + BH, 'rgba(255,255,255,0.8)', 6, 90);
-        api.sfx('drop');
+        api.gameSfx?.('blockPlace');
         break;
       case 'slice': {
         const w = fx.v ?? 0;
         const cx = fx.x ?? 0;
         ui.pieces.push({ cx, y: levelY(level), w, vy: 0, vx: cx > W / 2 ? 40 : -40, rot: 0, vr: cx > W / 2 ? 2.2 : -2.2, hue: hueFor(level) });
-        api.sfx('hit');
+        api.gameSfx?.('sliceDrop', { pan: (cx / W) * 2 - 1 });
         break;
       }
       case 'miss': {
@@ -213,7 +213,7 @@ const client: TickClientGame<StackTowerConfig, StackTowerSim, Ui> = {
       }
       case 'level':
         ui.banner = { text: `${fx.v} HIGH!`, at: performance.now() };
-        api.sfx('level');
+        api.gameSfx?.('heightMilestone');
         break;
       default:
         break;

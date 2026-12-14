@@ -61,6 +61,10 @@ npx -y pnpm@12.26.0 build
   - **5A.11 (5):** `four-in-a-row`, `mine-sweep`, `klondike-solitaire`, `sea-battle`, `ludo-race`.
   - **5A.12 (4):** `fruit-catch`, `brick-blitz`, `rocket-dash`, `tank-battle`.
   - **Consolidated Evidence:** `docs/visual-review/ALL_60_GAMES_PREVIEW.png` and `docs/GAME_GRAPHICS_FINAL_REPORT.md`.
+- **Phase 5B.1–5B.4 (Centralized Audio Engine & 60-Game Custom Audio — 60 / 60 Games):**
+  - Consolidated all 6 legacy `AudioContext`s into `apps/web/src/games/audio/AudioEngine.ts` with `AudioMixer.ts` (4 independent channels), `AudioPreferences.ts` (`caseno.audio.prefs.v1`), `SoundLibrary.ts` (30 UI/Gameplay/Result recipes), `GameSoundBank.ts` (255 per-game SFX recipes across 60 games), `AmbientManager.ts` (40 ambient profiles with zero per-frame oscillator allocation), `MusicManager.ts`, and `useGameAudio.ts`.
+  - Added `AudioSettingsPanel.tsx` in `PlayerProfilePage.tsx` and `GamePlayContainer.tsx`, confirmed-result audio gating in `GameResultOverlay.tsx`, and dev-only `/dev/audio-sandbox` (`60` games searchable + category-filtered).
+  - Exported `OfflineAudioContext` WAV previews under `docs/audio-review/` including `CASENO_AUDIO_SHOWCASE.wav` and documented in `docs/GAME_AUDIO_FINAL_REPORT.md`.
 
 ---
 

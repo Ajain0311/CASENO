@@ -196,34 +196,35 @@ const client: TickClientGame<BubbleBurstConfig, BubbleBurstSim, Ui> = {
     const x = fx.x ?? BB_W / 2;
     const y = fx.y ?? 300;
     const c = fx.v ?? 1;
+    const pan = (x / BB_W) * 2 - 1;
     switch (fx.kind) {
       case 'fire':
-        api.sfx('shoot');
+        api.gameSfx?.('aimSnap', { pan });
         break;
       case 'bounce':
-        api.sfx('bounce');
+        api.gameSfx?.('aimSnap', { pan, pitchShift: 1.15 });
         break;
       case 'land':
         api.sfx('tap');
         break;
       case 'pop':
         api.burst(x, y, (COLORS[c] ?? COLORS[0]!)[1], 8, 150);
-        api.sfx('pop');
+        api.gameSfx?.('bubblePop', { pan, step: c % 7 });
         break;
       case 'drop':
         ui.falling.push({ x, y, vx: (Math.random() - 0.5) * 80, vy: -60 - Math.random() * 80, color: c });
         break;
       case 'score':
         api.pop(x, y - 18, fx.text ?? '', (fx.text ?? '').includes('DROP') ? '#fde047' : '#e0f2fe', (fx.text ?? '').includes('DROP') ? 20 : 16);
-        if ((fx.text ?? '').includes('DROP')) api.sfx('great');
+        if ((fx.text ?? '').includes('DROP')) api.gameSfx?.('chainAscend', { pan });
         break;
       case 'clear':
         ui.banner = { text: fx.text ?? '', at: now() };
-        api.sfx('win');
+        api.gameSfx?.('largeClear');
         api.burst(BB_W / 2, 260, '#fde047', 40, 260);
         break;
       case 'swap':
-        api.sfx('select');
+        api.gameSfx?.('aimSnap');
         break;
       case 'warn':
         ui.warnAt = now();

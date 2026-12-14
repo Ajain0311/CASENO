@@ -206,15 +206,16 @@ const client: TickClientGame<AlienAttackConfig, AlienAttackSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? AA_W / 2;
     const y = fx.y ?? 300;
+    const pan = (x / AA_W) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'shoot':
-        api.sfx('shoot');
+        api.gameSfx?.('blasterFire', { pan });
         break;
       case 'kill':
         api.burst(x, y, TYPE_COLORS[fx.v ?? 0] ?? '#fff', 14, 170);
         api.pop(x, y - 12, fx.text ?? '', '#fef9c3', 15);
-        api.sfx('hit');
+        api.gameSfx?.('alienHit', { pan });
         break;
       case 'bunker':
         api.burst(x, y, '#4ade80', 4, 70);
@@ -242,20 +243,20 @@ const client: TickClientGame<AlienAttackConfig, AlienAttackSim, Ui> = {
         break;
       case 'wave':
         ui.banner = { text: fx.text ?? '', at: t };
-        api.sfx('level');
+        api.gameSfx?.('alienVocal');
         break;
       case 'cleared':
         api.pop(x, y, fx.text ?? '', '#fde047', 22);
         api.sfx('great');
         break;
       case 'ufo':
-        api.sfx('whoosh');
+        api.gameSfx?.('ufoSweep', { pan });
         break;
       case 'ufoHit':
         api.burst(x, y, '#f43f5e', 30, 220);
         api.burst(x, y, '#fde047', 16, 160);
         api.pop(x, y + 16, fx.text ?? '', '#fde047', 24);
-        api.sfx('coin');
+        api.gameSfx?.('alienVocal', { pan, pitchShift: 1.25 });
         break;
       case 'dive':
         api.sfx('drop');

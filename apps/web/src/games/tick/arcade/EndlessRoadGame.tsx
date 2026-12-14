@@ -305,34 +305,35 @@ const client: TickClientGame<EndlessRoadConfig, EndlessRoadSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 0;
     const y = rowY(ui, fx.y ?? 0) - C / 2;
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'hop': {
         const hNow = performance.now();
         ui.hops.push({ x: ui.pos.x, row: ui.pos.row, start: hNow, until: hNow + 280 });
         ui.from = { ...ui.pos };
-        api.sfx('tap');
+        api.gameSfx?.('roadHop', { pan });
         break;
       }
       case 'coin':
         api.burst(x, y, '#facc15', 12, 150);
         api.pop(x, y - 18, `+${fx.v}`, '#fde68a', 16);
-        api.sfx('coin');
+        api.gameSfx?.('safeZone', { pan });
         break;
       case 'milestone':
         api.pop(W / 2, 120, `${fx.v} ROWS!`, '#ffffff', 26);
-        api.sfx('level');
+        api.gameSfx?.('safeZone', { pitchShift: 1.18 });
         break;
       case 'die':
         if (fx.text === 'water') {
           api.burst(x, y, '#bae6fd', 22, 180);
-          api.sfx('drop');
+          api.gameSfx?.('waterSplash', { pan });
         } else if (fx.text === 'storm') {
           api.burst(x, y, '#d6b98c', 26, 200);
-          api.sfx('whoosh');
+          api.gameSfx?.('trafficPass', { pan });
         } else {
           api.burst(x, y, '#5eead4', 20, 220);
           api.shake(10);
-          api.sfx('boom');
+          api.gameSfx?.('trafficPass', { pan });
         }
         api.sfx('lose');
         break;

@@ -8,6 +8,8 @@ import {
   sanitizeDiscDuelConfig,
   type DiscDuelMoveInput,
 } from '@caseno/shared/gaming';
+import { playGameSound } from '../audio/GameSoundBank';
+import { useGameAudio } from '../audio/useGameAudio';
 import type { GameEngineProps } from '../core/types';
 
 const AI_STEP_MS = 520;
@@ -25,29 +27,14 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-let audioCtx: AudioContext | null = null;
 function blip(enabled: boolean, muted: boolean, volume: number, freq: number): void {
   if (!enabled || muted || volume <= 0 || typeof window === 'undefined') return;
-  try {
-    const Ctor =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctor) return;
-    audioCtx = audioCtx ?? new Ctor();
-    if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
-    const t = audioCtx.currentTime;
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.06 * volume, t);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.12);
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    o.start(t);
-    o.stop(t + 0.12);
-  } catch {
-    // audio blocked before a gesture
+  if (freq >= 600) {
+    playGameSound('disc-duel', 'multiFlip', { volumeScale: volume });
+  } else if (freq >= 450) {
+    playGameSound('disc-duel', 'discFlip', { volumeScale: volume });
+  } else {
+    playGameSound('disc-duel', 'discPlace', { volumeScale: volume });
   }
 }
 
@@ -69,6 +56,12 @@ export default function DiscDuelGameView({
     [snapshotKey, difficulty],
   );
   const target = targetScore ?? resolveDefaultTargetScore(config);
+
+  useGameAudio('disc-duel', {
+    paused,
+    muted,
+    musicAllowed: config.soundEffectsEnabled,
+  });
 
   const engineRef = useRef<DiscEngine | null>(null);
   const movesRef = useRef<DiscDuelMoveInput[]>([]);

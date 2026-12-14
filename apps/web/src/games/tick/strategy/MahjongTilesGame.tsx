@@ -337,21 +337,22 @@ const client: TickClientGame<MahjongTilesConfig, MahjongTilesSim, Ui> = {
     if (fx.kind === 'match') {
       const a = tileXY(fx.x ?? 0);
       const b = tileXY(fx.y ?? 0);
-      api.sfx(sim.streak > 0 ? 'great' : 'merge');
+      const midX = (a.x + b.x) / 2 + TW / 2;
+      api.gameSfx?.('tileMatch', { pan: (midX / W) * 2 - 1, step: Math.min(8, sim.streak) });
       api.burst(a.x + TW / 2, a.y + TH / 2, '#fde68a', 10, 140);
       api.burst(b.x + TW / 2, b.y + TH / 2, '#fde68a', 10, 140);
-      api.pop((a.x + b.x) / 2 + TW / 2, Math.min(a.y, b.y) - 4, `+${fx.v}`, sim.streak > 0 ? '#fbbf24' : '#fef3c7', sim.streak > 0 ? 20 : 16);
+      api.pop(midX, Math.min(a.y, b.y) - 4, `+${fx.v}`, sim.streak > 0 ? '#fbbf24' : '#fef3c7', sim.streak > 0 ? 20 : 16);
     } else if (fx.kind === 'hint') {
-      api.sfx('select');
+      api.gameSfx?.('tileClick');
       api.pop(BTN_HINT.x + BTN_HINT.w / 2, BTN_HINT.y - 10, `-${fx.v}`, '#fca5a5', 16);
     } else if (fx.kind === 'shuffle' || fx.kind === 'autoshuffle') {
-      api.sfx('whoosh');
+      api.gameSfx?.('tileClick', { pitchShift: 0.85 });
       api.pop(W / 2, 96, fx.kind === 'autoshuffle' ? `No pairs left · shuffled -${fx.v}` : `Shuffled -${fx.v}`, '#fca5a5', 16);
     } else if (fx.kind === 'cleared') {
-      api.sfx('win');
+      api.gameSfx?.('boardClear');
       api.burst(W / 2, 320, '#fbbf24', 40, 280);
-    } else if (fx.kind === 'blocked') api.sfx('lose');
-    else if (fx.kind === 'board') api.sfx('level');
+    } else if (fx.kind === 'blocked') api.gameSfx?.('tileBlocked');
+    else if (fx.kind === 'board') api.gameSfx?.('boardClear', { pitchShift: 1.05 });
   },
   draw: (g, sim, ui, now, cfg) => {
     backdrop(g, W, H, '#3b1d12', '#140905', 'rgba(251,146,60,0.12)');

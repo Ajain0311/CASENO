@@ -124,27 +124,28 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
     const t = now();
     if (fx.kind === 'pour' && fx.x !== undefined && fx.y !== undefined) {
       ui.pour = { from: fx.x, to: fx.y, n: fx.v ?? 1, color: Number(fx.text ?? 0), t };
-      api.sfx('whoosh');
+      const { x } = layout(sim.tubes.length, fx.y);
+      api.gameSfx?.('liquidPour', { pan: (x / W) * 2 - 1 });
     } else if (fx.kind === 'tube' && fx.x !== undefined) {
       ui.doneAt.set(fx.x, t);
       const { x, y } = layout(sim.tubes.length, fx.x);
       api.burst(x, y + 10, '#fde68a', 14, 150);
       if (fx.v) api.pop(x, y - 22, `+${fx.v}`, '#fde68a', 16);
-      api.sfx('good');
+      api.gameSfx?.('tubeComplete', { pan: (x / W) * 2 - 1 });
     } else if (fx.kind === 'solved') {
       api.pop(W / 2, 300, 'SORTED!', '#86efac', 34);
       api.burst(W / 2, 300, '#86efac', 36, 240);
-      api.sfx('win');
-    } else if (fx.kind === 'undo') api.sfx('tap');
+      api.gameSfx?.('tubeComplete', { pitchShift: 1.15 });
+    } else if (fx.kind === 'undo') api.gameSfx?.('tubeSelect');
     else if (fx.kind === 'restart') {
-      api.sfx('bad');
+      api.gameSfx?.('invalidPour');
       ui.doneAt.clear();
     } else if (fx.kind === 'level') {
       ui.levelAt = t;
       ui.doneAt.clear();
       ui.sel = -1;
       ui.pour = null;
-      if (sim.level > 1) api.sfx('level');
+      if (sim.level > 1) api.gameSfx?.('tubeSelect', { pitchShift: 1.2 });
     }
   },
   draw: (g, sim, ui, t) => {

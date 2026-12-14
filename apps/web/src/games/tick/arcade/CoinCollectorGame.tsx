@@ -354,35 +354,36 @@ const client: TickClientGame<CoinCollectorConfig, CoinCollectorSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 0;
     const y = fx.y ?? 0;
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'coin':
         ui.collectAt = performance.now();
         api.burst(x, y, '#facc15', 10, 140);
         api.pop(x, y - 14, `+${fx.v}`, '#fde68a', 16);
-        api.sfx(fx.text ? 'good' : 'coin');
+        api.gameSfx?.(fx.text ? 'streakMelody' : 'tokenPickup', { pan });
         break;
       case 'power': {
         ui.collectAt = performance.now();
         const names: Record<string, string> = { magnet: 'MAGNET!', shield: 'SHIELD!', freeze: 'FREEZE!', gem: '+50 GEM!' };
         api.burst(x, y, '#e0f2fe', 20, 200);
         api.pop(x, y - 18, names[fx.text ?? ''] ?? 'POWER!', '#f0f9ff', 18);
-        api.sfx('level');
+        api.gameSfx?.('gemBonus', { pan });
         break;
       }
       case 'powerSpawn':
-        api.sfx('select');
+        api.gameSfx?.('tokenPickup', { pan, pitchShift: 1.25 });
         break;
       case 'enemyWarn':
         api.sfx('tick');
         break;
       case 'shieldPop':
         api.burst(x, y, '#93c5fd', 18, 200);
-        api.sfx('pop');
+        api.gameSfx?.('gemBonus', { pan, pitchShift: 0.85 });
         break;
       case 'hurt':
         api.shake(9);
         api.burst(x, y, '#f87171', 20, 220);
-        api.sfx((fx.v ?? 0) > 0 ? 'hit' : 'lose');
+        api.gameSfx?.('trapBump', { pan });
         break;
       default:
         break;

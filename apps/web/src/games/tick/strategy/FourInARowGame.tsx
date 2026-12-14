@@ -152,9 +152,10 @@ const client: TickClientGame<FourInARowConfig, FourInARowSim, Ui> = {
     const cell = fx.x ?? -1;
     const x = cell >= 0 ? cx(cell % FOUR_ROW_COLS) : W / 2;
     const y = cell >= 0 ? cy(Math.floor(cell / FOUR_ROW_COLS)) : H / 2;
-    if (fx.kind === 'drop') api.sfx(fx.v === FOUR_ROW_YOU ? 'drop' : 'tap');
+    const pan = (x / W) * 2 - 1;
+    if (fx.kind === 'drop') api.gameSfx?.(fx.v === FOUR_ROW_YOU ? 'discClack' : 'turnShift', { pan });
     else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('connectFour');
       api.burst(x, y, '#fbbf24', 26, 220);
       api.pop(x, y - 30, `+${fx.v}`, '#fde68a', 26);
     } else if (fx.kind === 'loss') {
@@ -162,9 +163,9 @@ const client: TickClientGame<FourInARowConfig, FourInARowSim, Ui> = {
       api.shake(6);
       if ((fx.v ?? 0) > 0) api.pop(W / 2, BY - 10, `+${fx.v}`, '#f9a8d4', 18);
     } else if (fx.kind === 'draw') {
-      api.sfx('good');
+      api.gameSfx?.('discClack', { pitchShift: 0.9 });
       api.pop(W / 2, BY - 10, `+${fx.v}`, '#a5b4fc', 22);
-    } else if (fx.kind === 'newgame') api.sfx('whoosh');
+    } else if (fx.kind === 'newgame') api.gameSfx?.('discRelease');
   },
   draw: (g, sim, ui, now) => {
     backdrop(g, W, H, '#14164a', '#070818', 'rgba(99,102,241,0.18)');

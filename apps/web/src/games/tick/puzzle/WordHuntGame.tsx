@@ -136,20 +136,20 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
       const my = (cy(fx.x) + cy(fx.y)) / 2;
       api.burst(mx, my, '#f9a8d4', 16, 160);
       api.pop(mx, my - 16, `${fx.text} +${fx.v}`, '#fde68a', 18);
-      api.sfx((fx.text ?? '').length >= 6 ? 'great' : 'good');
+      api.gameSfx?.((fx.text ?? '').length >= 6 ? 'longWord' : 'wordAccept', { pan: (mx / W) * 2 - 1 });
     } else if (fx.kind === 'miss' && fx.x !== undefined && fx.y !== undefined) {
       ui.miss = { a: fx.x, b: fx.y, t };
-      api.sfx('bad');
+      api.gameSfx?.('wordReject');
     } else if (fx.kind === 'clear') {
       api.pop(W / 2, GY + GS / 2, 'GRID CLEAR!', '#86efac', 32);
-      api.sfx('win');
+      api.gameSfx?.('longWord', { pitchShift: 1.1 });
     } else if (fx.kind === 'grid') {
       ui.gridAt = t;
       ui.foundAt.clear();
       ui.pointer = null;
       ui.miss = null;
       ui.start = -1;
-      if (sim.level > 1) api.sfx('level');
+      if (sim.level > 1) api.gameSfx?.('letterSelect');
     }
   },
   draw: (g, sim, ui, t) => {
