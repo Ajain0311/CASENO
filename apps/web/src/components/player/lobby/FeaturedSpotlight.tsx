@@ -98,7 +98,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
               </span>
             )}
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
+          <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
             {game.name}
           </h2>
           {game.description && (

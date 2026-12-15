@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Coins, Eye, RotateCcw } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Eye, RotateCcw } from 'lucide-react';
+import { VirtualCoinIcon } from '@/components/gaming/CasenoGamingComponents';
 import { Link } from 'react-router-dom';
 import type { ListCoinTransactionsQuery } from '@caseno/validation';
 import { TransactionDetailModal } from '@/components/coins/TransactionDetailModal';
@@ -63,7 +64,7 @@ export function PlayerWalletPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">
             My Virtual Coin Wallet
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
@@ -101,7 +102,7 @@ export function PlayerWalletPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5">
-                  <Coins className="h-4 w-4 text-[var(--accent-player)]" />
+                  <VirtualCoinIcon className="h-5 w-5" />
                   Available {walletQuery.data.policy.coinDisplayName}
                 </CardDescription>
                 <CardTitle className="font-mono text-2xl">
