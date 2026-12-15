@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Eye, RotateCcw } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, RotateCcw } from 'lucide-react';
 import { VirtualCoinIcon } from '@/components/gaming/CasenoGamingComponents';
 import { Link } from 'react-router-dom';
 import type { ListCoinTransactionsQuery } from '@caseno/validation';
@@ -46,6 +46,7 @@ export function PlayerWalletPage() {
   const walletQuery = usePlayerWalletOverviewQuery();
   const txQuery = usePlayerTransactionsQuery(txFilters);
   const txDetailQuery = usePlayerTxDetailQuery(selectedTxId);
+  const [hideBalance, setHideBalance] = useState(false);
 
   const symbol = walletQuery.data?.policy.coinSymbol ?? 'VC';
 
@@ -72,6 +73,16 @@ export function PlayerWalletPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setHideBalance((v) => !v)}
+            aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+          >
+            {hideBalance ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            {hideBalance ? 'Show Balance' : 'Hide Balance'}
+          </Button>
           <Button asChild size="sm">
             <Link to="/player/coin-returns/new">
               <RotateCcw className="h-3.5 w-3.5" />
@@ -105,8 +116,8 @@ export function PlayerWalletPage() {
                   <VirtualCoinIcon className="h-5 w-5" />
                   Available {walletQuery.data.policy.coinDisplayName}
                 </CardDescription>
-                <CardTitle className="font-mono text-2xl">
-                  {formatCoinAmount(walletQuery.data.wallet.availableBalance)} {symbol}
+                <CardTitle className="font-mono text-2xl tabular-nums">
+                  {hideBalance ? '••••••' : `${formatCoinAmount(walletQuery.data.wallet.availableBalance)} ${symbol}`}
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-[var(--text-secondary)]">

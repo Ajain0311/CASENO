@@ -75,6 +75,7 @@ export function GameResultOverlay({
 
   const settlementStatus = completionResult?.session.settlementStatus ?? null;
   const isWin = settlementStatus === 'SETTLED_WIN';
+  const isConfirmedLoss = settlementStatus === 'SETTLED_LOSS';
   const isRefunded = settlementStatus === 'REFUNDED';
   const isPendingSettlement = settlementStatus === 'PENDING' || settlementStatus === 'RESERVED';
   const isRejected = completionResult?.session.validationStatus === 'REJECTED';
@@ -169,13 +170,11 @@ export function GameResultOverlay({
 
   if (!completionResult) return null;
 
-  const netChange = isPendingSettlement
-    ? 0
-    : isWin
-      ? payout - entryFee
-      : isRefunded
-        ? entryFee
-        : -entryFee;
+  const netChange = isWin
+    ? payout - entryFee
+    : isConfirmedLoss
+      ? -entryFee
+      : 0;
 
   return (
     <div
@@ -219,13 +218,15 @@ export function GameResultOverlay({
               ? settlementStatus === 'RESERVED'
                 ? 'Entry Reserved'
                 : 'Settlement Pending'
-              : isRejected || isRefunded
+              : isRefunded
                 ? 'Round Refunded'
-                : isWin
-                  ? 'Victory!'
-                  : isCompetitive
-                    ? 'Game Over'
-                    : 'Round Complete'}
+                : isRejected
+                  ? 'Round Invalidated'
+                  : isWin
+                    ? 'Victory!'
+                    : isConfirmedLoss && isCompetitive
+                      ? 'Game Over'
+                      : 'Round Complete'}
           </h2>
 
           {/* Score display */}
@@ -249,8 +250,8 @@ export function GameResultOverlay({
             )}
           </div>
 
-          {/* Competitive wallet summary */}
-          {isCompetitive && !isRejected && !isRefunded && (
+          {/* Competitive wallet summary: only show confirmed settlement or explicit refund */}
+          {isCompetitive && (isWin || isConfirmedLoss) && (
             <div className="mt-3 grid w-full grid-cols-2 gap-2.5 text-left">
               <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
                 <span className="text-[11px] font-medium text-white/55">
