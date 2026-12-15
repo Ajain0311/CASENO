@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { VirtualCoinIcon } from '@/components/gaming/CasenoGamingComponents';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import { Button } from '@/components/ui/button';
@@ -108,7 +109,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
                 />
               ) : (
                 <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] shadow-sm">
-                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                  <VirtualCoinIcon className="h-6 w-6" />
                 </span>
               )}
               <span className="text-sm font-bold tracking-tight sm:text-base">
@@ -178,7 +179,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
               className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--player-surface-interactive)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--player-accent-electric)] sm:px-3 sm:text-xs"
               title="Available virtual coin balance"
             >
-              <Coins className="h-3.5 w-3.5 shrink-0 text-[var(--accent-player)]" />
+              <VirtualCoinIcon className="h-4 w-4 shrink-0" />
               <span className="truncate">{balanceText}</span>
             </Link>
 

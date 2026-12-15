@@ -1,13 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Brick Blitz artwork">
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#312e81"/></linearGradient></defs>
-  <rect width="800" height="450" fill="url(#bg)"/>
-  <g>
-    <g fill="#f43f5e"><rect x="150" y="90" width="80" height="28" rx="5"/><rect x="240" y="90" width="80" height="28" rx="5"/><rect x="330" y="90" width="80" height="28" rx="5"/><rect x="420" y="90" width="80" height="28" rx="5"/><rect x="510" y="90" width="80" height="28" rx="5"/><rect x="600" y="90" width="50" height="28" rx="5"/></g>
-    <g fill="#f97316"><rect x="150" y="126" width="80" height="28" rx="5"/><rect x="240" y="126" width="80" height="28" rx="5"/><rect x="420" y="126" width="80" height="28" rx="5"/><rect x="510" y="126" width="80" height="28" rx="5"/><rect x="600" y="126" width="50" height="28" rx="5"/></g>
-    <g fill="#eab308"><rect x="150" y="162" width="80" height="28" rx="5"/><rect x="330" y="162" width="80" height="28" rx="5"/><rect x="420" y="162" width="80" height="28" rx="5"/><rect x="510" y="162" width="80" height="28" rx="5"/></g>
-    <g fill="#22c55e"><rect x="240" y="198" width="80" height="28" rx="5"/><rect x="330" y="198" width="80" height="28" rx="5"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <rect width="1200" height="675" fill="#090d16"/>
+  <!-- Crystal Bricks -->
+  <g stroke="#090d16" stroke-width="4">
+    <rect x="210" y="105" width="180" height="55" rx="10" fill="#ec4899"/>
+    <rect x="405" y="105" width="180" height="55" rx="10" fill="#8b5cf6"/>
+    <rect x="600" y="105" width="180" height="55" rx="10" fill="#22d3ee"/>
+    <rect x="795" y="105" width="180" height="55" rx="10" fill="#34d399"/>
+    <rect x="210" y="172" width="180" height="55" rx="10" fill="#f59e0b"/>
+    <rect x="600" y="172" width="180" height="55" rx="10" fill="#ec4899"/>
+    <rect x="795" y="172" width="180" height="55" rx="10" fill="#8b5cf6"/>
   </g>
-  <circle cx="400" cy="300" r="11" fill="#38bdf8"/>
-  <rect x="340" y="380" width="120" height="18" rx="9" fill="#e2e8f0"/>
-  <text x="400" y="62" text-anchor="middle" font-family="system-ui,sans-serif" font-size="42" font-weight="800" fill="#fde68a" letter-spacing="5">BRICK BLITZ</text>
+  <!-- Ball & Trail -->
+  <path d="M490,480 Q540,340 490,235" stroke="#22d3ee" stroke-width="8" stroke-dasharray="12 10" fill="none"/>
+  <circle cx="490" cy="235" r="24" fill="#fef08a"/>
+  <!-- Metallic Paddle -->
+  <rect x="450" y="530" width="300" height="32" rx="16" fill="#38bdf8" stroke="#e2e8f0" stroke-width="4"/>
 </svg>

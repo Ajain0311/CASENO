@@ -1,14 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Nova Raid space shooter artwork">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
   <defs>
-    <linearGradient id="sp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050816"/><stop offset="1" stop-color="#2e1065"/></linearGradient>
-    <radialGradient id="pl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e879f9"/><stop offset="1" stop-color="#4c1d95"/></radialGradient>
+    <radialGradient id="spaceBg" cx="0.55" cy="0.45" r="0.75">
+      <stop offset="0%" stop-color="#312e81"/>
+      <stop offset="45%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#050714"/>
+    </radialGradient>
+    <radialGradient id="nebula" cx="0.35" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#06b6d4" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#050714" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="55%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="thruster" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
   </defs>
-  <rect width="800" height="450" fill="url(#sp)"/>
-  <g fill="#fff" opacity=".7"><circle cx="60" cy="60" r="2"/><circle cx="200" cy="120" r="1.5"/><circle cx="330" cy="40" r="2"/><circle cx="470" cy="90" r="1.5"/><circle cx="610" cy="50" r="2"/><circle cx="740" cy="130" r="1.5"/><circle cx="120" cy="390" r="2"/><circle cx="420" cy="410" r="1.5"/><circle cx="700" cy="380" r="2"/></g>
-  <circle cx="610" cy="225" r="110" fill="url(#pl)" opacity=".85"/>
-  <path d="M120 225 L190 200 L170 170 L220 195 L220 255 L170 280 L190 250 Z" fill="#f97316"/>
-  <path d="M170 205 L260 215 L300 225 L260 235 L170 245 Z" fill="#7dd3fc"/>
-  <rect x="310" y="222" width="90" height="6" rx="3" fill="#e0f2fe"/><rect x="430" y="222" width="60" height="6" rx="3" fill="#e0f2fe" opacity=".6"/>
-  <path d="M520 120 L580 100 L570 135 Z" fill="#a78bfa"/><path d="M500 330 L570 310 L560 350 Z" fill="#ef4444"/>
-  <text x="400" y="60" text-anchor="middle" font-family="system-ui,sans-serif" font-size="44" font-weight="800" fill="#fde68a" letter-spacing="6">NOVA RAID</text>
+  <rect width="1200" height="675" fill="url(#spaceBg)"/>
+  <rect width="1200" height="675" fill="url(#nebula)"/>
+  <!-- Stars -->
+  <g fill="#ffffff" opacity="0.85">
+    <circle cx="120" cy="95" r="2"/><circle cx="240" cy="180" r="1.5"/><circle cx="380" cy="80" r="2.5"/>
+    <circle cx="510" cy="140" r="1.5"/><circle cx="720" cy="90" r="2"/><circle cx="1050" cy="120" r="2.5"/>
+    <circle cx="160" cy="540" r="2"/><circle cx="420" cy="590" r="1.8"/><circle cx="880" cy="560" r="2"/>
+    <circle cx="1110" cy="480" r="2.2"/><circle cx="640" cy="520" r="1.5"/><circle cx="95" cy="340" r="2"/>
+  </g>
+  <!-- Illuminated Planet -->
+  <g transform="translate(940,195)">
+    <circle cx="0" cy="0" r="110" fill="#4f46e5"/>
+    <path d="M-110,0 A110,110 0 0,0 110,0 A110,85 0 0,1 -110,0 Z" fill="#1e1b4b" opacity="0.65"/>
+    <ellipse cx="0" cy="0" rx="185" ry="34" transform="rotate(-18)" fill="none" stroke="#22d3ee" stroke-width="8" stroke-opacity="0.45"/>
+  </g>
+  <!-- Energy Bolts -->
+  <line x1="760" y1="295" x2="1080" y2="215" stroke="#22d3ee" stroke-width="5" stroke-linecap="round"/>
+  <line x1="740" y1="365" x2="1050" y2="295" stroke="#a855f7" stroke-width="5" stroke-linecap="round"/>
+  <!-- Engine Trails -->
+  <polygon points="180,355 445,335 445,375" fill="url(#thruster)"/>
+  <polygon points="220,315 470,305 470,330" fill="url(#thruster)" opacity="0.7"/>
+  <!-- Futuristic Spacecraft -->
+  <g transform="translate(590,340) rotate(-12)">
+    <polygon points="-155,-42 40,-20 -115,-105" fill="#475569"/>
+    <polygon points="-155,42 40,20 -115,105" fill="#334155"/>
+    <polygon points="-170,0 -115,-48 165,0 -115,48" fill="url(#hull)"/>
+    <ellipse cx="25" cy="0" rx="62" ry="20" fill="#22d3ee"/>
+    <ellipse cx="32" cy="-5" rx="38" ry="8" fill="#cffafe" opacity="0.7"/>
+    <rect x="-145" y="-14" width="22" height="28" rx="4" fill="#06b6d4"/>
+  </g>
 </svg>

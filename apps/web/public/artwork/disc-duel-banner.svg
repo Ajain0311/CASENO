@@ -1,12 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Disc Duel board strategy artwork">
-  <defs><linearGradient id="bd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#022c22"/><stop offset="1" stop-color="#064e3b"/></linearGradient></defs>
-  <rect width="800" height="450" fill="url(#bd)"/>
-  <g stroke="#10b981" stroke-opacity=".35" stroke-width="2">
-    <path d="M250 60H550M250 120H550M250 180H550M250 240H550M250 300H550M250 360H550M250 60V360M310 60V360M370 60V360M430 60V360M490 60V360M550 60V360"/>
-  </g>
-  <circle cx="340" cy="150" r="24" fill="#0f172a"/><circle cx="400" cy="150" r="24" fill="#f8fafc"/>
-  <circle cx="400" cy="210" r="24" fill="#0f172a"/><circle cx="340" cy="210" r="24" fill="#f8fafc"/>
-  <circle cx="460" cy="210" r="24" fill="#0f172a"/><circle cx="520" cy="90" r="24" fill="#f8fafc"/>
-  <circle cx="460" cy="270" r="24" fill="#f8fafc"/><circle cx="280" cy="270" r="24" fill="#0f172a"/>
-  <text x="400" y="42" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="800" fill="#fde68a" letter-spacing="5">DISC DUEL</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <rect width="1200" height="675" fill="#064e3b"/>
+  <rect x="260" y="95" width="680" height="485" rx="28" fill="#047857" stroke="#78350f" stroke-width="14"/>
+  <g stroke="#065f46" stroke-width="4"><line x1="486" y1="95" x2="486" y2="580"/><line x1="712" y1="95" x2="712" y2="580"/><line x1="260" y1="256" x2="940" y2="256"/><line x1="260" y1="418" x2="940" y2="418"/></g>
+  <circle cx="375" cy="175" r="52" fill="#0f172a"/><circle cx="600" cy="338" r="52" fill="#f8fafc"/><circle cx="825" cy="495" r="52" fill="#0f172a"/>
+  <ellipse cx="600" cy="175" rx="26" ry="52" fill="#f8fafc" stroke="#94a3b8" stroke-width="4"/>
 </svg>

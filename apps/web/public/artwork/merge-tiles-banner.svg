@@ -1,1 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><defs><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f1b33"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient><linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs><rect width="640" height="400" fill="url(#b)"/><g transform="translate(330 60) rotate(8)"><rect width="280" height="280" rx="22" fill="#111c33" stroke="#1e3a5f" stroke-width="4"/><g font-family="system-ui,sans-serif" font-weight="900" text-anchor="middle"><rect x="14" y="14" width="56" height="56" rx="10" fill="#1d4e89"/><text x="42" y="52" font-size="26" fill="#e0f2fe">4</text><rect x="80" y="14" width="56" height="56" rx="10" fill="#0e7490"/><text x="108" y="52" font-size="26" fill="#ecfeff">8</text><rect x="146" y="14" width="56" height="56" rx="10" fill="#15803d"/><text x="174" y="52" font-size="24" fill="#f0fdf4">32</text><rect x="212" y="14" width="56" height="56" rx="10" fill="#c2410c"/><text x="240" y="50" font-size="20" fill="#fff7ed">128</text><rect x="14" y="80" width="56" height="56" rx="10" fill="#1e3a5f"/><text x="42" y="118" font-size="26" fill="#e0f2fe">2</text><rect x="146" y="80" width="56" height="56" rx="10" fill="#be123c"/><text x="174" y="116" font-size="20" fill="#fff1f2">256</text><rect x="212" y="80" width="56" height="56" rx="10" fill="#6d28d9"/><text x="240" y="114" font-size="16" fill="#f5f3ff">1024</text><rect x="80" y="146" width="56" height="56" rx="10" fill="#a16207"/><text x="108" y="184" font-size="24" fill="#fefce8">64</text><rect x="212" y="146" width="56" height="56" rx="10" fill="#f59e0b"/><text x="240" y="180" font-size="16" fill="#1c1917">2048</text><rect x="14" y="212" width="56" height="56" rx="10" fill="#0f766e"/><text x="42" y="250" font-size="24" fill="#f0fdfa">16</text></g><rect width="280" height="280" rx="22" fill="url(#t)" opacity=".4"/></g><text x="40" y="170" font-family="system-ui,sans-serif" font-size="56" font-weight="900" fill="#7dd3fc">MERGE</text><text x="40" y="230" font-family="system-ui,sans-serif" font-size="56" font-weight="900" fill="#f8fafc">TILES</text><text x="42" y="270" font-family="system-ui,sans-serif" font-size="18" fill="#cbd5e1">Slide · fuse · double up</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs>
+    <radialGradient id="mergeBg" cx="0.5" cy="0.45" r="0.7">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#mergeBg)"/>
+  <!-- Subtle Grid Backdrop -->
+  <rect x="330" y="95" width="540" height="485" rx="32" fill="#121725" stroke="#334155" stroke-width="4"/>
+  <!-- Merge Energy Arc -->
+  <path d="M440,335 Q600,190 760,335" stroke="#22d3ee" stroke-width="6" stroke-dasharray="12 10" fill="none" opacity="0.7"/>
+  <!-- Floating Dimensional Tiles -->
+  <g font-family="Inter, Arial, sans-serif" font-weight="800" text-anchor="middle">
+    <!-- Tile 8 -->
+    <g transform="translate(390,260)">
+      <rect x="0" y="0" width="135" height="135" rx="22" fill="#f59e0b"/>
+      <rect x="8" y="8" width="119" height="110" rx="16" fill="#fbbf24"/>
+      <text x="67" y="82" font-size="56" fill="#451a03">8</text>
+    </g>
+    <!-- Tile 16 -->
+    <g transform="translate(532,140)">
+      <rect x="0" y="0" width="135" height="135" rx="22" fill="#ea580c"/>
+      <rect x="8" y="8" width="119" height="110" rx="16" fill="#fb923c"/>
+      <text x="67" y="82" font-size="52" fill="#ffffff">16</text>
+    </g>
+    <!-- Tile 32 -->
+    <g transform="translate(675,260)">
+      <rect x="0" y="0" width="135" height="135" rx="22" fill="#e11d48"/>
+      <rect x="8" y="8" width="119" height="110" rx="16" fill="#fb7185"/>
+      <text x="67" y="82" font-size="52" fill="#ffffff">32</text>
+    </g>
+    <!-- Centerpiece Tile 64 -->
+    <g transform="translate(518,370)">
+      <rect x="0" y="0" width="164" height="164" rx="26" fill="#6d28d9"/>
+      <rect x="10" y="10" width="144" height="134" rx="20" fill="#8b5cf6"/>
+      <text x="82" y="100" font-size="64" fill="#ffffff">64</text>
+    </g>
+  </g>
+</svg>

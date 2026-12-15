@@ -20,7 +20,7 @@ import {
   useChangePasswordMutation,
   useCurrentUser,
 } from '@/hooks/useAuth';
-import { AppShell } from '@/layouts/AppShell';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { ApiClientError } from '@/services/api-client';
 import { useAppStore } from '@/stores/useAppStore';
 
@@ -66,7 +66,7 @@ export function ChangePasswordPage() {
         : null;
 
   return (
-    <AppShell>
+    <AuthShell title="Change Password" subtitle="Update your password before accessing your account.">
       <div className="mx-auto max-w-md py-8">
         <Card>
           <CardHeader>
@@ -137,6 +137,6 @@ export function ChangePasswordPage() {
           </CardContent>
         </Card>
       </div>
-    </AppShell>
+    </AuthShell>
   );
 }

@@ -123,75 +123,12 @@ export function PlayerLobbyPage() {
   const sections = data.homeSections;
 
   return (
-    <div className="space-y-8 sm:space-y-10">
-      {/* Welcome + wallet summary */}
-      <section
-        aria-labelledby="lobby-welcome"
-        className="relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-hero)] p-4 sm:p-6"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,var(--player-border-glow),transparent_70%)]"
-        />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 space-y-1.5">
-            {data.maintenanceMode && (
-              <Badge variant="warning" className="mb-1">
-                Scheduled maintenance active
-              </Badge>
-            )}
-            <h1
-              id="lobby-welcome"
-              className="truncate text-xl font-bold tracking-tight text-[var(--text-primary)] sm:text-2xl"
-            >
-              Welcome back, {data.player.displayName}
-            </h1>
-            <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-sm">
-              {data.branding.nonMonetaryNotice}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:shrink-0">
-            <Link
-              to="/player/wallet"
-              className="group flex min-h-11 items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 transition-colors hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)]"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--player-surface-interactive)] text-[var(--status-gold)]">
-                <Coins className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[11px] font-medium text-[var(--text-muted)]">
-                  Available {sym}
-                </span>
-                <span className="block font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">
-                  {formatCoinAmount(data.wallet.availableBalance)}
-                </span>
-              </span>
-              <span className="ml-auto border-l border-[var(--border-subtle)] pl-3 text-right">
-                <span className="block text-[11px] font-medium text-[var(--text-muted)]">Reserved</span>
-                <span className="block font-mono text-sm font-semibold tabular-nums text-[var(--text-secondary)]">
-                  {formatCoinAmount(data.wallet.reservedBalance)}
-                </span>
-              </span>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform motion-safe:group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-              <span className="sr-only">Open wallet details</span>
-            </Link>
-            <nav aria-label="Quick links" className="flex flex-wrap gap-2">
-              <Link to="/player/game-history" className={quickLinkClass}>
-                <History className="h-4 w-4" aria-hidden="true" />
-                History
-              </Link>
-              <Link to="/player/coin-returns/new" className={quickLinkClass}>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                Coin return
-              </Link>
-            </nav>
-          </div>
+    <div className="space-y-6 sm:space-y-8">
+      {data.maintenanceMode && (
+        <div className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-2 text-xs font-medium text-[var(--status-warning-fg)]">
+          <span>Scheduled maintenance active</span>
         </div>
-      </section>
+      )}
 
       {data.lobbyEnabled && sections.showFeatured && spotlightGames.length > 0 && (
         <FeaturedSpotlight games={spotlightGames} />
