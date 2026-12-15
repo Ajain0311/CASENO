@@ -35,6 +35,7 @@ export interface TickClientGame<C extends TickConfigBase = TickConfigBase, S ext
   pointerDown?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerMove?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerUp?: (sim: S, p: TickPointer, ui: U) => TickEmit;
+  pointerCancel?: (sim: S, ui: U) => void;
   keyDown?: (sim: S, key: string, ui: U) => TickEmit;
   keyUp?: (sim: S, key: string, ui: U) => TickEmit;
   /** Called before every 20ms step, e.g. for held-key steering. `keys` holds currently pressed keys. */

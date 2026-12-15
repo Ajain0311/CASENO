@@ -8,6 +8,8 @@ import {
   type OceanHunterShotInput,
 } from '@caseno/shared/gaming';
 import { oceanAudio } from './ocean-audio';
+import { getGraphicsPreferences } from '../graphics/GraphicsPreferences';
+import { hapticEngine } from '../haptics/HapticEngine';
 import { registerOceanHunterTextures } from './ocean-textures';
 
 export interface OceanHunterHudSnapshot {
@@ -193,7 +195,10 @@ export class OceanHunterScene extends Phaser.Scene {
 
     // Animated sunlight rays + caustics
     if (this.cfg.graphicsQuality !== 'low') {
+      const gfx = getGraphicsPreferences();
+    if (!gfx.powerSaving && gfx.quality !== 'low') {
       this.sunRaysGraphics = this.add.graphics().setDepth(1);
+    }
       this.drawAnimatedSunRays(0);
     }
 
@@ -227,7 +232,10 @@ export class OceanHunterScene extends Phaser.Scene {
     }
 
     if (this.cfg.graphicsQuality !== 'low') {
+      const gfxKelp = getGraphicsPreferences();
+    if (!gfxKelp.powerSaving && gfxKelp.quality !== 'low') {
       this.kelpGraphics = this.add.graphics().setDepth(2.5);
+    }
       this.drawAnimatedKelp(0);
     }
 
@@ -685,7 +693,8 @@ export class OceanHunterScene extends Phaser.Scene {
     }
 
     this.syncVisuals();
-    this.drawInk();
+    if (this.sim.inkClouds.length > 0) this.drawInk();
+    else this.inkGraphics?.clear();
     this.updateStatusVisuals();
     this.hudEmitAccumulator += deltaMs;
     if (this.hudEmitAccumulator >= 160) {

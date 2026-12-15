@@ -9,6 +9,7 @@ import {
   type DiscDuelMoveInput,
 } from '@caseno/shared/gaming';
 import { playGameSound } from '../audio/GameSoundBank';
+import { hapticEngine } from '../haptics/HapticEngine';
 import { useGameAudio } from '../audio/useGameAudio';
 import type { GameEngineProps } from '../core/types';
 
@@ -35,6 +36,7 @@ function blip(enabled: boolean, muted: boolean, volume: number, freq: number): v
     playGameSound('disc-duel', 'discFlip', { volumeScale: volume });
   } else {
     playGameSound('disc-duel', 'discPlace', { volumeScale: volume });
+    hapticEngine.trigger('game.tilePlace');
   }
 }
 

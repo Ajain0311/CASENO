@@ -14,6 +14,7 @@ import { Input, Label } from '@/components/ui/primitives';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { AccountStatusBadge } from '@/components/ui/status-badge';
 import { AudioSettingsPanel } from '@/components/player/AudioSettingsPanel';
+import { GameplayPreferencesCard } from '@/components/player/GameplayPreferencesCard';
 import {
   usePlayerProfileQuery,
   useUpdatePlayerProfileMutation,
@@ -256,6 +257,7 @@ export function PlayerProfilePage() {
           </Card>
 
           <AudioSettingsPanel />
+          <GameplayPreferencesCard />
         </div>
       </div>
     </div>

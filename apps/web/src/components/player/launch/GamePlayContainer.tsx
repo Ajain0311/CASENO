@@ -34,79 +34,225 @@ export function GamePlayContainer({
   const [muted, setMuted] = useState(() => getAudioPreferences().masterMuted);
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [rotateDismissed, setRotateDismissed] = useState(false);
+  const [rotateDirection, setRotateDirection] = useState<'landscape' | 'portrait' | null>(null);
+
+  const pausedRef = useRef(paused);
+  const exitConfirmOpenRef = useRef(exitConfirmOpen);
+  const preExitPausedRef = useRef(false);
+  const serverPausedRef = useRef(false);
+  const onPauseChangeRef = useRef(onPauseChange);
+  const exitingViaConfirmRef = useRef(false);
+  const historyPushedRef = useRef(false);
+
+  pausedRef.current = paused;
+  exitConfirmOpenRef.current = exitConfirmOpen;
+  onPauseChangeRef.current = onPauseChange;
+
+  const notifyPause = useCallback((nextPaused: boolean) => {
+    if (serverPausedRef.current === nextPaused) return;
+    serverPausedRef.current = nextPaused;
+    onPauseChangeRef.current?.(nextPaused);
+  }, []);
 
   useEffect(() => {
     return subscribeAudioPreferences((prefs) => {
       setMuted(prefs.masterMuted);
     });
   }, []);
-  const [rotateDismissed, setRotateDismissed] = useState(false);
-  const [needsRotate, setNeedsRotate] = useState(false);
 
   const info = getClientGameInfo(authorizedSession.engineKey);
   const LazyGame = getLazyGameComponent(authorizedSession.engineKey);
   const preferredOrientation = info?.orientation ?? 'any';
 
+  // Lock document scroll & pull-to-refresh during active gameplay, preserving lobby scrollY
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const prevScrollY = window.scrollY;
+    document.documentElement.classList.add('caseno-gameplay-lock');
+    document.body.classList.add('caseno-gameplay-lock');
+    return () => {
+      document.documentElement.classList.remove('caseno-gameplay-lock');
+      document.body.classList.remove('caseno-gameplay-lock');
+      requestAnimationFrame(() => window.scrollTo(0, prevScrollY));
+    };
+  }, []);
+
+  // Orientation detection (both landscape-preferred on portrait mobile & portrait-preferred on short landscape)
   useEffect(() => {
     const checkOrientation = () => {
-      const mobile = window.innerWidth < 768;
-      const portrait = window.innerHeight > window.innerWidth;
-      setNeedsRotate(mobile && preferredOrientation === 'landscape' && portrait);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const isPortrait = h > w;
+      const isMobileWidth = w < 768;
+      const isShortLandscape = !isPortrait && h < 520;
+
+      if (preferredOrientation === 'landscape' && isMobileWidth && isPortrait) {
+        setRotateDirection('landscape');
+      } else if (preferredOrientation === 'portrait' && isShortLandscape) {
+        setRotateDirection('portrait');
+      } else {
+        setRotateDirection(null);
+        setRotateDismissed(false);
+      }
     };
     checkOrientation();
     window.addEventListener('resize', checkOrientation);
-    return () => window.removeEventListener('resize', checkOrientation);
+    window.addEventListener('orientationchange', checkOrientation);
+    return () => {
+      window.removeEventListener('resize', checkOrientation);
+      window.removeEventListener('orientationchange', checkOrientation);
+    };
   }, [preferredOrientation]);
 
   useEffect(() => {
     const onFsChange = () => {
-      setFullscreen(Boolean(document.fullscreenElement));
+      const active = Boolean(
+        document.fullscreenElement ||
+          (document as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement,
+      );
+      setFullscreen(active);
+      if (!active) {
+        try {
+          (screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
+        } catch {
+          // Ignore unsupported orientation unlock
+        }
+      }
     };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
   }, []);
 
-  // Handle Android / browser back button cleanly
+  // Pause safely on background/visibility loss without auto-abandoning active sessions
   useEffect(() => {
-    window.history.pushState({ casenoPlaying: true }, '');
-    const onPopState = () => {
-      setExitConfirmOpen(true);
-      setPaused(true);
-      onPauseChange?.(true);
+    if (typeof document === 'undefined') return;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden' && !pausedRef.current) {
+        setPaused(true);
+        notifyPause(true);
+      }
     };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [notifyPause]);
+
+  // StrictMode-safe Android / browser back button handling (never pushes duplicate entries)
+  useEffect(() => {
+    const state = window.history.state as Record<string, unknown> | null;
+    if (!state?.casenoPlaying && !historyPushedRef.current) {
+      window.history.pushState({ ...(state ?? {}), casenoPlaying: true }, '');
+      historyPushedRef.current = true;
+    }
+
+    const onPopState = () => {
+      if (!exitConfirmOpenRef.current) {
+        preExitPausedRef.current = pausedRef.current;
+        setExitConfirmOpen(true);
+        setPaused(true);
+        notifyPause(true);
+        // Keep playing guard on history stack so a second Back can dismiss or exit cleanly
+        const curState = window.history.state as Record<string, unknown> | null;
+        window.history.pushState({ ...(curState ?? {}), casenoPlaying: true }, '');
+      } else {
+        setExitConfirmOpen(false);
+        const restorePaused = preExitPausedRef.current;
+        setPaused(restorePaused);
+        notifyPause(restorePaused);
+      }
+    };
+
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
-  }, [onPauseChange]);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      try {
+        (screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
+      } catch {
+        // Ignore
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        void document.exitFullscreen().catch(() => {});
+      }
+      // If unmounting after normal completion (not confirmed exit), clear casenoPlaying marker
+      if (!exitingViaConfirmRef.current) {
+        const cur = window.history.state as Record<string, unknown> | null;
+        if (cur?.casenoPlaying) {
+          const next = { ...cur };
+          delete next.casenoPlaying;
+          window.history.replaceState(next, '');
+        }
+      }
+    };
+  }, [notifyPause]);
 
   const toggleFullscreen = useCallback(async () => {
-    const el = containerRef.current;
+    const el = containerRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
     if (!el) return;
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
     try {
-      if (!document.fullscreenElement && el.requestFullscreen) {
-        await el.requestFullscreen();
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen();
+      const active = Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
+      if (!active) {
+        if (el.requestFullscreen) {
+          await el.requestFullscreen();
+        } else if (el.webkitRequestFullscreen) {
+          await el.webkitRequestFullscreen();
+        }
+        if (preferredOrientation === 'landscape' || preferredOrientation === 'portrait') {
+          try {
+            await (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })?.lock?.(
+              preferredOrientation,
+            );
+          } catch {
+            // Orientation lock is optional and browser-gated
+          }
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
       }
     } catch {
       // CSS fullscreen fallback is already active via fixed inset-0 100dvh
     }
-  }, []);
+  }, [preferredOrientation]);
 
   const togglePause = useCallback(() => {
     setPaused((prev) => {
       const next = !prev;
-      onPauseChange?.(next);
+      notifyPause(next);
       return next;
     });
-  }, [onPauseChange]);
+  }, [notifyPause]);
+
+  const handleConfirmExit = useCallback(() => {
+    exitingViaConfirmRef.current = true;
+    const cur = window.history.state as Record<string, unknown> | null;
+    if (cur?.casenoPlaying) {
+      const next = { ...cur };
+      delete next.casenoPlaying;
+      window.history.replaceState(next, '');
+    }
+    onExit();
+  }, [onExit]);
 
   return (
     <div
       ref={containerRef}
       data-testid="gameplay-container"
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#060911] text-white"
+      className="fixed inset-0 z-50 flex select-none flex-col overflow-hidden bg-[#060911] text-white touch-none"
       style={{
         height: '100dvh',
+        minHeight: '100vh',
+        overscrollBehavior: 'none',
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
         paddingLeft: 'env(safe-area-inset-left)',
@@ -114,7 +260,7 @@ export function GamePlayContainer({
       }}
     >
       {/* Compact non-obstructive top bar */}
-      <div className="flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b101d]/90 px-3 py-1.5 backdrop-blur-sm">
+      <div className="relative z-40 flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b101d]/90 px-3 py-1.5 backdrop-blur-sm">
         <span className="truncate text-xs font-semibold tracking-wide text-white/85 sm:text-sm">
           {gameName}
         </span>
@@ -125,7 +271,7 @@ export function GamePlayContainer({
             onClick={togglePause}
             aria-label={paused ? 'Resume game' : 'Pause game'}
             data-testid="gameplay-pause-btn"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
           >
             {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
           </button>
@@ -142,7 +288,7 @@ export function GamePlayContainer({
             }}
             aria-label={muted ? 'Unmute sound' : 'Mute sound'}
             data-testid="gameplay-mute-btn"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
           >
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -156,7 +302,7 @@ export function GamePlayContainer({
             aria-label="Audio settings"
             aria-expanded={audioMenuOpen}
             data-testid="gameplay-audio-settings-btn"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
           >
             <SlidersHorizontal className="h-4 w-4" />
           </button>
@@ -165,7 +311,8 @@ export function GamePlayContainer({
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="hidden h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:flex"
+            data-testid="gameplay-fullscreen-btn"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
           >
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
@@ -173,13 +320,14 @@ export function GamePlayContainer({
           <button
             type="button"
             onClick={() => {
+              preExitPausedRef.current = pausedRef.current;
               setPaused(true);
-              onPauseChange?.(true);
+              notifyPause(true);
               setExitConfirmOpen(true);
             }}
             aria-label="Exit game"
             data-testid="gameplay-exit-btn"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-200 transition hover:bg-rose-500/25"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-200 transition hover:bg-rose-500/25 sm:h-8 sm:w-8"
           >
             <X className="h-4 w-4" />
           </button>
@@ -200,7 +348,7 @@ export function GamePlayContainer({
       )}
 
       {/* Game canvas viewport */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-1 sm:p-2">
+      <div className="relative flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden p-1 sm:p-2">
         {LazyGame ? (
           <Suspense fallback={<LoadingState message="Get Ready!" />}>
             <LazyGame
@@ -220,18 +368,29 @@ export function GamePlayContainer({
         )}
       </div>
 
-      {/* Rotate device overlay when landscape is preferred on portrait mobile */}
-      {needsRotate && !rotateDismissed && (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#060911]/95 px-6 text-center backdrop-blur-md">
-          <Smartphone className="mb-3 h-10 w-10 rotate-90 text-violet-400" aria-hidden="true" />
+      {/* Rotate device overlay when preferred orientation mismatches viewport */}
+      {rotateDirection && !rotateDismissed && (
+        <div
+          data-testid="rotate-device-overlay"
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#060911]/95 px-6 text-center backdrop-blur-md"
+        >
+          <Smartphone
+            className={`mb-3 h-10 w-10 text-violet-400 ${
+              rotateDirection === 'landscape' ? 'caseno-rotate-hint' : 'rotate-90'
+            }`}
+            aria-hidden="true"
+          />
           <h3 className="text-lg font-bold">Rotate Your Device</h3>
           <p className="mt-1 max-w-xs text-sm text-white/70">
-            This game plays best in landscape mode.
+            {rotateDirection === 'landscape'
+              ? 'This game plays best in landscape mode.'
+              : 'This game plays best in portrait mode.'}
           </p>
           <Button
             type="button"
             size="sm"
             variant="outline"
+            data-testid="rotate-continue-btn"
             onClick={() => setRotateDismissed(true)}
             className="mt-4 border-white/20 text-white hover:bg-white/10"
           >
@@ -242,7 +401,10 @@ export function GamePlayContainer({
 
       {/* Exit confirmation modal */}
       {exitConfirmOpen && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm">
+        <div
+          data-testid="gameplay-exit-confirm"
+          className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm"
+        >
           <div className="w-full max-w-xs rounded-2xl border border-white/15 bg-[#111827] p-5 text-center shadow-2xl">
             <h3 className="text-base font-bold">Leave Round?</h3>
             <p className="mt-1.5 text-xs text-white/70">
@@ -253,10 +415,12 @@ export function GamePlayContainer({
                 type="button"
                 size="sm"
                 variant="outline"
+                data-testid="cancel-exit-btn"
                 onClick={() => {
                   setExitConfirmOpen(false);
-                  setPaused(false);
-                  onPauseChange?.(false);
+                  const restorePaused = preExitPausedRef.current;
+                  setPaused(restorePaused);
+                  notifyPause(restorePaused);
                 }}
                 className="flex-1 border-white/15 text-white hover:bg-white/10"
               >
@@ -265,7 +429,7 @@ export function GamePlayContainer({
               <Button
                 type="button"
                 size="sm"
-                onClick={onExit}
+                onClick={handleConfirmExit}
                 data-testid="confirm-exit-btn"
                 className="flex-1 bg-rose-600 text-white hover:bg-rose-500"
               >

@@ -87,3 +87,14 @@ This document tracks all outstanding verification items across Phases 1–3 befo
 ## 12. Phase 5B — Game Audio Listening & Device QA Pending
 - [ ] Subjective speaker/headphone listening review across all 60 games (`docs/audio-review/CASENO_AUDIO_SHOWCASE.wav` and live `/dev/audio-sandbox`).
 - [ ] Real iOS Safari & Android Chrome mobile autoplay unlock, Bluetooth audio routing, and background-tab audio suspension verification.
+
+## 13. Phase 5C.1 & 5C.2 — Physical Mobile Device QA Pending
+- [ ] Real iOS Safari notch/Dynamic Island safe-area & dynamic bottom toolbar collapse/expand verification during active gameplay.
+- [ ] Real Android Chrome hardware Back button & native `Fullscreen` + `screen.orientation.lock` verification across portrait (`cricket-hit`) and landscape (`ocean-hunter`, `nova-raid`) games.
+- [ ] Physical touch ergonomics & gesture responsiveness check on small phones (`<= 360px` wide) across puzzle/board and arcade games.
+- [ ] Physical device verification of `pointercancel` (incoming call/notification shade), multitouch palm rejection, and long-press context-menu suppression.
+
+## 14. Phase 5C.3 — Physical Mobile Haptics & Thermal/Battery QA Pending
+- [ ] Real Android Chrome hardware vibration (`navigator.vibrate`) intensity, cooldown, and pause/backgrounding cutoff verification.
+- [ ] Real iOS Safari graceful no-op verification (confirming zero errors when `navigator.vibrate` is unsupported).
+- [ ] Real low-end mobile device thermal/battery & sustained 30 FPS / Power-Saving Mode playtest on `ocean-hunter` and `nova-raid`.

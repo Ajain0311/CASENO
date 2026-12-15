@@ -3,6 +3,7 @@ import { Award, CheckCircle2, Coins, RotateCcw, Sparkles, Trophy, XCircle } from
 import type { GameSessionCompletionResponseDto } from '@caseno/shared';
 import { Button } from '@/components/ui/button';
 import { playSound } from '@/games/audio/SoundLibrary';
+import { hapticEngine } from '@/games/haptics/HapticEngine';
 import { GoldCoinIcon } from './CoinSelector';
 
 interface GameResultOverlayProps {
@@ -72,6 +73,57 @@ export function GameResultOverlay({
   const score = completionResult?.session.validatedScore ?? 0;
   const animatedScore = useAnimatedCounter(score);
 
+  const settlementStatus = completionResult?.session.settlementStatus ?? null;
+  const isWin = settlementStatus === 'SETTLED_WIN';
+  const isRefunded = settlementStatus === 'REFUNDED';
+  const isPendingSettlement = settlementStatus === 'PENDING' || settlementStatus === 'RESERVED';
+  const isRejected = completionResult?.session.validationStatus === 'REJECTED';
+  const isPracticeWin =
+    !isCompetitive &&
+    !isRejected &&
+    (isWin || score >= targetScore);
+  const payout = completionResult?.session.payoutAmount ?? 0;
+  const sessionId = completionResult?.session.id ?? null;
+  const playedResultKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (finalizing || !sessionId || !completionResult || isPendingSettlement) return;
+    const key = `${sessionId}:${settlementStatus}:${payout}:${isCompetitive ? 'C' : 'P'}`;
+    if (playedResultKeyRef.current === key) return;
+    playedResultKeyRef.current = key;
+
+    if (isWin || isPracticeWin) {
+      playSound('result.victory');
+      if (isCompetitive && isWin) {
+        hapticEngine.trigger('game.victory');
+      }
+      if (isCompetitive && isWin && payout > 0) {
+        const t = window.setTimeout(() => {
+          playSound('result.coinReward');
+          hapticEngine.trigger('game.reward');
+        }, 280);
+        return () => window.clearTimeout(t);
+      }
+      return;
+    }
+    if (isRefunded) {
+      playSound('result.neutral');
+      return;
+    }
+    playSound('result.unsuccessful');
+  }, [
+    finalizing,
+    sessionId,
+    completionResult,
+    settlementStatus,
+    isPendingSettlement,
+    isWin,
+    isPracticeWin,
+    isCompetitive,
+    isRefunded,
+    payout,
+  ]);
+
   if (finalizing) {
     return (
       <div
@@ -114,51 +166,6 @@ export function GameResultOverlay({
       </div>
     );
   }
-
-  const settlementStatus = completionResult?.session.settlementStatus ?? null;
-  const isWin = settlementStatus === 'SETTLED_WIN';
-  const isRefunded = settlementStatus === 'REFUNDED';
-  const isPendingSettlement = settlementStatus === 'PENDING' || settlementStatus === 'RESERVED';
-  const isRejected = completionResult?.session.validationStatus === 'REJECTED';
-  const isPracticeWin =
-    !isCompetitive &&
-    !isRejected &&
-    (isWin || score >= targetScore);
-  const payout = completionResult?.session.payoutAmount ?? 0;
-  const sessionId = completionResult?.session.id ?? null;
-  const playedResultKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (finalizing || !sessionId || !completionResult || isPendingSettlement) return;
-    const key = `${sessionId}:${settlementStatus}:${payout}:${isCompetitive ? 'C' : 'P'}`;
-    if (playedResultKeyRef.current === key) return;
-    playedResultKeyRef.current = key;
-
-    if (isWin || isPracticeWin) {
-      playSound('result.victory');
-      if (isCompetitive && isWin && payout > 0) {
-        const t = window.setTimeout(() => playSound('result.coinReward'), 280);
-        return () => window.clearTimeout(t);
-      }
-      return;
-    }
-    if (isRefunded) {
-      playSound('result.neutral');
-      return;
-    }
-    playSound('result.unsuccessful');
-  }, [
-    finalizing,
-    sessionId,
-    completionResult,
-    settlementStatus,
-    isPendingSettlement,
-    isWin,
-    isPracticeWin,
-    isCompetitive,
-    isRefunded,
-    payout,
-  ]);
 
   if (!completionResult) return null;
 

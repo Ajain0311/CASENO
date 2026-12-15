@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, ChevronUp, HelpCircle, Play, X } from 'lucide-react';
 import type {
   FreePlayDifficulty,
@@ -74,6 +75,51 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
   const completingRef = useRef(false);
   const abandoningRef = useRef(false);
   const pendingStartKeyRef = useRef<{ key: string; signature: string } | null>(null);
+  const phaseRef = useRef(phase);
+  const launchHistoryPushedRef = useRef(false);
+  const closedByPopRef = useRef(false);
+  phaseRef.current = phase;
+
+  const handleRequestClose = useCallback(() => {
+    const cur = window.history.state as Record<string, unknown> | null;
+    if (!closedByPopRef.current && cur?.casenoLaunch) {
+      window.history.back();
+      return;
+    }
+    onClose();
+  }, [onClose]);
+
+  // Lock background document scroll while launch overlay is open
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    const prevScrollY = window.scrollY;
+    document.documentElement.classList.add('caseno-overlay-lock');
+    document.body.classList.add('caseno-overlay-lock');
+    return () => {
+      document.documentElement.classList.remove('caseno-overlay-lock');
+      document.body.classList.remove('caseno-overlay-lock');
+      requestAnimationFrame(() => window.scrollTo(0, prevScrollY));
+    };
+  }, []);
+
+  // Push a single launch history guard so Android Back closes the popup / result cleanly
+  useEffect(() => {
+    const state = window.history.state as Record<string, unknown> | null;
+    if (!state?.casenoLaunch && !launchHistoryPushedRef.current) {
+      window.history.pushState({ ...(state ?? {}), casenoLaunch: game.id }, '');
+      launchHistoryPushedRef.current = true;
+    }
+    const onPop = () => {
+      if (phaseRef.current !== 'PLAYING') {
+        closedByPopRef.current = true;
+        onClose();
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+    };
+  }, [game.id, onClose]);
 
   // Preload the game's JS module as soon as the launch overlay opens
   useEffect(() => {
@@ -253,8 +299,10 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
     }
     setAuthorizedSession(null);
     setCompletionResult(null);
-    onClose();
-  }, [abandonMutation, authorizedSession, completionResult, onClose, walletQuery]);
+    phaseRef.current = 'SELECTING';
+    setPhase('SELECTING');
+    handleRequestClose();
+  }, [abandonMutation, authorizedSession, completionResult, handleRequestClose, walletQuery]);
 
   const handlePauseChange = useCallback(
     (nextPaused: boolean) => {
@@ -269,7 +317,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
   );
 
   if (phase === 'AUTHORIZING_AND_LOADING') {
-    return (
+    const loadingView = (
       <GameLoadingScreen
         game={game}
         error={launchError}
@@ -280,10 +328,11 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
         }}
       />
     );
+    return typeof document !== 'undefined' ? createPortal(loadingView, document.body) : loadingView;
   }
 
   if (phase === 'PLAYING' && authorizedSession) {
-    return (
+    const playingView = (
       <Suspense fallback={<GameLoadingScreen game={game} />}>
         <GamePlayContainer
           gameName={game.name}
@@ -294,10 +343,11 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
         />
       </Suspense>
     );
+    return typeof document !== 'undefined' ? createPortal(playingView, document.body) : playingView;
   }
 
   if (phase === 'FINALIZING' || phase === 'RESULT') {
-    return (
+    const resultView = (
       <Suspense fallback={null}>
         <GameResultOverlay
           gameName={game.name}
@@ -315,28 +365,29 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
             setAuthorizedSession(null);
             setPhase('SELECTING');
           }}
-          onBackToLobby={onClose}
+          onBackToLobby={handleRequestClose}
           onRetrySubmit={handleRetrySubmit}
         />
       </Suspense>
     );
+    return typeof document !== 'undefined' ? createPortal(resultView, document.body) : resultView;
   }
 
   // SELECTING phase: Mobile bottom sheet / Desktop centered modal
-  return (
+  const selectView = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Launch ${game.name}`}
       data-testid="game-launch-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleRequestClose();
+      }}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
     >
-      {/* Backdrop click to close */}
-      <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
-
       <div
         className={cn(
-          'relative z-10 flex w-full max-w-md flex-col overflow-hidden bg-[#0e1424] text-white shadow-[0_24px_80px_rgba(0,0,0,0.8)]',
+          'relative z-20 flex w-full max-w-md max-w-full flex-col overflow-hidden bg-[#0e1424] text-white shadow-[0_24px_80px_rgba(0,0,0,0.8)]',
           'max-h-[92dvh] rounded-t-3xl border-t border-white/15 sm:rounded-3xl sm:border',
           'transition-transform duration-200 ease-out',
         )}
@@ -348,7 +399,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-[#0e1424] via-[#0e1424]/40 to-transparent" />
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             aria-label="Close launch overlay"
             data-testid="launch-close-btn"
             className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/85 backdrop-blur-md transition hover:bg-black/75 hover:text-white"
@@ -490,4 +541,6 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(selectView, document.body) : selectView;
 }

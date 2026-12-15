@@ -412,11 +412,43 @@ function PaddleCanvasGame(props: GameEngineProps & { kind: Kind }) {
       });
     }
 
-    const onPointer = (e: PointerEvent) => steer(e.clientX);
-    const onDown = (e: PointerEvent) => {
-      canvas.setPointerCapture?.(e.pointerId);
+    let activePointerId: number | null = null;
+    const clearPaddleInputs = () => {
+      keys.left = false;
+      keys.right = false;
+      if (activePointerId !== null) {
+        try {
+          if (canvas.hasPointerCapture?.(activePointerId)) {
+            canvas.releasePointerCapture(activePointerId);
+          }
+        } catch {
+          // Ignore
+        }
+        activePointerId = null;
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (pausedRef.current || done) return;
+      if (e.pointerType === 'touch' && activePointerId !== e.pointerId) return;
       steer(e.clientX);
     };
+    const onDown = (e: PointerEvent) => {
+      if (pausedRef.current || done) return;
+      if (activePointerId !== null && activePointerId !== e.pointerId) return;
+      activePointerId = e.pointerId;
+      try {
+        canvas.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore
+      }
+      e.preventDefault();
+      steer(e.clientX);
+    };
+    const onUpOrCancel = (e: PointerEvent) => {
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      clearPaddleInputs();
+    };
+    const onContextMenu = (e: Event) => e.preventDefault();
     const onKey = (e: KeyboardEvent, down: boolean) => {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         keys.left = down;
@@ -428,10 +460,20 @@ function PaddleCanvasGame(props: GameEngineProps & { kind: Kind }) {
     };
     const kd = (e: KeyboardEvent) => onKey(e, true);
     const ku = (e: KeyboardEvent) => onKey(e, false);
+    const onBlur = () => clearPaddleInputs();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') clearPaddleInputs();
+    };
     canvas.addEventListener('pointermove', onPointer);
     canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointerup', onUpOrCancel);
+    canvas.addEventListener('pointercancel', onUpOrCancel);
+    canvas.addEventListener('lostpointercapture', onUpOrCancel);
+    canvas.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibility);
 
     const speed = kind === 'fruit' ? (config as { basketSpeed: number }).basketSpeed : (config as { paddleSpeed: number }).paddleSpeed;
 
@@ -664,10 +706,17 @@ function PaddleCanvasGame(props: GameEngineProps & { kind: Kind }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      clearPaddleInputs();
       canvas.removeEventListener('pointermove', onPointer);
       canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerup', onUpOrCancel);
+      canvas.removeEventListener('pointercancel', onUpOrCancel);
+      canvas.removeEventListener('lostpointercapture', onUpOrCancel);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', kd);
       window.removeEventListener('keyup', ku);
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibility);
       finishRef.current = null;
     };
   }, [config, seed, kind, target, reducedMotion]);

@@ -20,7 +20,12 @@ export function GameLoadingScreen({
     <div
       data-testid="game-loading-screen"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#070b14] text-white"
-      style={{ height: '100dvh' }}
+      style={{
+        height: '100dvh',
+        minHeight: '100vh',
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+      }}
     >
       {/* Subtle ambient game artwork backdrop */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
