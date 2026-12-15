@@ -1,5 +1,6 @@
 import { Coins, ShieldAlert, UserCheck, Users, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ManagementPageHeader } from '@/components/management/ManagementPrimitives';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -67,23 +68,21 @@ export function SuperAdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">Platform Overview</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Live backend-derived hierarchy, security, and configuration summary.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={data.platformStatus.maintenanceMode ? 'warning' : 'success'}>
-            <Wrench className="h-3 w-3" />
-            Maintenance: {data.platformStatus.maintenanceMode ? 'Active' : 'Off'}
-          </Badge>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/super-admin/admins">Manage Admins</Link>
-          </Button>
-        </div>
-      </div>
+      <ManagementPageHeader
+        title="Platform Overview"
+        subtitle="Live hierarchy, security, and configuration summary."
+        actions={
+          <>
+            <Badge variant={data.platformStatus.maintenanceMode ? 'warning' : 'success'}>
+              <Wrench className="h-3 w-3" />
+              Maintenance: {data.platformStatus.maintenanceMode ? 'Active' : 'Off'}
+            </Badge>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/super-admin/admins">Manage Admins</Link>
+            </Button>
+          </>
+        }
+      />
 
       {/* KPI Metrics */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -159,7 +159,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
 
           <form
             onSubmit={handleSearchSubmit}
-            className="hidden max-w-xs flex-1 items-center md:flex"
+            className="hidden min-w-[160px] max-w-[210px] flex-1 items-center xl:flex"
             role="search"
           >
             <div className="relative w-full">
