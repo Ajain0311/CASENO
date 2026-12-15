@@ -244,7 +244,7 @@ export function PlayerCoinReturnNewPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Request Coin Return</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight">Request Coin Return</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             Submit non-monetary virtual coins back to your assigned administrator.
           </p>

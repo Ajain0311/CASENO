@@ -46,7 +46,7 @@ export function PlayerCoinReturnsPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">My Coin Return Requests</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight">My Coin Return Requests</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             Return non-monetary virtual coins to your verified administrator.
           </p>

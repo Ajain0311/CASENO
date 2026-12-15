@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Award, CheckCircle2, Coins, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
+import { Award, CheckCircle2, Clock, Coins, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { GameSessionCompletionResponseDto } from '@caseno/shared';
 import { Button } from '@/components/ui/button';
 import { playSound } from '@/games/audio/SoundLibrary';
@@ -169,7 +169,13 @@ export function GameResultOverlay({
 
   if (!completionResult) return null;
 
-  const netChange = isWin ? payout - entryFee : -entryFee;
+  const netChange = isPendingSettlement
+    ? 0
+    : isWin
+      ? payout - entryFee
+      : isRefunded
+        ? entryFee
+        : -entryFee;
 
   return (
     <div
@@ -198,6 +204,8 @@ export function GameResultOverlay({
           >
             {isWin ? (
               <Trophy className="h-7 w-7" aria-hidden="true" />
+            ) : isPendingSettlement ? (
+              <Clock className="h-7 w-7 text-cyan-300" aria-hidden="true" />
             ) : (
               <Award className="h-7 w-7" aria-hidden="true" />
             )}
@@ -207,13 +215,17 @@ export function GameResultOverlay({
             {gameName}
           </p>
           <h2 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            {isRejected || isRefunded
-              ? 'Round Refunded'
-              : isWin
-                ? 'Victory!'
-                : isCompetitive
-                  ? 'Game Over'
-                  : 'Round Complete'}
+            {isPendingSettlement
+              ? settlementStatus === 'RESERVED'
+                ? 'Entry Reserved'
+                : 'Settlement Pending'
+              : isRejected || isRefunded
+                ? 'Round Refunded'
+                : isWin
+                  ? 'Victory!'
+                  : isCompetitive
+                    ? 'Game Over'
+                    : 'Round Complete'}
           </h2>
 
           {/* Score display */}
