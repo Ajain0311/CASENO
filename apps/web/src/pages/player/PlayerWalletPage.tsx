@@ -131,11 +131,16 @@ export function PlayerWalletPage() {
                 <CardHeader className="pb-2">
                   <CardDescription>Reserved in Pending Returns</CardDescription>
                   <CardTitle className="font-mono text-2xl">
-                    {formatCoinAmount(walletQuery.data.wallet.reservedBalance)} {symbol}
+                    {hideBalance
+                      ? '••••••'
+                      : `${formatCoinAmount(walletQuery.data.wallet.reservedBalance)} ${symbol}`}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-[var(--text-secondary)]">
-                  Total posted: {formatCoinAmount(walletQuery.data.wallet.balance)} {symbol}
+                  Total posted:{' '}
+                  {hideBalance
+                    ? '••••••'
+                    : `${formatCoinAmount(walletQuery.data.wallet.balance)} ${symbol}`}
                 </CardContent>
               </Card>
             )}

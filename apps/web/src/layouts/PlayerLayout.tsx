@@ -128,13 +128,18 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
                   'exact' in item && item.exact
                     ? location.pathname === item.to
                     : location.pathname.startsWith(item.to);
+                const isSecondary =
+                  item.label === 'History' ||
+                  item.label === 'Achievements' ||
+                  item.label === 'Support';
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors',
+                      'whitespace-nowrap rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors',
+                      isSecondary && 'hidden 2xl:inline-flex',
                       active
                         ? 'bg-[var(--player-surface-interactive)] text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]',

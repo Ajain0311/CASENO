@@ -149,8 +149,10 @@ await page.route('**/api/**', async (route) => {
       },
       platformStatus: {
         maintenanceMode: false,
-        gamesEnabled: 60,
-        gamesDisabled: 0,
+        gamesCount: 60,
+        enabledGamesCount: 60,
+        configuredSettingsCount: 12,
+        totalRegisteredSettingsCount: 15,
       },
       recentSecurityActivity: [],
       recentAdminActivity: [],
