@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/primitives';
 import { webConfig } from '@/config/env';
 import { useCurrentUser, useLogoutMutation } from '@/hooks/useAuth';
 import { usePlayerWalletOverviewQuery } from '@/hooks/useCoins';
+import { useBalanceVisibility } from '@/lib/balance-visibility';
 import { usePlayerGameCategoriesQuery, usePlayerHomeQuery } from '@/hooks/usePlayer';
 import { cn } from '@/lib/utils';
 import { formatCoinAmount } from '@/services/coins.service';
@@ -81,6 +82,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
     navigate('/login', { replace: true });
   };
 
+  const [balanceHidden] = useBalanceVisibility();
   const symbol = walletQuery.data?.policy.coinSymbol ?? homeQuery.data?.coinSymbol ?? 'VC';
   const availableRaw =
     walletQuery.data?.wallet.availableBalance ?? homeQuery.data?.wallet.availableBalance;
@@ -180,7 +182,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
               title="Available virtual coin balance"
             >
               <VirtualCoinIcon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{balanceText}</span>
+              <span className="truncate">{balanceHidden ? '••••••' : balanceText}</span>
             </Link>
 
             <NotificationBell viewAllHref="/player/notifications" />

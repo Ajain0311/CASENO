@@ -58,7 +58,7 @@ export function AuditLogsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Audit Logs</h1>
+        <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">Audit Logs</h1>
         <p className="text-sm text-[var(--text-secondary)]">
           Read-only append-only administrative and security audit trail. Historical entries
           cannot be edited or deleted through application APIs.

@@ -69,7 +69,7 @@ export function SuperAdminDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Platform Overview</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">Platform Overview</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             Live backend-derived hierarchy, security, and configuration summary.
           </p>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Ban } from 'lucide-react';
+import { ArrowLeft, Ban, Copy } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { AttachmentPreviewButton } from '@/components/coin-returns/AttachmentPreviewButton';
 import { ReturnStatusBadge } from '@/components/coin-returns/ReturnStatusBadge';
@@ -97,6 +97,14 @@ export function PlayerCoinReturnDetailPage() {
               <h1 className="font-mono text-lg font-semibold">
                 {reqItem.referenceCode}
               </h1>
+              <button
+                type="button"
+                aria-label="Copy reference code"
+                onClick={() => void navigator.clipboard?.writeText(reqItem.referenceCode)}
+                className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]"
+              >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
               <ReturnStatusBadge status={reqItem.status} />
             </div>
             <p className="text-xs text-[var(--text-secondary)]">

@@ -13,7 +13,7 @@ export function PlayerGamesPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
           Game library
         </h1>
         <p className="text-sm text-[var(--text-secondary)]">

@@ -66,7 +66,7 @@ export function PlayerGameHistoryPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        <h1 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)]">
           <History className="h-6 w-6 text-[var(--player-accent-electric)]" />
           Game History & Personal Records
         </h1>

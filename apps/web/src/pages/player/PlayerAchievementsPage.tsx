@@ -33,7 +33,7 @@ export function PlayerAchievementsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             <Award className="h-6 w-6 text-[var(--status-gold)]" aria-hidden="true" />
             Free-Play Achievements
           </h1>

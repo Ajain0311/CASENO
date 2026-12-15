@@ -31,6 +31,7 @@ import {
   usePlayerWalletOverviewQuery,
 } from '@/hooks/useCoins';
 import { ApiClientError } from '@/services/api-client';
+import { useBalanceVisibility } from '@/lib/balance-visibility';
 import { formatCoinAmount } from '@/services/coins.service';
 
 export function PlayerWalletPage() {
@@ -46,7 +47,7 @@ export function PlayerWalletPage() {
   const walletQuery = usePlayerWalletOverviewQuery();
   const txQuery = usePlayerTransactionsQuery(txFilters);
   const txDetailQuery = usePlayerTxDetailQuery(selectedTxId);
-  const [hideBalance, setHideBalance] = useState(false);
+  const [hideBalance, setHideBalance] = useBalanceVisibility();
 
   const symbol = walletQuery.data?.policy.coinSymbol ?? 'VC';
 
@@ -69,7 +70,7 @@ export function PlayerWalletPage() {
             My Virtual Coin Wallet
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Server-authoritative read-only balance and complete ledger history.
+            Your virtual coin balance and complete transaction history.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -77,7 +78,7 @@ export function PlayerWalletPage() {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => setHideBalance((v) => !v)}
+            onClick={() => setHideBalance(!hideBalance)}
             aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
           >
             {hideBalance ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
