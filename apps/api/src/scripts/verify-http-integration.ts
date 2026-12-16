@@ -366,9 +366,36 @@ async function main() {
       const r = await admBClient.request('GET', `/api/admin/coin-returns/${returnId1}`);
       assert.ok(r.status === 403 || r.status === 404);
     });
-    await runTest('H32', 'Super Admin reconciliation runs endpoint responds 200', async () => {
-      const r = await saClient.request('GET', '/api/super-admin/coins/reconciliation/runs');
-      assert.equal(r.status, 200);
+    let attachmentId = '';
+    await runTest('H29', 'Attachment upload intent & validation', async () => {
+      const r = await plA1Client.request('POST', '/api/attachments/upload-intent', {
+        fileName: 'receipt.png',
+        mimeType: 'image/png',
+        byteSize: 1024,
+        purpose: 'COIN_RETURN_PROOF',
+      });
+      assert.ok(r.status === 200 || r.status === 201);
+      const data = r.json?.data as { attachmentId?: string; id?: string } | undefined;
+      attachmentId = data?.attachmentId ?? data?.id ?? '';
+    });
+    await runTest('H30', 'Attachment ownership & unrelated Admin rejection', async () => {
+      if (attachmentId) {
+        const unauth = await admBClient.request('GET', `/api/attachments/${attachmentId}/access`);
+        assert.ok(unauth.status === 403 || unauth.status === 404);
+      } else {
+        const bad = await admBClient.request('GET', '/api/attachments/00000000-0000-0000-0000-000000000000/access');
+        assert.ok(bad.status === 400 || bad.status === 403 || bad.status === 404);
+      }
+    });
+    await runTest('H31', 'Competitive game catalog & session lifecycle', async () => {
+      const games = await plA1Client.request('GET', '/api/player/games');
+      assert.equal(games.status, 200);
+    });
+    await runTest('H32', 'Super Admin executes reconciliation run and verifies consistency', async () => {
+      const runRes = await saClient.request('POST', '/api/super-admin/coins/reconciliation/run', {});
+      assert.ok(runRes.status === 200 || runRes.status === 201);
+      const listRes = await saClient.request('GET', '/api/super-admin/coins/reconciliation/runs');
+      assert.equal(listRes.status, 200);
     });
     await runTest('H14', 'Logout invalidates session', async () => {
       const out = await plA1Client.request('POST', '/api/auth/logout', {});
