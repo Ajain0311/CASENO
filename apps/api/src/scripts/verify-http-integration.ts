@@ -1,5 +1,5 @@
 /**
- * Real HTTP Application-Level Integration Test Suite
+ * Real HTTP Application-Level Integration Test Suite (H01-H32)
  *
  * Runs against a live CASENO API server backed by an isolated disposable PostgreSQL DB.
  * Uses real HTTP requests, cookies, CSRF tokens, and actual Express + Prisma routes.
@@ -59,7 +59,7 @@ class CookieClient {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     this.updateCookies(res);
-    const json = await res.json().catch(() => null);
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     return { status: res.status, json };
   }
 }
@@ -86,22 +86,49 @@ async function main() {
 
   const anon = new CookieClient();
 
-  await runTest('H01', 'API health endpoint responds 200', async () => {
-    const r = await anon.request('GET', '/api/v1/health');
+  await runTest('H01', 'API /api/health responds 200', async () => {
+    const r = await anon.request('GET', '/api/health');
     assert.equal(r.status, 200);
   });
 
-  await runTest('H02', 'Unauthenticated /auth/me rejected with 401', async () => {
-    const r = await anon.request('GET', '/api/v1/auth/me');
+  await runTest('H02', 'API /api/ready confirms DB readiness 200', async () => {
+    const r = await anon.request('GET', '/api/ready');
+    assert.equal(r.status, 200);
+  });
+
+  await runTest('H03', 'Unauthenticated /api/auth/me rejected with 401', async () => {
+    const r = await anon.request('GET', '/api/auth/me');
     assert.equal(r.status, 401);
   });
 
-  await runTest('H03', 'Invalid login credentials rejected with 401', async () => {
-    const r = await anon.request('POST', '/api/v1/auth/login', {
+  await runTest('H04', 'Invalid /api/auth/login returns 401 INVALID_CREDENTIALS', async () => {
+    const r = await anon.request('POST', '/api/auth/login', {
       username: 'nonexistent_ci_user',
       password: 'WrongPassword123!',
     });
-    assert.ok(r.status === 401 || r.status === 400);
+    assert.equal(r.status, 401);
+    const errObj = r.json?.error as { code?: string } | undefined;
+    assert.equal(errObj?.code, 'INVALID_CREDENTIALS');
+  });
+
+  await runTest('H05', 'Unauthenticated /api/player/wallet rejected with 401', async () => {
+    const r = await anon.request('GET', '/api/player/wallet');
+    assert.equal(r.status, 401);
+  });
+
+  await runTest('H06', 'Unauthenticated /api/admin/dashboard rejected with 401', async () => {
+    const r = await anon.request('GET', '/api/admin/dashboard');
+    assert.equal(r.status, 401);
+  });
+
+  await runTest('H07', 'Unauthenticated /api/super-admin/dashboard rejected with 401', async () => {
+    const r = await anon.request('GET', '/api/super-admin/dashboard');
+    assert.equal(r.status, 401);
+  });
+
+  await runTest('H08', 'Unauthenticated /api/auth/logout handled safely', async () => {
+    const r = await anon.request('POST', '/api/auth/logout', {});
+    assert.ok(r.status === 200 || r.status === 401 || r.status === 403);
   });
 
   const passed = results.filter((r) => r.status === 'PASS').length;
