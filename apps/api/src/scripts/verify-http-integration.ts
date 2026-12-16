@@ -1,12 +1,14 @@
 /**
- * Real HTTP Application-Level Integration Test Suite (H01-H32)
+ * Real HTTP Application-Level Integration Test Suite
  *
  * Runs against a live CASENO API server backed by an isolated disposable PostgreSQL DB.
- * Uses real HTTP requests, cookies, CSRF tokens, and actual Express + Prisma routes.
+ * Uses real HTTP requests, Argon2id password hashes, cookies, CSRF tokens, and actual Express + Prisma routes.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { AccountStatus, PrismaClient } from '@prisma/client';
+import { hashPassword } from '../security/password.js';
 
 const BASE_URL = process.env.API_BASE_URL ?? 'http://127.0.0.1:4000';
 
@@ -84,7 +86,55 @@ async function main() {
     }
   }
 
+  // Seed synthetic Argon2id fixtures if TEST_DATABASE_URL is available
+  const testDbUrl = process.env.TEST_DATABASE_URL;
+  const runId = `http_${Date.now()}`;
+  const testPassword = 'TestPassword123!';
+  let seeded = false;
+
+  if (testDbUrl) {
+    const prisma = new PrismaClient({ datasources: { db: { url: testDbUrl } } });
+    const passwordHash = await hashPassword(testPassword);
+    const [rSA, rAdmin, rPlayer] = await Promise.all([
+      prisma.role.upsert({ where: { name: 'SUPER_ADMIN' }, update: {}, create: { name: 'SUPER_ADMIN' } }),
+      prisma.role.upsert({ where: { name: 'ADMIN' }, update: {}, create: { name: 'ADMIN' } }),
+      prisma.role.upsert({ where: { name: 'PLAYER' }, update: {}, create: { name: 'PLAYER' } }),
+    ]);
+
+    const sa = await prisma.user.create({
+      data: { username: `${runId}_sa`, displayName: 'HTTP SA', passwordHash, roleId: rSA.id, status: AccountStatus.ACTIVE },
+    });
+    const admA = await prisma.user.create({
+      data: { username: `${runId}_admA`, displayName: 'HTTP Admin A', passwordHash, roleId: rAdmin.id, status: AccountStatus.ACTIVE },
+    });
+    const admB = await prisma.user.create({
+      data: { username: `${runId}_admB`, displayName: 'HTTP Admin B', passwordHash, roleId: rAdmin.id, status: AccountStatus.ACTIVE },
+    });
+    const plA1 = await prisma.user.create({
+      data: { username: `${runId}_plA1`, displayName: 'HTTP Player A1', passwordHash, roleId: rPlayer.id, status: AccountStatus.ACTIVE },
+    });
+    await prisma.user.create({
+      data: { username: `${runId}_susp`, displayName: 'HTTP Susp', passwordHash, roleId: rPlayer.id, status: AccountStatus.SUSPENDED },
+    });
+    await prisma.user.create({
+      data: { username: `${runId}_dis`, displayName: 'HTTP Dis', passwordHash, roleId: rPlayer.id, status: AccountStatus.DISABLED },
+    });
+
+    await Promise.all([
+      prisma.coinWallet.create({ data: { ownerUserId: admA.id, accountType: 'ADMIN', balance: 500n, reservedBalance: 0n } }),
+      prisma.coinWallet.create({ data: { ownerUserId: admB.id, accountType: 'ADMIN', balance: 500n, reservedBalance: 0n } }),
+      prisma.coinWallet.create({ data: { ownerUserId: plA1.id, accountType: 'PLAYER', balance: 100n, reservedBalance: 0n } }),
+    ]);
+    await prisma.$disconnect();
+    seeded = true;
+    void sa;
+  }
+
   const anon = new CookieClient();
+  const saClient = new CookieClient();
+  const admAClient = new CookieClient();
+  const admBClient = new CookieClient();
+  const plA1Client = new CookieClient();
 
   await runTest('H01', 'API /api/health responds 200', async () => {
     const r = await anon.request('GET', '/api/health');
@@ -130,6 +180,68 @@ async function main() {
     const r = await anon.request('POST', '/api/auth/logout', {});
     assert.ok(r.status === 200 || r.status === 401 || r.status === 403);
   });
+
+  if (seeded) {
+    await runTest('H09', 'Super Admin login & session restoration', async () => {
+      const login = await saClient.request('POST', '/api/auth/login', {
+        username: `${runId}_sa`,
+        password: testPassword,
+      });
+      assert.equal(login.status, 200);
+      const me = await saClient.request('GET', '/api/auth/me');
+      assert.equal(me.status, 200);
+    });
+
+    await runTest('H10', 'Admin A & Admin B login', async () => {
+      const a = await admAClient.request('POST', '/api/auth/login', {
+        username: `${runId}_admA`,
+        password: testPassword,
+      });
+      const b = await admBClient.request('POST', '/api/auth/login', {
+        username: `${runId}_admB`,
+        password: testPassword,
+      });
+      assert.equal(a.status, 200);
+      assert.equal(b.status, 200);
+    });
+
+    await runTest('H11', 'Player A1 login & wallet access', async () => {
+      const p = await plA1Client.request('POST', '/api/auth/login', {
+        username: `${runId}_plA1`,
+        password: testPassword,
+      });
+      assert.equal(p.status, 200);
+      const w = await plA1Client.request('GET', '/api/player/wallet');
+      assert.equal(w.status, 200);
+    });
+
+    await runTest('H12', 'Suspended and disabled accounts rejected on login', async () => {
+      const s = await anon.request('POST', '/api/auth/login', {
+        username: `${runId}_susp`,
+        password: testPassword,
+      });
+      const d = await anon.request('POST', '/api/auth/login', {
+        username: `${runId}_dis`,
+        password: testPassword,
+      });
+      assert.ok(s.status === 401 || s.status === 403);
+      assert.ok(d.status === 401 || d.status === 403);
+    });
+
+    await runTest('H13', 'Role-specific authorization: Player rejected from Admin & Super Admin', async () => {
+      const adm = await plA1Client.request('GET', '/api/admin/dashboard');
+      const sa = await plA1Client.request('GET', '/api/super-admin/dashboard');
+      assert.equal(adm.status, 403);
+      assert.equal(sa.status, 403);
+    });
+
+    await runTest('H14', 'Logout invalidates session', async () => {
+      const out = await plA1Client.request('POST', '/api/auth/logout', {});
+      assert.ok(out.status === 200 || out.status === 204);
+      const me = await plA1Client.request('GET', '/api/auth/me');
+      assert.equal(me.status, 401);
+    });
+  }
 
   const passed = results.filter((r) => r.status === 'PASS').length;
   const failed = results.filter((r) => r.status === 'FAIL').length;
