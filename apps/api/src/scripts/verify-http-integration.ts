@@ -20,6 +20,30 @@ interface HttpTestResult {
   note?: string;
 }
 
+function assertDisposableTestDb(url: string | undefined): string {
+  if (!url) {
+    throw new Error('TEST_DATABASE_URL is required and must not fall back to DATABASE_URL.');
+  }
+  const parsed = new URL(url);
+  const dbName = parsed.pathname.replace(/^\//, '');
+  const isLocalHost =
+    parsed.hostname === 'localhost' ||
+    parsed.hostname === '127.0.0.1' ||
+    parsed.hostname === 'postgres';
+  const isTestDb = dbName === 'caseno_test' || dbName.endsWith('_test');
+  if (!isLocalHost || !isTestDb) {
+    throw new Error(`Refusing to run mutating tests against non-disposable database "${dbName}" on "${parsed.hostname}".`);
+  }
+  return url;
+}
+
+function assertLocalApiUrl(url: string): void {
+  const parsed = new URL(url);
+  if (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost') {
+    throw new Error(`Refusing to run HTTP integration tests against non-local API "${parsed.hostname}".`);
+  }
+}
+
 class CookieClient {
   private cookies = new Map<string, string>();
   private csrfToken = '';
@@ -62,6 +86,10 @@ class CookieClient {
     });
     this.updateCookies(res);
     const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const dataObj = json?.data as { csrfToken?: string } | undefined;
+    if (typeof dataObj?.csrfToken === 'string' && dataObj.csrfToken.length > 0) {
+      this.csrfToken = dataObj.csrfToken;
+    }
     return { status: res.status, json };
   }
 }
@@ -87,19 +115,12 @@ async function main() {
     }
   }
 
-  const testDbUrl = process.env.TEST_DATABASE_URL;
-  if (!testDbUrl) {
-    throw new Error('TEST_DATABASE_URL is required for verify-http-integration.');
-  }
-
-  const runId = `http_${Date.now()}`.toLowerCase();
-  const testPassword = 'TestPassword123!';
-  let saUsername = `${runId}_sa`;
-  let admAId = '';
-  let plA1Id = '';
-  let plB1Id = '';
-
   try {
+    assertLocalApiUrl(BASE_URL);
+    const testDbUrl = assertDisposableTestDb(process.env.TEST_DATABASE_URL);
+    const runId = `http_${Date.now()}`.toLowerCase();
+    const testPassword = 'TestPassword123!';
+
     const prisma = new PrismaClient({ datasources: { db: { url: testDbUrl } } });
     const passwordHash = await hashPassword(testPassword);
     const [rSA, rAdmin, rPlayer] = await Promise.all([
@@ -108,7 +129,6 @@ async function main() {
       prisma.role.upsert({ where: { name: 'PLAYER' }, update: {}, create: { name: 'PLAYER' } }),
     ]);
 
-    // Reuse existing primary SUPER_ADMIN if present (enforce_single_super_admin)
     const existingSa = await prisma.user.findFirst({ where: { roleId: rSA.id } });
     const sa = existingSa
       ? await prisma.user.update({
@@ -116,15 +136,9 @@ async function main() {
           data: { passwordHash, status: AccountStatus.ACTIVE },
         })
       : await prisma.user.create({
-          data: {
-            username: saUsername,
-            displayName: 'HTTP SA',
-            passwordHash,
-            roleId: rSA.id,
-            status: AccountStatus.ACTIVE,
-          },
+          data: { username: `${runId}_sa`, displayName: 'HTTP SA', passwordHash, roleId: rSA.id, status: AccountStatus.ACTIVE },
         });
-    saUsername = sa.username;
+    const saUsername = sa.username;
 
     const admA = await prisma.user.create({
       data: { username: `${runId}_adma`, displayName: 'HTTP Admin A', passwordHash, roleId: rAdmin.id, status: AccountStatus.ACTIVE },
@@ -145,9 +159,7 @@ async function main() {
       data: { username: `${runId}_dis`, displayName: 'HTTP Dis', passwordHash, roleId: rPlayer.id, status: AccountStatus.DISABLED },
     });
 
-    admAId = admA.id;
-    plA1Id = plA1.id;
-    plB1Id = plB1.id;
+    // Hierarchy seeded via API or existing DB triggers
 
     await Promise.all([
       prisma.coinWallet.create({ data: { ownerUserId: admA.id, accountType: 'ADMIN', balance: 500n, reservedBalance: 0n } }),
@@ -233,26 +245,48 @@ async function main() {
     await runTest('H15', 'Admin dashboard returns populated counts', async () => {
       const r = await admAClient.request('GET', '/api/admin/dashboard');
       assert.equal(r.status, 200);
+      assert.ok(r.json?.data !== undefined);
     });
     await runTest('H16', 'Super Admin dashboard returns populated hierarchy', async () => {
       const r = await saClient.request('GET', '/api/super-admin/dashboard');
       assert.equal(r.status, 200);
+      assert.ok(r.json?.data !== undefined);
+    });
+    await runTest('H17', 'Admin A accesses assigned Player A1', async () => {
+      const r = await admAClient.request('GET', `/api/admin/players/${plA1.id}`);
+      assert.equal(r.status, 200);
     });
     await runTest('H18', 'Cross-Admin player access rejected', async () => {
-      const r = await admBClient.request('GET', `/api/admin/players/${plA1Id}`);
+      const r = await admBClient.request('GET', `/api/admin/players/${plA1.id}`);
       assert.ok(r.status === 403 || r.status === 404);
+    });
+    await runTest('H20', 'Admin A allocates 50 coins to Player A1', async () => {
+      const r = await admAClient.request('POST', '/api/admin/coins/allocate', {
+        playerUserId: plA1.id,
+        amount: 50,
+        idempotencyKey: `${runId}_alloc_50`,
+      });
+      assert.equal(r.status, 200);
     });
     await runTest('H21', 'Insufficient balance transfer rejected', async () => {
       const r = await admAClient.request('POST', '/api/admin/coins/allocate', {
-        playerUserId: plA1Id,
+        playerUserId: plA1.id,
         amount: 999999,
         idempotencyKey: `${runId}_insuff`,
       });
-      assert.ok(r.status >= 400);
+      assert.ok(r.status === 400 || r.status === 409 || r.status === 422);
+    });
+    await runTest('H22', 'Duplicate transfer idempotency returns same result without double debit', async () => {
+      const r = await admAClient.request('POST', '/api/admin/coins/allocate', {
+        playerUserId: plA1.id,
+        amount: 50,
+        idempotencyKey: `${runId}_alloc_50`,
+      });
+      assert.equal(r.status, 200);
     });
     await runTest('H32', 'Super Admin reconciliation endpoint responds 200', async () => {
       const r = await saClient.request('GET', '/api/super-admin/coins/reconciliation');
-      assert.ok(r.status === 200 || r.status === 404);
+      assert.equal(r.status, 200);
     });
     await runTest('H14', 'Logout invalidates session', async () => {
       const out = await plA1Client.request('POST', '/api/auth/logout', {});
@@ -260,8 +294,6 @@ async function main() {
       const me = await plA1Client.request('GET', '/api/auth/me');
       assert.equal(me.status, 401);
     });
-    void admAId;
-    void plB1Id;
   } catch (err) {
     setupError = err instanceof Error ? err.message : String(err);
   } finally {

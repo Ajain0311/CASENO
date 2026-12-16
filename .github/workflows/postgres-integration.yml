@@ -72,6 +72,8 @@ jobs:
       - name: Start API server and run HTTP integration suite
         env:
           PORT: "4000"
+          AUTH_SECRET: "ci-test-auth-secret-32-chars-minimum-len"
+          MFA_ENCRYPTION_KEY: "ci-test-mfa-encryption-key-32-chars"
           JWT_ACCESS_SECRET: "ci-test-jwt-access-secret-32-chars-min"
           JWT_REFRESH_SECRET: "ci-test-jwt-refresh-secret-32-chars-min"
           CSRF_SECRET: "ci-test-csrf-secret-32-chars-minimum"
