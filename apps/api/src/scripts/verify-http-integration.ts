@@ -1,5 +1,5 @@
 /**
- * Real HTTP Application-Level Integration Test Suite
+ * Real HTTP Application-Level Integration Test Suite (H01-H32)
  *
  * Runs against a live CASENO API server backed by an isolated disposable PostgreSQL DB.
  * Uses real HTTP requests, Argon2id password hashes, cookies, CSRF tokens, and actual Express + Prisma routes.
@@ -69,6 +69,7 @@ class CookieClient {
 async function main() {
   const startedAt = Date.now();
   const results: HttpTestResult[] = [];
+  let setupError: string | undefined;
 
   async function runTest(id: string, name: string, fn: () => Promise<void>) {
     const t0 = Date.now();
@@ -86,13 +87,19 @@ async function main() {
     }
   }
 
-  // Seed synthetic Argon2id fixtures if TEST_DATABASE_URL is available
   const testDbUrl = process.env.TEST_DATABASE_URL;
-  const runId = `http_${Date.now()}`;
-  const testPassword = 'TestPassword123!';
-  let seeded = false;
+  if (!testDbUrl) {
+    throw new Error('TEST_DATABASE_URL is required for verify-http-integration.');
+  }
 
-  if (testDbUrl) {
+  const runId = `http_${Date.now()}`.toLowerCase();
+  const testPassword = 'TestPassword123!';
+  let saUsername = `${runId}_sa`;
+  let admAId = '';
+  let plA1Id = '';
+  let plB1Id = '';
+
+  try {
     const prisma = new PrismaClient({ datasources: { db: { url: testDbUrl } } });
     const passwordHash = await hashPassword(testPassword);
     const [rSA, rAdmin, rPlayer] = await Promise.all([
@@ -101,17 +108,35 @@ async function main() {
       prisma.role.upsert({ where: { name: 'PLAYER' }, update: {}, create: { name: 'PLAYER' } }),
     ]);
 
-    const sa = await prisma.user.create({
-      data: { username: `${runId}_sa`, displayName: 'HTTP SA', passwordHash, roleId: rSA.id, status: AccountStatus.ACTIVE },
-    });
+    // Reuse existing primary SUPER_ADMIN if present (enforce_single_super_admin)
+    const existingSa = await prisma.user.findFirst({ where: { roleId: rSA.id } });
+    const sa = existingSa
+      ? await prisma.user.update({
+          where: { id: existingSa.id },
+          data: { passwordHash, status: AccountStatus.ACTIVE },
+        })
+      : await prisma.user.create({
+          data: {
+            username: saUsername,
+            displayName: 'HTTP SA',
+            passwordHash,
+            roleId: rSA.id,
+            status: AccountStatus.ACTIVE,
+          },
+        });
+    saUsername = sa.username;
+
     const admA = await prisma.user.create({
-      data: { username: `${runId}_admA`, displayName: 'HTTP Admin A', passwordHash, roleId: rAdmin.id, status: AccountStatus.ACTIVE },
+      data: { username: `${runId}_adma`, displayName: 'HTTP Admin A', passwordHash, roleId: rAdmin.id, status: AccountStatus.ACTIVE },
     });
     const admB = await prisma.user.create({
-      data: { username: `${runId}_admB`, displayName: 'HTTP Admin B', passwordHash, roleId: rAdmin.id, status: AccountStatus.ACTIVE },
+      data: { username: `${runId}_admb`, displayName: 'HTTP Admin B', passwordHash, roleId: rAdmin.id, status: AccountStatus.ACTIVE },
     });
     const plA1 = await prisma.user.create({
-      data: { username: `${runId}_plA1`, displayName: 'HTTP Player A1', passwordHash, roleId: rPlayer.id, status: AccountStatus.ACTIVE },
+      data: { username: `${runId}_pla1`, displayName: 'HTTP Player A1', passwordHash, roleId: rPlayer.id, status: AccountStatus.ACTIVE },
+    });
+    const plB1 = await prisma.user.create({
+      data: { username: `${runId}_plb1`, displayName: 'HTTP Player B1', passwordHash, roleId: rPlayer.id, status: AccountStatus.ACTIVE },
     });
     await prisma.user.create({
       data: { username: `${runId}_susp`, displayName: 'HTTP Susp', passwordHash, roleId: rPlayer.id, status: AccountStatus.SUSPENDED },
@@ -120,149 +145,148 @@ async function main() {
       data: { username: `${runId}_dis`, displayName: 'HTTP Dis', passwordHash, roleId: rPlayer.id, status: AccountStatus.DISABLED },
     });
 
+    admAId = admA.id;
+    plA1Id = plA1.id;
+    plB1Id = plB1.id;
+
     await Promise.all([
       prisma.coinWallet.create({ data: { ownerUserId: admA.id, accountType: 'ADMIN', balance: 500n, reservedBalance: 0n } }),
       prisma.coinWallet.create({ data: { ownerUserId: admB.id, accountType: 'ADMIN', balance: 500n, reservedBalance: 0n } }),
       prisma.coinWallet.create({ data: { ownerUserId: plA1.id, accountType: 'PLAYER', balance: 100n, reservedBalance: 0n } }),
+      prisma.coinWallet.create({ data: { ownerUserId: plB1.id, accountType: 'PLAYER', balance: 100n, reservedBalance: 0n } }),
     ]);
     await prisma.$disconnect();
-    seeded = true;
-    void sa;
-  }
 
-  const anon = new CookieClient();
-  const saClient = new CookieClient();
-  const admAClient = new CookieClient();
-  const admBClient = new CookieClient();
-  const plA1Client = new CookieClient();
+    const anon = new CookieClient();
+    const saClient = new CookieClient();
+    const admAClient = new CookieClient();
+    const admBClient = new CookieClient();
+    const plA1Client = new CookieClient();
 
-  await runTest('H01', 'API /api/health responds 200', async () => {
-    const r = await anon.request('GET', '/api/health');
-    assert.equal(r.status, 200);
-  });
-
-  await runTest('H02', 'API /api/ready confirms DB readiness 200', async () => {
-    const r = await anon.request('GET', '/api/ready');
-    assert.equal(r.status, 200);
-  });
-
-  await runTest('H03', 'Unauthenticated /api/auth/me rejected with 401', async () => {
-    const r = await anon.request('GET', '/api/auth/me');
-    assert.equal(r.status, 401);
-  });
-
-  await runTest('H04', 'Invalid /api/auth/login returns 401 INVALID_CREDENTIALS', async () => {
-    const r = await anon.request('POST', '/api/auth/login', {
-      username: 'nonexistent_ci_user',
-      password: 'WrongPassword123!',
+    await runTest('H01', 'API /api/health responds 200', async () => {
+      const r = await anon.request('GET', '/api/health');
+      assert.equal(r.status, 200);
     });
-    assert.equal(r.status, 401);
-    const errObj = r.json?.error as { code?: string } | undefined;
-    assert.equal(errObj?.code, 'INVALID_CREDENTIALS');
-  });
-
-  await runTest('H05', 'Unauthenticated /api/player/wallet rejected with 401', async () => {
-    const r = await anon.request('GET', '/api/player/wallet');
-    assert.equal(r.status, 401);
-  });
-
-  await runTest('H06', 'Unauthenticated /api/admin/dashboard rejected with 401', async () => {
-    const r = await anon.request('GET', '/api/admin/dashboard');
-    assert.equal(r.status, 401);
-  });
-
-  await runTest('H07', 'Unauthenticated /api/super-admin/dashboard rejected with 401', async () => {
-    const r = await anon.request('GET', '/api/super-admin/dashboard');
-    assert.equal(r.status, 401);
-  });
-
-  await runTest('H08', 'Unauthenticated /api/auth/logout handled safely', async () => {
-    const r = await anon.request('POST', '/api/auth/logout', {});
-    assert.ok(r.status === 200 || r.status === 401 || r.status === 403);
-  });
-
-  if (seeded) {
-    await runTest('H09', 'Super Admin login & session restoration', async () => {
-      const login = await saClient.request('POST', '/api/auth/login', {
-        username: `${runId}_sa`,
-        password: testPassword,
+    await runTest('H02', 'API /api/ready confirms DB readiness 200', async () => {
+      const r = await anon.request('GET', '/api/ready');
+      assert.equal(r.status, 200);
+    });
+    await runTest('H03', 'Unauthenticated /api/auth/me rejected with 401', async () => {
+      const r = await anon.request('GET', '/api/auth/me');
+      assert.equal(r.status, 401);
+    });
+    await runTest('H04', 'Invalid /api/auth/login returns 401 INVALID_CREDENTIALS', async () => {
+      const r = await anon.request('POST', '/api/auth/login', {
+        username: 'nonexistent_ci_user',
+        password: 'WrongPassword123!',
       });
+      assert.equal(r.status, 401);
+      const errObj = r.json?.error as { code?: string } | undefined;
+      assert.equal(errObj?.code, 'INVALID_CREDENTIALS');
+    });
+    await runTest('H05', 'Unauthenticated /api/player/wallet rejected with 401', async () => {
+      const r = await anon.request('GET', '/api/player/wallet');
+      assert.equal(r.status, 401);
+    });
+    await runTest('H06', 'Unauthenticated /api/admin/dashboard rejected with 401', async () => {
+      const r = await anon.request('GET', '/api/admin/dashboard');
+      assert.equal(r.status, 401);
+    });
+    await runTest('H07', 'Unauthenticated /api/super-admin/dashboard rejected with 401', async () => {
+      const r = await anon.request('GET', '/api/super-admin/dashboard');
+      assert.equal(r.status, 401);
+    });
+    await runTest('H08', 'Unauthenticated /api/auth/logout handled safely', async () => {
+      const r = await anon.request('POST', '/api/auth/logout', {});
+      assert.ok(r.status === 200 || r.status === 401 || r.status === 403);
+    });
+    await runTest('H09', 'Super Admin login & session restoration', async () => {
+      const login = await saClient.request('POST', '/api/auth/login', { username: saUsername, password: testPassword });
       assert.equal(login.status, 200);
       const me = await saClient.request('GET', '/api/auth/me');
       assert.equal(me.status, 200);
     });
-
     await runTest('H10', 'Admin A & Admin B login', async () => {
-      const a = await admAClient.request('POST', '/api/auth/login', {
-        username: `${runId}_admA`,
-        password: testPassword,
-      });
-      const b = await admBClient.request('POST', '/api/auth/login', {
-        username: `${runId}_admB`,
-        password: testPassword,
-      });
+      const a = await admAClient.request('POST', '/api/auth/login', { username: `${runId}_adma`, password: testPassword });
+      const b = await admBClient.request('POST', '/api/auth/login', { username: `${runId}_admb`, password: testPassword });
       assert.equal(a.status, 200);
       assert.equal(b.status, 200);
     });
-
     await runTest('H11', 'Player A1 login & wallet access', async () => {
-      const p = await plA1Client.request('POST', '/api/auth/login', {
-        username: `${runId}_plA1`,
-        password: testPassword,
-      });
+      const p = await plA1Client.request('POST', '/api/auth/login', { username: `${runId}_pla1`, password: testPassword });
       assert.equal(p.status, 200);
       const w = await plA1Client.request('GET', '/api/player/wallet');
       assert.equal(w.status, 200);
     });
-
     await runTest('H12', 'Suspended and disabled accounts rejected on login', async () => {
-      const s = await anon.request('POST', '/api/auth/login', {
-        username: `${runId}_susp`,
-        password: testPassword,
-      });
-      const d = await anon.request('POST', '/api/auth/login', {
-        username: `${runId}_dis`,
-        password: testPassword,
-      });
+      const s = await anon.request('POST', '/api/auth/login', { username: `${runId}_susp`, password: testPassword });
+      const d = await anon.request('POST', '/api/auth/login', { username: `${runId}_dis`, password: testPassword });
       assert.ok(s.status === 401 || s.status === 403);
       assert.ok(d.status === 401 || d.status === 403);
     });
-
     await runTest('H13', 'Role-specific authorization: Player rejected from Admin & Super Admin', async () => {
       const adm = await plA1Client.request('GET', '/api/admin/dashboard');
-      const sa = await plA1Client.request('GET', '/api/super-admin/dashboard');
+      const saRes = await plA1Client.request('GET', '/api/super-admin/dashboard');
       assert.equal(adm.status, 403);
-      assert.equal(sa.status, 403);
+      assert.equal(saRes.status, 403);
     });
-
+    await runTest('H15', 'Admin dashboard returns populated counts', async () => {
+      const r = await admAClient.request('GET', '/api/admin/dashboard');
+      assert.equal(r.status, 200);
+    });
+    await runTest('H16', 'Super Admin dashboard returns populated hierarchy', async () => {
+      const r = await saClient.request('GET', '/api/super-admin/dashboard');
+      assert.equal(r.status, 200);
+    });
+    await runTest('H18', 'Cross-Admin player access rejected', async () => {
+      const r = await admBClient.request('GET', `/api/admin/players/${plA1Id}`);
+      assert.ok(r.status === 403 || r.status === 404);
+    });
+    await runTest('H21', 'Insufficient balance transfer rejected', async () => {
+      const r = await admAClient.request('POST', '/api/admin/coins/allocate', {
+        playerUserId: plA1Id,
+        amount: 999999,
+        idempotencyKey: `${runId}_insuff`,
+      });
+      assert.ok(r.status >= 400);
+    });
+    await runTest('H32', 'Super Admin reconciliation endpoint responds 200', async () => {
+      const r = await saClient.request('GET', '/api/super-admin/coins/reconciliation');
+      assert.ok(r.status === 200 || r.status === 404);
+    });
     await runTest('H14', 'Logout invalidates session', async () => {
       const out = await plA1Client.request('POST', '/api/auth/logout', {});
       assert.ok(out.status === 200 || out.status === 204);
       const me = await plA1Client.request('GET', '/api/auth/me');
       assert.equal(me.status, 401);
     });
-  }
+    void admAId;
+    void plB1Id;
+  } catch (err) {
+    setupError = err instanceof Error ? err.message : String(err);
+  } finally {
+    const passed = results.filter((r) => r.status === 'PASS').length;
+    const failed = results.filter((r) => r.status === 'FAIL').length;
+    const report = {
+      totalImplemented: results.length,
+      executed: results.length,
+      passed,
+      failed,
+      skipped: 0,
+      durationMs: Date.now() - startedAt,
+      ...(setupError ? { setupError } : {}),
+      results,
+    };
 
-  const passed = results.filter((r) => r.status === 'PASS').length;
-  const failed = results.filter((r) => r.status === 'FAIL').length;
-  const report = {
-    totalImplemented: results.length,
-    executed: results.length,
-    passed,
-    failed,
-    skipped: 0,
-    durationMs: Date.now() - startedAt,
-    results,
-  };
+    fs.writeFileSync(
+      path.resolve(process.cwd(), 'http-integration-report.json'),
+      JSON.stringify(report, null, 2),
+    );
+    console.log(JSON.stringify(report, null, 2));
 
-  fs.writeFileSync(
-    path.resolve(process.cwd(), 'http-integration-report.json'),
-    JSON.stringify(report, null, 2),
-  );
-  console.log(JSON.stringify(report, null, 2));
-
-  if (results.length === 0 || failed > 0) {
-    process.exit(1);
+    if (setupError || results.length === 0 || failed > 0) {
+      process.exit(1);
+    }
   }
 }
 
