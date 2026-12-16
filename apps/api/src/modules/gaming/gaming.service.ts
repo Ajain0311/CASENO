@@ -315,12 +315,14 @@ async function finalizeExpiredOrAbandonedSessionInTx(
   const [locked] = await tx.$queryRaw<
     Array<{
       id: string;
+      player_user_id: string;
+      config_version: number;
       status: string;
       settlement_status: string | null;
       completed_at: Date | null;
       completion_reason: string | null;
     }>
-  >`SELECT id, status::text, settlement_status::text, completed_at, completion_reason FROM game_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
+  >`SELECT id, player_user_id, config_version, status::text, settlement_status::text, completed_at, completion_reason FROM game_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
 
   if (!locked) return;
 
@@ -342,12 +344,12 @@ async function finalizeExpiredOrAbandonedSessionInTx(
       if (reservation && reservation.status === 'ACTIVE') {
         const gamePool = await ensureGamePoolWalletInTx(tx);
         await executeDoubleEntryMovementInTx(tx, {
-          actorUserId: 'system-expiry',
+          actorUserId: locked.player_user_id ?? 'system-expiry',
           transactionType: 'GAME_ENTRY',
           idempotencyScope: 'GAME_ENTRY',
           idempotencyKey: sessionId,
           requestFingerprint: `game-entry:${sessionId}`,
-          configVersion: 1,
+          configVersion: locked.config_version ?? 1,
           remarks: `Competitive entry consumed on ${targetStatus.toLowerCase()} (${reason})`,
           meta: { ipAddress: null, userAgent: null, requestId: 'internal-expiry' },
           consumeReservation: {

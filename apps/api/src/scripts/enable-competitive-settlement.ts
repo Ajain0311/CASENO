@@ -44,7 +44,7 @@ async function main() {
       where: { gameId: g.id },
       orderBy: { version: 'desc' },
     });
-    const raw = ((latest as unknown as { configData?: Record<string, unknown> } | null)?.configData ?? {}) as Record<string, unknown>;
+    const raw = ((latest as unknown as { configJson?: Record<string, unknown> } | null)?.configJson ?? {}) as Record<string, unknown>;
     const before = raw.walletSettlementEnabled === true;
     const isCompetitive = raw.gameMode === 'COMPETITIVE';
     const vBefore = latest?.version ?? 0;

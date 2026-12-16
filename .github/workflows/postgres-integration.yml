@@ -66,11 +66,36 @@ jobs:
       - name: Run PostgreSQL integration suite
         run: pnpm verify:integration:pg
 
-      - name: Upload sanitized integration report
+      - name: Build API for HTTP integration suite
+        run: pnpm --filter @caseno/shared --filter @caseno/config --filter @caseno/validation --filter @caseno/api build
+
+      - name: Start API server and run HTTP integration suite
+        env:
+          PORT: "4000"
+          JWT_ACCESS_SECRET: "ci-test-jwt-access-secret-32-chars-min"
+          JWT_REFRESH_SECRET: "ci-test-jwt-refresh-secret-32-chars-min"
+          CSRF_SECRET: "ci-test-csrf-secret-32-chars-minimum"
+          COOKIE_SECRET: "ci-test-cookie-secret-32-chars-min"
+          API_BASE_URL: "http://127.0.0.1:4000"
+        run: |
+          node apps/api/dist/server.js > /tmp/caseno-api.log 2>&1 &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4000/api/v1/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          pnpm verify:integration:http
+
+      - name: Upload sanitized integration reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pg-integration-report
-          path: apps/api/pg-integration-report.json
+          path: |
+            apps/api/pg-integration-report.json
+            apps/api/http-integration-report.json
           if-no-files-found: warn
           retention-days: 14
