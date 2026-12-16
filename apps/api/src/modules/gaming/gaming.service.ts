@@ -825,11 +825,45 @@ export async function transitionPlayerGameSessionStatus(
 
     let nextSettlementStatus = owned.settlementStatus;
     if (nextStatus === 'ABANDONED' && owned.settlementStatus === 'RESERVED') {
-      await releaseWalletReservationInTx(tx, {
-        gameSessionId: owned.id,
-        releaseReason: reason ?? 'PLAYER_ABANDONED',
-      });
-      nextSettlementStatus = 'REFUNDED';
+      if (owned.status === 'CREATED') {
+        // Initialization failure before gameplay starts: refund reservation
+        await releaseWalletReservationInTx(tx, {
+          gameSessionId: owned.id,
+          releaseReason: reason ?? 'INIT_FAILED_BEFORE_START',
+        });
+        nextSettlementStatus = 'REFUNDED';
+      } else {
+        // Voluntary abandonment after gameplay starts: settle as LOSS to GAME_POOL
+        const reservation = await tx.coinReservation.findUnique({
+          where: { gameSessionId: owned.id },
+          select: { id: true, walletId: true, amount: true, status: true },
+        });
+        if (reservation && reservation.status === 'ACTIVE') {
+          const gamePool = await ensureGamePoolWalletInTx(tx);
+          await executeDoubleEntryMovementInTx(tx, {
+            actorUserId: actor.userId,
+            transactionType: 'GAME_ENTRY',
+            idempotencyScope: 'GAME_ENTRY',
+            idempotencyKey: owned.id,
+            requestFingerprint: `game-entry:${owned.id}`,
+            configVersion: owned.configVersion,
+            remarks: `Competitive entry consumed on post-start abandon for ${owned.referenceCode}`,
+            meta: { ipAddress: null, userAgent: null, requestId: 'internal-abandon' },
+            consumeReservation: {
+              reservationId: reservation.id,
+              walletId: reservation.walletId,
+              amount: owned.entryFee,
+            },
+            prepareWalletsAndValidate: async () => ({
+              sourceWalletId: reservation.walletId,
+              destinationWalletId: gamePool.id,
+              amount: owned.entryFee,
+              auditAction: 'GAME_ENTRY_SETTLED',
+            }),
+          });
+          nextSettlementStatus = 'SETTLED';
+        }
+      }
     }
 
     const row = await tx.gameSession.update({
@@ -1270,11 +1304,44 @@ export async function completePlayerGameSession(
 
       if (owned.settlementStatus === 'RESERVED' && owned.entryFee > 0n) {
         if (!validation.valid || finalValidationStatus !== 'VERIFIED') {
-          await releaseWalletReservationInTx(tx, {
-            gameSessionId: owned.id,
-            releaseReason: 'VERIFICATION_FAILED',
-          });
-          settlementStatus = 'REFUNDED';
+          const isDeliberateManipulation = finalValidationStatus === 'REJECTED';
+          if (isDeliberateManipulation) {
+            const reservation = await tx.coinReservation.findUnique({
+              where: { gameSessionId: owned.id },
+              select: { id: true, walletId: true, amount: true, status: true },
+            });
+            if (reservation && reservation.status === 'ACTIVE') {
+              const gamePool = await ensureGamePoolWalletInTx(tx);
+              await executeDoubleEntryMovementInTx(tx, {
+                actorUserId: actor.userId,
+                transactionType: 'GAME_ENTRY',
+                idempotencyScope: 'GAME_ENTRY',
+                idempotencyKey: owned.id,
+                requestFingerprint: `game-entry:${owned.id}`,
+                configVersion: owned.configVersion,
+                remarks: `Competitive entry consumed on confirmed manipulation for ${owned.referenceCode}`,
+                meta,
+                consumeReservation: {
+                  reservationId: reservation.id,
+                  walletId: reservation.walletId,
+                  amount: owned.entryFee,
+                },
+                prepareWalletsAndValidate: async () => ({
+                  sourceWalletId: reservation.walletId,
+                  destinationWalletId: gamePool.id,
+                  amount: owned.entryFee,
+                  auditAction: 'GAME_ENTRY_SETTLED',
+                }),
+              });
+              settlementStatus = 'SETTLED';
+            }
+          } else {
+            await releaseWalletReservationInTx(tx, {
+              gameSessionId: owned.id,
+              releaseReason: 'VERIFICATION_FAILED',
+            });
+            settlementStatus = 'REFUNDED';
+          }
         } else {
           const reservation = await tx.coinReservation.findUnique({
             where: { gameSessionId: owned.id },

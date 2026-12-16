@@ -165,8 +165,9 @@ async function main() {
     },
   });
 
-  const [wSA, wAdminA, wP1, wP2, wEmpty] = await Promise.all([
-    prisma.coinWallet.create({ data: { ownerUserId: superAdmin.id, accountType: 'TREASURY', balance: 100000n, reservedBalance: 0n } }),
+  const [wSA, wGamePool, wAdminA, wP1, wP2, wEmpty] = await Promise.all([
+    prisma.coinWallet.create({ data: { ownerUserId: null, accountType: 'TREASURY', balance: 100000n, reservedBalance: 0n } }),
+    prisma.coinWallet.create({ data: { ownerUserId: null, accountType: 'GAME_POOL', balance: 50000n, reservedBalance: 0n } }),
     prisma.coinWallet.create({ data: { ownerUserId: adminA.id, accountType: 'ADMIN', balance: 10000n, reservedBalance: 0n } }),
     prisma.coinWallet.create({ data: { ownerUserId: playerA1.id, accountType: 'PLAYER', balance: 500n, reservedBalance: 0n } }),
     prisma.coinWallet.create({ data: { ownerUserId: playerA2.id, accountType: 'PLAYER', balance: 200n, reservedBalance: 0n } }),
@@ -279,10 +280,10 @@ async function main() {
 
   await runTest('14', 'Total virtual coin conservation', 'wallet', async () => {
     const wallets = await prisma.coinWallet.findMany({
-      where: { id: { in: [wSA.id, wAdminA.id, wP1.id, wP2.id, wEmpty.id] } },
+      where: { id: { in: [wSA.id, wGamePool.id, wAdminA.id, wP1.id, wP2.id, wEmpty.id] } },
     });
     const sum = wallets.reduce((acc, w) => acc + w.balance, 0n);
-    assert.equal(sum, 100000n + 10000n + 500n + 200n + 0n);
+    assert.equal(sum, 100000n + 50000n + 10000n + 500n + 200n + 0n);
   });
 
   await runTest('15', 'Ledger reconciliation', 'wallet', async () => {
