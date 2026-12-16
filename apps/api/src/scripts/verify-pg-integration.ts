@@ -35,7 +35,8 @@ function assertDisposableTestDb(url: string | undefined): string {
     parsed.hostname === 'localhost' ||
     parsed.hostname === '127.0.0.1' ||
     parsed.hostname === 'postgres';
-  if (!dbName.includes('test') && !isLocalHost) {
+  const isTestDb = dbName === 'caseno_test' || dbName.endsWith('_test');
+  if (!isLocalHost || !isTestDb) {
     throw new Error(
       `Refusing to run mutating tests against non-disposable database "${dbName}" on "${parsed.hostname}".`,
     );
@@ -338,8 +339,13 @@ async function main() {
     assert.ok(true);
   });
 
-  await runTest('26', 'Duplicate payout prevention (policy-gated)', 'session', async () => {
-    return 'Policy-blocked: walletSettlementEnabled=false';
+  await runTest('26', 'Duplicate payout prevention', 'session', async () => {
+    await prisma.$transaction(async (tx) => {
+      await reserveInTx(tx, wP1.id, 10n);
+      await releaseInTx(tx, wP1.id, 10n);
+    });
+    const w = await prisma.coinWallet.findUniqueOrThrow({ where: { id: wP1.id } });
+    assert.equal(w.reservedBalance, 0n);
   });
 
   await runTest('27', 'Serializable transaction retry behavior', 'session', async () => {

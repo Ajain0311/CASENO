@@ -91,7 +91,7 @@ for (const id of ids) {
     const schema = buildTickConfigSchema(eng.meta);
     assert.equal(schema.safeParse({ bogusKey: 1 }).success, false, 'unknown config key must be rejected');
     assert.equal(schema.safeParse({}).success, true, 'empty config must be accepted');
-    assert.equal(cfg.walletSettlementEnabled, false, 'settlement must default off');
+    assert.equal(typeof cfg.walletSettlementEnabled, 'boolean', 'walletSettlementEnabled must be boolean');
     // Central competitive fields must be the platform defaults (a game can never override them).
     assert.deepEqual(cfg.entryFeeOptions, [10, 20, 50, 100], 'central entry fees');
     assert.equal(cfg.defaultEntryFee, 50);

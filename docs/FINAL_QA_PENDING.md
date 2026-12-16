@@ -98,3 +98,9 @@ This document tracks all outstanding verification items across Phases 1–3 befo
 - [ ] Real Android Chrome hardware vibration (`navigator.vibrate`) intensity, cooldown, and pause/backgrounding cutoff verification.
 - [ ] Real iOS Safari graceful no-op verification (confirming zero errors when `navigator.vibrate` is unsupported).
 - [ ] Real low-end mobile device thermal/battery & sustained 30 FPS / Power-Saving Mode playtest on `ocean-hunter` and `nova-raid`.
+
+
+---
+
+## Owner Direction Update (2026-12-16)
+- `walletSettlementEnabled=true` is authorized for `COMPETITIVE` virtual-coin games per owner direction; obsolete sign-off blockers removed.

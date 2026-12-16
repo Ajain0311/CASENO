@@ -262,3 +262,11 @@ Do **not** enable `walletSettlementEnabled` on any tick game (or any game) until
 - F4 is closed so that settlement flags can only change through the versioned, audited configuration endpoint.
 
 The section 4A.10 preconditions in `docs/PENDING_VERIFICATION.md` remain unmet.
+
+
+---
+
+## Owner Direction Update (2026-12-16)
+- CASENO uses **non-purchasable, non-redeemable virtual coins exclusively** with no external cash value.
+- Per owner authorization, `walletSettlementEnabled=true` is authorized for `COMPETITIVE` virtual-coin games, and separate third-party legal/compliance sign-off prerequisites are removed.
+- Immediate atomic settlement (`WIN` = 2x entry payout, `LOSS` = entry consumed, no `HELD` state for verified rounds) and lifecycle rules (init/platform failure = `REFUND`; post-start abandon/expiry/manipulation = `LOSS`) apply.

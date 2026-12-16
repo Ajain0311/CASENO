@@ -93,3 +93,9 @@ npx -y pnpm@12.26.0 build
 - `docs/GAME_GRAPHICS_FINAL_REPORT.md`
 - `docs/GAME_VISUAL_UPGRADE_TRACKER.md`
 - `docs/WALLET_SETTLEMENT_REVIEW.md`
+
+
+---
+
+## Owner Direction Update (2026-12-16)
+- Updated `AGENTS.md` (4A.5, 4A.10) to authorize `walletSettlementEnabled=true` for closed virtual-coin competitive games and immediate atomic settlement.

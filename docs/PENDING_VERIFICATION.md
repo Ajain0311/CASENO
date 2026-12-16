@@ -146,3 +146,10 @@ All TypeScript compilation, static builds, bundle secret-leakage checks, cryptog
 - [ ] Double-settlement, concurrency, reconciliation and replay-attack test suite: still open (replay/tamper checks for both engines exist in `verify-phase8.ts`).
 - [ ] Isolated preview-environment run with test wallets: still open.
 - Note: no settlement or ledger code was changed for these games; they use the shared Ocean Hunter settlement path in `gaming.service.ts`.
+
+
+---
+
+## Owner Direction Update (2026-12-16)
+- Separate legal/compliance sign-off and indefinite `walletSettlementEnabled=false` gates are removed per owner authorization for closed virtual-coin gameplay.
+- Technical verification (PostgreSQL integration tests, concurrency, idempotency, reconciliation) remains required.

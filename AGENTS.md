@@ -61,17 +61,15 @@ Rules:
 2. **Win condition**: the player wins only if the SERVER-VERIFIED score is greater than or equal to `targetScore` within the session limits. Client-reported scores, hits or captures are never authoritative. Results must be classified honestly as client-reported or server-verified.
 3. **Win settlement**: `consumeReservation` plus payout via `executeDoubleEntryMovement` from the game-pool account, in ONE `prisma.$transaction`.
 4. **Loss settlement**: the reservation is consumed to the game-pool account in the same atomic manner.
-5. **Error, timeout, abandon or verification failure**: the reservation is released in full (refund). The player is never charged for a session the platform could not verify.
+5. **Lifecycle, error, abandon, and expiry**:
+   - Initialization failure before gameplay starts or confirmed platform failure: the reservation is released in full (`REFUND`).
+   - Voluntary abandonment after gameplay starts, started session expiry after the recovery window, or confirmed deliberate manipulation: settled as `LOSS` (entry reservation consumed to the game-pool account).
+   - Ordinary network failures or client compatibility defects must not be classified as deliberate manipulation; allow bounded recovery and recover committed results on interrupted completion responses.
 6. **Idempotency**: settlement is idempotent; retries must never double-pay or double-charge. Wallets never go negative; integer arithmetic only.
 7. **Game-pool account**: funded only by explicit Super Admin issuance through authorized workflows, and must reconcile against ledger entries daily.
 8. **No bypass**: no generic balance endpoint, no frontend balance mutation, no Super Admin overwrite, no weakening of DB roles or `CHECK` constraints. Section 4 remains fully in force.
 9. **Transaction types**: `GAME_ENTRY`, `GAME_PAYOUT`, `GAME_REFUND`, recorded as append-only double-entry ledger entries.
-10. **Feature gate**: competitive settlement stays behind `walletSettlementEnabled` (default `false`). It may be enabled only after ALL of the following are complete and recorded in `docs/PENDING_VERIFICATION.md`:
-    - Independent transaction security review (`docs/GAME_TRANSACTION_SECURITY_REVIEW.md`).
-    - Legal/compliance sign-off by a qualified advisor (`docs/GAMING_COMPLIANCE_REVIEW.md`).
-    - Passing double-settlement, concurrency, reconciliation and replay-attack tests.
-    - Isolated preview-environment testing.
-    - The owner's written approval.
+10. **Feature gate & owner authorization**: `walletSettlementEnabled` may be enabled (`true`) for `COMPETITIVE` virtual-coin games per owner authorization, as CASENO uses non-purchasable, non-redeemable virtual coins exclusively with no external monetary value. Separate third-party legal/compliance sign-off prerequisites are removed. Technical integrity requirements (atomic double-entry settlement, concurrency/idempotency/reconciliation tests, and `GAME_POOL` sufficiency) remain mandatory.
 11. **Mandatory monitoring**: alerts for one-way coin flows, bulk or linked accounts, repeated identical sessions, abnormal win rates and unusual transfer patterns through the Admin hierarchy.
 12. **Player protections**: entry fee, target score and payout shown before the session starts; visible session history; configurable self-limits (daily limit, cooldown); on-platform notice that virtual coins have no monetary value.
 13. **Prohibited**: player-to-player coin transfer or withdrawal of winnings, any purchase/sale/redemption path for coins, and any hidden or player-specific odds.

@@ -36,6 +36,7 @@ jobs:
       NODE_ENV: test
       TEST_DATABASE_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
       DATABASE_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
+      DIRECT_DATABASE_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
       DIRECT_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
 
     steps:
