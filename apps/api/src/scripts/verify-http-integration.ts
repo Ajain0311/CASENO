@@ -5,6 +5,8 @@
  * Uses real HTTP requests, Argon2id password hashes, cookies, CSRF tokens, and actual Express + Prisma routes.
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { startStorageFixture } from './http-storage-fixture.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AccountStatus, PrismaClient } from '@prisma/client';
@@ -97,6 +99,8 @@ class CookieClient {
 async function main() {
   const startedAt = Date.now();
   const results: HttpTestResult[] = [];
+  let closeStorage: (() => void) | undefined;
+  let disconnect: (() => Promise<void>) | undefined;
   let setupError: string | undefined;
 
   async function runTest(id: string, name: string, fn: () => Promise<void>) {
@@ -122,6 +126,8 @@ async function main() {
     const testPassword = 'TestPassword123!';
 
     const prisma = new PrismaClient({ datasources: { db: { url: testDbUrl } } });
+    disconnect = () => prisma.$disconnect();
+    closeStorage = await startStorageFixture();
     const passwordHash = await hashPassword(testPassword);
     const [rSA, rAdmin, rPlayer] = await Promise.all([
       prisma.role.upsert({ where: { name: 'SUPER_ADMIN' }, update: {}, create: { name: 'SUPER_ADMIN' } }),
@@ -175,7 +181,7 @@ async function main() {
       prisma.coinWallet.create({ data: { ownerUserId: plA1.id, accountType: 'PLAYER', balance: 100n, reservedBalance: 0n } }),
       prisma.coinWallet.create({ data: { ownerUserId: plB1.id, accountType: 'PLAYER', balance: 100n, reservedBalance: 0n } }),
     ]);
-    await prisma.$disconnect();
+
 
     const anon = new CookieClient();
     const saClient = new CookieClient();
@@ -316,28 +322,45 @@ async function main() {
       const okCount = [r1, r2].filter((r) => r.status === 201).length;
       assert.equal(okCount, 1);
     });
+    async function balances() {
+      const read = (ownerUserId: string) => prisma.coinWallet.findFirstOrThrow({
+        where: { ownerUserId }, select: { balance: true, reservedBalance: true },
+      });
+      return Promise.all([read(plA1.id), read(admA.id)] as const);
+    }
+    const before = await balances();
     let returnId1 = '';
     let returnId2 = '';
     let returnId3 = '';
     await runTest('H24', 'Player A1 creates coin return request', async () => {
       const r = await plA1Client.request('POST', '/api/player/coin-returns', {
         amount: '20',
+        remarks: 'Returning unused virtual coins',
         idempotencyKey: `${runId}_ret_1`,
       });
       assert.equal(r.status, 201);
       const data = r.json?.data as { id?: string; request?: { id?: string } } | undefined;
       returnId1 = data?.id ?? data?.request?.id ?? '';
       assert.ok(returnId1.length > 0);
+      const [player] = await balances();
+      assert.equal(player.reservedBalance, before[0].reservedBalance + 20n);
     });
     await runTest('H25', 'Parent Admin A approves return request', async () => {
+      assert.ok(returnId1);
       const r = await admAClient.request('POST', `/api/admin/coin-returns/${returnId1}/approve`, {
         idempotencyKey: `${runId}_ret_app_1`,
       });
       assert.equal(r.status, 200);
+      assert.equal((r.json?.data as { status: string }).status, 'COMPLETED');
+      const [player, admin] = await balances();
+      assert.equal(player.balance, before[0].balance - 20n);
+      assert.equal(admin.balance, before[1].balance + 20n);
+      assert.equal(player.reservedBalance, before[0].reservedBalance);
     });
     await runTest('H26', 'Parent Admin A rejects return request', async () => {
       const cr = await plA1Client.request('POST', '/api/player/coin-returns', {
         amount: '10',
+        remarks: 'Returning unused virtual coins',
         idempotencyKey: `${runId}_ret_2`,
       });
       assert.equal(cr.status, 201);
@@ -348,10 +371,16 @@ async function main() {
         idempotencyKey: `${runId}_ret_rej_2`,
       });
       assert.equal(r.status, 200);
+      assert.equal((r.json?.data as { status: string }).status, 'REJECTED');
+      const [player, admin] = await balances();
+      assert.equal(player.balance, before[0].balance - 20n);
+      assert.equal(admin.balance, before[1].balance + 20n);
+      assert.equal(player.reservedBalance, before[0].reservedBalance);
     });
     await runTest('H27', 'Player A1 cancels pending return request', async () => {
       const cr = await plA1Client.request('POST', '/api/player/coin-returns', {
         amount: '10',
+        remarks: 'Returning unused virtual coins',
         idempotencyKey: `${runId}_ret_3`,
       });
       assert.equal(cr.status, 201);
@@ -361,35 +390,92 @@ async function main() {
         idempotencyKey: `${runId}_ret_can_3`,
       });
       assert.equal(r.status, 200);
+      assert.equal((r.json?.data as { status: string }).status, 'CANCELLED');
+      const [player, admin] = await balances();
+      assert.equal(player.balance, before[0].balance - 20n);
+      assert.equal(admin.balance, before[1].balance + 20n);
+      assert.equal(player.reservedBalance, before[0].reservedBalance);
     });
     await runTest('H28', 'Unrelated Admin B cannot access Player A1 return request', async () => {
+      assert.ok(returnId1);
       const r = await admBClient.request('GET', `/api/admin/coin-returns/${returnId1}`);
       assert.ok(r.status === 403 || r.status === 404);
     });
     let attachmentId = '';
-    await runTest('H29', 'Attachment upload intent & validation', async () => {
-      const r = await plA1Client.request('POST', '/api/attachments/upload-intent', {
-        fileName: 'receipt.png',
-        mimeType: 'image/png',
-        byteSize: 1024,
-        purpose: 'COIN_RETURN_PROOF',
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+    function storageUrl(url: string) {
+      assert.equal(new URL(url).origin, 'http://127.0.0.1:47123');
+      return url;
+    }
+    await runTest('H29', 'Upload, finalize and attach a private PNG to a return', async () => {
+      const intent = await plA1Client.request('POST', '/api/attachments/upload-intent', {
+        originalFilename: 'receipt.png', mimeType: 'image/png', byteSize: png.length,
+        sha256Checksum: createHash('sha256').update(png).digest('hex'),
       });
-      assert.ok(r.status === 200 || r.status === 201);
-      const data = r.json?.data as { attachmentId?: string; id?: string } | undefined;
-      attachmentId = data?.attachmentId ?? data?.id ?? '';
+      assert.equal(intent.status, 201);
+      const upload = intent.json?.data as {
+        uploadUrl: string; method: string; requiredHeaders: Record<string, string>; uploadSessionId: string;
+      };
+      const put = await fetch(storageUrl(upload.uploadUrl), {
+        method: upload.method, headers: upload.requiredHeaders, body: new Uint8Array(png), redirect: 'error',
+      });
+      assert.equal(put.ok, true);
+      const finish = await plA1Client.request('POST', '/api/attachments/complete-upload', {
+        uploadSessionId: upload.uploadSessionId,
+      });
+      assert.equal(finish.status, 201);
+      attachmentId = (finish.json?.data as { id: string }).id;
+      assert.ok(attachmentId);
+      const linked = await plA1Client.request('POST', '/api/player/coin-returns', {
+        amount: '10', remarks: 'Attached receipt', attachmentId, idempotencyKey: runId + '_receipt',
+      });
+      assert.equal(linked.status, 201);
     });
-    await runTest('H30', 'Attachment ownership & unrelated Admin rejection', async () => {
-      if (attachmentId) {
-        const unauth = await admBClient.request('GET', `/api/attachments/${attachmentId}/access`);
-        assert.ok(unauth.status === 403 || unauth.status === 404);
-      } else {
-        const bad = await admBClient.request('GET', '/api/attachments/00000000-0000-0000-0000-000000000000/access');
-        assert.ok(bad.status === 400 || bad.status === 403 || bad.status === 404);
+    await runTest('H30', 'Player and parent can preview PNG, unrelated Admin denied', async () => {
+      assert.ok(attachmentId);
+      const route = '/api/attachments/' + attachmentId + '/access';
+      for (const client of [plA1Client, admAClient]) {
+        const access = await client.request('GET', route);
+        assert.equal(access.status, 200);
+        const url = (access.json?.data as { url: string }).url;
+        const image = await fetch(storageUrl(url), { redirect: 'error' });
+        assert.equal(image.status, 200);
+        assert.deepEqual(Buffer.from(await image.arrayBuffer()), png);
       }
+      const denied = await admBClient.request('GET', route);
+      assert.ok([403, 404].includes(denied.status));
     });
-    await runTest('H31', 'Competitive game catalog & session lifecycle', async () => {
+    await runTest('H31', 'Competitive start, retry, reservation and post-start abandonment', async () => {
       const games = await plA1Client.request('GET', '/api/player/games');
       assert.equal(games.status, 200);
+      const game = await prisma.gameCatalogItem.findUniqueOrThrow({ where: { slug: 'merge-tiles' } });
+      const config = game.gameConfig as Record<string, string | number | boolean | number[]>;
+      await prisma.gameCatalogItem.update({ where: { id: game.id }, data: {
+        gameConfig: { ...config, gameMode: 'COMPETITIVE', walletSettlementEnabled: true, entryFeeOptions: [10,20,50,100] },
+        configVersion: { increment: 1 },
+      } });
+      const [initial] = await balances();
+      const start = () => plA1Client.request('POST', '/api/player/games/' + game.id + '/sessions', {
+        entryFeeOptionIndex: 0, idempotencyKey: runId + '_start',
+      });
+      const first = await start();
+      assert.equal(first.status, 201);
+      const session = first.json?.data as { id: string; status: string; settlementStatus: string };
+      assert.ok(session.id);
+      assert.equal(session.status, 'ACTIVE');
+      assert.equal(session.settlementStatus, 'RESERVED');
+      const retry = await start();
+      assert.equal(retry.status, 201);
+      assert.equal((retry.json?.data as { id: string }).id, session.id);
+      assert.equal((await balances())[0].reservedBalance, initial.reservedBalance + 10n);
+      const route = '/api/player/game-sessions/' + session.id;
+      assert.equal((await plA1Client.request('POST', route + '/abandon', {})).status, 200);
+      const result = await plA1Client.request('GET', route);
+      assert.equal(result.status, 200);
+      assert.equal((result.json?.data as { settlementStatus: string }).settlementStatus, 'SETTLED_LOSS');
+      const [final] = await balances();
+      assert.equal(final.balance, initial.balance - 10n);
+      assert.equal(final.reservedBalance, initial.reservedBalance);
     });
     await runTest('H32', 'Super Admin executes reconciliation run and verifies consistency', async () => {
       const runRes = await saClient.request('POST', '/api/super-admin/coins/reconciliation/run', {});
@@ -406,6 +492,10 @@ async function main() {
   } catch (err) {
     setupError = err instanceof Error ? err.message : String(err);
   } finally {
+    closeStorage?.();
+    await disconnect?.();
+    const missing = Array.from({ length: 32 }, (_, i) => 'H' + String(i + 1).padStart(2, '0'))
+      .filter(id => !results.some(result => result.id === id));
     const passed = results.filter((r) => r.status === 'PASS').length;
     const failed = results.filter((r) => r.status === 'FAIL').length;
     const report = {
@@ -413,7 +503,7 @@ async function main() {
       executed: results.length,
       passed,
       failed,
-      skipped: 0,
+      skipped: missing.length, missing,
       durationMs: Date.now() - startedAt,
       ...(setupError ? { setupError } : {}),
       results,
@@ -425,7 +515,7 @@ async function main() {
     );
     console.log(JSON.stringify(report, null, 2));
 
-    if (setupError || results.length === 0 || failed > 0) {
+    if (setupError || results.length !== 32 || missing.length > 0 || failed > 0) {
       process.exit(1);
     }
   }
