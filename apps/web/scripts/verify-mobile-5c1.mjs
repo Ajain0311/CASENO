@@ -290,6 +290,7 @@ try {
         supportedDifficulties: ['medium'],
         gameConfig: {
           gameMode: 'COMPETITIVE',
+          walletSettlementEnabled: true,
           entryFeeOptions: [10, 20, 50, 100],
           defaultFeeIndex: 2,
           targetScoreByFee: [500, 700, 900, 1200],

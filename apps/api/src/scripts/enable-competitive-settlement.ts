@@ -1,93 +1,46 @@
-/**
- * Controlled, idempotent configuration migration script to enable
- * `walletSettlementEnabled: true` on eligible COMPETITIVE game configurations.
- * Creates a new configuration version (preserving history) and records an AuditLog.
- *
- * Usage:
- *   tsx src/scripts/enable-competitive-settlement.ts [--dry-run | --apply] [--game <slug>]
- */
-import { Prisma, PrismaClient } from '@prisma/client';
+import '../config/load-env.js';
+import { readFileSync } from 'node:fs';
+import { PrismaClient } from '@prisma/client';
+import { REGISTERED_GAME_SEEDS } from '@caseno/shared/gaming';
 
+// Explicit --apply, or one rollout on a production main deployment. Preview builds never write.
 async function main() {
   const args = process.argv.slice(2);
-  const hasDryRun = args.includes('--dry-run');
-  const apply = args.includes('--apply');
-  if (hasDryRun && apply) {
-    throw new Error('Conflicting flags: cannot pass both --dry-run and --apply.');
+  const deploy = args.includes('--deploy');
+  if (deploy && (process.env.VERCEL_ENV !== 'production' || process.env.VERCEL_GIT_COMMIT_REF !== 'main')) {
+    console.log('Settlement migration skipped outside production main.');
+    return;
   }
-
-  let filterSlug: string | undefined;
-  const gameIdx = args.indexOf('--game');
-  if (gameIdx !== -1) {
-    const val = args[gameIdx + 1];
-    if (!val || val.startsWith('--')) {
-      throw new Error('Missing or invalid value for --game <slug>.');
-    }
-    filterSlug = val;
+  const gameAt = args.indexOf('--game');
+  const slug = gameAt < 0 ? undefined : args.splice(gameAt, 2)[1];
+  const slugs = REGISTERED_GAME_SEEDS.map(s => s.slug);
+  if (gameAt >= 0 && (!slug || !slugs.some(s => s === slug))) throw new Error('Unknown game slug');
+  if (args.length > 1 || (args.length && !['--apply','--dry-run','--deploy'].includes(args[0]!)) || (deploy && slug)) {
+    throw new Error('Use --dry-run or --apply with optional --game <slug>');
   }
-
-  const prisma = new PrismaClient();
-  const games = await prisma.gameCatalogItem.findMany({
-    where: filterSlug ? { slug: filterSlug } : undefined,
-    orderBy: { slug: 'asc' },
-  });
-
-  if (filterSlug && games.length === 0) {
-    await prisma.$disconnect();
-    throw new Error(`Game slug not found: "${filterSlug}"`);
-  }
-
-  const report: Array<{ slug: string; before: boolean; after: boolean; versionBefore: number; versionAfter: number; action: string }> = [];
-
-  for (const g of games) {
-    const latest = await prisma.gameConfigurationVersion.findFirst({
-      where: { gameId: g.id },
-      orderBy: { version: 'desc' },
-    });
-    const raw = ((latest as unknown as { configJson?: Record<string, unknown> } | null)?.configJson ?? {}) as Record<string, unknown>;
-    const before = raw.walletSettlementEnabled === true;
-    const isCompetitive = raw.gameMode === 'COMPETITIVE';
-    const vBefore = latest?.version ?? 0;
-
-    if (!latest || !isCompetitive) {
-      report.push({ slug: g.slug, before, after: before, versionBefore: vBefore, versionAfter: vBefore, action: 'SKIP_FREE_PRACTICE' });
-      continue;
-    }
-    if (before) {
-      report.push({ slug: g.slug, before: true, after: true, versionBefore: vBefore, versionAfter: vBefore, action: 'NOOP_ALREADY_ENABLED' });
-      continue;
-    }
-
-    const vAfter = vBefore + 1;
-    if (apply) {
-      const nextConfig = { ...raw, walletSettlementEnabled: true } as Prisma.InputJsonValue;
-      await prisma.$transaction(async (tx) => {
-        await tx.gameConfigurationVersion.create({
-          data: {
-            gameId: g.id,
-            version: vAfter,
-            configJson: nextConfig,
-            changeSummary: 'Enable walletSettlementEnabled=true per owner virtual-coin policy',
-          } as unknown as Prisma.GameConfigurationVersionUncheckedCreateInput,
-        });
-        await tx.auditLog.create({
-          data: {
-            action: 'GAME_CONFIG_SETTLEMENT_ENABLED',
-            targetType: 'GameCatalogItem',
-            targetId: g.id,
-            metadata: { slug: g.slug, versionBefore: vBefore, versionAfter: vAfter },
-          } as unknown as Prisma.AuditLogUncheckedCreateInput,
-        });
+  const sql = readFileSync(new URL('../../src/scripts/enable-competitive-settlement.sql', import.meta.url), 'utf8');
+  const db = new PrismaClient();
+  try {
+    await db.$transaction(async tx => {
+      if (deploy) await tx.$queryRaw`SELECT set_config('caseno.deploy_once', 'yes', true)`;
+      if (slug) await tx.$queryRaw`SELECT set_config('caseno.game_slug', ${slug}, true)`;
+      if (deploy || args.includes('--apply')) await tx.$executeRawUnsafe(sql);
+      const games = await tx.gameCatalogItem.findMany({
+        where: { slug: { in: slug ? [slug] : slugs } },
+        select: { slug: true, gameConfig: true, configVersion: true },
       });
-    }
-    report.push({ slug: g.slug, before: false, after: true, versionBefore: vBefore, versionAfter: vAfter, action: apply ? 'APPLIED' : 'DRY_RUN_WOULD_APPLY' });
+      const pending = games.filter(g => {
+        const config = g.gameConfig as Record<string, unknown>;
+        return config?.walletSettlementEnabled !== true || config?.gameMode !== 'COMPETITIVE';
+      }).map(g => g.slug);
+      console.log(JSON.stringify({ mode: args[0] ?? '--dry-run', matched: games.length,
+        enabled: games.length - pending.length, pending }));
+    }, { timeout: 60000 });
+  } finally {
+    await db.$disconnect();
   }
-
-  console.log(JSON.stringify({ mode: apply ? 'APPLY' : 'DRY_RUN', count: report.length, report }, null, 2));
-  await prisma.$disconnect();
 }
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
+main().catch(error => {
+  console.error('Settlement migration failed', error instanceof Error ? error.message : 'Database error');
+  process.exitCode = 1;
 });

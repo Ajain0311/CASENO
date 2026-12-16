@@ -106,6 +106,12 @@ export function GamePlayContainer({
   }, [preferredOrientation]);
 
   useEffect(() => {
+    if (!rotateDirection || rotateDismissed) return;
+    const timer = window.setTimeout(() => setRotateDismissed(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, [rotateDirection, rotateDismissed]);
+
+  useEffect(() => {
     const onFsChange = () => {
       const active = Boolean(
         document.fullscreenElement ||
@@ -120,6 +126,7 @@ export function GamePlayContainer({
         }
       }
     };
+    onFsChange();
     document.addEventListener('fullscreenchange', onFsChange);
     document.addEventListener('webkitfullscreenchange', onFsChange);
     return () => {
@@ -174,9 +181,7 @@ export function GamePlayContainer({
       } catch {
         // Ignore
       }
-      if (document.fullscreenElement && document.exitFullscreen) {
-        void document.exitFullscreen().catch(() => {});
-      }
+
       // If unmounting after normal completion (not confirmed exit), clear casenoPlaying marker
       if (!exitingViaConfirmRef.current) {
         const cur = window.history.state as Record<string, unknown> | null;
@@ -251,7 +256,7 @@ export function GamePlayContainer({
       className="fixed inset-0 z-50 flex select-none flex-col overflow-hidden bg-[#060911] text-white touch-none"
       style={{
         height: '100dvh',
-        minHeight: '100vh',
+
         overscrollBehavior: 'none',
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -260,12 +265,19 @@ export function GamePlayContainer({
       }}
     >
       {/* Compact non-obstructive top bar */}
-      <div className="relative z-40 flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b101d]/90 px-3 py-1.5 backdrop-blur-sm">
+      <div className="relative z-40 flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b101d]/90 px-2 py-0.5 backdrop-blur-sm">
         <span className="truncate text-xs font-semibold tracking-wide text-white/85 sm:text-sm">
-          {gameName}
+          {rotateDirection && !rotateDismissed ? (
+            <button type="button" data-testid="rotate-device-overlay" onClick={() => setRotateDismissed(true)}
+              className="flex max-w-full items-center gap-1 text-xs text-cyan-200" aria-label="Dismiss orientation hint">
+              <Smartphone className="h-3 w-3 shrink-0" />
+              <span data-testid="rotate-continue-btn" className="truncate">Try {rotateDirection}</span>
+              <X className="h-3 w-3 shrink-0" />
+            </button>
+          ) : gameName}
         </span>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={togglePause}
@@ -348,7 +360,7 @@ export function GamePlayContainer({
       )}
 
       {/* Game canvas viewport */}
-      <div className="relative flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden p-1 sm:p-2">
+      <div className="relative flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
         {LazyGame ? (
           <Suspense fallback={<LoadingState message="Get Ready!" />}>
             <LazyGame
@@ -368,37 +380,6 @@ export function GamePlayContainer({
         )}
       </div>
 
-      {/* Rotate device overlay when preferred orientation mismatches viewport */}
-      {rotateDirection && !rotateDismissed && (
-        <div
-          data-testid="rotate-device-overlay"
-          className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#060911]/95 px-6 text-center backdrop-blur-md"
-        >
-          <Smartphone
-            className={`mb-3 h-10 w-10 text-violet-400 ${
-              rotateDirection === 'landscape' ? 'caseno-rotate-hint' : 'rotate-90'
-            }`}
-            aria-hidden="true"
-          />
-          <h3 className="text-lg font-bold">Rotate Your Device</h3>
-          <p className="mt-1 max-w-xs text-sm text-white/70">
-            {rotateDirection === 'landscape'
-              ? 'This game plays best in landscape mode.'
-              : 'This game plays best in portrait mode.'}
-          </p>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            data-testid="rotate-continue-btn"
-            onClick={() => setRotateDismissed(true)}
-            className="mt-4 border-white/20 text-white hover:bg-white/10"
-          >
-            Continue Anyway
-          </Button>
-        </div>
-      )}
-
       {/* Exit confirmation modal */}
       {exitConfirmOpen && (
         <div
@@ -408,7 +389,7 @@ export function GamePlayContainer({
           <div className="w-full max-w-xs rounded-2xl border border-white/15 bg-[#111827] p-5 text-center shadow-2xl">
             <h3 className="text-base font-bold">Leave Round?</h3>
             <p className="mt-1.5 text-xs text-white/70">
-              Exiting now will end your current round.
+              {authorizedSession.entryFee > 0 ? `Leaving now ends the round and costs ${authorizedSession.entryFee} coins.` : 'Leaving ends this practice round.'}
             </p>
             <div className="mt-4 flex gap-2">
               <Button

@@ -140,20 +140,20 @@ function GameCardImpl({
             {game.description}
           </p>
         )}
-        {!isRail && (
+        {(!isRail || playable) && (
           <div className="mt-auto flex items-center justify-between gap-2 pt-2" aria-hidden="true">
             <span
               className={cn(
-                'inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors',
+                'inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold transition-colors',
                 playable
-                  ? 'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] group-hover:bg-[var(--player-accent-electric-hover)]'
+                  ? 'bg-gradient-to-r from-[#80ffe1] to-[#61dcff] text-[#041621] group-hover:brightness-110'
                   : 'border border-[var(--border-strong)] text-[var(--text-secondary)]',
               )}
             >
               {playable ? (
                 <>
                   <Play className="h-3 w-3 fill-current" />
-                  Play
+                  Play now
                 </>
               ) : status === 'maintenance' ? (
                 'View notice'

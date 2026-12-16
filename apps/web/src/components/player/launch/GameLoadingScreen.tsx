@@ -22,7 +22,7 @@ export function GameLoadingScreen({
       className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#070b14] text-white"
       style={{
         height: '100dvh',
-        minHeight: '100vh',
+
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
@@ -49,7 +49,7 @@ export function GameLoadingScreen({
       )}
 
       <div className="relative z-10 flex w-full max-w-sm flex-col items-center px-6 text-center">
-        <div className="mb-6 aspect-[16/10] w-56 overflow-hidden rounded-2xl border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.6)] sm:w-64">
+        <div className="relative mb-4 aspect-video w-40 overflow-hidden rounded-2xl border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.6)] sm:w-48 [@media(max-height:440px)]:hidden">
           <GameArt game={game} imgClassName="h-full w-full object-cover" />
         </div>
 

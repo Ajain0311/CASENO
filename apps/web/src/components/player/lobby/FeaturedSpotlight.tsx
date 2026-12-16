@@ -71,7 +71,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => (pointerStartX.current = null)}
-        className="relative grid min-h-[300px] touch-pan-y sm:min-h-[340px] lg:min-h-[380px]"
+        className="relative grid min-h-[224px] touch-pan-y sm:min-h-[246px] lg:min-h-[282px]"
       >
         <div className="absolute inset-0">
           <GameArt game={game} priority />
@@ -82,7 +82,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
           className="absolute inset-0 bg-[linear-gradient(to_top,var(--player-surface-card)_8%,color-mix(in_srgb,var(--player-surface-card)_80%,transparent)_45%,transparent_80%)] md:bg-[linear-gradient(to_right,var(--player-surface-card)_15%,color-mix(in_srgb,var(--player-surface-card)_75%,transparent)_45%,transparent_75%)]"
         />
 
-        <div className="relative flex flex-col justify-end gap-3 p-5 pb-14 sm:p-7 sm:pb-16 md:max-w-[58%] md:justify-center md:pb-7 lg:p-10">
+        <div className="relative flex flex-col justify-end gap-2 p-4 pb-14 sm:p-5 sm:pb-14 md:max-w-[60%] md:justify-center md:pb-12 lg:px-8">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/85 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--status-gold)] backdrop-blur-sm">
               <Star className="h-3 w-3 fill-current" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
             {game.name}
           </h2>
           {game.description && (
-            <p className="line-clamp-2 max-w-prose text-sm leading-relaxed text-[var(--text-secondary)] sm:line-clamp-3 sm:text-base">
+            <p className="hidden max-w-prose text-sm text-[var(--text-secondary)] sm:line-clamp-2">
               {game.description}
             </p>
           )}
@@ -112,9 +112,9 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
                 type="button"
                 onClick={() => gameLaunch.openGameLaunch(game)}
                 className={cn(
-                  'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
+                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-7 text-base font-extrabold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--player-surface-card)]',
-                  'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] hover:bg-[var(--player-accent-electric-hover)]',
+                  'bg-gradient-to-r from-[#80ffe1] to-[#61dcff] text-[#041621] hover:brightness-110',
                 )}
               >
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
@@ -125,7 +125,7 @@ export function FeaturedSpotlight({ games }: FeaturedSpotlightProps) {
               <Link
                 to={`/player/games/${game.slug}`}
                 className={cn(
-                  'inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
+                  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-7 text-base font-extrabold shadow-[var(--shadow-md)] transition-[background-color,transform] duration-[var(--motion-fast)] motion-safe:active:scale-95',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--player-surface-card)]',
                   playable
                     ? 'bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] hover:bg-[var(--player-accent-electric-hover)]'

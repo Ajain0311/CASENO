@@ -179,10 +179,10 @@ export function GameResultOverlay({
   return (
     <div
       data-testid="game-result-overlay"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070b14]/95 px-4 py-6 text-white backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#070b14]/95 px-4 py-2 text-white backdrop-blur-md"
       style={{ height: '100dvh' }}
     >
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#131b2e] to-[#0b101d] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
+      <div className="relative max-h-full w-full max-w-md overflow-x-hidden overflow-y-auto rounded-3xl border border-white/10 bg-gradient-to-b from-[#131b2e] to-[#0b101d] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.75)]">
         {/* Subtle top accent glow */}
         <div
           aria-hidden="true"
@@ -296,10 +296,10 @@ export function GameResultOverlay({
               size="lg"
               onClick={onPlayAgain}
               data-testid="result-play-again"
-              className="w-full bg-[var(--player-accent-electric)] font-bold text-white hover:bg-[var(--player-accent-electric-hover)]"
+              className="h-14 w-full rounded-2xl bg-gradient-to-r from-[#80ffe1] to-[#61dcff] text-base font-bold text-[#041621] hover:brightness-110"
             >
               <RotateCcw className="mr-2 h-4 w-4" />
-              Play Again
+              {isCompetitive ? `Play again · ${entryFee} coins` : 'Play again'}
             </Button>
 
             <div className="grid grid-cols-2 gap-2.5">

@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { startStorageFixture } from './http-storage-fixture.js';
 import fs from 'node:fs';
 import path from 'node:path';
+import { REGISTERED_GAME_SEEDS } from '@caseno/shared/gaming';
 import { AccountStatus, PrismaClient } from '@prisma/client';
 import { hashPassword } from '../security/password.js';
 
@@ -449,11 +450,16 @@ async function main() {
       const games = await plA1Client.request('GET', '/api/player/games');
       assert.equal(games.status, 200);
       const game = await prisma.gameCatalogItem.findUniqueOrThrow({ where: { slug: 'merge-tiles' } });
-      const config = game.gameConfig as Record<string, string | number | boolean | number[]>;
-      await prisma.gameCatalogItem.update({ where: { id: game.id }, data: {
-        gameConfig: { ...config, gameMode: 'COMPETITIVE', walletSettlementEnabled: true, entryFeeOptions: [10,20,50,100] },
-        configVersion: { increment: 1 },
-      } });
+      const registered = await prisma.gameCatalogItem.findMany({
+        where: { slug: { in: REGISTERED_GAME_SEEDS.map(seed => seed.slug) } },
+        select: { slug: true, gameConfig: true },
+      });
+      assert.equal(registered.length, 60);
+      for (const item of registered) {
+        const cfg = item.gameConfig as Record<string, unknown>;
+        assert.equal(cfg.gameMode, 'COMPETITIVE', item.slug);
+        assert.equal(cfg.walletSettlementEnabled, true, item.slug);
+      }
       const [initial] = await balances();
       const start = () => plA1Client.request('POST', '/api/player/games/' + game.id + '/sessions', {
         entryFeeOptionIndex: 0, idempotencyKey: runId + '_start',

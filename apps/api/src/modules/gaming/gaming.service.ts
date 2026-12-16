@@ -341,30 +341,31 @@ async function finalizeExpiredOrAbandonedSessionInTx(
         where: { gameSessionId: sessionId },
         select: { id: true, walletId: true, amount: true, status: true },
       });
-      if (reservation && reservation.status === 'ACTIVE') {
-        const gamePool = await ensureGamePoolWalletInTx(tx);
-        await executeDoubleEntryMovementInTx(tx, {
-          actorUserId: locked.player_user_id ?? 'system-expiry',
-          transactionType: 'GAME_ENTRY',
-          idempotencyScope: 'GAME_ENTRY',
-          idempotencyKey: sessionId,
-          requestFingerprint: `game-entry:${sessionId}`,
-          configVersion: locked.config_version ?? 1,
-          remarks: `Competitive entry consumed on ${targetStatus.toLowerCase()} (${reason})`,
-          meta: { ipAddress: null, userAgent: null, requestId: 'internal-expiry' },
-          consumeReservation: {
-            reservationId: reservation.id,
-            walletId: reservation.walletId,
-            amount: reservation.amount,
-          },
-          prepareWalletsAndValidate: async () => ({
-            sourceWalletId: reservation.walletId,
-            destinationWalletId: gamePool.id,
-            amount: reservation.amount,
-            auditAction: 'GAME_ENTRY_SETTLED',
-          }),
-        });
+      if (!reservation || reservation.status !== 'ACTIVE') {
+        throw new ConflictAppError('Active entry reservation missing.', 'RESERVATION_MISSING');
       }
+      const gamePool = await ensureGamePoolWalletInTx(tx);
+      await executeDoubleEntryMovementInTx(tx, {
+        actorUserId: locked.player_user_id ?? 'system-expiry',
+        transactionType: 'GAME_ENTRY',
+        idempotencyScope: 'GAME_ENTRY',
+        idempotencyKey: sessionId,
+        requestFingerprint: `game-entry:${sessionId}`,
+        configVersion: locked.config_version ?? 1,
+        remarks: `Competitive entry consumed on ${targetStatus.toLowerCase()} (${reason})`,
+        meta: { ipAddress: null, userAgent: null, requestId: 'internal-expiry' },
+        consumeReservation: {
+          reservationId: reservation.id,
+          walletId: reservation.walletId,
+          amount: reservation.amount,
+        },
+        prepareWalletsAndValidate: async () => ({
+          sourceWalletId: reservation.walletId,
+          destinationWalletId: gamePool.id,
+          amount: reservation.amount,
+          auditAction: 'GAME_ENTRY_SETTLED',
+        }),
+      });
       nextSettlement = 'SETTLED_LOSS';
     }
   }
@@ -515,7 +516,8 @@ export async function startPlayerGameSession(
   const now = new Date();
   const expiresAt = new Date(now.getTime() + policy.maxDurationMinutes * 60_000);
 
-  const session = await prisma.$transaction(
+  const session = await runSerializableWithRetry(
+    prisma,
     async (tx) => {
       // Idempotency replay check per player + idempotencyKey
       const existingIdempotent = await tx.gameSession.findUnique({
@@ -645,6 +647,27 @@ export async function startPlayerGameSession(
           );
         }
 
+        if (input.entryFeeOptionIndex === undefined) {
+          throw new ConflictAppError('Confirm the current entry fee before starting.', 'ENTRY_SELECTION_REQUIRED');
+        }
+        // With 2x gross payouts, each active round can draw at most one fee from the pool.
+        // Serializable predicate reads prevent concurrent starts from overcommitting it.
+        const pool = await tx.coinWallet.findFirst({
+          where: { accountType: 'GAME_POOL' },
+          select: { balance: true, reservedBalance: true },
+        });
+        const exposure = await tx.gameSession.aggregate({
+          where: {
+            settlementStatus: 'RESERVED', gameMode: 'COMPETITIVE',
+            status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] },
+            expiresAt: { gte: new Date(now.getTime() - 15_000) },
+          },
+          _sum: { entryFee: true },
+        });
+        if (!pool || pool.balance - pool.reservedBalance < (exposure._sum.entryFee ?? 0n) + BigInt(competitive.entryFee)) {
+          throw new ConflictAppError('Insufficient game pool for this round.', 'GAME_POOL_UNAVAILABLE');
+        }
+
         const playerWallet = await tx.coinWallet.findFirst({
           where: { ownerUserId: actor.userId, accountType: 'PLAYER' },
           select: { id: true },
@@ -730,7 +753,6 @@ export async function startPlayerGameSession(
 
       return created;
     },
-    { isolationLevel: 'Serializable', maxWait: 10_000, timeout: 20_000 },
   );
 
   return toGameSessionDto(session);
@@ -830,18 +852,8 @@ export async function transitionPlayerGameSessionStatus(
       ['CREATED', 'ACTIVE', 'PAUSED'].includes(locked.status) &&
       now.getTime() > locked.expires_at.getTime()
     ) {
-      await tx.gameSession.update({
-        where: { id: owned.id },
-        data: {
-          status: 'EXPIRED',
-          completedAt: now,
-          completionReason: 'SESSION_EXPIRED',
-        },
-      });
-      throw new ConflictAppError(
-        'Game session has expired and can no longer be modified.',
-        'GAME_SESSION_EXPIRED',
-      );
+      await finalizeExpiredOrAbandonedSessionInTx(tx, owned.id, 'EXPIRED', 'SESSION_EXPIRED', now);
+      return null;
     }
 
     const currentStatus = locked.status as GameSessionStatus;
@@ -873,7 +885,9 @@ export async function transitionPlayerGameSessionStatus(
           where: { gameSessionId: owned.id },
           select: { id: true, walletId: true, amount: true, status: true },
         });
-        if (reservation && reservation.status === 'ACTIVE') {
+        if (!reservation || reservation.status !== 'ACTIVE') {
+          throw new ConflictAppError('Active entry reservation missing.', 'RESERVATION_MISSING');
+        } else {
           const gamePool = await ensureGamePoolWalletInTx(tx);
           await executeDoubleEntryMovementInTx(tx, {
             actorUserId: actor.userId,
@@ -963,6 +977,7 @@ export async function transitionPlayerGameSessionStatus(
     return row;
   });
 
+  if (!updated) throw new ConflictAppError('Game session has expired.', 'GAME_SESSION_EXPIRED');
   return toGameSessionDto(updated);
 }
 

@@ -25,8 +25,8 @@ export interface CatalogSeedSummary {
 }
 
 /**
- * Idempotent default game catalog & initial configuration-version seed for all 6
- * implemented Phase 8 free-play engines. Never overwrites existing customized catalog entries.
+ * Idempotent default game catalog & initial configuration-version seed for registered
+ * virtual-coin games. Never overwrites existing customized catalog entries.
  */
 export async function initializeDefaultGamesCatalog(
   actor: AuthContext | null,
@@ -87,7 +87,7 @@ export async function initializeDefaultGamesCatalog(
 
     if (missing.length > 0) {
       const configs = new Map(
-        missing.map((seed) => [seed.slug, GAME_ENGINE_REGISTRY[seed.engineKey]!.sanitizeConfig({}, 'medium')]),
+        missing.map((seed) => [seed.slug, GAME_ENGINE_REGISTRY[seed.engineKey]!.sanitizeConfig({ gameMode: 'COMPETITIVE', walletSettlementEnabled: true }, 'medium')]),
       );
       await tx.gameCatalogItem.createMany({
         data: missing.map((seed) => ({
@@ -162,7 +162,7 @@ let ensureDoneAt = 0;
 /**
  * Insert-only safety net: makes sure every registered engine has a catalog row so new games
  * show up after a deploy without a manual step. Never overwrites existing rows or settings
- * (wallet settlement stays off for new rows until a Super Admin enables it). Cheap and
+ * (new games use competitive virtual coins). Cheap and
  * throttled per server instance.
  */
 export async function ensureDefaultGamesCatalog(): Promise<void> {
