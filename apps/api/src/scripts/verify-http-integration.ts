@@ -159,7 +159,15 @@ async function main() {
       data: { username: `${runId}_dis`, displayName: 'HTTP Dis', passwordHash, roleId: rPlayer.id, status: AccountStatus.DISABLED },
     });
 
-    // Hierarchy seeded via API or existing DB triggers
+    await prisma.userHierarchy.createMany({
+      data: [
+        { parentUserId: sa.id, childUserId: admA.id, hierarchyDepth: 1 },
+        { parentUserId: sa.id, childUserId: admB.id, hierarchyDepth: 1 },
+        { parentUserId: admA.id, childUserId: plA1.id, hierarchyDepth: 2 },
+        { parentUserId: admB.id, childUserId: plB1.id, hierarchyDepth: 2 },
+      ],
+      skipDuplicates: true,
+    });
 
     await Promise.all([
       prisma.coinWallet.create({ data: { ownerUserId: admA.id, accountType: 'ADMIN', balance: 500n, reservedBalance: 0n } }),
@@ -260,32 +268,40 @@ async function main() {
       const r = await admBClient.request('GET', `/api/admin/players/${plA1.id}`);
       assert.ok(r.status === 403 || r.status === 404);
     });
+    await runTest('H19', 'Super Admin allocates 100 coins to Admin A', async () => {
+      const r = await saClient.request('POST', '/api/super-admin/coins/allocate', {
+        recipientUserId: admA.id,
+        amount: '100',
+        idempotencyKey: `${runId}_sa_alloc_100`,
+      });
+      assert.equal(r.status, 201);
+    });
     await runTest('H20', 'Admin A allocates 50 coins to Player A1', async () => {
       const r = await admAClient.request('POST', '/api/admin/coins/allocate', {
-        playerUserId: plA1.id,
-        amount: 50,
+        recipientUserId: plA1.id,
+        amount: '50',
         idempotencyKey: `${runId}_alloc_50`,
       });
-      assert.equal(r.status, 200);
+      assert.equal(r.status, 201);
     });
     await runTest('H21', 'Insufficient balance transfer rejected', async () => {
       const r = await admAClient.request('POST', '/api/admin/coins/allocate', {
-        playerUserId: plA1.id,
-        amount: 999999,
+        recipientUserId: plA1.id,
+        amount: '999999',
         idempotencyKey: `${runId}_insuff`,
       });
       assert.ok(r.status === 400 || r.status === 409 || r.status === 422);
     });
     await runTest('H22', 'Duplicate transfer idempotency returns same result without double debit', async () => {
       const r = await admAClient.request('POST', '/api/admin/coins/allocate', {
-        playerUserId: plA1.id,
-        amount: 50,
+        recipientUserId: plA1.id,
+        amount: '50',
         idempotencyKey: `${runId}_alloc_50`,
       });
-      assert.equal(r.status, 200);
+      assert.ok(r.status === 200 || r.status === 201);
     });
-    await runTest('H32', 'Super Admin reconciliation endpoint responds 200', async () => {
-      const r = await saClient.request('GET', '/api/super-admin/coins/reconciliation');
+    await runTest('H32', 'Super Admin reconciliation runs endpoint responds 200', async () => {
+      const r = await saClient.request('GET', '/api/super-admin/coins/reconciliation/runs');
       assert.equal(r.status, 200);
     });
     await runTest('H14', 'Logout invalidates session', async () => {
