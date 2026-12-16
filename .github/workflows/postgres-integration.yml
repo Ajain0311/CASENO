@@ -104,6 +104,10 @@ jobs:
 
       - name: Start API server and run HTTP integration suite
         env:
+          STORAGE_PROVIDER: supabase
+          STORAGE_BUCKET: ci-private
+          SUPABASE_URL: http://127.0.0.1:47123
+          SUPABASE_SERVICE_ROLE_KEY: ci-loopback-storage
           PORT: "4000"
           AUTH_SECRET: "ci-test-auth-secret-32-chars-minimum-len"
           MFA_ENCRYPTION_KEY: "ci-test-mfa-encryption-key-32-chars"
