@@ -63,6 +63,20 @@ jobs:
       - name: Apply Prisma migrations
         run: pnpm --filter @caseno/api exec prisma migrate deploy --schema ../../prisma/schema.prisma
 
+      - name: Apply database privilege and ledger SQL functions
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          for f in prisma/privileges/phase5_roles_and_privileges.sql \
+                   prisma/privileges/phase6_roles_and_privileges.sql \
+                   prisma/privileges/phase7_roles_and_privileges.sql \
+                   prisma/privileges/phase8_roles_and_privileges.sql; do
+            if [ -f "$f" ]; then
+              echo "Applying $f"
+              psql "$DIRECT_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
+            fi
+          done
+          psql "$DIRECT_DATABASE_URL" -v ON_ERROR_STOP=1 -c "SELECT proname FROM pg_proc WHERE proname IN ('caseno_lock_coin_wallets','caseno_apply_wallet_delta','caseno_apply_wallet_reservation_delta','caseno_settle_reserved_wallet_debit');"
+
       - name: Run PostgreSQL integration suite
         run: pnpm verify:integration:pg
 

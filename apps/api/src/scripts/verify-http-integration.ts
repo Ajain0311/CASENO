@@ -300,6 +300,72 @@ async function main() {
       });
       assert.ok(r.status === 200 || r.status === 201);
     });
+    await runTest('H23', 'Concurrent transfers with limited balance', async () => {
+      const [r1, r2] = await Promise.all([
+        admAClient.request('POST', '/api/admin/coins/allocate', {
+          recipientUserId: plA1.id,
+          amount: '400',
+          idempotencyKey: `${runId}_conc_1`,
+        }),
+        admAClient.request('POST', '/api/admin/coins/allocate', {
+          recipientUserId: plA1.id,
+          amount: '400',
+          idempotencyKey: `${runId}_conc_2`,
+        }),
+      ]);
+      const okCount = [r1, r2].filter((r) => r.status === 201).length;
+      assert.equal(okCount, 1);
+    });
+    let returnId1 = '';
+    let returnId2 = '';
+    let returnId3 = '';
+    await runTest('H24', 'Player A1 creates coin return request', async () => {
+      const r = await plA1Client.request('POST', '/api/player/coin-returns', {
+        amount: '20',
+        idempotencyKey: `${runId}_ret_1`,
+      });
+      assert.equal(r.status, 201);
+      const data = r.json?.data as { id?: string; request?: { id?: string } } | undefined;
+      returnId1 = data?.id ?? data?.request?.id ?? '';
+      assert.ok(returnId1.length > 0);
+    });
+    await runTest('H25', 'Parent Admin A approves return request', async () => {
+      const r = await admAClient.request('POST', `/api/admin/coin-returns/${returnId1}/approve`, {
+        idempotencyKey: `${runId}_ret_app_1`,
+      });
+      assert.equal(r.status, 200);
+    });
+    await runTest('H26', 'Parent Admin A rejects return request', async () => {
+      const cr = await plA1Client.request('POST', '/api/player/coin-returns', {
+        amount: '10',
+        idempotencyKey: `${runId}_ret_2`,
+      });
+      assert.equal(cr.status, 201);
+      const data = cr.json?.data as { id?: string; request?: { id?: string } } | undefined;
+      returnId2 = data?.id ?? data?.request?.id ?? '';
+      const r = await admAClient.request('POST', `/api/admin/coin-returns/${returnId2}/reject`, {
+        reason: 'Integration test rejection',
+        idempotencyKey: `${runId}_ret_rej_2`,
+      });
+      assert.equal(r.status, 200);
+    });
+    await runTest('H27', 'Player A1 cancels pending return request', async () => {
+      const cr = await plA1Client.request('POST', '/api/player/coin-returns', {
+        amount: '10',
+        idempotencyKey: `${runId}_ret_3`,
+      });
+      assert.equal(cr.status, 201);
+      const data = cr.json?.data as { id?: string; request?: { id?: string } } | undefined;
+      returnId3 = data?.id ?? data?.request?.id ?? '';
+      const r = await plA1Client.request('POST', `/api/player/coin-returns/${returnId3}/cancel`, {
+        idempotencyKey: `${runId}_ret_can_3`,
+      });
+      assert.equal(r.status, 200);
+    });
+    await runTest('H28', 'Unrelated Admin B cannot access Player A1 return request', async () => {
+      const r = await admBClient.request('GET', `/api/admin/coin-returns/${returnId1}`);
+      assert.ok(r.status === 403 || r.status === 404);
+    });
     await runTest('H32', 'Super Admin reconciliation runs endpoint responds 200', async () => {
       const r = await saClient.request('GET', '/api/super-admin/coins/reconciliation/runs');
       assert.equal(r.status, 200);
