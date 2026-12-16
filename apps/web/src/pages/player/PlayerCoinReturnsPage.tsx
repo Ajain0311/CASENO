@@ -95,7 +95,9 @@ export function PlayerCoinReturnsPage() {
             <CardHeader className="pb-2">
               <CardDescription>Reserved in Pending Returns</CardDescription>
               <CardTitle className="font-mono text-2xl">
-                {formatCoinAmount(overviewQuery.data.wallet.reservedBalance)} {symbol}
+                {balanceHidden
+                  ? '••••••'
+                  : `${formatCoinAmount(overviewQuery.data.wallet.reservedBalance)} ${symbol}`}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-[var(--text-secondary)]">

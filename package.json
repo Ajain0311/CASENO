@@ -33,6 +33,7 @@
     "verify:phase7": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase7.ts",
     "verify:phase8": "pnpm --filter @caseno/api exec tsx src/scripts/verify-phase8.ts",
     "verify:games": "pnpm --filter @caseno/api exec tsx src/scripts/verify-games.ts",
+    "verify:integration:pg": "pnpm --filter @caseno/api exec tsx src/scripts/verify-pg-integration.ts",
     "calibrate:games": "pnpm --filter @caseno/api exec tsx src/scripts/calibrate-games.ts"
   },
   "dependencies": {
