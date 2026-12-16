@@ -324,15 +324,48 @@ async function finalizeExpiredOrAbandonedSessionInTx(
 
   if (!locked) return;
 
+  let nextSettlement: 'REFUNDED' | 'SETTLED_LOSS' | undefined;
   if (locked.settlement_status === 'RESERVED') {
-    await releaseWalletReservationInTx(tx, {
-      gameSessionId: sessionId,
-      releaseReason: reason,
-    });
+    const isBeforeStartOrPlatformFailure =
+      locked.status === 'CREATED' || /PLATFORM_FAILURE|INIT_FAILED/i.test(reason);
+    if (isBeforeStartOrPlatformFailure) {
+      await releaseWalletReservationInTx(tx, {
+        gameSessionId: sessionId,
+        releaseReason: reason,
+      });
+      nextSettlement = 'REFUNDED';
+    } else {
+      const reservation = await tx.coinReservation.findUnique({
+        where: { gameSessionId: sessionId },
+        select: { id: true, walletId: true, amount: true, status: true },
+      });
+      if (reservation && reservation.status === 'ACTIVE') {
+        const gamePool = await ensureGamePoolWalletInTx(tx);
+        await executeDoubleEntryMovementInTx(tx, {
+          actorUserId: 'system-expiry',
+          transactionType: 'GAME_ENTRY',
+          idempotencyScope: 'GAME_ENTRY',
+          idempotencyKey: sessionId,
+          requestFingerprint: `game-entry:${sessionId}`,
+          configVersion: 1,
+          remarks: `Competitive entry consumed on ${targetStatus.toLowerCase()} (${reason})`,
+          meta: { ipAddress: null, userAgent: null, requestId: 'internal-expiry' },
+          consumeReservation: {
+            reservationId: reservation.id,
+            walletId: reservation.walletId,
+            amount: reservation.amount,
+          },
+          prepareWalletsAndValidate: async () => ({
+            sourceWalletId: reservation.walletId,
+            destinationWalletId: gamePool.id,
+            amount: reservation.amount,
+            auditAction: 'GAME_ENTRY_SETTLED',
+          }),
+        });
+      }
+      nextSettlement = 'SETTLED_LOSS';
+    }
   }
-
-  const nextSettlement =
-    locked.settlement_status === 'RESERVED' ? 'REFUNDED' : undefined;
   const needsStatusUpdate =
     locked.status !== targetStatus &&
     ['CREATED', 'ACTIVE', 'PAUSED'].includes(locked.status);
@@ -861,7 +894,7 @@ export async function transitionPlayerGameSessionStatus(
               auditAction: 'GAME_ENTRY_SETTLED',
             }),
           });
-          nextSettlementStatus = 'SETTLED';
+          nextSettlementStatus = 'SETTLED_LOSS';
         }
       }
     }
@@ -1333,7 +1366,7 @@ export async function completePlayerGameSession(
                   auditAction: 'GAME_ENTRY_SETTLED',
                 }),
               });
-              settlementStatus = 'SETTLED';
+              settlementStatus = 'SETTLED_LOSS';
             }
           } else {
             await releaseWalletReservationInTx(tx, {

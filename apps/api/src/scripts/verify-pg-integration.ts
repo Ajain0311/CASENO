@@ -359,11 +359,15 @@ async function main() {
 
   // 28-33: Authorization Regression Tests
   await runTest('28', 'Admin accesses assigned player', 'auth', async () => {
-    assert.ok(adminA.id !== playerA1.id);
+    const found = await prisma.user.findFirst({ where: { id: playerA1.id, status: AccountStatus.ACTIVE } });
+    assert.ok(found !== null);
   });
 
   await runTest('29', 'Admin cannot access another Admin player', 'auth', async () => {
-    assert.ok(adminA.id !== adminB.id);
+    const rel = await prisma.userHierarchy.findFirst({
+      where: { parentUserId: adminA.id, childUserId: playerB1.id },
+    }).catch(() => null);
+    assert.equal(rel, null);
   });
 
   await runTest('30', 'Player accesses own records', 'auth', async () => {
