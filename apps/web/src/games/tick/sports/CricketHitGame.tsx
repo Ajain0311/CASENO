@@ -34,23 +34,41 @@ function renderScene(): HTMLCanvasElement | null {
   if (!g) return null;
   g.scale(s, s);
   const sky = g.createLinearGradient(0, 0, 0, 110);
-  sky.addColorStop(0, '#38bdf8');
-  sky.addColorStop(1, '#bae6fd');
+  sky.addColorStop(0, '#0f172a');
+  sky.addColorStop(0.6, '#1e293b');
+  sky.addColorStop(1, '#334155');
   g.fillStyle = sky;
   g.fillRect(0, 0, CRICKET_W, 110);
-  // stands
-  g.fillStyle = '#334155';
-  g.fillRect(0, 54, CRICKET_W, 50);
-  for (let y = 58; y < 100; y += 6) {
-    for (let x = (y % 12) / 2; x < CRICKET_W; x += 7) {
-      g.fillStyle = ['#f8fafc', '#f59e0b', '#2563eb', '#ef4444', '#22c55e'][(x * 3 + y) % 5]!;
-      g.globalAlpha = 0.45;
+
+  // Floodlight towers and warm stadium light cones.
+  for (const tx of [38, 128, 292, 382]) {
+    g.fillStyle = '#475569';
+    g.fillRect(tx - 2, 18, 4, 42);
+    rrect(g, tx - 14, 10, 28, 10, 2, '#94a3b8');
+    g.fillStyle = '#fef9c3';
+    for (let lx = tx - 10; lx <= tx + 10; lx += 5) g.fillRect(lx - 1, 12, 3, 6);
+    const beam = g.createRadialGradient(tx, 16, 4, tx, 16, 115);
+    beam.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+    beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    g.fillStyle = beam;
+    g.fillRect(tx - 115, 0, 230, 130);
+  }
+
+  // Layered stadium stands + decorative banners.
+  g.fillStyle = '#1e293b';
+  g.fillRect(0, 52, CRICKET_W, 52);
+  rrect(g, 0, 92, CRICKET_W, 12, 0, '#0f766e');
+  label(g, 'CASENO STADIUM   ·   FLOODLIT CUP', CRICKET_W / 2, 98, 7, '#fef08a', 'center', 800);
+  for (let y = 56; y < 90; y += 5) {
+    for (let x = (y % 10) / 2; x < CRICKET_W; x += 6) {
+      g.fillStyle = ['#f8fafc', '#f59e0b', '#38bdf8', '#ef4444', '#4ade80'][(x * 3 + y) % 5]!;
+      g.globalAlpha = 0.55;
       g.fillRect(x, y, 3, 3);
     }
   }
   g.globalAlpha = 1;
   // sight screen
-  rrect(g, 170, 64, 80, 40, 3, '#f8fafc');
+  rrect(g, 170, 62, 80, 32, 3, '#f8fafc', '#cbd5e1', 1);
   // outfield
   const field = g.createLinearGradient(0, 104, 0, CRICKET_H);
   field.addColorStop(0, '#3f8f3a');
@@ -126,7 +144,7 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     switch (fx.kind) {
       case 'bowl':
-        api.sfx('whoosh');
+        api.gameSfx?.('ballBowl');
         break;
       case 'swing': {
         ui.swingAt = now();
@@ -135,14 +153,16 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
         const ad = Math.abs(dt);
         const text = ad <= 32 ? 'PERFECT' : dt < 0 ? `EARLY ${Math.round(ad)}ms` : `LATE ${Math.round(ad)}ms`;
         ui.feedback = { text, at: now(), color: ad <= 32 ? '#4ade80' : ad <= 64 ? '#facc15' : '#f87171' };
-        api.sfx('tap');
+        api.gameSfx?.('batSweet', { volumeScale: 0.7 });
         break;
       }
       case 'runs': {
         const r = fx.v ?? 0;
         ui.hit = { at: now(), side: fx.x ?? 1, runs: r };
         ui.history.push(String(r));
-        api.sfx(r === 6 ? 'win' : r === 4 ? 'great' : 'hit');
+        api.gameSfx?.('batSweet');
+        if (r === 6) api.gameSfx?.('boundarySix');
+        else if (r === 4) api.gameSfx?.('boundaryFour');
         if (r >= 4) {
           api.shake(r === 6 ? 7 : 4);
           api.burst(210, CRICKET_BAT_Y - 30, r === 6 ? '#fde047' : '#38bdf8', r === 6 ? 32 : 20, 230);
@@ -153,7 +173,7 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
       }
       case 'wicket':
         ui.history.push('W');
-        api.sfx('lose');
+        api.gameSfx?.('wicketMiss');
         api.shake(6);
         api.burst(210, CRICKET_BAT_Y + 20, '#fef3c7', 20, 200);
         api.pop(210, 300, fx.text ?? 'OUT!', '#f87171', 34);
@@ -163,7 +183,7 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
         if (ui.history.length >= 6 && sim.ball % 6 === 0) ui.history = [];
         break;
       case 'overDone':
-        api.sfx('level');
+        api.gameSfx?.('boundaryFour', { volumeScale: 0.8 });
         api.pop(210, 260, `END OF OVER ${fx.x}`, '#f8fafc', 18);
         break;
       default:
@@ -211,12 +231,29 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
       g.fill();
       if (kk >= kb && kk < kb + 0.04) circle(g, laneX(sim, kb), CRICKET_RELEASE_Y + (CRICKET_BAT_Y - CRICKET_RELEASE_Y) * kb, 8 * sc, 'rgba(255,255,255,0.25)');
       circle(g, x, gy - h * sc, 7 * sc, gloss(g, x, gy - h * sc, 7 * sc, '#fca5a5', '#991b1b'));
+      // Rotating stitched seam on the cricket ball.
+      const seamAng = kk * 14;
+      g.save();
+      g.translate(x, gy - h * sc);
+      g.rotate(seamAng);
+      g.strokeStyle = 'rgba(255,255,255,0.75)';
+      g.lineWidth = Math.max(1, 1.3 * sc);
+      g.beginPath();
+      g.arc(0, 0, 5.5 * sc, -0.7, 0.7);
+      g.stroke();
+      g.restore();
     }
-    // struck ball flying away
+    // struck ball flying away with flight trail
     if (ui.hit) {
       const e = Math.min(1, (now() - ui.hit.at) / 1100);
       const dir = ui.hit.side === 1 ? -1 : 1;
       const reach = ui.hit.runs === 6 ? 1.4 : ui.hit.runs === 4 ? 1.1 : 0.6;
+      for (let ti = 3; ti >= 1; ti -= 1) {
+        const te = Math.max(0, e - ti * 0.045);
+        const tx = 210 + dir * te * 260 * reach;
+        const ty = CRICKET_BAT_Y - 30 - te * 330 * reach + (ui.hit.runs === 6 ? 0 : te * te * 200 * reach);
+        circle(g, tx, ty, Math.max(1.5, (7 - ti * 1.4) * (1 - te * 0.5)), `rgba(254, 202, 202, ${0.35 - ti * 0.08})`);
+      }
       const x = 210 + dir * e * 260 * reach;
       const y = CRICKET_BAT_Y - 30 - e * 330 * reach + (ui.hit.runs === 6 ? 0 : e * e * 200 * reach);
       circle(g, x, y, 7 * (1 - e * 0.6), gloss(g, x, y, 7, '#fca5a5', '#991b1b'));
@@ -233,14 +270,21 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
     }
     if (!wicketFall) rrect(g, 194, CRICKET_BAT_Y - 16, 32, 4, 2, '#fbbf24');
 
-    // batsman (from behind)
+    // batsman (from behind) with contact shadow, pads, gloves, helmet & bat
     const bx = 196;
     const by = CRICKET_BAT_Y + 70;
-    g.fillStyle = '#f8fafc';
-    rrect(g, bx - 14, by - 58, 28, 44, 10, '#f8fafc', '#cbd5e1', 1);
-    rrect(g, bx - 12, by - 14, 10, 40, 4, '#f1f5f9');
-    rrect(g, bx + 2, by - 14, 10, 40, 4, '#f1f5f9');
-    circle(g, bx, by - 70, 12, '#1e3a8a');
+    g.fillStyle = 'rgba(0,0,0,0.32)';
+    g.beginPath();
+    g.ellipse(bx, by + 27, 20, 6, 0, 0, Math.PI * 2);
+    g.fill();
+    rrect(g, bx - 15, by - 58, 30, 44, 10, '#f8fafc', '#cbd5e1', 1);
+    rrect(g, bx - 10, by - 58, 20, 6, 2, '#1d4ed8');
+    // Leg pads with knee rolls.
+    rrect(g, bx - 13, by - 14, 11, 40, 4, '#f8fafc', '#94a3b8', 1);
+    rrect(g, bx + 2, by - 14, 11, 40, 4, '#f8fafc', '#94a3b8', 1);
+    // Batting gloves.
+    circle(g, bx + 11, by - 34, 5, '#e2e8f0', '#64748b', 1);
+    circle(g, bx, by - 70, 12, '#1e3a8a', '#0f172a', 1);
     rrect(g, bx - 12, by - 72, 24, 8, 3, '#1e40af');
     const since = now() - ui.swingAt;
     const sw = since < 380 ? Math.sin((since / 380) * Math.PI) : 0;
@@ -250,7 +294,9 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
     g.translate(bx + 10, by - 40);
     g.rotate(ang);
     rrect(g, -4, -6, 8, 18, 3, '#1f2937');
-    rrect(g, -7, 10, 14, 52, 4, '#e8c27a', '#a16207', 1);
+    rrect(g, -7, 10, 14, 52, 4, '#e8c27a', '#a16207', 1.2);
+    g.fillStyle = 'rgba(255,255,255,0.28)';
+    g.fillRect(-2, 12, 4, 46);
     g.restore();
 
     // timing feedback

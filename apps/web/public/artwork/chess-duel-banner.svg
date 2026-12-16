@@ -1,23 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Chess Duel">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
   <defs>
-    <linearGradient id="night" x2="1" y2="1"><stop stop-color="#243c42"/><stop offset="1" stop-color="#101a1f"/></linearGradient>
-    <linearGradient id="ivory" x2="0" y2="1"><stop stop-color="#fff4cf"/><stop offset="1" stop-color="#c79654"/></linearGradient>
-    <linearGradient id="ebony" x2="0" y2="1"><stop stop-color="#40585a"/><stop offset="1" stop-color="#0b1519"/></linearGradient>
-    <pattern id="board" width="116" height="76" patternUnits="userSpaceOnUse">
-      <path d="M0 0h116v76H0z" fill="#2c4649"/>
-      <path d="M0 0h58v38H0zm58 38h58v38H58z" fill="#6b7461"/>
-    </pattern>
-    <radialGradient id="light"><stop stop-color="#70d8b2" stop-opacity=".45"/><stop offset="1" stop-color="#70d8b2" stop-opacity="0"/></radialGradient>
+    <radialGradient id="chessBg" cx="0.5" cy="0.35" r="0.7">
+      <stop offset="0%" stop-color="#3b2314"/>
+      <stop offset="60%" stop-color="#1c110a"/>
+      <stop offset="100%" stop-color="#09070a"/>
+    </radialGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="60%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <linearGradient id="ebony" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
   </defs>
-  <path fill="url(#night)" d="M0 0h640v400H0z"/>
-  <ellipse cx="477" cy="177" rx="211" ry="175" fill="url(#light)"/>
-  <path d="M270 275l179-60 233 52-189 127z" fill="url(#board)" stroke="#aa9163" stroke-width="2" opacity=".6"/>
-  <ellipse cx="437" cy="301" rx="59" ry="13" fill="#091317" opacity=".78"/>
-  <ellipse cx="546" cy="261" rx="43" ry="10" fill="#091317" opacity=".67"/>
-  <path d="M502 249l7-14 16-8 3-21-11-9v-20h15v13h8v-13h15v13h8v-13h15v20l-11 9 3 21 16 8 7 14z" fill="url(#ebony)" stroke="#91aea6" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M378 293l8-18 20-12 7-30-17-24v-14h26v-18h-16v-14h16v-16h21v16h16v14h-16v18h26v14l-17 24 7 30 20 12 8 18z" fill="url(#ivory)" stroke="#f5d8a2" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M395 277h75m-57-41h39m69 0h58" stroke="#856843" stroke-width="2"/>
-  <path d="M48 143h76" stroke="#84cfb7" stroke-width="3"/>
-  <text x="45" y="216" font-family="Georgia, serif" font-size="65" font-weight="700" fill="#fff1cd">Chess</text>
-  <text x="45" y="276" font-family="Georgia, serif" font-size="65" font-weight="700" fill="#fff1cd">Duel</text>
+  <rect width="1200" height="675" fill="url(#chessBg)"/>
+  <!-- Perspective Wooden Chessboard -->
+  <polygon points="180,440 1020,440 1160,675 40,675" fill="#78350f" stroke="#b45309" stroke-width="6"/>
+  <g opacity="0.85">
+    <polygon points="240,455 420,455 370,555 150,555" fill="#fde68a"/>
+    <polygon points="600,455 780,455 810,555 590,555" fill="#fde68a"/>
+    <polygon points="370,555 590,555 585,660 315,660" fill="#fde68a"/>
+    <polygon points="810,555 1030,555 1105,660 855,660" fill="#fde68a"/>
+  </g>
+  <!-- Ivory King (Left-Center) -->
+  <g transform="translate(460,340)">
+    <ellipse cx="0" cy="180" rx="85" ry="20" fill="#000000" opacity="0.45"/>
+    <rect x="-56" y="142" width="112" height="32" rx="10" fill="url(#ivory)"/>
+    <path d="M-42,142 L-24,-35 L24,-35 L42,142 Z" fill="url(#ivory)"/>
+    <ellipse cx="0" cy="-45" rx="38" ry="28" fill="url(#ivory)"/>
+    <rect x="-7" y="-105" width="14" height="42" rx="4" fill="#fef3c7"/>
+    <rect x="-20" y="-92" width="40" height="12" rx="4" fill="#fef3c7"/>
+  </g>
+  <!-- Dark Queen (Right-Center) -->
+  <g transform="translate(755,355)">
+    <ellipse cx="0" cy="165" rx="80" ry="18" fill="#000000" opacity="0.5"/>
+    <rect x="-52" y="130" width="104" height="30" rx="10" fill="url(#ebony)"/>
+    <path d="M-38,130 L-22,-25 L22,-25 L38,130 Z" fill="url(#ebony)"/>
+    <polygon points="-34,-25 -42,-68 -14,-40 0,-78 14,-40 42,-68 34,-25" fill="url(#ebony)"/>
+    <circle cx="0" cy="-84" r="9" fill="#94a3b8"/>
+  </g>
 </svg>

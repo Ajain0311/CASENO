@@ -23,6 +23,14 @@ interface Anim {
   to: number;
 }
 
+interface RingFx {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   sel: number;
   cursor: number;
@@ -31,6 +39,7 @@ interface Ui {
   seenSeq: number;
   resultAt: number;
   resultKey: number;
+  rings: RingFx[];
 }
 
 const sqX = (sq: number) => BX + (sq & 7) * SQ + SQ / 2;
@@ -41,8 +50,56 @@ const sqAt = (x: number, y: number) => {
   return r >= 0 && r < 8 && c >= 0 && c < 8 ? r * 8 + c : -1;
 };
 
-function crown(g: CanvasRenderingContext2D, x: number, y: number, s: number, color: string): void {
+let boardCache: HTMLCanvasElement | null = null;
+
+function getBoardTexture(): HTMLCanvasElement {
+  if (boardCache) return boardCache;
+  const pad = 14;
+  const c = document.createElement('canvas');
+  c.width = (SQ * 8 + pad * 2) * 2;
+  c.height = (SQ * 8 + pad * 2) * 2;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(2, 2);
+
+  woodPanel(g, 0, 0, SQ * 8 + pad * 2, SQ * 8 + pad * 2, 14, '#8a5a2b', '#4a2c12');
+  rrect(g, pad - 3, pad - 3, SQ * 8 + 6, SQ * 8 + 6, 4, '#241409', '#b88b4a', 1);
+
+  for (let sq = 0; sq < 64; sq += 1) {
+    const r = sq >> 3;
+    const cCol = sq & 7;
+    const dark = (r + cCol) % 2 === 1;
+    const x = pad + cCol * SQ;
+    const y = pad + r * SQ;
+    const grd = g.createLinearGradient(x, y, x + SQ, y + SQ);
+    if (dark) {
+      grd.addColorStop(0, '#5e3c1f');
+      grd.addColorStop(1, '#3d2511');
+    } else {
+      grd.addColorStop(0, '#edd09f');
+      grd.addColorStop(1, '#d3ab70');
+    }
+    g.fillStyle = grd;
+    g.fillRect(x, y, SQ, SQ);
+
+    // Subtle procedural wood grain streaks.
+    g.fillStyle = dark ? 'rgba(18, 9, 3, 0.16)' : 'rgba(138, 92, 42, 0.08)';
+    for (let i = 0; i < 3; i += 1) {
+      g.fillRect(x + 2, y + 8 + ((sq * 11 + i * 14) % (SQ - 12)), SQ - 4, 1.2);
+    }
+  }
+  g.strokeStyle = 'rgba(0,0,0,0.55)';
+  g.lineWidth = 2;
+  g.strokeRect(pad, pad, SQ * 8, SQ * 8);
+
+  boardCache = c;
+  return c;
+}
+
+function crown(g: CanvasRenderingContext2D, x: number, y: number, s: number, color: string, stroke: string): void {
   g.fillStyle = color;
+  g.strokeStyle = stroke;
+  g.lineWidth = 1.2;
   g.beginPath();
   g.moveTo(x - s, y + s * 0.55);
   g.lineTo(x - s, y - s * 0.35);
@@ -53,27 +110,47 @@ function crown(g: CanvasRenderingContext2D, x: number, y: number, s: number, col
   g.lineTo(x + s, y + s * 0.55);
   g.closePath();
   g.fill();
+  g.stroke();
 }
 
 function piece(g: CanvasRenderingContext2D, x: number, y: number, p: number, alpha = 1, lift = 0): void {
-  const r = SQ * 0.38;
+  const r = SQ * 0.39;
+  g.save();
   g.globalAlpha = alpha;
-  circle(g, x + 2, y + 4 + lift, r, 'rgba(0,0,0,0.35)');
+  circle(g, x + 2, y + 5 + lift * 0.5, r, 'rgba(0,0,0,0.38)');
   const yy = y - lift;
   const mine = p > 0;
+  // Layered 3D side edge.
+  circle(g, x, yy + 3.5, r, mine ? '#9a7b4f' : '#4b0d0d', mine ? '#694e2c' : '#2d0606', 1.4);
+
   const grd = g.createRadialGradient(x - r * 0.35, yy - r * 0.4, r * 0.1, x, yy, r);
   if (mine) {
-    grd.addColorStop(0, '#fffbeb');
-    grd.addColorStop(1, '#d6c4a0');
+    grd.addColorStop(0, '#fffdf3');
+    grd.addColorStop(0.65, '#ebd8b5');
+    grd.addColorStop(1, '#c9ab78');
   } else {
     grd.addColorStop(0, '#f87171');
-    grd.addColorStop(1, '#7f1d1d');
+    grd.addColorStop(0.6, '#b91c1c');
+    grd.addColorStop(1, '#6b1414');
   }
-  circle(g, x, yy, r, grd, mine ? '#a8875a' : '#450a0a', 2);
-  circle(g, x, yy, r * 0.72, undefined, mine ? 'rgba(146,110,60,0.55)' : 'rgba(69,10,10,0.6)', 2);
-  circle(g, x, yy, r * 0.45, undefined, mine ? 'rgba(146,110,60,0.35)' : 'rgba(69,10,10,0.4)', 1.5);
-  if (Math.abs(p) === 2) crown(g, x, yy + 1, r * 0.42, mine ? '#d97706' : '#fde68a');
-  g.globalAlpha = 1;
+  circle(g, x, yy, r, grd, mine ? '#a8875a' : '#450a0a', 1.8);
+  circle(g, x, yy, r * 0.72, undefined, mine ? 'rgba(146,110,60,0.55)' : 'rgba(69,10,10,0.65)', 2);
+  circle(g, x, yy, r * 0.44, undefined, mine ? 'rgba(146,110,60,0.4)' : 'rgba(254,202,202,0.22)', 1.4);
+
+  // Glossy top-left rim highlight.
+  g.strokeStyle = 'rgba(255,255,255,0.45)';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.arc(x, yy, r * 0.84, Math.PI * 1.1, Math.PI * 1.65);
+  g.stroke();
+
+  if (Math.abs(p) === 2) {
+    crown(g, x, yy + 1, r * 0.44, mine ? '#f59e0b' : '#fde68a', mine ? '#78350f' : '#7f1d1d');
+  } else if (!mine) {
+    // Non-color center pip for crimson pieces for colorblind clarity.
+    circle(g, x, yy, r * 0.14, 'rgba(254,202,202,0.45)');
+  }
+  g.restore();
 }
 
 function pickSquare(sim: CheckersDuelSim, ui: Ui, sq: number): [number, number, number] | null {
@@ -93,7 +170,7 @@ function pickSquare(sim: CheckersDuelSim, ui: Ui, sq: number): [number, number, 
 const client: TickClientGame<CheckersDuelConfig, CheckersDuelSim, Ui> = {
   def: CHECKERS_DUEL,
   backdrop: '#140c06',
-  initUi: () => ({ sel: -1, cursor: 44, down: -1, anim: null, seenSeq: 0, resultAt: 0, resultKey: -1 }),
+  initUi: () => ({ sel: -1, cursor: 44, down: -1, anim: null, seenSeq: 0, resultAt: 0, resultKey: -1, rings: [] }),
   pointerDown: (sim, p, ui) => {
     ui.down = sqAt(p.x, p.y);
     return pickSquare(sim, ui, ui.down);
@@ -119,26 +196,29 @@ const client: TickClientGame<CheckersDuelConfig, CheckersDuelSim, Ui> = {
     const sq = fx.x ?? -1;
     const x = sq >= 0 ? sqX(sq) : W / 2;
     const y = sq >= 0 ? sqY(sq) : BY + SQ * 4;
-    if (fx.kind === 'move') api.sfx(fx.v === 1 ? 'tap' : 'drop');
-    else if (fx.kind === 'jump') api.sfx('hit');
+    const pan = (x / W) * 2 - 1;
+    if (fx.kind === 'move') api.gameSfx?.(fx.v === 1 ? 'discSelect' : 'discSlide', { pan });
+    else if (fx.kind === 'jump') api.gameSfx?.('jumpCapture', { pan });
     else if (fx.kind === 'capture') {
       api.burst(x, y, '#f87171', 14, 160);
       api.pop(x, y - 16, `+${fx.v}`, '#fde68a', 18);
-      api.sfx('great');
+      api.gameSfx?.('jumpCapture', { pan, pitchShift: 1.1 });
     } else if (fx.kind === 'lost') {
-      api.sfx('bad');
+      api.gameSfx?.('discSlide', { pan, pitchShift: 0.7 });
       api.shake(4);
     } else if (fx.kind === 'crown') {
-      api.sfx('level');
+      const tNow = performance.now();
+      ui.rings.push({ x, y, start: tNow, until: tNow + 520, color: '#fbbf24' });
+      api.gameSfx?.('kingCrown', { pan });
       api.burst(x, y, '#fbbf24', 22, 200);
       api.pop(x, y - 18, `KING +${fx.v}`, '#fbbf24', 18);
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('kingCrown');
       api.burst(W / 2, BY + SQ * 4, '#fbbf24', 34, 260);
     } else if (fx.kind === 'loss') api.sfx('lose');
-    else if (fx.kind === 'draw') api.sfx('good');
+    else if (fx.kind === 'draw') api.gameSfx?.('discSlide');
     else if (fx.kind === 'newgame') {
-      api.sfx('whoosh');
+      api.gameSfx?.('discSelect');
       ui.sel = -1;
       ui.anim = null;
     }
@@ -152,28 +232,8 @@ const client: TickClientGame<CheckersDuelConfig, CheckersDuelSim, Ui> = {
     statChip(g, 216, 70, 'LOSSES', String(sim.losses), '#f87171');
     statChip(g, W - 20 - 92, 70, 'THIS GAME', `${sim.gamePoints >= 0 ? '+' : ''}${sim.gamePoints}`, sim.gamePoints >= 0 ? '#86efac' : '#fca5a5');
 
-    // board
-    woodPanel(g, BX - 14, BY - 14, SQ * 8 + 28, SQ * 8 + 28, 14, '#8a5a2b', '#4a2c12');
-    for (let sq = 0; sq < 64; sq += 1) {
-      const r = sq >> 3;
-      const c = sq & 7;
-      const dark = (r + c) % 2 === 1;
-      const x = BX + c * SQ;
-      const y = BY + r * SQ;
-      const grd = g.createLinearGradient(x, y, x + SQ, y + SQ);
-      if (dark) {
-        grd.addColorStop(0, '#5b3a1e');
-        grd.addColorStop(1, '#3f2712');
-      } else {
-        grd.addColorStop(0, '#e8c99a');
-        grd.addColorStop(1, '#d4ad74');
-      }
-      g.fillStyle = grd;
-      g.fillRect(x, y, SQ, SQ);
-    }
-    g.strokeStyle = 'rgba(0,0,0,0.5)';
-    g.lineWidth = 2;
-    g.strokeRect(BX, BY, SQ * 8, SQ * 8);
+    // cached board
+    g.drawImage(getBoardTexture(), BX - 14, BY - 14, SQ * 8 + 28, SQ * 8 + 28);
 
     // animation bookkeeping
     const lm = sim.lastMove;
@@ -234,6 +294,20 @@ const client: TickClientGame<CheckersDuelConfig, CheckersDuelSim, Ui> = {
       const b = an.pts[k + 1]!;
       const hop = an.caps.length > 0 ? Math.sin(f * Math.PI) * 18 : Math.sin(f * Math.PI) * 6;
       piece(g, sqX(a) + (sqX(b) - sqX(a)) * f, sqY(a) + (sqY(b) - sqY(a)) * f, an.piece, 1, hop);
+    }
+
+    // expanding promotion / celebration rings
+    for (let i = ui.rings.length - 1; i >= 0; i -= 1) {
+      const ring = ui.rings[i]!;
+      if (now >= ring.until) {
+        ui.rings.splice(i, 1);
+        continue;
+      }
+      const rt = (now - ring.start) / (ring.until - ring.start);
+      g.save();
+      g.globalAlpha = (1 - rt) * 0.9;
+      circle(g, ring.x, ring.y, 14 + rt * 28, undefined, ring.color, 3);
+      g.restore();
     }
 
     // keyboard cursor

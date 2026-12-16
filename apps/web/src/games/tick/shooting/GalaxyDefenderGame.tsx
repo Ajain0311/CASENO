@@ -257,19 +257,20 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? GD_CX;
     const y = fx.y ?? GD_CY;
+    const pan = (x / (GD_CX * 2)) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'shot':
         if (t - ui.lastShotSfx > 90) {
           ui.lastShotSfx = t;
-          api.sfx('shoot');
+          api.gameSfx?.('plasmaShot', { pan });
         }
         break;
       case 'kill': {
         const k = fx.v ?? 0;
         api.burst(x, y, KIND_COLOR[k] ?? '#fff', k === 4 ? 60 : k === 1 ? 22 : 14, k === 4 ? 280 : 170);
         api.burst(x, y, '#fde68a', 6, 90);
-        api.sfx(k === 4 ? 'boom' : k === 1 ? 'boom' : 'hit');
+        api.gameSfx?.('enemyHit', { pan, volumeScale: k === 4 || k === 1 ? 1.15 : 0.85 });
         if (k === 1) api.shake(4);
         break;
       }
@@ -278,7 +279,7 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
         break;
       case 'hurt':
         api.burst(x, y, '#fef3c7', 4, 90);
-        api.sfx('tap');
+        api.gameSfx?.('enemyHit', { pan, volumeScale: 0.65 });
         break;
       case 'impact':
         api.burst(x, y, '#38bdf8', 18, 200);
@@ -290,29 +291,30 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
         break;
       case 'zap':
         api.burst(x, y, '#fca5a5', 6, 80);
-        api.sfx('pop');
+        api.gameSfx?.('crystalPickup', { pan });
         break;
       case 'wave':
         ui.banner = { text: fx.text ?? '', at: t };
-        api.sfx('level');
+        api.gameSfx?.('waveTransition');
         break;
       case 'boss':
         ui.banner = { text: 'MOTHERSHIP INBOUND', at: t };
-        api.sfx('whoosh');
+        api.gameSfx?.('waveTransition', { pitchShift: 0.75 });
         break;
       case 'bossDown':
         api.burst(x, y, '#f43f5e', 50, 320);
         api.burst(x, y, '#fde047', 40, 220);
         api.shake(16);
-        api.sfx('great');
+        api.gameSfx?.('waveTransition', { pitchShift: 1.25 });
         break;
       case 'nova':
         ui.novaFlash = t;
         api.shake(12);
-        api.sfx('boom');
+        api.gameSfx?.('enemyHit', { volumeScale: 1.2 });
         break;
       case 'pickup':
         api.pop(x, y - 18, fx.text ?? '', '#86efac', 18);
+        api.gameSfx?.('crystalPickup', { pan });
         api.burst(x, y, '#86efac', 16, 150);
         api.sfx('coin');
         break;
@@ -359,6 +361,29 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
       g.fillRect(s.x, s.y, s.r, s.r);
     }
     g.globalAlpha = 1;
+
+    // Animated spiral galaxy arms centered behind planet
+    g.save();
+    g.translate(GD_CX, GD_CY);
+    g.rotate(t * 0.00018);
+    for (let arm = 0; arm < 2; arm += 1) {
+      g.save();
+      g.rotate(arm * Math.PI);
+      g.strokeStyle = arm === 0 ? 'rgba(168, 85, 247, 0.16)' : 'rgba(34, 211, 238, 0.14)';
+      g.lineWidth = 22;
+      g.lineCap = 'round';
+      g.beginPath();
+      for (let a = 0.4; a < 3.4; a += 0.25) {
+        const rr = 48 + a * 68;
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr;
+        if (a === 0.4) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.stroke();
+      g.restore();
+    }
+    g.restore();
 
     // Nova flash
     const nf = (t - ui.novaFlash) / 600;
@@ -435,13 +460,28 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
     g.restore();
     circle(g, GD_CX, GD_CY, 14, gloss(g, GD_CX, GD_CY, 14, '#e2e8f0', '#334155'), '#94a3b8', 1.5);
 
-    // Pickups
+    // Pickups (faceted rotating energy crystals)
     for (const p of sim.pickups) {
       const col = p.kind === 0 ? '#22d3ee' : p.kind === 1 ? '#86efac' : '#c4b5fd';
       const pulse = 1 + 0.12 * Math.sin(t / 120 + p.id);
       g.globalAlpha = p.life < 1500 ? 0.4 + 0.6 * Math.abs(Math.sin(t / 80)) : 1;
-      circle(g, p.x, p.y, 15 * pulse, 'rgba(255,255,255,0.08)', col, 2);
-      label(g, p.kind === 0 ? '+' : p.kind === 1 ? '3x' : 'N', p.x, p.y + 1, 13, col, 'center', 900);
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(Math.sin(t * 0.003 + p.id) * 0.22);
+      g.fillStyle = 'rgba(255,255,255,0.12)';
+      g.strokeStyle = col;
+      g.lineWidth = 2;
+      const r = 15 * pulse;
+      g.beginPath();
+      g.moveTo(0, -r);
+      g.lineTo(r * 0.85, 0);
+      g.lineTo(0, r);
+      g.lineTo(-r * 0.85, 0);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+      label(g, p.kind === 0 ? '+' : p.kind === 1 ? '3x' : 'N', p.x, p.y + 1, 12, col, 'center', 900);
       g.globalAlpha = 1;
     }
 

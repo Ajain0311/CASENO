@@ -265,38 +265,39 @@ const client: TickClientGame<JumpMasterConfig, JumpMasterSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     const x = fx.x ?? 0;
     const y = sy(sim, fx.y ?? 0);
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'jump':
         ui.jumpAt = performance.now();
         api.burst(x, y, 'rgba(255,255,255,0.8)', 4, 60);
-        api.sfx('bounce');
+        api.gameSfx?.('jumpLaunch', { pan });
         break;
       case 'spring':
         ui.jumpAt = performance.now();
         ui.springAt.set(fx.v ?? 0, performance.now());
         api.burst(x, y, '#fda4af', 14, 180);
         api.pop(x, y - 30, 'BOING!', '#fecdd3', 16);
-        api.sfx('level');
+        api.gameSfx?.('comboJump', { pan, pitchShift: 1.15 });
         break;
       case 'break':
         ui.crumbs.push({ x: x - PW / 2, h: fx.y ?? 0, vy: 0, rot: 0 });
         api.burst(x, y + 4, '#a16207', 12, 120);
-        api.sfx('drop');
+        api.gameSfx?.('platformLand', { pan });
         break;
       case 'coin':
         api.burst(x, y, '#facc15', 10, 140);
         api.pop(x, y - 14, `+${fx.v}`, '#fde68a', 15);
-        api.sfx('coin');
+        api.gameSfx?.('comboJump', { pan });
         break;
       case 'stomp':
         api.burst(x, y, '#fb923c', 20, 200);
         api.pop(x, y - 18, `STOMP +${fx.v}`, '#fed7aa', 17);
         api.shake(4);
-        api.sfx('great');
+        api.gameSfx?.('comboJump', { pan, step: 4 });
         break;
       case 'milestone':
         api.pop(W / 2, 140, `${(fx.v ?? 0)} m!`, '#ffffff', 26);
-        api.sfx('good');
+        api.gameSfx?.('heightMilestone');
         break;
       case 'zap':
         api.burst(x, y - 18, '#fde047', 26, 240);
@@ -356,7 +357,13 @@ const client: TickClientGame<JumpMasterConfig, JumpMasterSim, Ui> = {
       if (y > -30 && y < H + 30) mine(g, z.x, y, now);
     }
     const py = sy(sim, sim.h);
-    hopper(g, sim.x, py, sim, ui, now);
+    // Squash-and-stretch based on vertical velocity
+    const stretch = Math.max(-0.16, Math.min(0.18, sim.vy / 2600));
+    g.save();
+    g.translate(sim.x, py);
+    g.scale(1 - stretch * 0.65, 1 + stretch);
+    hopper(g, 0, 0, sim, ui, now);
+    g.restore();
     // wrap ghost
     if (sim.x < 16) hopper(g, sim.x + W + 28, py, sim, ui, now);
     else if (sim.x > W - 16) hopper(g, sim.x - W - 28, py, sim, ui, now);

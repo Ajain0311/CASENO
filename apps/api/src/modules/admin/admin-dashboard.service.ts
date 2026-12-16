@@ -45,35 +45,11 @@ export async function getAdminDashboard(
   const prisma = requireDatabase();
   const [
     settings,
-    playersTotal,
-    playersActive,
-    playersSuspended,
     recentLinks,
     parentLink,
-    ownedPlayerIdsRaw,
+    ownedPlayersRaw,
   ] = await Promise.all([
     getAdminEffectiveSettings(),
-    prisma.userHierarchy.count({
-      where: {
-        parentUserId: actor.userId,
-        hierarchyDepth: 2,
-        childUser: { role: { name: 'PLAYER' } },
-      },
-    }),
-    prisma.userHierarchy.count({
-      where: {
-        parentUserId: actor.userId,
-        hierarchyDepth: 2,
-        childUser: { role: { name: 'PLAYER' }, status: 'ACTIVE' },
-      },
-    }),
-    prisma.userHierarchy.count({
-      where: {
-        parentUserId: actor.userId,
-        hierarchyDepth: 2,
-        childUser: { role: { name: 'PLAYER' }, status: 'SUSPENDED' },
-      },
-    }),
     prisma.userHierarchy.findMany({
       where: { parentUserId: actor.userId, hierarchyDepth: 2 },
       orderBy: { createdAt: 'desc' },
@@ -104,11 +80,27 @@ export async function getAdminDashboard(
     }),
     prisma.userHierarchy.findMany({
       where: { parentUserId: actor.userId, hierarchyDepth: 2 },
-      select: { childUserId: true },
+      select: {
+        childUserId: true,
+        childUser: {
+          select: { status: true, role: { select: { name: true } } },
+        },
+      },
     }),
   ]);
 
-  const ownedPlayerIds = ownedPlayerIdsRaw.map((r) => r.childUserId);
+  let playersTotal = 0;
+  let playersActive = 0;
+  let playersSuspended = 0;
+  const ownedPlayerIds: string[] = [];
+  for (const row of ownedPlayersRaw) {
+    ownedPlayerIds.push(row.childUserId);
+    if (row.childUser.role.name === 'PLAYER') {
+      playersTotal += 1;
+      if (row.childUser.status === 'ACTIVE') playersActive += 1;
+      else if (row.childUser.status === 'SUSPENDED') playersSuspended += 1;
+    }
+  }
 
   const [recentPlayerActivityRaw, recentSecurityActivityRaw] = await Promise.all([
     ownedPlayerIds.length > 0

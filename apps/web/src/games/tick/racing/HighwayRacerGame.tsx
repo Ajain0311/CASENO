@@ -53,7 +53,7 @@ function drawScenery(g: CanvasRenderingContext2D, dist: number): void {
     g.fillStyle = '#15803d';
     for (let y = -stripe * 2 + off; y < V.h; y += stripe * 2) g.fillRect(x0, y, w, stripe);
   }
-  // Kerbs.
+  // Kerbs + metallic guardrail posts.
   const kerb = 24;
   const ko = dist % (kerb * 2);
   for (const x of [V.roadX - 6, V.roadX + V.roadW]) {
@@ -61,6 +61,19 @@ function drawScenery(g: CanvasRenderingContext2D, dist: number): void {
     g.fillRect(x, 0, 6, V.h);
     g.fillStyle = '#dc2626';
     for (let y = -kerb * 2 + ko; y < V.h; y += kerb * 2) g.fillRect(x, y, 6, kerb);
+    // Metallic guardrail posts
+    g.fillStyle = '#94a3b8';
+    for (let y = -kerb * 2 + ko; y < V.h; y += kerb * 4) g.fillRect(x + (x < V.roadX ? -4 : 7), y, 3, 10);
+  }
+  // Overhead highway gantry signboard every 660px
+  const gantryY = ((dist * 0.85) % 660) - 80;
+  if (gantryY > -60 && gantryY < V.h + 40) {
+    g.fillStyle = 'rgba(15, 23, 42, 0.35)';
+    g.fillRect(V.roadX, gantryY + 12, V.roadW, 6);
+    g.fillStyle = '#475569';
+    g.fillRect(V.roadX - 8, gantryY, V.roadW + 16, 4);
+    rrect(g, V.roadX + V.roadW * 0.24, gantryY - 14, V.roadW * 0.52, 20, 4, '#065f46', '#a7f3d0', 1.5);
+    label(g, 'EXPRESS  ▲  ▲', V.roadX + V.roadW / 2, gantryY - 4, 10, '#ecfdf5');
   }
   // Trees and lamps (world-anchored).
   const spacing = 110;
@@ -157,42 +170,45 @@ const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
     { label: 'Fuel', value: `${Math.ceil(sim.fuel)}%`, tone: sim.fuel < 25 ? 'bad' : 'good' },
     { label: 'Nitro', value: sim.nitro, tone: 'accent' },
   ],
+  audioParams: (sim) => ({
+    speed: Math.max(0.15, Math.min(1, (sim.speed ?? 120) / 360)),
+    intensity: sim.nitro > 0 ? 0.85 : 0.6,
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? V.w / 2;
     const y = fx.y ?? V.playerY;
+    const pan = (x / V.w) * 2 - 1;
     switch (fx.kind) {
       case 'steer':
-        api.sfx('tap');
+        api.gameSfx?.('laneShift', { pan });
         break;
       case 'near':
-        api.sfx('whoosh');
+        api.gameSfx?.('nearMiss', { pan });
         api.burst(x, y, '#e2e8f0', 6, 120);
         api.pop(x, y - 30, `${fx.text ?? 'NEAR'} +${fx.v}`, fx.text === 'CLOSE!' ? '#fb923c' : '#fde68a', 17);
         break;
       case 'star':
-        api.sfx('coin');
+        api.gameSfx?.('boostPickup', { pan });
         api.burst(x, y, '#facc15', 10, 150);
         api.pop(x, y - 16, `+${fx.v}`, '#fde68a', 15);
         break;
       case 'fuel':
-        api.sfx('good');
+        api.gameSfx?.('boostPickup', { pan, pitchShift: 0.9 });
         api.burst(x, y, '#f87171', 12, 140);
         api.pop(x, y - 18, 'FUEL +45%', '#fecaca', 16);
         break;
       case 'nitroPick':
-        api.sfx('select');
+        api.gameSfx?.('boostPickup', { pan, pitchShift: 1.15 });
         api.burst(x, y, '#60a5fa', 12, 150);
         api.pop(x, y - 18, 'NITRO +1', '#bfdbfe', 16);
         break;
       case 'nitro':
-        api.sfx('engine');
-        api.sfx('whoosh');
+        api.gameSfx?.('boostPickup', { pan, pitchShift: 1.25 });
         api.shake(4);
         api.burst(x, y + 40, '#38bdf8', 18, 200);
         break;
       case 'smash':
-        api.sfx('boom');
-        api.sfx('hit');
+        api.gameSfx?.('crashImpact', { pan });
         api.shake(7);
         api.burst(x, y, '#fb923c', 22, 240);
         api.burst(x, y, '#e5e7eb', 10, 160);
@@ -272,6 +288,20 @@ const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
     g.save();
     g.translate(sim.px, V.playerY);
     g.rotate(ui.lean);
+    // Dual forward headlight cones
+    for (const hx of [-13, 13]) {
+      const hg = g.createLinearGradient(0, -V.carH / 2, 0, -V.carH / 2 - 90);
+      hg.addColorStop(0, 'rgba(254, 249, 195, 0.26)');
+      hg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+      g.fillStyle = hg;
+      g.beginPath();
+      g.moveTo(hx - 4, -V.carH / 2);
+      g.lineTo(hx + 4, -V.carH / 2);
+      g.lineTo(hx + 18, -V.carH / 2 - 90);
+      g.lineTo(hx - 18, -V.carH / 2 - 90);
+      g.closePath();
+      g.fill();
+    }
     if (sim.nitroMs > 0) {
       const f = 18 + Math.random() * 16;
       for (const sx of [-10, 10]) {

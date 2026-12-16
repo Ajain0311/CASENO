@@ -20,6 +20,7 @@ interface Ui {
   drag: { sx: number; sy: number; cx: number; cy: number } | null;
   key: { dx: number; dy: number; active: boolean };
   scenery: HTMLCanvasElement | null;
+  hitAt: number;
 }
 
 const RING_COLORS = ['#f8fafc', '#f8fafc', '#1f2937', '#1f2937', '#2563eb', '#2563eb', '#dc2626', '#dc2626', '#facc15', '#facc15'];
@@ -51,6 +52,15 @@ function renderScenery(): HTMLCanvasElement | null {
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
   }
+  // distant mountain range
+  g.fillStyle = '#6488a8';
+  g.beginPath();
+  g.moveTo(0, 290);
+  for (let x = 0; x <= ARCH_W; x += 24) g.lineTo(x, 224 + Math.sin(x / 85 + 1) * 28 + Math.cos(x / 31) * 10);
+  g.lineTo(ARCH_W, ARCH_GROUND);
+  g.lineTo(0, ARCH_GROUND);
+  g.fill();
+
   // hills
   g.fillStyle = '#8fbf8a';
   g.beginPath();
@@ -59,6 +69,31 @@ function renderScenery(): HTMLCanvasElement | null {
   g.lineTo(ARCH_W, ARCH_GROUND);
   g.lineTo(0, ARCH_GROUND);
   g.fill();
+  // wooden sports pavilion on left ridge
+  rrect(g, 18, 250, 74, 42, 3, '#78350f', '#451a03', 1.5);
+  g.fillStyle = '#92400e';
+  g.beginPath();
+  g.moveTo(10, 252);
+  g.lineTo(55, 228);
+  g.lineTo(100, 252);
+  g.closePath();
+  g.fill();
+  // decorative tournament flags along ridge
+  for (const [fx, col] of [[155, '#ef4444'], [265, '#facc15'], [385, '#38bdf8']] as const) {
+    g.strokeStyle = '#e2e8f0';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(fx, 294);
+    g.lineTo(fx, 256);
+    g.stroke();
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(fx, 256);
+    g.lineTo(fx + 16, 262);
+    g.lineTo(fx, 268);
+    g.closePath();
+    g.fill();
+  }
   g.fillStyle = '#5e9e62';
   for (let x = 10; x < ARCH_W; x += 34) {
     g.beginPath();
@@ -236,7 +271,7 @@ function drawArcher(g: CanvasRenderingContext2D, aim: { dx: number; dy: number }
 const client: TickClientGame<ArcheryProConfig, ArcheryProSim, Ui> = {
   def: ARCHERY_PRO,
   backdrop: '#7cc4f2',
-  initUi: () => ({ drag: null, key: { dx: 130, dy: -40, active: false }, scenery: renderScenery() }),
+  initUi: () => ({ drag: null, key: { dx: 130, dy: -40, active: false }, scenery: renderScenery(), hitAt: -1e9 }),
   pointerDown: (sim, p, ui) => {
     if (sim.phase !== 'aim') return null;
     ui.drag = { sx: p.x, sy: p.y, cx: p.x, cy: p.y };
@@ -286,34 +321,37 @@ const client: TickClientGame<ArcheryProConfig, ArcheryProSim, Ui> = {
     { label: 'Tens', value: sim.tens, tone: 'good' },
     { label: 'Hits', value: `${sim.hits}/${sim.shots}` },
   ],
-  onFx: (fx, api, sim) => {
+  onFx: (fx, api, sim, ui) => {
     switch (fx.kind) {
       case 'loose':
-        api.sfx('whoosh');
+        api.gameSfx?.('bowRelease');
         break;
       case 'hit': {
+        ui.hitAt = performance.now();
         const big = fx.text === 'X' || fx.text === '10';
-        api.sfx(big ? 'great' : 'hit');
+        const pan = ((fx.x ?? 400) / ARCH_W) * 2 - 1;
+        api.gameSfx?.('targetImpact', { pan });
+        if (big) api.gameSfx?.('goldRing', { pan });
         api.burst(fx.x ?? 400, fx.y ?? 200, big ? '#facc15' : '#e2e8f0', big ? 18 : 8, big ? 180 : 100);
         api.pop((fx.x ?? 400) - 30, (fx.y ?? 200) - 34, `${fx.text === 'X' ? 'X!' : fx.text} +${fx.v}`, big ? '#fde047' : '#ffffff', big ? 22 : 17);
         api.shake(big ? 4 : 2);
         break;
       }
       case 'miss':
-        api.sfx('drop');
+        api.gameSfx?.('targetImpact', { volumeScale: 0.6, pitchShift: 0.75 });
         api.burst(fx.x ?? 300, ARCH_GROUND, '#a16207', 8, 80);
         api.pop(fx.x ?? 300, ARCH_GROUND - 30, 'MISS', '#fecaca', 16);
         break;
       case 'perfect':
-        api.sfx('win');
+        api.gameSfx?.('goldRing', { pitchShift: 1.15 });
         api.pop(ARCH_W / 2, 150, `PERFECT END +${fx.v}`, '#fde047', 24);
         api.burst(fx.x ?? 400, fx.y ?? 200, '#fde047', 30, 220);
         break;
       case 'endDone':
-        api.sfx('coin');
+        api.gameSfx?.('endRound');
         break;
       case 'end':
-        if ((fx.x ?? 1) > 1) api.sfx('level');
+        if ((fx.x ?? 1) > 1) api.gameSfx?.('endRound');
         api.pop(ARCH_W / 2, 120, `END ${fx.x}${sim.isMoving() ? ' · MOVING TARGET' : ''}`, '#0f172a', 20);
         break;
       default:
@@ -323,6 +361,19 @@ const client: TickClientGame<ArcheryProConfig, ArcheryProSim, Ui> = {
   draw: (g, sim, ui, t) => {
     if (!ui.scenery) ui.scenery = renderScenery();
     if (ui.scenery) g.drawImage(ui.scenery, 0, 0, ARCH_W, ARCH_H);
+    // Drifting sky clouds.
+    g.fillStyle = 'rgba(255,255,255,0.45)';
+    for (const [cx0, cy0, sc] of [[90, 58, 1], [290, 86, 0.85], [470, 48, 1.1]] as const) {
+      const cx = ((cx0 + t * 0.008 * sc) % (ARCH_W + 120)) - 60;
+      circle(g, cx, cy0, 14 * sc, 'rgba(255,255,255,0.45)');
+      circle(g, cx + 16 * sc, cy0 - 5 * sc, 18 * sc, 'rgba(255,255,255,0.45)');
+      circle(g, cx + 32 * sc, cy0, 13 * sc, 'rgba(255,255,255,0.45)');
+    }
+    // Soft ground contact shadow under archer.
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    g.beginPath();
+    g.ellipse(63, ARCH_GROUND + 1, 24, 5, 0, 0, Math.PI * 2);
+    g.fill();
     const ty = sim.targetY();
     drawTarget(g, sim.targetX, ty);
     // wind flag on the target stand
@@ -424,6 +475,11 @@ const client: TickClientGame<ArcheryProConfig, ArcheryProSim, Ui> = {
     }
     if (sim.isMoving()) label(g, 'MOVING ×1.5', sim.targetX, ty - ARCH_FACE_R - 18, 11, '#7c2d12', 'center', 900);
     drawFaceInset(g, sim);
+    const hitAge = t - ui.hitAt;
+    if (hitAge >= 0 && hitAge < 420) {
+      const hp = hitAge / 420;
+      circle(g, 584, 70, 12 + hp * 36, undefined, `rgba(253,224,71,${(1 - hp) * 0.85})`, 2.5);
+    }
     if (sim.phase === 'between') {
       rrect(g, ARCH_W / 2 - 110, 150, 220, 64, 16, 'rgba(15,23,42,0.85)', '#facc15', 2);
       label(g, `END ${sim.endNo} COMPLETE`, ARCH_W / 2, 170, 13, '#cbd5e1', 'center', 800);

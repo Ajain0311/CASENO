@@ -21,6 +21,13 @@ import type { TickClientGame } from '../client-types';
 import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
+interface ImpactRing {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+}
+
 interface Ui {
   pos: number;
   aim: number;
@@ -30,6 +37,7 @@ interface Ui {
   pinAngle: number[];
   roll: number;
   lane: HTMLCanvasElement | null;
+  impacts: ImpactRing[];
 }
 
 const SPINS = [-1, -0.5, 0, 0.5, 1];
@@ -61,14 +69,17 @@ function renderLane(oilLine: number): HTMLCanvasElement | null {
     g.fillStyle = ng;
     g.fillRect(x - 8, BOWL_LANE_TOP, 16, BOWL_H);
   }
-  // gutters
+  // gutters with metallic rail highlights
   for (const x of [BOWL_LANE_L - 22, BOWL_LANE_R]) {
     const gg = g.createLinearGradient(x, 0, x + 22, 0);
     gg.addColorStop(0, '#1e1b2e');
-    gg.addColorStop(0.5, '#3b3552');
+    gg.addColorStop(0.5, '#475569');
     gg.addColorStop(1, '#1e1b2e');
     g.fillStyle = gg;
     g.fillRect(x, BOWL_LANE_TOP, 22, BOWL_H - BOWL_LANE_TOP);
+    g.fillStyle = 'rgba(203,213,225,0.35)';
+    g.fillRect(x, BOWL_LANE_TOP, 1.5, BOWL_H - BOWL_LANE_TOP);
+    g.fillRect(x + 20.5, BOWL_LANE_TOP, 1.5, BOWL_H - BOWL_LANE_TOP);
   }
   // lane wood
   const wood = g.createLinearGradient(BOWL_LANE_L, 0, BOWL_LANE_R, 0);
@@ -164,7 +175,7 @@ function throwFor(ui: Ui): [number, number?, number?][] {
 const client: TickClientGame<BowlingStrikeConfig, BowlingStrikeSim, Ui> = {
   def: BOWLING_STRIKE,
   backdrop: '#0b0820',
-  initUi: (sim) => ({ pos: 222, aim: 221, spinIdx: 2, swipe: null, keyAim: false, pinAngle: new Array(10).fill(0), roll: 0, lane: renderLane(sim.oilLine) }),
+  initUi: (sim) => ({ pos: 222, aim: 221, spinIdx: 2, swipe: null, keyAim: false, pinAngle: new Array(10).fill(0), roll: 0, lane: renderLane(sim.oilLine), impacts: [] }),
   pointerDown: (sim, p, ui) => {
     const b = spinButtonAt(p.x, p.y);
     if (b >= 0) {
@@ -227,26 +238,29 @@ const client: TickClientGame<BowlingStrikeConfig, BowlingStrikeSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     switch (fx.kind) {
       case 'roll':
-        api.sfx('whoosh');
+        api.gameSfx?.('ballRoll');
         ui.roll = 0;
         break;
-      case 'pin':
-        api.sfx((fx.v ?? 0) > 250 ? 'boom' : 'hit');
+      case 'pin': {
+        const pNow = performance.now();
+        ui.impacts.push({ x: fx.x ?? 210, y: fx.y ?? 150, start: pNow, until: pNow + 300 });
+        api.gameSfx?.('pinScatter', { pan: ((fx.x ?? 210) / 420) * 2 - 1 });
         api.burst(fx.x ?? 210, fx.y ?? 150, '#f8fafc', 4, 90);
         if ((fx.v ?? 0) > 250) api.shake(3);
         break;
+      }
       case 'gutter':
         api.sfx('bad');
         break;
       case 'result': {
         const call = fx.text ?? '';
         if (call === 'STRIKE!') {
-          api.sfx('win');
+          api.gameSfx?.('strikeFanfare');
           api.shake(7);
           api.burst(210, 130, '#facc15', 34, 260);
           api.pop(210, 260, 'STRIKE!', '#facc15', 34);
         } else if (call === 'SPARE!') {
-          api.sfx('great');
+          api.gameSfx?.('spareChime');
           api.burst(210, 130, '#38bdf8', 24, 200);
           api.pop(210, 260, 'SPARE!', '#7dd3fc', 30);
         } else {
@@ -278,17 +292,36 @@ const client: TickClientGame<BowlingStrikeConfig, BowlingStrikeSim, Ui> = {
       else drawPinUp(g, p.x, p.y);
     });
 
+    // pin collision ripples
+    for (let i = ui.impacts.length - 1; i >= 0; i -= 1) {
+      const imp = ui.impacts[i]!;
+      if (t >= imp.until) {
+        ui.impacts.splice(i, 1);
+        continue;
+      }
+      const rt = (t - imp.start) / (imp.until - imp.start);
+      circle(g, imp.x, imp.y, 6 + rt * 18, undefined, `rgba(253,224,71,${(1 - rt) * 0.7})`, 1.8);
+    }
+
     // ball
     const b = sim.ball;
     const bx = sim.phase === 'position' ? ui.pos : b.x;
     const by = sim.phase === 'position' ? BOWL_START_Y : b.y;
     if (sim.phase === 'rolling') ui.roll += Math.sqrt(b.vx * b.vx + b.vy * b.vy) / 60 / BOWL_BALL_R;
     if (by > -30) {
+      if (sim.phase === 'rolling') {
+        const tg = g.createLinearGradient(bx, by, bx, by + 34);
+        tg.addColorStop(0, 'rgba(192,132,252,0.28)');
+        tg.addColorStop(1, 'rgba(192,132,252,0)');
+        g.fillStyle = tg;
+        g.fillRect(bx - BOWL_BALL_R * 0.65, by, BOWL_BALL_R * 1.3, 34);
+      }
       g.fillStyle = 'rgba(0,0,0,0.3)';
       g.beginPath();
       g.ellipse(bx + 3, by + 4, BOWL_BALL_R, BOWL_BALL_R * 0.85, 0, 0, Math.PI * 2);
       g.fill();
       circle(g, bx, by, BOWL_BALL_R, gloss(g, bx, by, BOWL_BALL_R, '#c084fc', '#3b0764'));
+      circle(g, bx - BOWL_BALL_R * 0.35, by - BOWL_BALL_R * 0.35, BOWL_BALL_R * 0.24, 'rgba(255,255,255,0.28)');
       const ang = ui.roll;
       for (const [ox, oy] of [[-4, -6], [4, -6], [0, 4]] as const) {
         const hx = bx + ox * Math.cos(ang) - oy * Math.sin(ang) * 0.5;

@@ -16,8 +16,8 @@ import {
 import { PasswordInput } from '@/components/ui/password-input';
 import { Input, Label } from '@/components/ui/primitives';
 import { ErrorState } from '@/components/ui/states';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { getRoleHomePath, useCurrentUser, useLoginMutation } from '@/hooks/useAuth';
-import { AppShell } from '@/layouts/AppShell';
 import { ApiClientError } from '@/services/api-client';
 
 export function LoginPage() {
@@ -90,8 +90,11 @@ export function LoginPage() {
         : null;
 
   return (
-    <AppShell>
-      <div className="mx-auto flex max-w-md flex-col gap-4 py-8">
+    <AuthShell
+      title="Welcome back"
+      subtitle="Enter your administrator-issued username and password to continue."
+    >
+      <div className="flex flex-col gap-4">
         {reason === 'session_expired' && (
           <div
             role="status"
@@ -176,6 +179,6 @@ export function LoginPage() {
           </CardContent>
         </Card>
       </div>
-    </AppShell>
+    </AuthShell>
   );
 }

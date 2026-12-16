@@ -11,7 +11,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, label, rrect } from '../fx';
+import { circle, drawLightRays, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
@@ -110,13 +110,14 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
   onFx: (fx, api, sim, ui) => {
     const x = fx.x ?? TM_W / 2;
     const y = fx.y ?? TM_H / 2;
+    const pan = (x / TM_W) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'shot':
         ui.flashAt = t;
         ui.flashX = x;
         ui.flashY = y;
-        api.sfx('shoot');
+        api.gameSfx?.('shotFire', { pan });
         break;
       case 'hole': {
         const target = sim.targets.find((q) => q.id === fx.v);
@@ -132,7 +133,11 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
         const ring = fx.v ?? 3;
         api.burst(x, y, ring === 0 ? '#facc15' : '#fca5a5', ring === 0 ? 18 : 10, 150);
         api.pop(x, y - 30, ring === 0 ? `BULLSEYE ${fx.text}` : fx.text ?? '', ring === 0 ? '#fde047' : '#fef3c7', ring === 0 ? 20 : 16);
-        api.sfx(ring === 0 ? 'great' : ring === 1 ? 'good' : 'hit');
+        if (ring === 0) {
+          api.gameSfx?.('bullseyeChime', { pan });
+        } else {
+          api.gameSfx?.('zoneHit', { pan, step: Math.max(0, 4 - ring) });
+        }
         break;
       }
       case 'miss':
@@ -140,17 +145,17 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
         api.sfx('tap');
         break;
       case 'dry':
-        api.sfx('tick');
+        api.gameSfx?.('countdownTick');
         break;
       case 'reload':
         api.sfx('drop');
         break;
       case 'reloaded':
-        api.sfx('select');
+        api.gameSfx?.('streakNote');
         break;
       case 'stage':
         ui.banner = { text: fx.text ?? '', at: t };
-        api.sfx('level');
+        api.gameSfx?.('streakNote');
         break;
       case 'popup':
         api.sfx('pop');
@@ -181,6 +186,7 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
       g.fillStyle = 'rgba(254,226,226,0.06)';
       g.fillRect(x, 0, 20, TM_H);
     }
+    drawLightRays(g, TM_W, TM_H, t, 'rgba(253, 224, 71, 0.06)', 4);
     // Valance with scallops and bulbs
     rrect(g, 0, 0, TM_W, 30, 0, '#b91c1c');
     for (let x = 0; x < TM_W; x += 40) {
@@ -227,7 +233,7 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
     counter.addColorStop(1, '#451a03');
     g.fillStyle = counter;
     g.fillRect(0, TM_COUNTER_Y, TM_W, TM_H - TM_COUNTER_Y);
-    rrect(g, 0, TM_COUNTER_Y - 4, TM_W, 8, 3, '#d97706');
+    rrect(g, 0, TM_COUNTER_Y - 4, TM_W, 8, 3, '#d97706', '#fde047', 1);
     for (let x = 30; x < TM_W; x += 120) circle(g, x, TM_COUNTER_Y + 30, 10, '#fde68a', '#b45309', 2);
     // Clay discs
     for (const tg of sim.targets) {

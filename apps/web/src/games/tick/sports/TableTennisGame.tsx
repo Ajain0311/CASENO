@@ -16,11 +16,20 @@ import type { TickClientGame } from '../client-types';
 import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
+interface BounceFx {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+}
+
 interface Ui {
   want: { x: number; y: number };
   sent: { x: number; y: number; at: number };
   from: { x: number; y: number };
   scene: HTMLCanvasElement | null;
+  trail: { x: number; y: number; h: number }[];
+  bounces: BounceFx[];
 }
 
 const TB = TT_TABLE;
@@ -48,8 +57,21 @@ function renderScene(): HTMLCanvasElement | null {
     g.lineTo(x, TT_H);
     g.stroke();
   }
-  // table shadow + top
-  rrect(g, TB.left + 6, TB.top + 10, TB.right - TB.left, TB.bottom - TB.top, 6, 'rgba(0,0,0,0.45)');
+  // audience silhouettes & stadium spotlights
+  g.fillStyle = 'rgba(15, 6, 10, 0.55)';
+  for (let i = 0; i < 16; i += 1) {
+    const ax = i * 28 + ((i * 17) % 9);
+    circle(g, ax, 54, 7, 'rgba(15,6,10,0.55)');
+    g.fillRect(ax - 9, 59, 18, 18);
+  }
+  const spot = g.createRadialGradient(210, 330, 40, 210, 330, 260);
+  spot.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
+  spot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = spot;
+  g.fillRect(0, 0, TT_W, TT_H);
+  // table shadow + dimensional front apron + top
+  rrect(g, TB.left + 6, TB.top + 10, TB.right - TB.left, TB.bottom - TB.top + 10, 6, 'rgba(0,0,0,0.45)');
+  rrect(g, TB.left, TB.bottom - 2, TB.right - TB.left, 12, 3, '#1e3a8a', '#0f172a', 1);
   const top = g.createLinearGradient(0, TB.top, 0, TB.bottom);
   top.addColorStop(0, '#1d4ed8');
   top.addColorStop(0.5, '#2563eb');
@@ -87,7 +109,7 @@ function drawPaddle(g: CanvasRenderingContext2D, x: number, y: number, rubber: s
 const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
   def: TABLE_TENNIS,
   backdrop: '#3f0d12',
-  initUi: () => ({ want: { x: 210, y: 600 }, sent: { x: 210, y: 600, at: -1e9 }, from: { x: 210, y: 600 }, scene: renderScene() }),
+  initUi: () => ({ want: { x: 210, y: 600 }, sent: { x: 210, y: 600, at: -1e9 }, from: { x: 210, y: 600 }, scene: renderScene(), trail: [], bounces: [] }),
   pointerDown: (_s, p, ui) => {
     ui.want = clampWant(p.x, p.y);
     return null;
@@ -116,7 +138,7 @@ const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
     switch (fx.kind) {
       case 'hit':
         ui.from = { x: fx.x ?? sim.ball.x, y: fx.y ?? sim.ball.y };
-        api.sfx(fx.text === 'SMASH' ? 'shoot' : 'tap');
+        api.gameSfx?.('paddlePing', { pan: ((fx.x ?? 210) / 420) * 2 - 1, pitchShift: fx.text === 'SMASH' ? 1.2 : 1 });
         if (fx.text === 'SMASH') {
           api.pop(fx.x ?? 210, (fx.y ?? 600) - 30, 'SMASH!', '#fde047', 16);
           api.burst(fx.x ?? 210, fx.y ?? 600, '#fde047', 8, 120);
@@ -124,22 +146,25 @@ const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
         break;
       case 'aiHit':
         ui.from = { x: fx.x ?? sim.ball.x, y: fx.y ?? TT_AI_Y };
-        api.sfx('tap');
+        api.gameSfx?.('paddlePing', { pan: ((fx.x ?? 210) / 420) * 2 - 1, pitchShift: 0.9 });
         break;
-      case 'bounce':
-        api.sfx('tick');
+      case 'bounce': {
+        const bNow = performance.now();
+        ui.bounces.push({ x: fx.x ?? 210, y: fx.y ?? 330, start: bNow, until: bNow + 300 });
+        api.gameSfx?.('tablePong', { pan: ((fx.x ?? 210) / 420) * 2 - 1 });
         api.burst(fx.x ?? 210, fx.y ?? 330, 'rgba(255,255,255,0.8)', 3, 40);
         break;
+      }
       case 'out':
-        api.sfx('bad');
+        api.gameSfx?.('pointLost');
         api.pop(fx.x ?? 210, fx.y ?? 330, 'OUT', '#fca5a5', 16);
         break;
       case 'point':
         if (fx.x === 1) {
-          api.sfx('good');
+          api.gameSfx?.('rallyPoint');
           api.pop(210, 470, `POINT! ${sim.myPoints}-${sim.aiPoints}`, '#4ade80', 22);
         } else {
-          api.sfx('lose');
+          api.gameSfx?.('pointLost');
           api.pop(210, 200, `AI POINT ${sim.myPoints}-${sim.aiPoints}`, '#fca5a5', 20);
         }
         break;
@@ -166,6 +191,16 @@ const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
       const pulse = 0.4 + 0.3 * Math.sin(t / 90);
       circle(g, sim.land.x, sim.land.y, 9, undefined, `rgba(255,255,255,${pulse * 0.6})`, 1.5);
     }
+    // table bounce ripples
+    for (let i = ui.bounces.length - 1; i >= 0; i -= 1) {
+      const bn = ui.bounces[i]!;
+      if (t >= bn.until) {
+        ui.bounces.splice(i, 1);
+        continue;
+      }
+      const bt = (t - bn.start) / (bn.until - bn.start);
+      circle(g, bn.x, bn.y, 4 + bt * 16, undefined, `rgba(255,255,255,${(1 - bt) * 0.75})`, 1.8);
+    }
     // ball height (cosmetic arc between hit, bounce and the far paddle line)
     let h = 0;
     if (sim.phase === 'rally') {
@@ -180,6 +215,13 @@ const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
         h = Math.sin(Math.min(1, k * 0.9) * Math.PI * 0.75) * 22;
       }
     }
+    if (sim.phase === 'rally') {
+      ui.trail.push({ x: b.x, y: b.y, h });
+      if (ui.trail.length > 7) ui.trail.shift();
+      ui.trail.forEach((pt, idx) => {
+        circle(g, pt.x, pt.y - pt.h, TT_BALL_R * (0.35 + (idx / ui.trail.length) * 0.45), `rgba(253, 186, 116, ${(idx / ui.trail.length) * 0.25})`);
+      });
+    } else if (ui.trail.length) ui.trail = [];
     drawPaddle(g, sim.ai.x, TT_AI_Y, '#111827', true);
     // shadow, net (drawn between depth layers), ball
     g.fillStyle = 'rgba(0,0,0,0.35)';
@@ -191,6 +233,8 @@ const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {
     g.fillStyle = 'rgba(15,23,42,0.35)';
     g.fillRect(TB.left - 10, TT_NET_Y + 2, TB.right - TB.left + 20, 6);
     rrect(g, TB.left - 12, TT_NET_Y - 4, TB.right - TB.left + 24, 8, 2, 'rgba(241,245,249,0.85)', '#94a3b8', 1);
+    rrect(g, TB.left - 14, TT_NET_Y - 6, 6, 12, 1, '#334155');
+    rrect(g, TB.right + 8, TT_NET_Y - 6, 6, 12, 1, '#334155');
     g.strokeStyle = 'rgba(15,23,42,0.35)';
     g.lineWidth = 1;
     for (let x = TB.left - 10; x < TB.right + 12; x += 6) {

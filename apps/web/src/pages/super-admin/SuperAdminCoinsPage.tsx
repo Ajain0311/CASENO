@@ -156,7 +156,7 @@ export function SuperAdminCoinsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">
             Virtual Coin Ledger & Treasury
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">

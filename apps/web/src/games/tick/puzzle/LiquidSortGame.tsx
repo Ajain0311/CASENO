@@ -124,27 +124,28 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
     const t = now();
     if (fx.kind === 'pour' && fx.x !== undefined && fx.y !== undefined) {
       ui.pour = { from: fx.x, to: fx.y, n: fx.v ?? 1, color: Number(fx.text ?? 0), t };
-      api.sfx('whoosh');
+      const { x } = layout(sim.tubes.length, fx.y);
+      api.gameSfx?.('liquidPour', { pan: (x / W) * 2 - 1 });
     } else if (fx.kind === 'tube' && fx.x !== undefined) {
       ui.doneAt.set(fx.x, t);
       const { x, y } = layout(sim.tubes.length, fx.x);
       api.burst(x, y + 10, '#fde68a', 14, 150);
       if (fx.v) api.pop(x, y - 22, `+${fx.v}`, '#fde68a', 16);
-      api.sfx('good');
+      api.gameSfx?.('tubeComplete', { pan: (x / W) * 2 - 1 });
     } else if (fx.kind === 'solved') {
       api.pop(W / 2, 300, 'SORTED!', '#86efac', 34);
       api.burst(W / 2, 300, '#86efac', 36, 240);
-      api.sfx('win');
-    } else if (fx.kind === 'undo') api.sfx('tap');
+      api.gameSfx?.('tubeComplete', { pitchShift: 1.15 });
+    } else if (fx.kind === 'undo') api.gameSfx?.('tubeSelect');
     else if (fx.kind === 'restart') {
-      api.sfx('bad');
+      api.gameSfx?.('invalidPour');
       ui.doneAt.clear();
     } else if (fx.kind === 'level') {
       ui.levelAt = t;
       ui.doneAt.clear();
       ui.sel = -1;
       ui.pour = null;
-      if (sim.level > 1) api.sfx('level');
+      if (sim.level > 1) api.gameSfx?.('tubeSelect', { pitchShift: 1.2 });
     }
   },
   draw: (g, sim, ui, t) => {
@@ -165,6 +166,11 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
       const left = x - TUBE_W / 2 + sx;
       const tube = sim.tubes[i]!;
       g.globalAlpha = intro;
+      // Soft contact shadow below tube
+      g.fillStyle = 'rgba(0,0,0,0.36)';
+      g.beginPath();
+      g.ellipse(x + sx, y + TUBE_H + 5, TUBE_W * 0.44, 5, 0, 0, Math.PI * 2);
+      g.fill();
       // liquid
       const base = y + TUBE_H - 8;
       g.save();
@@ -191,21 +197,24 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
         g.fillRect(left + 4, yy, TUBE_W - 8, hgt + 0.5);
         g.globalAlpha = intro;
         if (k === units.length - 1 && hgt > 3) {
-          g.fillStyle = 'rgba(255,255,255,0.35)';
+          g.fillStyle = 'rgba(255,255,255,0.4)';
           g.beginPath();
-          g.ellipse(x + sx, yy + 1, (TUBE_W - 10) / 2, 3, 0, 0, Math.PI * 2);
+          g.ellipse(x + sx, yy + 1 + Math.sin(t / 160 + i) * 0.8, (TUBE_W - 10) / 2, 3.2, 0, 0, Math.PI * 2);
           g.fill();
         }
       });
       g.restore();
-      // glass
+      // glass + flared top lip + dual edge reflections
       g.beginPath();
       g.roundRect(left, y, TUBE_W, TUBE_H, [6, 6, TUBE_W / 2, TUBE_W / 2]);
-      g.strokeStyle = ui.sel === i ? '#fde68a' : ui.kb && ui.cur === i ? '#7dd3fc' : 'rgba(203,213,225,0.55)';
+      g.strokeStyle = ui.sel === i ? '#fde68a' : ui.kb && ui.cur === i ? '#7dd3fc' : 'rgba(203,213,225,0.65)';
       g.lineWidth = ui.sel === i || (ui.kb && ui.cur === i) ? 3 : 2;
       g.stroke();
-      g.fillStyle = 'rgba(255,255,255,0.08)';
-      g.fillRect(left + 7, y + 10, 5, TUBE_H - 30);
+      rrect(g, left - 3, y - 3, TUBE_W + 6, 6, 3, 'rgba(255,255,255,0.14)', 'rgba(226,232,240,0.45)', 1);
+      g.fillStyle = 'rgba(255,255,255,0.12)';
+      g.fillRect(left + 6, y + 8, 5, TUBE_H - 28);
+      g.fillStyle = 'rgba(255,255,255,0.06)';
+      g.fillRect(left + TUBE_W - 9, y + 12, 3, TUBE_H - 34);
       const full = tube.length === LIQUID_SORT_CAP && tube.every((c) => c === tube[0]);
       if (full) {
         const da = ui.doneAt.get(i);

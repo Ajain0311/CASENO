@@ -29,6 +29,7 @@ interface Ui {
   banner: { text: string; at: number } | null;
   motes: Mote[];
   deadAt: number;
+  eatAt: number;
 }
 
 const KEY_DIR: Record<string, number> = {
@@ -49,43 +50,94 @@ function turn(sim: SnakeRushSim, d: number): TickEmit {
 const cx = (x: number) => x * C + C / 2;
 const cy = (y: number) => y * C + C / 2;
 
+let jungleCache: HTMLCanvasElement | null = null;
+
+function getJungleFloor(): HTMLCanvasElement {
+  if (jungleCache) return jungleCache;
+  const c = document.createElement('canvas');
+  c.width = W * 2;
+  c.height = H * 2;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(2, 2);
+
+  vgrad(g, W, H, '#0f291e', '#091b14');
+
+  // Lush mossy checkerboard grass tiles.
+  for (let y = 0; y < SNAKE_RUSH_ROWS; y += 1) {
+    for (let x = 0; x < SNAKE_RUSH_COLS; x += 1) {
+      g.fillStyle = (x + y) % 2 === 0 ? 'rgba(52, 211, 153, 0.06)' : 'rgba(6, 20, 14, 0.24)';
+      g.fillRect(x * C, y * C, C, C);
+      // Subtle grass tufts on deterministic cells.
+      if (((x * 17 + y * 31) % 11) === 0) {
+        const gx = x * C + 8;
+        const gy = y * C + C - 5;
+        g.strokeStyle = 'rgba(74, 222, 128, 0.2)';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(gx, gy);
+        g.lineTo(gx - 2, gy - 5);
+        g.moveTo(gx + 3, gy);
+        g.lineTo(gx + 5, gy - 6);
+        g.stroke();
+      }
+      // Tiny jungle blossoms on sparse cells.
+      if (((x * 23 + y * 13) % 29) === 0) {
+        const fx = x * C + C * 0.72;
+        const fy = y * C + C * 0.35;
+        circle(g, fx, fy, 2.5, 'rgba(251, 191, 36, 0.35)');
+        circle(g, fx, fy, 1, 'rgba(254, 240, 138, 0.55)');
+      }
+    }
+  }
+
+  // Decorative corner fern leaves.
+  g.fillStyle = 'rgba(22, 101, 52, 0.45)';
+  for (const [lx, ly, ang] of [
+    [14, 14, 0.6], [W - 14, 14, 2.5], [14, H - 14, -0.6], [W - 14, H - 14, -2.5],
+  ] as const) {
+    g.save();
+    g.translate(lx, ly);
+    g.rotate(ang);
+    g.beginPath();
+    g.ellipse(0, 0, 22, 7, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  rrect(g, 1.5, 1.5, W - 3, H - 3, 10, undefined, 'rgba(74, 222, 128, 0.5)', 3);
+  jungleCache = c;
+  return c;
+}
+
 function drawBackground(g: CanvasRenderingContext2D, ui: Ui, now: number): void {
-  vgrad(g, W, H, '#0c1233', '#160a2e');
-  // slow parallax light motes
+  g.drawImage(getJungleFloor(), 0, 0, W, H);
+  // Warm sunlit canopy firefly motes.
   for (const m of ui.motes) {
     const y = (m.y - now * m.speed * 0.001 + H * 4) % (H + 40) - 20;
-    const grd = g.createRadialGradient(m.x, y, 0, m.x, y, m.r);
-    grd.addColorStop(0, `hsla(${m.hue},90%,65%,0.16)`);
-    grd.addColorStop(1, `hsla(${m.hue},90%,65%,0)`);
+    const grd = g.createRadialGradient(m.x, y, 0, m.x, y, m.r * 0.6);
+    grd.addColorStop(0, `hsla(${m.hue},85%,62%,0.12)`);
+    grd.addColorStop(1, `hsla(${m.hue},85%,62%,0)`);
     g.fillStyle = grd;
     g.fillRect(m.x - m.r, y - m.r, m.r * 2, m.r * 2);
   }
-  // checker tiles
-  for (let y = 0; y < SNAKE_RUSH_ROWS; y += 1) {
-    for (let x = 0; x < SNAKE_RUSH_COLS; x += 1) {
-      g.fillStyle = (x + y) % 2 === 0 ? 'rgba(129,140,248,0.05)' : 'rgba(15,23,42,0.18)';
-      g.fillRect(x * C, y * C, C, C);
-    }
-  }
-  g.save();
-  g.shadowColor = '#22d3ee';
-  g.shadowBlur = 14;
-  rrect(g, 1.5, 1.5, W - 3, H - 3, 10, undefined, 'rgba(34,211,238,0.75)', 3);
-  g.restore();
 }
 
 function drawRock(g: CanvasRenderingContext2D, x: number, y: number): void {
   const px = x * C;
   const py = y * C;
+  rrect(g, px + 2.5, py + 3.5, C - 3, C - 3, 5, 'rgba(0,0,0,0.4)');
   const grd = g.createLinearGradient(px, py, px + C, py + C);
-  grd.addColorStop(0, '#6d5bd0');
-  grd.addColorStop(1, '#2e1f6b');
-  rrect(g, px + 1.5, py + 1.5, C - 3, C - 3, 5, grd, 'rgba(196,181,253,0.55)', 1.2);
+  grd.addColorStop(0, '#78716c');
+  grd.addColorStop(1, '#44403c');
+  rrect(g, px + 1.5, py + 1.5, C - 3, C - 3, 5, grd, 'rgba(214,211,209,0.45)', 1.2);
+  // Moss cap on top edge.
+  rrect(g, px + 3, py + 2, C - 6, 5, 2.5, '#22c55e');
   g.fillStyle = 'rgba(255,255,255,0.22)';
   g.beginPath();
-  g.moveTo(px + 5, py + 5);
-  g.lineTo(px + 11, py + 4);
-  g.lineTo(px + 6, py + 10);
+  g.moveTo(px + 5, py + 8);
+  g.lineTo(px + 10, py + 7);
+  g.lineTo(px + 6, py + 12);
   g.closePath();
   g.fill();
 }
@@ -153,28 +205,41 @@ function drawSnake(g: CanvasRenderingContext2D, sim: SnakeRushSim, ui: Ui, now: 
   }
   const dead = sim.dead;
   const flash = dead && Math.floor((now - ui.deadAt) / 120) % 2 === 0;
+  const eatT = Math.max(0, 1 - (now - ui.eatAt) / 340);
   g.save();
   g.lineCap = 'round';
   g.lineJoin = 'round';
-  // glow pass
-  g.shadowColor = dead ? '#f43f5e' : '#2dd4bf';
-  g.shadowBlur = 16;
-  g.strokeStyle = dead ? '#9f1239' : '#0f766e';
+  // Soft ground contact shadow.
+  g.strokeStyle = 'rgba(0,0,0,0.34)';
   g.lineWidth = 17;
+  g.beginPath();
+  pts.forEach((p, i) => (i === 0 ? g.moveTo(p.x + 2, p.y + 4) : g.lineTo(p.x + 2, p.y + 4)));
+  g.stroke();
+
+  // Outer silhouette pass.
+  g.shadowColor = dead ? '#f43f5e' : '#10b981';
+  g.shadowBlur = 12;
+  g.strokeStyle = dead ? '#9f1239' : '#065f46';
+  g.lineWidth = 17 + eatT * 3;
   g.beginPath();
   pts.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
   g.stroke();
   g.shadowBlur = 0;
-  // body gradient, tail to head
+  // Body gradient, tail to head.
   for (let i = n - 1; i > 0; i -= 1) {
     const k = i / Math.max(1, n - 1);
-    const hue = dead ? (flash ? 350 : 0) : 168 - k * 40 + Math.sin(now / 400 + i * 0.5) * 6;
-    g.strokeStyle = `hsl(${hue}, 85%, ${58 - k * 16}%)`;
-    g.lineWidth = 15 - k * 5;
+    const hue = dead ? (flash ? 350 : 0) : 148 - k * 34 + Math.sin(now / 400 + i * 0.5) * 6;
+    g.strokeStyle = `hsl(${hue}, 82%, ${54 - k * 16}%)`;
+    const bulge = i <= 2 && eatT > 0 ? eatT * 3.5 : 0;
+    g.lineWidth = 15 - k * 5 + bulge;
     g.beginPath();
     g.moveTo(pts[i]!.x, pts[i]!.y);
     g.lineTo(pts[i - 1]!.x, pts[i - 1]!.y);
     g.stroke();
+    // Subtle scale dot along body segments.
+    if (i % 2 === 1 && !dead) {
+      circle(g, pts[i]!.x, pts[i]!.y, 2.2, 'rgba(253, 224, 71, 0.35)');
+    }
   }
   // sheen stripe
   g.strokeStyle = 'rgba(255,255,255,0.22)';
@@ -229,12 +294,13 @@ const client: TickClientGame<SnakeRushConfig, SnakeRushSim, Ui> = {
     swiped: false,
     banner: { text: 'GO!', at: -1 },
     deadAt: 0,
+    eatAt: -1000,
     motes: Array.from({ length: 14 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       r: 30 + Math.random() * 70,
       speed: 4 + Math.random() * 10,
-      hue: [190, 270, 320][Math.floor(Math.random() * 3)]!,
+      hue: [110, 145, 50][Math.floor(Math.random() * 3)]!,
     })),
   }),
   pointerDown: (_s, p, ui) => {
@@ -275,43 +341,46 @@ const client: TickClientGame<SnakeRushConfig, SnakeRushSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = cx(fx.x ?? 0);
     const y = cy(fx.y ?? 0);
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'eat':
+        ui.eatAt = performance.now();
         api.burst(x, y, '#fb7185', 12, 150);
         api.pop(x, y - 12, `+${fx.v}`, '#fecdd3', 17);
         if (fx.text) api.pop(x, y - 32, `COMBO ${fx.text}`, '#5eead4', 14);
-        api.sfx(fx.text ? 'good' : 'pop');
+        api.gameSfx?.('fruitEat', { pan, step: fx.text ? 3 : 0 });
         break;
       case 'gold':
+        ui.eatAt = performance.now();
         api.burst(x, y, '#facc15', 22, 220);
         api.burst(x, y, '#fef08a', 10, 120);
         api.pop(x, y - 14, `+${fx.v}`, '#fde047', 22);
-        api.sfx('great');
+        api.gameSfx?.('goldenFruit', { pan });
         api.shake(3);
         break;
       case 'goldSpawn':
         api.burst(x, y, '#fde047', 10, 90);
-        api.sfx('select');
+        api.gameSfx?.('goldenFruit', { pan, volumeScale: 0.7 });
         break;
       case 'goldGone':
         api.burst(x, y, '#94a3b8', 8, 70);
         break;
       case 'rock':
         api.burst(x, y, '#a78bfa', 10, 110);
-        api.sfx('drop');
+        api.gameSfx?.('snakeBump', { pan, volumeScale: 0.7 });
         break;
       case 'level':
         ui.banner = { text: `LEVEL ${fx.v}`, at: performance.now() };
-        api.sfx('level');
+        api.gameSfx?.('goldenFruit', { pitchShift: 1.15 });
         break;
       case 'turn':
-        api.sfx('tick');
+        api.gameSfx?.('snakeTurn', { pan });
         break;
       case 'die':
         ui.deadAt = performance.now();
         api.burst(x, y, '#f43f5e', 26, 240);
         api.shake(10);
-        api.sfx('lose');
+        api.gameSfx?.('snakeBump', { pan });
         break;
       default:
         break;

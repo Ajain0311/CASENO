@@ -30,7 +30,7 @@ function Chip({
         aria-pressed={pressed}
         onClick={onClick}
         className={cn(
-          'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap',
+          'relative inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium whitespace-nowrap',
           'transition-colors duration-[var(--motion-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric-hover)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]',
           pressed
             ? 'border-transparent bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] shadow-[var(--shadow-sm)]'

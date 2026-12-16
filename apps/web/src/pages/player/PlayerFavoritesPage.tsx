@@ -53,7 +53,7 @@ export function PlayerFavoritesPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+          <h1 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
             <Heart className="h-6 w-6 fill-current text-[var(--status-danger)]" aria-hidden="true" />
             Favourites
           </h1>

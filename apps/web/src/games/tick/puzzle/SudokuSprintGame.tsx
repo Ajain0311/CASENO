@@ -7,7 +7,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { label, rrect, vgrad } from '../fx';
+import { bevelRect, label, rrect, vgrad } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -92,30 +92,30 @@ const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
     if (fx.kind === 'place' && fx.x !== undefined) {
       ui.placedAt.set(fx.x, t);
       api.burst(cx(fx.x), cy(fx.x), '#67e8f9', 6, 90);
-      api.sfx('select');
+      api.gameSfx?.('pencilWrite', { pan: (cx(fx.x) / W) * 2 - 1 });
     } else if (fx.kind === 'wrong' && fx.x !== undefined) {
       ui.flashes.push({ cell: fx.x, digit: fx.v ?? 0, t });
-      api.sfx('bad');
+      api.gameSfx?.('wrongEntry', { pan: (cx(fx.x) / W) * 2 - 1 });
       api.shake(5);
     } else if (fx.kind === 'unit' && fx.x !== undefined) {
       ui.units.push({ u: fx.x, t });
       const at = fx.y ?? 40;
       api.pop(cx(at), cy(at) - 18, `+${fx.v}`, '#fde68a', 18);
-      api.sfx('good');
+      api.gameSfx?.('houseClear');
     } else if (fx.kind === 'solved') {
       api.pop(W / 2, BY + BS / 2 - 40, fx.text === 'flawless' ? 'FLAWLESS!' : 'SOLVED!', '#86efac', 34);
       api.burst(W / 2, BY + BS / 2, '#a5b4fc', 40, 260);
       api.burst(W / 2, BY + BS / 2, '#fde68a', 30, 200);
-      api.sfx('win');
+      api.gameSfx?.('houseClear', { pitchShift: 1.2 });
     } else if (fx.kind === 'failed') {
-      api.sfx('lose');
+      api.gameSfx?.('wrongEntry');
       api.shake(8);
     } else if (fx.kind === 'board') {
       ui.boardAt = t;
       ui.placedAt.clear();
       ui.flashes.length = 0;
       ui.units.length = 0;
-      if (sim.board > 1) api.sfx('level');
+      if (sim.board > 1) api.gameSfx?.('cellSelect');
     }
   },
   draw: (g, sim, ui, t, cfg) => {
@@ -129,7 +129,11 @@ const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
       if (used) label(g, '×', x, 32, 16, '#fff1f2', 'center', 900);
     }
 
-    rrect(g, BX - 8, BY - 8, BS + 16, BS + 16, 16, '#100e26', 'rgba(165,180,252,0.35)', 2);
+    bevelRect(g, BX - 8, BY - 8, BS + 16, BS + 16, 16, '#100e26', 'rgba(165,180,252,0.42)', 2);
+    // Completion progress bar
+    const filledCount = sim.grid.filter((v) => v > 0).length;
+    rrect(g, BX, BY - 16, BS, 4, 2, 'rgba(148,163,184,0.18)');
+    rrect(g, BX, BY - 16, Math.max(4, (BS * filledCount) / 81), 4, 2, '#67e8f9');
     const sel = ui.sel;
     const selR = Math.floor(sel / 9);
     const selC = sel % 9;
@@ -144,7 +148,8 @@ const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
       const x = BX + c * CELL;
       const y = BY + r * CELL;
       const v = sim.grid[i]!;
-      let fill = sim.given[i] ? '#1f1b45' : '#141231';
+      const boxTint = ((Math.floor(r / 3) + Math.floor(c / 3)) & 1) === 0;
+      let fill = sim.given[i] ? (boxTint ? '#221e4d' : '#1b173d') : (boxTint ? '#171538' : '#12102b');
       if (r === selR || c === selC || b === selB) fill = '#272264';
       if (selV && v === selV) fill = '#3730a3';
       g.fillStyle = fill;
@@ -212,7 +217,7 @@ const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
       const grd = g.createLinearGradient(0, PAD_Y, 0, PAD_Y + PAD_H);
       grd.addColorStop(0, done ? '#1e1b3a' : pressed ? '#6366f1' : '#3b3594');
       grd.addColorStop(1, done ? '#141231' : pressed ? '#4338ca' : '#221d5c');
-      rrect(g, x, PAD_Y + (pressed ? 2 : 0), CELL - 6, PAD_H, 10, grd, selOpen && !done ? 'rgba(165,180,252,0.55)' : 'rgba(148,163,184,0.2)', 1.5);
+      bevelRect(g, x, PAD_Y + (pressed ? 2 : 0), CELL - 6, PAD_H, 10, grd, selOpen && !done ? 'rgba(165,180,252,0.65)' : 'rgba(148,163,184,0.22)', 1.5);
       label(g, String(d), x + (CELL - 6) / 2, PAD_Y + 26 + (pressed ? 2 : 0), 26, done ? 'rgba(148,163,184,0.35)' : '#eef2ff', 'center', 800);
       label(g, done ? '✓' : String(9 - (counts[d] ?? 0)), x + (CELL - 6) / 2, PAD_Y + 49, 11, done ? '#86efac' : 'rgba(199,210,254,0.6)', 'center', 700);
     }

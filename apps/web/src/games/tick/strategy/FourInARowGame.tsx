@@ -41,15 +41,23 @@ const cx = (c: number) => BX + c * CELL + CELL / 2;
 const cy = (r: number) => BY + r * CELL + CELL / 2;
 
 function disc(g: CanvasRenderingContext2D, x: number, y: number, side: number, alpha = 1): void {
+  g.save();
   g.globalAlpha = alpha;
   if (side === FOUR_ROW_YOU) {
-    circle(g, x, y, R, gloss(g, x, y, R, '#fff3b0', '#d97706'), '#92400e', 2);
-    circle(g, x, y, R * 0.62, undefined, 'rgba(146,64,14,0.45)', 2);
+    circle(g, x, y, R, gloss(g, x, y, R, '#fff6c2', '#d97706'), '#92400e', 2);
+    circle(g, x, y, R * 0.66, undefined, 'rgba(146,64,14,0.48)', 2);
+    circle(g, x, y, R * 0.36, undefined, 'rgba(255,251,235,0.35)', 1.2);
   } else {
-    circle(g, x, y, R, gloss(g, x, y, R, '#fbcfe8', '#be185d'), '#831843', 2);
-    circle(g, x, y, R * 0.62, undefined, 'rgba(131,24,67,0.45)', 2);
+    circle(g, x, y, R, gloss(g, x, y, R, '#fecdd3', '#be123c'), '#881337', 2);
+    circle(g, x, y, R * 0.66, undefined, 'rgba(136,19,55,0.5)', 2);
+    circle(g, x, y, R * 0.36, undefined, 'rgba(255,228,230,0.3)', 1.2);
   }
-  g.globalAlpha = 1;
+  g.strokeStyle = 'rgba(255,255,255,0.42)';
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.arc(x, y, R * 0.82, Math.PI * 1.1, Math.PI * 1.6);
+  g.stroke();
+  g.restore();
 }
 
 let frameCache: { canvas: HTMLCanvasElement } | null = null;
@@ -144,9 +152,10 @@ const client: TickClientGame<FourInARowConfig, FourInARowSim, Ui> = {
     const cell = fx.x ?? -1;
     const x = cell >= 0 ? cx(cell % FOUR_ROW_COLS) : W / 2;
     const y = cell >= 0 ? cy(Math.floor(cell / FOUR_ROW_COLS)) : H / 2;
-    if (fx.kind === 'drop') api.sfx(fx.v === FOUR_ROW_YOU ? 'drop' : 'tap');
+    const pan = (x / W) * 2 - 1;
+    if (fx.kind === 'drop') api.gameSfx?.(fx.v === FOUR_ROW_YOU ? 'discClack' : 'turnShift', { pan });
     else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('connectFour');
       api.burst(x, y, '#fbbf24', 26, 220);
       api.pop(x, y - 30, `+${fx.v}`, '#fde68a', 26);
     } else if (fx.kind === 'loss') {
@@ -154,9 +163,9 @@ const client: TickClientGame<FourInARowConfig, FourInARowSim, Ui> = {
       api.shake(6);
       if ((fx.v ?? 0) > 0) api.pop(W / 2, BY - 10, `+${fx.v}`, '#f9a8d4', 18);
     } else if (fx.kind === 'draw') {
-      api.sfx('good');
+      api.gameSfx?.('discClack', { pitchShift: 0.9 });
       api.pop(W / 2, BY - 10, `+${fx.v}`, '#a5b4fc', 22);
-    } else if (fx.kind === 'newgame') api.sfx('whoosh');
+    } else if (fx.kind === 'newgame') api.gameSfx?.('discRelease');
   },
   draw: (g, sim, ui, now) => {
     backdrop(g, W, H, '#14164a', '#070818', 'rgba(99,102,241,0.18)');
@@ -216,8 +225,10 @@ const client: TickClientGame<FourInARowConfig, FourInARowSim, Ui> = {
       }
     }
 
-    // stand
-    rrect(g, BX - 24, BY + BH + 12, BW + 48, 14, 7, '#1b1d5e', 'rgba(165,180,252,0.35)', 1);
+    // decorative board supports & tournament pedestal
+    rrect(g, BX - 18, BY + BH - 4, 14, 24, 4, '#242878', 'rgba(165,180,252,0.45)', 1.2);
+    rrect(g, BX + BW + 4, BY + BH - 4, 14, 24, 4, '#242878', 'rgba(165,180,252,0.45)', 1.2);
+    rrect(g, BX - 28, BY + BH + 12, BW + 56, 16, 8, '#1b1d5e', 'rgba(165,180,252,0.45)', 1.5);
 
     // result
     if (sim.phase === 'result') {

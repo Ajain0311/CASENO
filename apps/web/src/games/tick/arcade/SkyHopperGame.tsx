@@ -169,6 +169,14 @@ function drawPuff(g: CanvasRenderingContext2D, sim: SkyHopperSim, ui: Ui, now: n
   const tilt = sim.dead ? Math.min(1.6, (now - ui.deadAt) / 300) : Math.max(-0.45, Math.min(1.1, sim.vy / 560));
   const flapPhase = Math.max(0, 1 - (now - ui.flapAt) / 220);
   g.save();
+  // Wing sparkle trail behind flying character
+  if (sim.started && !sim.dead) {
+    for (let i = 1; i <= 4; i += 1) {
+      const tx = SKY_HOPPER_X - i * 11;
+      const ty = y + Math.sin(now / 90 + i) * 3;
+      circle(g, tx, ty, 3.2 - i * 0.5, 'rgba(251, 207, 232, 0.45)');
+    }
+  }
   g.translate(SKY_HOPPER_X, y);
   g.rotate(tilt);
   const r = SKY_HOPPER_R + 2;
@@ -281,37 +289,38 @@ const client: TickClientGame<SkyHopperConfig, SkyHopperSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 0;
     const y = fx.y ?? 0;
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'flap':
         ui.flapAt = performance.now();
         api.burst(x - 10, y + 8, 'rgba(255,255,255,0.8)', 4, 60);
-        api.sfx('whoosh');
+        api.gameSfx?.('wingFlap', { pan });
         break;
       case 'coin':
         api.burst(x, y, '#facc15', 14, 160);
         api.pop(x, y - 16, `+${fx.v}`, '#fde047', 18);
-        api.sfx('coin');
+        api.gameSfx?.('perfectClear', { pan });
         break;
       case 'pass':
         if (fx.text === 'perfect') {
           api.pop(x + 10, y - 26, `PERFECT +${fx.v}`, '#a7f3d0', 15);
           api.burst(x, y, '#6ee7b7', 8, 120);
-          api.sfx('good');
+          api.gameSfx?.('perfectClear', { pan });
         } else {
           api.pop(x + 10, y - 26, `+${fx.v}`, '#f8fafc', 15);
-          api.sfx('tick');
+          api.gameSfx?.('gatePass', { pan });
         }
         break;
       case 'level':
         ui.banner = { text: `STAGE ${fx.v}`, at: performance.now() };
-        api.sfx('level');
+        api.gameSfx?.('perfectClear', { pitchShift: 1.15 });
         break;
       case 'crash':
         ui.deadAt = performance.now();
         api.burst(x, y, '#f472b6', 26, 240);
         api.burst(x, y, '#ffffff', 12, 160);
         api.shake(10);
-        api.sfx('lose');
+        api.gameSfx?.('cloudBump', { pan });
         break;
       default:
         break;

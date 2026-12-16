@@ -39,7 +39,7 @@ export function PlayerNotificationsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">
             Notification Center
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">

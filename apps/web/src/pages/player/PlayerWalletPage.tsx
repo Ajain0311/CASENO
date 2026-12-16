@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Coins, Eye, RotateCcw } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { VirtualCoinIcon } from '@/components/gaming/CasenoGamingComponents';
 import { Link } from 'react-router-dom';
 import type { ListCoinTransactionsQuery } from '@caseno/validation';
 import { TransactionDetailModal } from '@/components/coins/TransactionDetailModal';
@@ -30,6 +31,7 @@ import {
   usePlayerWalletOverviewQuery,
 } from '@/hooks/useCoins';
 import { ApiClientError } from '@/services/api-client';
+import { useBalanceVisibility } from '@/lib/balance-visibility';
 import { formatCoinAmount } from '@/services/coins.service';
 
 export function PlayerWalletPage() {
@@ -45,6 +47,7 @@ export function PlayerWalletPage() {
   const walletQuery = usePlayerWalletOverviewQuery();
   const txQuery = usePlayerTransactionsQuery(txFilters);
   const txDetailQuery = usePlayerTxDetailQuery(selectedTxId);
+  const [hideBalance, setHideBalance] = useBalanceVisibility();
 
   const symbol = walletQuery.data?.policy.coinSymbol ?? 'VC';
 
@@ -63,14 +66,24 @@ export function PlayerWalletPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">
             My Virtual Coin Wallet
           </h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            Server-authoritative read-only balance and complete ledger history.
+            Your virtual coin balance and complete transaction history.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setHideBalance(!hideBalance)}
+            aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+          >
+            {hideBalance ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            {hideBalance ? 'Show Balance' : 'Hide Balance'}
+          </Button>
           <Button asChild size="sm">
             <Link to="/player/coin-returns/new">
               <RotateCcw className="h-3.5 w-3.5" />
@@ -101,11 +114,11 @@ export function PlayerWalletPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardDescription className="flex items-center gap-1.5">
-                  <Coins className="h-4 w-4 text-[var(--accent-player)]" />
+                  <VirtualCoinIcon className="h-5 w-5" />
                   Available {walletQuery.data.policy.coinDisplayName}
                 </CardDescription>
-                <CardTitle className="font-mono text-2xl">
-                  {formatCoinAmount(walletQuery.data.wallet.availableBalance)} {symbol}
+                <CardTitle className="font-mono text-2xl tabular-nums">
+                  {hideBalance ? '••••••' : `${formatCoinAmount(walletQuery.data.wallet.availableBalance)} ${symbol}`}
                 </CardTitle>
               </CardHeader>
               <CardContent className="text-xs text-[var(--text-secondary)]">
@@ -118,11 +131,16 @@ export function PlayerWalletPage() {
                 <CardHeader className="pb-2">
                   <CardDescription>Reserved in Pending Returns</CardDescription>
                   <CardTitle className="font-mono text-2xl">
-                    {formatCoinAmount(walletQuery.data.wallet.reservedBalance)} {symbol}
+                    {hideBalance
+                      ? '••••••'
+                      : `${formatCoinAmount(walletQuery.data.wallet.reservedBalance)} ${symbol}`}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-xs text-[var(--text-secondary)]">
-                  Total posted: {formatCoinAmount(walletQuery.data.wallet.balance)} {symbol}
+                  Total posted:{' '}
+                  {hideBalance
+                    ? '••••••'
+                    : `${formatCoinAmount(walletQuery.data.wallet.balance)} ${symbol}`}
                 </CardContent>
               </Card>
             )}

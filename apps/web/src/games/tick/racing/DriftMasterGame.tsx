@@ -49,7 +49,21 @@ function drawCar(g: CanvasRenderingContext2D, x: number, y: number, ang: number,
   g.save();
   g.translate(x, y);
   g.rotate(ang);
-  rrect(g, -14 + 2, -9 + 3, 30, 18, 5, 'rgba(0,0,0,0.35)');
+  // Headlight beams
+  for (const hy of [-6, 6]) {
+    const hg = g.createLinearGradient(14, hy, 78, hy);
+    hg.addColorStop(0, 'rgba(254, 249, 195, 0.34)');
+    hg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    g.fillStyle = hg;
+    g.beginPath();
+    g.moveTo(14, hy - 2);
+    g.lineTo(78, hy - 14);
+    g.lineTo(78, hy + 14);
+    g.lineTo(14, hy + 2);
+    g.closePath();
+    g.fill();
+  }
+  rrect(g, -14 + 2, -9 + 3, 30, 18, 5, 'rgba(0,0,0,0.45)');
   g.fillStyle = '#0b0f17';
   for (const [wx, wy] of [[-9, -10], [-9, 7], [7, -10], [7, 7]] as const) g.fillRect(wx, wy, 7, 3);
   const grd = g.createLinearGradient(0, -9, 0, 9);
@@ -59,7 +73,11 @@ function drawCar(g: CanvasRenderingContext2D, x: number, y: number, ang: number,
   rrect(g, -15, -9, 30, 18, 5, grd, '#713f12', 1.2);
   g.fillStyle = '#1d4ed8';
   g.fillRect(-15, -2, 30, 4);
+  // Carbon rear wing + windshield reflection
+  rrect(g, -17, -9, 3, 18, 1, '#0f172a', '#38bdf8', 0.8);
   rrect(g, -3, -7, 9, 14, 3, '#0f172a');
+  g.fillStyle = 'rgba(186, 230, 253, 0.55)';
+  g.fillRect(3, -5, 2, 10);
   rrect(g, -12, -6, 6, 12, 2, '#1e293b');
   g.fillStyle = '#fef9c3';
   g.fillRect(13, -7, 2, 4);
@@ -99,27 +117,32 @@ const client: TickClientGame<DriftMasterConfig, DriftMasterSim, Ui> = {
     { label: 'Best lap', value: sim.bestLapMs ? `${(sim.bestLapMs / 1000).toFixed(1)}s` : '--' },
     { label: 'Best drift', value: sim.bestChain, tone: 'good' },
   ],
+  audioParams: (sim) => ({
+    speed: Math.min(1, Math.hypot(sim.vx, sim.vy) / 280),
+    intensity: 0.72,
+  }),
   onFx: (fx, api, _sim, ui) => {
     const sx = (fx.x ?? 0) - ui.camX + V.w / 2;
     const sy = (fx.y ?? 0) - ui.camY + V.h / 2;
+    const pan = Math.max(-1, Math.min(1, (sx / V.w) * 2 - 1));
     switch (fx.kind) {
       case 'driftStart':
-        api.sfx('whoosh');
+        api.gameSfx?.('tireScreech', { pan });
         break;
       case 'drift':
-        api.sfx((fx.v ?? 0) >= 150 ? 'great' : 'good');
+        api.gameSfx?.('driftCombo', { pan, step: (fx.v ?? 0) >= 150 ? 4 : 0 });
         api.pop(sx, sy - 30, `DRIFT +${fx.v}`, (fx.v ?? 0) >= 150 ? '#fb923c' : '#fde68a', (fx.v ?? 0) >= 150 ? 22 : 18);
         break;
       case 'lost':
         api.pop(sx, sy - 40, `CHAIN LOST (${fx.v})`, '#fca5a5', 16);
         break;
       case 'bump':
-        api.sfx('hit');
+        api.gameSfx?.('barrierScrape', { pan });
         api.shake(7);
         api.burst(sx, sy, '#e5e7eb', 10, 150);
         break;
       case 'lap':
-        api.sfx('level');
+        api.gameSfx?.('apexBoost');
         api.pop(V.w / 2, 120, `${fx.text ?? 'LAP'} +${fx.v}`, '#a7f3d0', 24);
         api.burst(sx, sy, '#22c55e', 20, 200);
         break;
@@ -136,13 +159,13 @@ const client: TickClientGame<DriftMasterConfig, DriftMasterSim, Ui> = {
     ui.camX += (tx - ui.camX) * Math.min(1, dt * 6);
     ui.camY += (ty - ui.camY) * Math.min(1, dt * 6);
 
-    // Grass with a scrolling checker.
-    g.fillStyle = '#166534';
+    // Nighttime dark-grid backdrop
+    g.fillStyle = '#091122';
     g.fillRect(0, 0, V.w, V.h);
     const tile = 64;
     const wx0 = Math.floor((ui.camX - V.w / 2) / tile);
     const wy0 = Math.floor((ui.camY - V.h / 2) / tile);
-    g.fillStyle = '#15803d';
+    g.fillStyle = '#0d172d';
     for (let iy = wy0; iy <= wy0 + V.h / tile + 1; iy += 1) {
       for (let ix = wx0; ix <= wx0 + V.w / tile + 1; ix += 1) {
         if (((ix + iy) & 1) === 0) g.fillRect(ix * tile - ui.camX + V.w / 2, iy * tile - ui.camY + V.h / 2, tile, tile);
@@ -153,19 +176,19 @@ const client: TickClientGame<DriftMasterConfig, DriftMasterSim, Ui> = {
     g.translate(V.w / 2 - ui.camX, V.h / 2 - ui.camY);
     g.lineJoin = 'round';
     g.lineCap = 'round';
-    // Kerbs, run-off, asphalt, racing line.
+    // Neon outer barrier glow + kerbs + dark asphalt
     trackPath(g, sim);
-    g.strokeStyle = '#d6d3d1';
-    g.lineWidth = sim.halfW * 2 + 40;
+    g.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    g.lineWidth = sim.halfW * 2 + 44;
     g.stroke();
-    g.strokeStyle = '#f8fafc';
-    g.lineWidth = sim.halfW * 2 + 14;
+    g.strokeStyle = '#38bdf8';
+    g.lineWidth = sim.halfW * 2 + 16;
     g.stroke();
     g.setLineDash([18, 18]);
-    g.strokeStyle = '#dc2626';
+    g.strokeStyle = '#f43f5e';
     g.stroke();
     g.setLineDash([]);
-    g.strokeStyle = '#374151';
+    g.strokeStyle = '#1e293b';
     g.lineWidth = sim.halfW * 2;
     g.stroke();
     const onLine = sim.off < sim.halfW * 0.4;

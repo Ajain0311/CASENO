@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { ArrowUpRight, Coins, Eye, Plus } from 'lucide-react';
+import { ArrowUpRight, Eye, Plus } from 'lucide-react';
+import { VirtualCoinIcon } from '@/components/gaming/CasenoGamingComponents';
+import { useBalanceVisibility } from '@/lib/balance-visibility';
 import { Link } from 'react-router-dom';
 import type { ListCoinReturnsQuery } from '@caseno/validation';
 import { ReturnStatusBadge } from '@/components/coin-returns/ReturnStatusBadge';
@@ -40,13 +42,14 @@ export function PlayerCoinReturnsPage() {
 
   const overviewQuery = usePlayerCoinReturnOverviewQuery();
   const listQuery = usePlayerCoinReturnsQuery(filters);
+  const [balanceHidden] = useBalanceVisibility();
   const symbol = overviewQuery.data?.policy.coinSymbol ?? 'VC';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">My Coin Return Requests</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight">My Coin Return Requests</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             Return non-monetary virtual coins to your verified administrator.
           </p>
@@ -76,15 +79,15 @@ export function PlayerCoinReturnsPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardDescription className="flex items-center gap-1.5">
-                <Coins className="h-3.5 w-3.5 text-[var(--accent-player)]" />
+                <VirtualCoinIcon className="h-4 w-4" />
                 Available Balance
               </CardDescription>
-              <CardTitle className="font-mono text-2xl">
-                {formatCoinAmount(overviewQuery.data.wallet.availableBalance)} {symbol}
+              <CardTitle className="font-mono text-2xl tabular-nums">
+                {balanceHidden ? '••••••' : `${formatCoinAmount(overviewQuery.data.wallet.availableBalance)} ${symbol}`}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-[var(--text-secondary)]">
-              Total posted: {formatCoinAmount(overviewQuery.data.wallet.balance)} {symbol}
+              Total posted: {balanceHidden ? '••••••' : `${formatCoinAmount(overviewQuery.data.wallet.balance)} ${symbol}`}
             </CardContent>
           </Card>
 
@@ -92,7 +95,9 @@ export function PlayerCoinReturnsPage() {
             <CardHeader className="pb-2">
               <CardDescription>Reserved in Pending Returns</CardDescription>
               <CardTitle className="font-mono text-2xl">
-                {formatCoinAmount(overviewQuery.data.wallet.reservedBalance)} {symbol}
+                {balanceHidden
+                  ? '••••••'
+                  : `${formatCoinAmount(overviewQuery.data.wallet.reservedBalance)} ${symbol}`}
               </CardTitle>
             </CardHeader>
             <CardContent className="text-xs text-[var(--text-secondary)]">

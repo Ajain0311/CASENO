@@ -57,7 +57,10 @@ export class NovaRaidScene extends Phaser.Scene {
   private completed = false;
 
   private ship!: Phaser.GameObjects.Image;
+  private exhaust!: Phaser.GameObjects.Ellipse;
   private shieldRing!: Phaser.GameObjects.Arc;
+  private prevShipY = NOVA_HEIGHT / 2;
+  private envTimeSec = 0;
   private stars: Array<{ obj: Phaser.GameObjects.Rectangle; speed: number }> = [];
   private enemyVis = new Map<number, Phaser.GameObjects.Image>();
   private bulletVis = new Map<number, Phaser.GameObjects.Image>();
@@ -89,6 +92,23 @@ export class NovaRaidScene extends Phaser.Scene {
   create(): void {
     registerNovaTextures(this);
     this.add.rectangle(NOVA_WIDTH / 2, NOVA_HEIGHT / 2, NOVA_WIDTH, NOVA_HEIGHT, 0x050816).setDepth(0);
+    // Procedural nebula clouds + distant ringed planet + orbital station silhouette
+    const bg = this.add.graphics().setDepth(0.5);
+    bg.fillStyle(0x4c1d95, 0.22);
+    bg.fillEllipse(NOVA_WIDTH * 0.28, NOVA_HEIGHT * 0.35, 360, 210);
+    bg.fillStyle(0x0369a1, 0.18);
+    bg.fillEllipse(NOVA_WIDTH * 0.72, NOVA_HEIGHT * 0.65, 420, 240);
+    bg.fillStyle(0x1e1b4b, 0.45);
+    bg.fillCircle(NOVA_WIDTH * 0.8, NOVA_HEIGHT * 0.24, 58);
+    bg.lineStyle(2, 0x38bdf8, 0.35);
+    bg.strokeCircle(NOVA_WIDTH * 0.8, NOVA_HEIGHT * 0.24, 59);
+    bg.lineStyle(4, 0xa855f7, 0.28);
+    bg.strokeEllipse(NOVA_WIDTH * 0.8, NOVA_HEIGHT * 0.24, 155, 34);
+    // Distant orbital structure silhouette
+    bg.fillStyle(0x0f172a, 0.7);
+    bg.fillRect(NOVA_WIDTH * 0.14, NOVA_HEIGHT * 0.72, 62, 10);
+    bg.fillRect(NOVA_WIDTH * 0.14 + 26, NOVA_HEIGHT * 0.72 - 14, 10, 38);
+
     for (let i = 0; i < 70; i += 1) {
       const layer = i % 3;
       const size = layer === 0 ? 1 : layer === 1 ? 2 : 3;
@@ -104,6 +124,9 @@ export class NovaRaidScene extends Phaser.Scene {
         .setDepth(1);
       this.stars.push({ obj: rect, speed: 30 + layer * 55 });
     }
+    this.exhaust = this.add
+      .ellipse(NOVA_SHIP_X - 28, NOVA_HEIGHT / 2, 22, 9, 0x38bdf8, 0.85)
+      .setDepth(19);
     this.ship = this.add.image(NOVA_SHIP_X, NOVA_HEIGHT / 2, 'nova-ship').setDepth(20);
     this.shieldRing = this.add
       .circle(NOVA_SHIP_X, NOVA_HEIGHT / 2, 30, 0x38bdf8, 0.12)
@@ -224,9 +247,17 @@ export class NovaRaidScene extends Phaser.Scene {
 
   private syncVisuals(): void {
     const sim = this.sim;
+    const dy = sim.shipY - this.prevShipY;
+    this.prevShipY = sim.shipY;
     this.ship.setPosition(NOVA_SHIP_X, sim.shipY);
+    this.ship.setRotation(Phaser.Math.Clamp(dy * 0.035, -0.22, 0.22));
     this.ship.setAlpha(sim.invulnerable && Math.floor(sim.elapsedMs / 90) % 2 === 0 ? 0.35 : 1);
-    this.shieldRing.setPosition(NOVA_SHIP_X + 4, sim.shipY).setVisible(sim.shieldActive);
+    const flicker = 0.85 + Math.sin(this.envTimeSec * 28) * 0.22;
+    this.exhaust.setPosition(NOVA_SHIP_X - 28, sim.shipY).setScale(flicker, 1);
+    this.shieldRing
+      .setPosition(NOVA_SHIP_X + 4, sim.shipY)
+      .setScale(1 + Math.sin(this.envTimeSec * 6) * 0.05)
+      .setVisible(sim.shieldActive);
 
     const seenE = new Set<number>();
     for (const e of sim.enemies) {
@@ -287,6 +318,7 @@ export class NovaRaidScene extends Phaser.Scene {
   override update(_t: number, deltaMs: number): void {
     if (this.pausedState || this.completed) return;
     const dt = Math.min(0.05, deltaMs / 1000);
+    this.envTimeSec += dt;
     for (const s of this.stars) {
       s.obj.x -= s.speed * dt;
       if (s.obj.x < -4) {

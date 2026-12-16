@@ -8,6 +8,16 @@ import {
   type TickSim,
 } from '@caseno/shared/gaming';
 import { Timer } from 'lucide-react';
+import { ambientManager } from '../audio/AmbientManager';
+import { playGameSound } from '../audio/GameSoundBank';
+import { useGameAudio } from '../audio/useGameAudio';
+import {
+  AdaptiveQualityMonitor,
+  resolveEffectiveDpr,
+  resolveEffectiveTargetFps,
+} from '../graphics/AdaptiveQuality';
+import { getGraphicsPreferences } from '../graphics/GraphicsPreferences';
+import { hapticEngine } from '../haptics/HapticEngine';
 import type { GameEngineProps } from '../core/types';
 import type { TickClientGame, TickEmit, TickHudChip, TickInputTuple, TickPointer } from './client-types';
 import { FxLayer, playSfx, type FxApi } from './fx';
@@ -64,7 +74,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     () => sanitizeTickConfig<C>(meta, JSON.parse(snapshotKey) as Record<string, unknown>),
     [snapshotKey, meta],
   );
-  const target = resolveDefaultTargetScore(config);
+  const target = props.targetScore ?? resolveDefaultTargetScore(config);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
@@ -76,6 +86,12 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
   onScoreRef.current = onScoreChange;
   onCompleteRef.current = onComplete;
   const finishRef = useRef<(() => void) | null>(null);
+
+  useGameAudio(meta.id, {
+    paused,
+    muted,
+    musicAllowed: config.soundEffectsEnabled,
+  });
 
   const [hud, setHud] = useState<HudState>({ score: 0, timeLeft: config.sessionDurationSeconds, chips: [] });
 
@@ -96,7 +112,15 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     const volume = () => (config.soundEffectsEnabled && !mutedRef.current ? config.masterVolume : 0);
     const api: FxApi = {
       sfx: (name) => playSfx(name, volume()),
+      gameSfx: (eventId, opts) => {
+        const v = volume();
+        if (v > 0) playGameSound(meta.id, eventId, { ...opts, volumeScale: (opts?.volumeScale ?? 1) * v });
+      },
+      ambient: (params) => {
+        if (volume() > 0) ambientManager.updateParams(params);
+      },
       burst: (x, y, color, count, speed) => fxLayer.burst(x, y, color, count, speed),
+      ring: (x, y, color, maxR) => fxLayer.ring(x, y, color, maxR),
       pop: (x, y, text, color, size) => fxLayer.pop(x, y, text, color, size),
       shake: (n) => fxLayer.shake(n),
     };
@@ -127,6 +151,12 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     const drainFx = () => {
       if (sim.fx.length === 0) return;
       const list = sim.fx.splice(0, sim.fx.length);
+      for (const f of list) {
+        if (f.kind === 'hit') hapticEngine.trigger('game.ballImpact');
+        else if (f.kind === 'miss' || f.kind === 'bad') hapticEngine.trigger('game.collision');
+        else if (f.kind === 'milestone' || f.kind === 'clear') hapticEngine.trigger('game.levelComplete');
+        else if (f.kind === 'score' || f.kind === 'good') hapticEngine.trigger('game.pickup');
+      }
       if (game.onFx) for (const f of list) game.onFx(f, api, sim, ui);
     };
 
@@ -169,20 +199,61 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
         id: e.pointerId,
       };
     };
+    let activePointerId: number | null = null;
+    const clearActiveInputs = () => {
+      keys.clear();
+      hapticEngine.stopAll();
+      if (activePointerId !== null) {
+        try {
+          if (canvas.hasPointerCapture?.(activePointerId)) {
+            canvas.releasePointerCapture(activePointerId);
+          }
+        } catch {
+          // Ignore if already released
+        }
+        activePointerId = null;
+        game.pointerCancel?.(sim, ui);
+      }
+    };
     const onDown = (e: PointerEvent) => {
+      if (pausedRef.current || done) return;
       const p = toLogical(e);
       if (!p) return;
-      canvas.setPointerCapture?.(e.pointerId);
+      if (activePointerId !== null && activePointerId !== e.pointerId) return;
+      activePointerId = e.pointerId;
+      try {
+        canvas.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore capture failure on synthetic/unsupported pointers
+      }
       e.preventDefault();
       if (game.pointerDown) apply(game.pointerDown(sim, p, ui));
     };
     const onMove = (e: PointerEvent) => {
+      if (pausedRef.current || done) return;
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
       const p = toLogical(e);
       if (p && game.pointerMove) apply(game.pointerMove(sim, p, ui));
     };
     const onUp = (e: PointerEvent) => {
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      activePointerId = null;
+      try {
+        if (canvas.hasPointerCapture?.(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore
+      }
       const p = toLogical(e);
       if (p && game.pointerUp) apply(game.pointerUp(sim, p, ui));
+    };
+    const onCancel = (e: PointerEvent) => {
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      clearActiveInputs();
+    };
+    const onContextMenu = (e: Event) => {
+      e.preventDefault();
     };
     const capture = new Set(game.captureKeys ?? ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ']);
     const kd = (e: KeyboardEvent) => {
@@ -197,14 +268,20 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       keys.delete(e.key);
       if (game.keyUp) apply(game.keyUp(sim, e.key, ui));
     };
-    const blur = () => keys.clear();
+    const blur = () => clearActiveInputs();
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') clearActiveInputs();
+    };
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('pointercancel', onCancel);
+    canvas.addEventListener('lostpointercapture', onCancel);
+    canvas.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
     window.addEventListener('blur', blur);
+    document.addEventListener('visibilitychange', onVisibility);
 
     const stepOnce = () => {
       if (game.tick) apply(game.tick(sim, ui, keys));
@@ -218,10 +295,16 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (sim.over) finish();
     };
 
+    const qualityMonitor = new AdaptiveQualityMonitor();
+    let renderAcc = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const delta = Math.min(100, now - last);
       last = now;
+      const gfxPrefs = getGraphicsPreferences();
+      const tier = qualityMonitor.recordFrame(delta, gfxPrefs);
+      const targetFps = resolveEffectiveTargetFps(gfxPrefs);
+
       if (!pausedRef.current && !done) {
         acc += delta;
         while (acc >= TICK_STEP_MS && !done) {
@@ -232,27 +315,43 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
         if (hudTimer >= 120) {
           hudTimer = 0;
           emitHud();
+          if (game.audioParams && volume() > 0) {
+            ambientManager.updateParams(game.audioParams(sim, config));
+          }
         }
       }
+
+      if (typeof document !== 'undefined' && document.hidden) return;
+      renderAcc += delta;
+      if (targetFps === 30 && renderAcc < 32) return;
+      renderAcc = 0;
+
+      const activeDpr = resolveEffectiveDpr(tier);
       fxLayer.update(delta / 1000);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.setTransform(activeDpr, 0, 0, activeDpr, 0, 0);
       g.clearRect(0, 0, W, H);
-      if (fxLayer.shakeAmt > 0) g.translate((Math.random() - 0.5) * fxLayer.shakeAmt, (Math.random() - 0.5) * fxLayer.shakeAmt);
+      if (fxLayer.shakeAmt > 0 && tier !== 'low') {
+        g.translate((Math.random() - 0.5) * fxLayer.shakeAmt, (Math.random() - 0.5) * fxLayer.shakeAmt);
+      }
       game.draw(g, sim, ui, now, config);
-      fxLayer.draw(g);
+      if (tier !== 'low') fxLayer.draw(g);
     };
     raf = requestAnimationFrame(frame);
     emitHud();
 
     return () => {
       cancelAnimationFrame(raf);
+      clearActiveInputs();
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onUp);
+      canvas.removeEventListener('pointercancel', onCancel);
+      canvas.removeEventListener('lostpointercapture', onCancel);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('keydown', kd);
       window.removeEventListener('keyup', ku);
       window.removeEventListener('blur', blur);
+      document.removeEventListener('visibilitychange', onVisibility);
       finishRef.current = null;
     };
   }, [config, seed, game, target, reducedMotion, W, H, meta]);

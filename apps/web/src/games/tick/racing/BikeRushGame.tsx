@@ -124,6 +124,15 @@ function drawSky(g: CanvasRenderingContext2D, off: number): void {
     g.closePath();
     g.fill();
   }
+  // Distant urban skyline silhouettes
+  const co = off * 0.55;
+  const c0 = Math.floor(co / 48);
+  const cx0 = -(((co % 48) + 48) % 48);
+  g.fillStyle = 'rgba(15, 23, 42, 0.35)';
+  for (let k = 0; k <= SW / 48 + 2; k += 1) {
+    const bh = 14 + hash((c0 + k) * 11 + 7) * 32;
+    g.fillRect(cx0 + k * 48 + 4, HORIZON + 2 - bh, 38, bh);
+  }
 }
 
 function drawCarSprite(g: CanvasRenderingContext2D, x: number, y: number, s: number, kind: number): void {
@@ -154,17 +163,29 @@ function drawBike(g: CanvasRenderingContext2D, x: number, y: number, lean: numbe
   g.translate(x, y - lift);
   g.rotate(lean);
   if (blink) g.globalAlpha = 0.4;
-  // Rear wheel + body seen from behind.
-  rrect(g, -7, -26, 14, 28, 6, '#0b0f17');
+  // Rear wheel with animated tread + dual exhaust pipes
+  rrect(g, -7, -26, 14, 28, 6, '#0b0f17', '#334155', 1);
+  g.fillStyle = Math.floor(Date.now() / 60) % 2 === 0 ? '#475569' : '#1e293b';
+  g.fillRect(-4, -22, 8, 4);
+  g.fillRect(-4, -10, 8, 4);
+  rrect(g, -18, -28, 5, 16, 2, '#94a3b8');
+  rrect(g, 13, -28, 5, 16, 2, '#94a3b8');
+  // Contoured fairing + specular highlight
   rrect(g, -16, -52, 32, 26, 8, '#f97316', '#7c2d12', 1.5);
+  rrect(g, -12, -50, 24, 5, 3, 'rgba(255,255,255,0.28)');
   g.fillStyle = '#fde68a';
   g.fillRect(-12, -40, 24, 4);
   rrect(g, -5, -34, 10, 6, 2, '#ef4444');
-  // Rider.
+  // Handlebars
+  rrect(g, -24, -56, 48, 4, 2, '#334155');
+  // Rider with racing jacket & helmet visor reflection
   rrect(g, -13, -78, 26, 28, 10, '#1d4ed8', '#1e3a8a', 1.5);
+  g.fillStyle = '#60a5fa';
+  g.fillRect(-4, -76, 8, 22);
   circle(g, 0, -86, 11, '#f8fafc', '#334155', 1.5);
-  g.fillStyle = '#0f172a';
-  g.fillRect(-9, -90, 18, 6);
+  rrect(g, -9, -90, 18, 6, 2, '#0f172a');
+  g.fillStyle = 'rgba(186, 230, 253, 0.7)';
+  g.fillRect(-6, -89, 7, 2);
   g.strokeStyle = '#1e3a8a';
   g.lineWidth = 5;
   g.lineCap = 'round';
@@ -227,33 +248,35 @@ const client: TickClientGame<BikeRushConfig, BikeRushSim, Ui> = {
     { label: 'Passed', value: sim.overtakes, tone: 'accent' },
     { label: 'km/h', value: Math.round(sim.speed / 8) },
   ],
+  audioParams: (sim) => ({
+    speed: Math.max(0.18, Math.min(1, sim.speed / 1200)),
+    intensity: 0.7,
+  }),
   onFx: (fx, api) => {
     switch (fx.kind) {
       case 'pass':
-        api.sfx('tick');
+        api.gameSfx?.('nearPass', { volumeScale: 0.65 });
         break;
       case 'near':
-        api.sfx('whoosh');
+        api.gameSfx?.('nearPass');
         api.pop(SW / 2, 200, `CLOSE PASS +${fx.v}`, '#fde68a', 17);
         break;
       case 'orb':
-        api.sfx('coin');
+        api.gameSfx?.('milestoneChime');
         api.burst(SW / 2, 270, '#a78bfa', 8, 120);
         break;
       case 'jump':
-        api.sfx('engine');
-        api.sfx('whoosh');
+        api.gameSfx?.('bikeLean', { pitchShift: 1.2 });
         api.pop(SW / 2, 180, 'AIR!', '#7dd3fc', 20);
         break;
       case 'land':
-        api.sfx('great');
+        api.gameSfx?.('milestoneChime');
         api.shake(4);
         api.burst(SW / 2, 330, '#d6d3d1', 12, 150);
         api.pop(SW / 2, 190, `JUMP +${fx.v}`, '#bae6fd', 18);
         break;
       case 'crash':
-        api.sfx('boom');
-        api.sfx('bad');
+        api.gameSfx?.('bikeCrash');
         api.shake(14);
         api.burst(SW / 2, 290, '#f97316', 26, 260);
         api.pop(SW / 2, 200, 'CRASH!', '#fca5a5', 24);

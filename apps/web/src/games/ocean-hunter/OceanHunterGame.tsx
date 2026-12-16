@@ -23,6 +23,7 @@ export default function OceanHunterGame({
   seed,
   difficulty,
   configSnapshot,
+  targetScore,
   paused,
   muted,
   fullscreen = false,
@@ -164,7 +165,7 @@ export default function OceanHunterGame({
   const mins = Math.floor(hud.timeRemainingSeconds / 60);
   const secs = String(hud.timeRemainingSeconds % 60).padStart(2, '0');
   const defaultIdx = Math.max(0, config.entryFeeOptions.indexOf(config.defaultEntryFee));
-  const activeTargetScore = config.targetScoreByFee[defaultIdx] ?? config.targetScoreByFee[2] ?? 7500;
+  const activeTargetScore = targetScore ?? config.targetScoreByFee[defaultIdx] ?? config.targetScoreByFee[2] ?? 7500;
   const goalReached = hud.score >= activeTargetScore;
   const goalPct = Math.min(100, Math.round((hud.score / Math.max(1, activeTargetScore)) * 100));
   const chip = 'rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-1';

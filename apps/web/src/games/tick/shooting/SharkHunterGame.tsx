@@ -219,27 +219,32 @@ const client: TickClientGame<SharkHunterConfig, SharkHunterSim, Ui> = {
     { label: 'Combo', value: `x${(sim.multiplierTenths / 10).toFixed(1)}`, tone: sim.streak >= 2 ? 'good' : undefined },
     { label: 'Harpoon', value: sim.state === 'ready' ? 'READY' : sim.state === 'jammed' ? 'JAMMED' : 'REELING', tone: sim.state === 'jammed' ? 'bad' : sim.state === 'ready' ? 'good' : undefined },
   ],
+  audioParams: (sim) => ({
+    intensity: sim.state === 'reeling' ? 0.85 : 0.45,
+    tension: sim.state === 'jammed' ? 0.9 : 0.35,
+  }),
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? SH_W / 2;
     const y = fx.y ?? SH_H / 2;
+    const pan = (x / SH_W) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'fire':
-        api.sfx('shoot');
+        api.gameSfx?.('harpoonShot', { pan });
         break;
       case 'catch': {
         const sp = fx.v ?? 0;
         api.burst(x, y, '#f87171', sp >= 3 ? 26 : 14, 150);
         api.burst(x, y, '#bae6fd', 10, 120);
         api.pop(x, y - 22, fx.text ?? '', sp >= 3 || sp === 5 ? '#fde047' : '#e0f2fe', sp >= 3 ? 22 : 17);
-        api.sfx(sp >= 3 || sp === 5 ? 'great' : 'good');
+        api.gameSfx?.(sp >= 3 || sp === 5 ? 'comboChain' : 'sharkCapture', { pan });
         if (sp === 4) api.shake(8);
         break;
       }
       case 'wound':
         api.burst(x, y, '#fca5a5', 8, 110);
         api.pop(x, y - 16, fx.text ?? '', '#e2e8f0', 13);
-        api.sfx('hit');
+        api.gameSfx?.('sharkHit', { pan });
         break;
       case 'diver':
         api.pop(x, y - 22, fx.text ?? '', '#f87171', 20);
@@ -256,15 +261,15 @@ const client: TickClientGame<SharkHunterConfig, SharkHunterSim, Ui> = {
         api.sfx('tick');
         break;
       case 'landed':
-        api.sfx('coin');
+        api.gameSfx?.('sharkCapture', { pan });
         break;
       case 'frenzy':
         ui.banner = { text: 'FEEDING FRENZY!', at: t, color: '#fde047' };
-        api.sfx('level');
+        api.gameSfx?.('comboChain');
         break;
       case 'bigShark':
         ui.banner = { text: 'GREAT WHITE!', at: t, color: '#e0f2fe' };
-        api.sfx('whoosh');
+        api.gameSfx?.('sharkHit');
         break;
       case 'bonus':
         api.pop(x, y, fx.text ?? '', '#86efac', 20);
@@ -298,6 +303,27 @@ const client: TickClientGame<SharkHunterConfig, SharkHunterSim, Ui> = {
       g.fill();
     }
     g.restore();
+    // Distant patrolling shark silhouettes & seabed ridge
+    g.fillStyle = 'rgba(4, 24, 43, 0.42)';
+    for (let i = 0; i < 2; i += 1) {
+      const sx = ((t * (0.025 + i * 0.012) + i * 320) % (SH_W + 140)) - 70;
+      const sy = 110 + i * 115 + Math.sin(t / 900 + i) * 8;
+      g.beginPath();
+      g.ellipse(sx, sy, 32, 8, 0, 0, Math.PI * 2);
+      g.moveTo(sx - 4, sy - 6);
+      g.lineTo(sx - 12, sy - 20);
+      g.lineTo(sx - 18, sy - 6);
+      g.fill();
+    }
+    g.fillStyle = 'rgba(3, 18, 32, 0.85)';
+    g.beginPath();
+    g.moveTo(0, SH_H);
+    for (let x = 0; x <= SH_W; x += 36) {
+      g.lineTo(x, SH_H - 18 - Math.sin(x * 0.03) * 8);
+    }
+    g.lineTo(SH_W, SH_H);
+    g.closePath();
+    g.fill();
     // Surface shimmer
     g.fillStyle = 'rgba(224,242,254,0.25)';
     for (let x = 0; x < SH_W; x += 32) g.fillRect(x + ((t / 40) % 32), 2 + Math.sin(t / 300 + x) * 2, 16, 2);

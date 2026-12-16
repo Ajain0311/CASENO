@@ -1,1 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0ea5e9"/><stop offset="1" stop-color="#bae6fd"/></linearGradient><linearGradient id="fld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8f3a"/><stop offset="1" stop-color="#2d6e2a"/></linearGradient><linearGradient id="pitch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2cc98"/><stop offset="1" stop-color="#c4a66a"/></linearGradient><radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fca5a5"/><stop offset="1" stop-color="#991b1b"/></radialGradient><linearGradient id="bat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3d7a1"/><stop offset="1" stop-color="#c79a4b"/></linearGradient></defs><rect width="640" height="400" fill="url(#sky)"/><rect y="70" width="640" height="60" fill="#334155"/><g fill="#f8fafc" opacity=".4"><circle cx="30" cy="90" r="3"/><circle cx="80" cy="104" r="3"/><circle cx="140" cy="88" r="3"/><circle cx="500" cy="96" r="3"/><circle cx="560" cy="108" r="3"/><circle cx="610" cy="90" r="3"/></g><rect y="130" width="640" height="270" fill="url(#fld)"/><path d="M400 130 H450 L560 400 H300Z" fill="url(#pitch)"/><g fill="#fef3c7" stroke="#a16207"><rect x="410" y="300" width="9" height="80" rx="2"/><rect x="426" y="300" width="9" height="80" rx="2"/><rect x="442" y="300" width="9" height="80" rx="2"/></g><g transform="translate(470 250) rotate(-50)"><rect x="-8" y="-60" width="16" height="30" rx="4" fill="#1f2937"/><rect x="-14" y="-32" width="28" height="110" rx="8" fill="url(#bat)" stroke="#a16207"/></g><path d="M500 210 Q 380 60 150 50" fill="none" stroke="#fde047" stroke-width="3" stroke-dasharray="3 11" stroke-linecap="round"/><circle cx="160" cy="52" r="15" fill="url(#ball)"/><path d="M150 44 Q160 52 150 62" stroke="#fef3c7" stroke-width="1.5" fill="none"/><g fill="#fde047"><circle cx="520" cy="190" r="4"/><circle cx="540" cy="214" r="3"/><circle cx="508" cy="168" r="3"/></g><text x="34" y="230" font-family="system-ui,sans-serif" font-size="54" font-weight="900" fill="#fff">CRICKET</text><text x="34" y="288" font-family="system-ui,sans-serif" font-size="54" font-weight="900" fill="#fde047">HIT</text><text x="36" y="322" font-family="system-ui,sans-serif" font-size="18" font-weight="700" fill="#ecfccb">time it · pick a side · six!</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs>
+    <linearGradient id="stadiumSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b132b"/>
+      <stop offset="55%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+    <linearGradient id="turf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#052e16"/>
+    </linearGradient>
+    <radialGradient id="flood" cx="0.5" cy="0.2" r="0.6">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0b132b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#stadiumSky)"/>
+  <rect width="1200" height="675" fill="url(#flood)"/>
+  <!-- Stadium Stands -->
+  <path d="M0,330 Q600,250 1200,330 L1200,440 L0,440 Z" fill="#0f172a"/>
+  <!-- Floodlight Towers -->
+  <rect x="170" y="75" width="14" height="195" fill="#475569"/>
+  <rect x="138" y="60" width="78" height="32" rx="6" fill="#fef08a"/>
+  <rect x="1016" y="75" width="14" height="195" fill="#475569"/>
+  <rect x="984" y="60" width="78" height="32" rx="6" fill="#fef08a"/>
+  <!-- Turf & Pitch -->
+  <rect x="0" y="420" width="1200" height="255" fill="url(#turf)"/>
+  <polygon points="460,420 740,420 960,675 240,675" fill="#d6b47c"/>
+  <!-- Stumps -->
+  <g stroke="#f8fafc" stroke-width="6" stroke-linecap="round">
+    <line x1="690" y1="455" x2="690" y2="545"/>
+    <line x1="708" y1="455" x2="708" y2="545"/>
+    <line x1="726" y1="455" x2="726" y2="545"/>
+  </g>
+  <!-- Illustrated Batter -->
+  <g transform="translate(520,390)">
+    <ellipse cx="0" cy="185" rx="68" ry="16" fill="#052e16" opacity="0.45"/>
+    <!-- Legs & Pads -->
+    <rect x="-26" y="75" width="22" height="100" rx="8" fill="#f8fafc"/>
+    <rect x="8" y="75" width="22" height="100" rx="8" fill="#f8fafc"/>
+    <!-- Torso -->
+    <rect x="-30" y="-10" width="60" height="92" rx="14" fill="#2563eb"/>
+    <!-- Helmet -->
+    <circle cx="0" cy="-42" r="28" fill="#1d4ed8"/>
+    <path d="M12,-42 L34,-34" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+    <!-- Bat in Swing -->
+    <g transform="translate(22,35) rotate(-42)">
+      <rect x="0" y="-8" width="24" height="16" rx="4" fill="#1e293b"/>
+      <rect x="22" y="-13" width="105" height="26" rx="6" fill="#f59e0b"/>
+    </g>
+  </g>
+  <!-- Cricket Ball & Motion Trail -->
+  <path d="M650,360 Q790,260 950,210" stroke="#fef08a" stroke-width="6" stroke-dasharray="14 10" fill="none" opacity="0.8"/>
+  <circle cx="955" cy="208" r="24" fill="#dc2626"/>
+  <path d="M936,198 Q955,208 974,218" stroke="#fecaca" stroke-width="3" fill="none"/>
+</svg>

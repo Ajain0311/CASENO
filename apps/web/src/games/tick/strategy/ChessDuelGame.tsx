@@ -27,6 +27,14 @@ interface Promotion {
   choice: number;
 }
 
+interface CaptureFx {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   selection: number;
   cursor: number;
@@ -34,6 +42,7 @@ interface Ui {
   promotion: Promotion | null;
   seenMove: number;
   moveAt: number;
+  captures: CaptureFx[];
 }
 
 const PROMOTIONS = ['Queen', 'Rook', 'Bishop', 'Knight'].map((name, index) => ({
@@ -51,17 +60,80 @@ const SHAPES = [
 ];
 
 const pieceSprites = new Map<number, HTMLCanvasElement>();
+let boardCache: HTMLCanvasElement | null = null;
 const left = (sq: number) => BX + (sq & 7) * SQ;
 const top = (sq: number) => BY + (sq >> 3) * SQ;
 const centerX = (sq: number) => left(sq) + SQ / 2;
 const centerY = (sq: number) => top(sq) + SQ / 2;
+
+function getBoardTexture(): HTMLCanvasElement {
+  if (boardCache) return boardCache;
+  const pad = 14;
+  const c = document.createElement('canvas');
+  c.width = (BOARD + pad * 2) * 2;
+  c.height = (BOARD + pad * 2) * 2;
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(2, 2);
+
+  // Polished outer mahogany/walnut frame with bevel.
+  const frameGrad = g.createLinearGradient(0, 0, 0, BOARD + pad * 2);
+  frameGrad.addColorStop(0, '#5a3822');
+  frameGrad.addColorStop(0.5, '#3b2416');
+  frameGrad.addColorStop(1, '#26160c');
+  rrect(g, 0, 0, BOARD + pad * 2, BOARD + pad * 2, 13, frameGrad, '#b69156', 1.6);
+
+  // Recessed brass inner trim.
+  rrect(g, pad - 3, pad - 3, BOARD + 6, BOARD + 6, 4, '#1c1008', '#c8a66a', 1);
+
+  for (let sq = 0; sq < 64; sq += 1) {
+    const row = sq >> 3;
+    const col = sq & 7;
+    const pale = (row + col) % 2 === 0;
+    const x = pad + col * SQ;
+    const y = pad + row * SQ;
+
+    const sqGrad = g.createLinearGradient(x, y, x + SQ, y + SQ);
+    if (pale) {
+      sqGrad.addColorStop(0, '#f2e1be');
+      sqGrad.addColorStop(1, '#dcc191');
+    } else {
+      sqGrad.addColorStop(0, '#784e32');
+      sqGrad.addColorStop(1, '#583721');
+    }
+    g.fillStyle = sqGrad;
+    g.fillRect(x, y, SQ, SQ);
+
+    // Subtle procedural wood grain lines.
+    g.fillStyle = pale ? 'rgba(138, 96, 52, 0.08)' : 'rgba(20, 10, 4, 0.14)';
+    for (let i = 0; i < 4; i += 1) {
+      const gy = y + 7 + ((sq * 13 + i * 11) % (SQ - 10));
+      g.fillRect(x + 2, gy, SQ - 4, 1.2);
+    }
+
+    const coord = pale ? '#5c3c24' : '#ead5ae';
+    if (col === 0) label(g, String(8 - row), x + 4, y + 7, 10, coord, 'left', 850);
+    if (row === 7) label(g, FILES[col]!, x + SQ - 4, y + SQ - 7, 10, coord, 'right', 850);
+  }
+
+  // Subtle top-left directional lighting & inner shadow.
+  const sheen = g.createLinearGradient(pad, pad, pad + BOARD, pad + BOARD);
+  sheen.addColorStop(0, 'rgba(255,248,225,0.08)');
+  sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.12)');
+  g.fillStyle = sheen;
+  g.fillRect(pad, pad, BOARD, BOARD);
+
+  boardCache = c;
+  return c;
+}
 
 function squareAt(x: number, y: number): number {
   if (x < BX || y < BY || x >= BX + BOARD || y >= BY + BOARD) return -1;
   return Math.floor((y - BY) / SQ) * 8 + Math.floor((x - BX) / SQ);
 }
 
-function piece(g: CanvasRenderingContext2D, x: number, y: number, value: number): void {
+function piece(g: CanvasRenderingContext2D, x: number, y: number, value: number, elevated = false): void {
   // Pre-render the two sides' silhouettes at 2× so moves only composite the sprites.
   let sprite = pieceSprites.get(value);
   if (!sprite) {
@@ -77,27 +149,47 @@ function piece(g: CanvasRenderingContext2D, x: number, y: number, value: number)
     ink.scale(2, 2);
     ink.translate(4, 6);
     ink.lineJoin = 'round';
-    ink.lineWidth = 1.25;
-    ink.shadowColor = 'rgba(0,0,0,0.55)';
-    ink.shadowOffsetY = 4;
-    ink.shadowBlur = 8;
-    const gradient = ink.createLinearGradient(0, 0, 0, 36);
-    gradient.addColorStop(0, white ? '#fff7df' : '#343739');
-    gradient.addColorStop(1, white ? '#c9a977' : '#0a171b');
+    ink.lineWidth = 1.3;
+    ink.shadowColor = 'rgba(0,0,0,0.52)';
+    ink.shadowOffsetY = 3.5;
+    ink.shadowBlur = 7;
+    const gradient = ink.createLinearGradient(8, 2, 34, 36);
+    if (white) {
+      gradient.addColorStop(0, '#fffcf2');
+      gradient.addColorStop(0.55, '#ead4ac');
+      gradient.addColorStop(1, '#ba9560');
+    } else {
+      gradient.addColorStop(0, '#444b54');
+      gradient.addColorStop(0.5, '#1d2229');
+      gradient.addColorStop(1, '#090c10');
+    }
     ink.fillStyle = gradient;
-    ink.strokeStyle = white ? '#53402c' : '#90a3ab';
+    ink.strokeStyle = white ? '#523b24' : '#96a8b2';
     ink.fill(path);
     ink.shadowBlur = 0;
     ink.shadowOffsetY = 0;
     ink.stroke(path);
-    ink.strokeStyle = white ? '#8a6545' : '#60757d';
+    // Dimensional collar & base rings.
+    ink.strokeStyle = white ? 'rgba(255,255,255,0.65)' : 'rgba(203,213,225,0.28)';
+    ink.lineWidth = 0.9;
     ink.beginPath();
-    ink.moveTo(12, 31);
-    ink.lineTo(28, 31);
+    ink.moveTo(13, 28);
+    ink.lineTo(27, 28);
+    ink.stroke();
+    ink.strokeStyle = white ? '#8a6545' : '#64748b';
+    ink.lineWidth = 1.1;
+    ink.beginPath();
+    ink.moveTo(10, 33);
+    ink.lineTo(30, 33);
     ink.stroke();
     pieceSprites.set(value, sprite);
   }
-  g.drawImage(sprite, x - 24, y - 24, 48, 48);
+  if (elevated) {
+    circle(g, x + 2, y + 14, 15, 'rgba(0,0,0,0.32)');
+    g.drawImage(sprite, x - 25, y - 29, 50, 50);
+  } else {
+    g.drawImage(sprite, x - 24, y - 24, 48, 48);
+  }
 }
 
 function enterMove(ui: Ui, from: number, to: number, promotion = 0): MoveInput {
@@ -133,7 +225,7 @@ function drawMove(g: CanvasRenderingContext2D, move: ChessLastMove, t: number): 
 const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
   def: CHESS_DUEL,
   backdrop: '#101e23',
-  initUi: () => ({ selection: -1, cursor: 52, keyboard: false, promotion: null, seenMove: 0, moveAt: -1000 }),
+  initUi: () => ({ selection: -1, cursor: 52, keyboard: false, promotion: null, seenMove: 0, moveAt: -1000, captures: [] }),
   pointerDown: (sim, p, ui) => {
     ui.keyboard = false;
     if (ui.promotion) {
@@ -178,30 +270,33 @@ const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
     const sq = fx.x ?? -1;
     const x = sq >= 0 ? centerX(sq) : W / 2;
     const y = sq >= 0 ? centerY(sq) : BY + BOARD / 2;
+    const pan = (x / W) * 2 - 1;
     if (fx.kind === 'newgame') {
       ui.selection = -1;
       ui.promotion = null;
       ui.cursor = 52;
     } else if (fx.kind === 'move') {
-      api.sfx(fx.v === 1 ? 'tap' : 'drop');
+      api.gameSfx?.(fx.v === 1 ? 'piecePlace' : 'pieceLift', { pan });
     } else if (fx.kind === 'castle') {
-      api.sfx('whoosh');
+      api.gameSfx?.('pieceCapture', { pan });
     } else if (fx.kind === 'capture' || fx.kind === 'lost') {
       const won = fx.kind === 'capture';
       const color = won ? MINT : '#ffb3a9';
-      api.sfx(won ? 'great' : 'bad');
+      const now = performance.now();
+      ui.captures.push({ x, y, start: now, until: now + 380, color });
+      api.gameSfx?.('pieceCapture', { pan, volumeScale: won ? 1 : 0.75 });
       api.burst(x, y, color, 12, 130);
       api.pop(x, y - 18, `${won ? '+' : '−'}${fx.v}`, color, 17);
     } else if (fx.kind === 'promote') {
-      api.sfx('level');
+      api.gameSfx?.('checkmate', { pan });
       api.burst(x, y, GOLD, 18, 160);
     } else if (fx.kind === 'check') {
-      api.sfx('tick');
+      api.gameSfx?.('checkAlert');
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('checkmate');
       api.burst(x, y, GOLD, 28, 210);
     } else if (fx.kind === 'draw' || fx.kind === 'loss') {
-      api.sfx(fx.kind === 'draw' ? 'good' : 'lose');
+      api.gameSfx?.(fx.kind === 'draw' ? 'piecePlace' : 'checkAlert');
     }
   },
   draw: (g, sim, ui, now) => {
@@ -213,7 +308,7 @@ const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
     label(g, 'MATERIAL', W - BX, 31, 11, MIST, 'right', 750);
     label(g, material > 0 ? `+${material}` : String(material), W - BX, 58, 25, material >= 0 ? MINT : '#ffb3a9', 'right', 850);
 
-    rrect(g, BX - 9, BY - 9, BOARD + 18, BOARD + 18, 11, '#0c171b', '#a58f62', 1.4);
+    g.drawImage(getBoardTexture(), BX - 14, BY - 14, BOARD + 28, BOARD + 28);
     const last = sim.lastMove;
     if (sim.moveSeq !== ui.seenMove) {
       ui.seenMove = sim.moveSeq;
@@ -227,37 +322,44 @@ const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
     }
 
     for (let sq = 0; sq < 64; sq += 1) {
-      const row = sq >> 3;
-      const col = sq & 7;
-      const pale = (row + col) % 2 === 0;
       const x = left(sq);
       const y = top(sq);
       const p = sim.b[sq]!;
-      g.fillStyle = pale ? '#cabb98' : '#476766';
-      g.fillRect(x, y, SQ, SQ);
       if (sq === ui.selection || sq === last?.from || sq === last?.to) {
-        g.fillStyle = sq === ui.selection ? 'rgba(144,250,218,0.48)' : 'rgba(239,201,124,0.44)';
+        g.fillStyle = sq === ui.selection ? 'rgba(144,250,218,0.36)' : 'rgba(239,201,124,0.32)';
         g.fillRect(x, y, SQ, SQ);
       }
       if (sim.inCheck && p === sim.side * 6) {
-        g.fillStyle = 'rgba(216,74,60,0.66)';
+        const pulse = 0.52 + Math.sin(now * 0.008) * 0.22;
+        g.fillStyle = `rgba(220,62,48,${pulse})`;
         g.fillRect(x, y, SQ, SQ);
       }
-      const coord = pale ? '#354e4f' : '#f1e4bd';
-      if (col === 0) label(g, String(8 - row), x + 4, y + 7, 10, coord, 'left', 850);
-      if (row === 7) label(g, FILES[col]!, x + SQ - 4, y + SQ - 7, 10, coord, 'right', 850);
       if (legalTargets.has(sq)) {
         if (p) circle(g, centerX(sq), centerY(sq), SQ * 0.43, undefined, MINT, 3);
-        else circle(g, centerX(sq), centerY(sq), 6, '#163935', MINT, 2);
+        else circle(g, centerX(sq), centerY(sq), 6.5, 'rgba(18,52,48,0.85)', MINT, 2);
       }
       if (p && !(animating && (sq === last.to || sq === last.rookTo))) {
-        piece(g, centerX(sq), centerY(sq), p);
+        piece(g, centerX(sq), centerY(sq), p, sq === ui.selection);
       }
       if (ui.keyboard && sim.phase === 'you' && !ui.promotion && sq === ui.cursor) {
         rrect(g, x + 2, y + 2, SQ - 4, SQ - 4, 4, undefined, '#fff4b1', 2.5);
       }
     }
     if (animating) drawMove(g, last, easeInOut(progress));
+
+    // Capture disappearance shockwaves.
+    for (let i = ui.captures.length - 1; i >= 0; i -= 1) {
+      const cap = ui.captures[i]!;
+      if (now >= cap.until) {
+        ui.captures.splice(i, 1);
+        continue;
+      }
+      const t = (now - cap.start) / (cap.until - cap.start);
+      g.save();
+      g.globalAlpha = (1 - t) * 0.85;
+      circle(g, cap.x, cap.y, 10 + t * 22, undefined, cap.color, 2.5);
+      g.restore();
+    }
 
     if (sim.phase === 'result') {
       const result = sim.lastResult;

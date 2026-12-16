@@ -163,7 +163,7 @@ export const BOAT_RACING = defineTickGame<BoatRacingConfig, BoatRacingSim>({
     height: V.h,
     inputBounds: { aMax: 2, xMax: 2, yMax: 0 },
     session: { def: 65, min: 45, max: 180 },
-    targetScoreByFee: [2800, 2930, 3180, 3250],
+    targetScoreByFee: [2680, 2850, 3070, 3210],
     params: {
       cruiseSpeed: { kind: 'int', min: 165, max: 320, def: 232, label: 'Cruise speed' },
       gateGap: { kind: 'int', min: 155, max: 340, def: 225, label: 'Distance between buoy gates' },

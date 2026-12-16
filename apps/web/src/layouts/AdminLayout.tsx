@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { VirtualCoinIcon } from '@/components/gaming/CasenoGamingComponents';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -129,10 +130,8 @@ export function AdminLayout({ children }: { children?: ReactNode }) {
             to="/admin"
             className="flex items-center gap-2 overflow-hidden font-semibold"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-primary)] text-xs font-bold text-[var(--accent-primary-foreground)]">
-              C
-            </span>
-            {!sidebarCollapsed && <span className="truncate">{webConfig.appName}</span>}
+            <VirtualCoinIcon className="h-7 w-7 shrink-0" />
+            {!sidebarCollapsed && <span className="truncate font-[family-name:var(--font-display)]">{webConfig.appName}</span>}
           </Link>
 
           <Button

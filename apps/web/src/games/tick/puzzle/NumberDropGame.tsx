@@ -88,12 +88,14 @@ const client: TickClientGame<NumberDropConfig, NumberDropSim, Ui> = {
     { label: 'Drops', value: sim.drops },
   ],
   onFx: (fx, api) => {
-    if (fx.kind === 'drop') api.sfx('drop');
+    if (fx.kind === 'drop') api.gameSfx?.('blockDrop');
     if (fx.kind === 'full') api.sfx('lose');
     if (fx.kind === 'merge' && fx.x !== undefined && fx.y !== undefined) {
       const x = centerX(fx.x);
       const y = centerY(fx.y);
-      api.sfx('merge');
+      const pan = (x / W) * 2 - 1;
+      const val = fx.v ?? 4;
+      api.gameSfx?.(val >= 64 ? 'chainMerge' : 'numberMerge', { pan, step: Math.min(8, Math.round(Math.log2(Math.max(4, val)))) });
       api.burst(x, y, '#7cfbd3', 10, 140);
       api.pop(x, y - 12, `+${fx.v}`, '#eafff9', 17);
     }
@@ -103,7 +105,12 @@ const client: TickClientGame<NumberDropConfig, NumberDropSim, Ui> = {
     label(g, 'Number Drop', LEFT, 36, 24, '#edfffc', 'left', 800);
     label(g, 'DROP', 282, 17, 9, '#a1d9dc');
     label(g, 'NEXT', 344, 17, 9, '#a1d9dc');
-    drawCapsule(g, 282, 46, sim.next, 39);
+    const pulseDrop = 1 + 0.05 * Math.sin(now / 180);
+    g.save();
+    g.translate(282, 46);
+    g.scale(pulseDrop, pulseDrop);
+    drawCapsule(g, 0, 0, sim.next, 39);
+    g.restore();
     drawCapsule(g, 344, 46, sim.following, 33);
 
     rrect(g, LEFT - 9, TOP - 9, CELL * NUMBER_DROP_COLS + 18, CELL * NUMBER_DROP_ROWS + 18, 20, '#06161e', '#32626c', 2);
@@ -137,7 +144,12 @@ const client: TickClientGame<NumberDropConfig, NumberDropSim, Ui> = {
         g.beginPath();
         g.rect(x, TOP, CELL, FLOOR - TOP);
         g.clip();
-        drawCapsule(g, centerX(col), visualY(position, now), tile.value, CELL - 10);
+        const vy = visualY(position, now);
+        const age = now - position.at;
+        const squash = age > 100 && age < 230 ? Math.sin(((age - 100) / 130) * Math.PI) * 0.14 : 0;
+        g.translate(centerX(col), vy);
+        g.scale(1 + squash, 1 - squash);
+        drawCapsule(g, 0, 0, tile.value, CELL - 10);
         g.restore();
       });
       label(g, String(col + 1), centerX(col), FLOOR + 24, 15, selected ? '#aeffde' : '#b8d8dd');

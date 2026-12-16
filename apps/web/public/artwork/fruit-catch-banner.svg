@@ -1,7 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Fruit Catch artwork">
-  <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2a1d"/><stop offset="1" stop-color="#166534"/></linearGradient></defs>
-  <rect width="800" height="450" fill="url(#fg)"/>
-  <g font-size="64" text-anchor="middle"><text x="200" y="140">🍎</text><text x="330" y="230">🍌</text><text x="470" y="120">🍒</text><text x="590" y="210">⭐</text><text x="680" y="110">💣</text></g>
-  <path d="M300 340 H500 L480 400 Q400 430 320 400 Z" fill="#b45309" stroke="#fcd34d" stroke-width="5"/>
-  <text x="400" y="62" text-anchor="middle" font-family="system-ui,sans-serif" font-size="42" font-weight="800" fill="#fde68a" letter-spacing="5">FRUIT CATCH</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <defs><linearGradient id="fcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="65%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#16a34a"/></linearGradient></defs>
+  <rect width="1200" height="675" fill="url(#fcSky)"/>
+  <path d="M0,480 Q350,410 700,480 T1200,460 L1200,675 L0,675 Z" fill="#15803d"/>
+  <!-- Falling Fruits -->
+  <circle cx="420" cy="190" r="44" fill="#ef4444"/><rect x="415" y="135" width="10" height="22" rx="4" fill="#78350f"/>
+  <path d="M580,145 Q640,115 660,195 Q610,185 580,145 Z" fill="#fde047"/>
+  <circle cx="770" cy="210" r="40" fill="#f97316"/>
+  <circle cx="600" cy="290" r="34" fill="#fbbf24"/>
+  <!-- Woven Basket -->
+  <g transform="translate(600,500)">
+    <path d="M-150,-30 L150,-30 L115,75 L-115,75 Z" fill="#b45309" stroke="#f59e0b" stroke-width="6"/>
+    <rect x="-165" y="-45" width="330" height="28" rx="14" fill="#d97706"/>
+  </g>
 </svg>

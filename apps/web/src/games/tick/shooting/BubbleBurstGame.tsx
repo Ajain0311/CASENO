@@ -16,7 +16,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, gloss, label, rrect, vgrad } from '../fx';
+import { circle, drawLightRays, gloss, label, rrect, vgrad } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
@@ -102,8 +102,18 @@ function symbol(g: CanvasRenderingContext2D, color: number, x: number, y: number
 function bubble(g: CanvasRenderingContext2D, color: number, x: number, y: number, r = BB_R - 1, alpha = 1): void {
   const [light, dark] = COLORS[color] ?? COLORS[0]!;
   g.globalAlpha = alpha;
-  circle(g, x, y, r, gloss(g, x, y, r, light, dark), 'rgba(255,255,255,0.35)', 1);
-  circle(g, x - r * 0.35, y - r * 0.4, r * 0.22, 'rgba(255,255,255,0.75)');
+  // Soft contact shadow + glossy sphere + iridescent rim
+  circle(g, x, y + 1.5, r, 'rgba(0,0,0,0.25)');
+  circle(g, x, y, r, gloss(g, x, y, r, light, dark), 'rgba(255,255,255,0.48)', 1.25);
+  // Bottom inner caustic crescent
+  g.strokeStyle = 'rgba(255,255,255,0.28)';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.arc(x, y, r * 0.72, Math.PI * 0.15, Math.PI * 0.85);
+  g.stroke();
+  // Primary + secondary specular reflection highlights
+  circle(g, x - r * 0.34, y - r * 0.38, r * 0.24, 'rgba(255,255,255,0.82)');
+  circle(g, x - r * 0.14, y - r * 0.54, r * 0.1, 'rgba(255,255,255,0.9)');
   symbol(g, color, x, y, r);
   g.globalAlpha = 1;
 }
@@ -186,34 +196,35 @@ const client: TickClientGame<BubbleBurstConfig, BubbleBurstSim, Ui> = {
     const x = fx.x ?? BB_W / 2;
     const y = fx.y ?? 300;
     const c = fx.v ?? 1;
+    const pan = (x / BB_W) * 2 - 1;
     switch (fx.kind) {
       case 'fire':
-        api.sfx('shoot');
+        api.gameSfx?.('aimSnap', { pan });
         break;
       case 'bounce':
-        api.sfx('bounce');
+        api.gameSfx?.('aimSnap', { pan, pitchShift: 1.15 });
         break;
       case 'land':
         api.sfx('tap');
         break;
       case 'pop':
         api.burst(x, y, (COLORS[c] ?? COLORS[0]!)[1], 8, 150);
-        api.sfx('pop');
+        api.gameSfx?.('bubblePop', { pan, step: c % 7 });
         break;
       case 'drop':
         ui.falling.push({ x, y, vx: (Math.random() - 0.5) * 80, vy: -60 - Math.random() * 80, color: c });
         break;
       case 'score':
         api.pop(x, y - 18, fx.text ?? '', (fx.text ?? '').includes('DROP') ? '#fde047' : '#e0f2fe', (fx.text ?? '').includes('DROP') ? 20 : 16);
-        if ((fx.text ?? '').includes('DROP')) api.sfx('great');
+        if ((fx.text ?? '').includes('DROP')) api.gameSfx?.('chainAscend', { pan });
         break;
       case 'clear':
         ui.banner = { text: fx.text ?? '', at: now() };
-        api.sfx('win');
+        api.gameSfx?.('largeClear');
         api.burst(BB_W / 2, 260, '#fde047', 40, 260);
         break;
       case 'swap':
-        api.sfx('select');
+        api.gameSfx?.('aimSnap');
         break;
       case 'warn':
         ui.warnAt = now();
@@ -236,6 +247,7 @@ const client: TickClientGame<BubbleBurstConfig, BubbleBurstSim, Ui> = {
     const dt = ui.lastT ? Math.min(0.05, (t - ui.lastT) / 1000) : 0;
     ui.lastT = t;
     vgrad(g, BB_W, BB_H, '#1e1b4b', '#0f172a');
+    drawLightRays(g, BB_W, BB_H, t, 'rgba(165,180,252,0.045)', 4);
     for (let i = 0; i < 9; i += 1) {
       const bx = (i * 97 + 30) % BB_W;
       const by = BB_H - ((t / 40 + i * 140) % (BB_H + 40));

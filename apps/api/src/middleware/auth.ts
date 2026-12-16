@@ -45,14 +45,34 @@ export async function requireAuth(
   const tokenHash = hashToken(rawSessionToken);
   const session = await prisma.session.findUnique({
     where: { tokenHash },
-    include: {
+    select: {
+      id: true,
+      userId: true,
+      expiresAt: true,
+      lastActivityAt: true,
+      createdAt: true,
+      revokedAt: true,
+      mfaVerified: true,
+      csrfTokenHash: true,
       user: {
-        include: {
+        select: {
+          id: true,
+          username: true,
+          displayName: true,
+          email: true,
+          status: true,
+          mfaEnabled: true,
+          mustChangePassword: true,
+          lastLoginAt: true,
+          createdAt: true,
           role: {
-            include: {
+            select: {
+              name: true,
               permissions: {
-                include: {
-                  permission: true,
+                select: {
+                  permission: {
+                    select: { key: true },
+                  },
                 },
               },
             },
@@ -61,9 +81,7 @@ export async function requireAuth(
             select: {
               parentUserId: true,
               parentUser: {
-                select: {
-                  status: true,
-                },
+                select: { status: true },
               },
             },
           },

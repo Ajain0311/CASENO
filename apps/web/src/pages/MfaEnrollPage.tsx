@@ -25,7 +25,7 @@ import {
   useCurrentUser,
   useStartMfaEnrollmentMutation,
 } from '@/hooks/useAuth';
-import { AppShell } from '@/layouts/AppShell';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { ApiClientError } from '@/services/api-client';
 import { useAppStore } from '@/stores/useAppStore';
 
@@ -108,7 +108,7 @@ export function MfaEnrollPage() {
         : null;
 
   return (
-    <AppShell>
+    <AuthShell title="Set Up Two-Factor Auth" subtitle="Protect your account with an authenticator app.">
       <div className="mx-auto max-w-lg py-8">
         <Card>
           <CardHeader>
@@ -279,6 +279,6 @@ export function MfaEnrollPage() {
           </CardContent>
         </Card>
       </div>
-    </AppShell>
+    </AuthShell>
   );
 }

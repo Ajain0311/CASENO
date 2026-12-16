@@ -19,7 +19,7 @@ import {
   useLogoutMutation,
   useVerifyMfaMutation,
 } from '@/hooks/useAuth';
-import { AppShell } from '@/layouts/AppShell';
+import { AuthShell } from '@/components/auth/AuthShell';
 import { ApiClientError } from '@/services/api-client';
 
 export function MfaVerifyPage() {
@@ -39,11 +39,11 @@ export function MfaVerifyPage() {
 
   if (currentUserQuery.isLoading) {
     return (
-      <AppShell>
+      <AuthShell title="Two-Factor Verification" subtitle="Enter your authenticator code to continue.">
         <div className="mx-auto max-w-md py-12">
           <LoadingState message="Checking MFA session status..." />
         </div>
-      </AppShell>
+      </AuthShell>
     );
   }
 
@@ -77,7 +77,7 @@ export function MfaVerifyPage() {
         : null;
 
   return (
-    <AppShell>
+    <AuthShell title="Two-Factor Verification" subtitle="Enter your authenticator code to continue.">
       <div className="mx-auto max-w-md py-8">
         <Card>
           <CardHeader>
@@ -137,6 +137,6 @@ export function MfaVerifyPage() {
           </CardContent>
         </Card>
       </div>
-    </AppShell>
+    </AuthShell>
   );
 }

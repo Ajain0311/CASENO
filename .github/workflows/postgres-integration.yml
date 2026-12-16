@@ -1,0 +1,147 @@
+name: PostgreSQL Integration Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/platform-upgrades
+  pull_request:
+    branches:
+      - feature/platform-upgrades
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: caseno_test_user
+          POSTGRES_PASSWORD: caseno_test_password
+          POSTGRES_DB: caseno_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U caseno_test_user -d caseno_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      NODE_ENV: test
+      TEST_DATABASE_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
+      DATABASE_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
+      DIRECT_DATABASE_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
+      DIRECT_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test?schema=public
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.26.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @caseno/api exec prisma generate --schema ../../prisma/schema.prisma
+
+      - name: Apply Prisma migrations
+        run: pnpm --filter @caseno/api exec prisma migrate deploy --schema ../../prisma/schema.prisma
+
+      - name: Apply database privilege and ledger SQL functions
+        env:
+          PSQL_DATABASE_URL: postgresql://caseno_test_user:caseno_test_password@localhost:5432/caseno_test
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          for f in prisma/privileges/phase5_roles_and_privileges.sql \
+                   prisma/privileges/phase6_roles_and_privileges.sql \
+                   prisma/privileges/phase7_roles_and_privileges.sql \
+                   prisma/privileges/phase8_roles_and_privileges.sql; do
+            if [ ! -f "$f" ]; then
+              echo "Missing required SQL script: $f"
+              exit 1
+            fi
+            echo "Applying $f"
+            psql "$PSQL_DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
+          done
+          psql "$PSQL_DATABASE_URL" -v ON_ERROR_STOP=1 -c "
+            DO \$\$
+            DECLARE fn text;
+            BEGIN
+              FOREACH fn IN ARRAY ARRAY[
+                'public.caseno_lock_coin_wallets(uuid[])',
+                'public.caseno_apply_wallet_delta(uuid,integer,bigint)',
+                'public.caseno_apply_wallet_reservation_delta(uuid,integer,bigint)',
+                'public.caseno_settle_reserved_wallet_debit(uuid,integer,bigint)'
+              ] LOOP
+                IF to_regprocedure(fn) IS NULL THEN
+                  RAISE EXCEPTION 'Missing required PostgreSQL function: %', fn;
+                END IF;
+              END LOOP;
+            END \$\$;
+          "
+
+      - name: Run PostgreSQL integration suite
+        run: pnpm verify:integration:pg
+
+      - name: Build API for HTTP integration suite
+        run: pnpm --filter @caseno/shared --filter @caseno/config --filter @caseno/validation --filter @caseno/api build
+
+      - name: Start API server and run HTTP integration suite
+        env:
+          STORAGE_PROVIDER: supabase
+          STORAGE_BUCKET: ci-private
+          SUPABASE_URL: http://127.0.0.1:47123
+          SUPABASE_SERVICE_ROLE_KEY: ci-loopback-storage
+          PORT: "4000"
+          AUTH_SECRET: "ci-test-auth-secret-32-chars-minimum-len"
+          MFA_ENCRYPTION_KEY: "ci-test-mfa-encryption-key-32-chars"
+          JWT_ACCESS_SECRET: "ci-test-jwt-access-secret-32-chars-min"
+          JWT_REFRESH_SECRET: "ci-test-jwt-refresh-secret-32-chars-min"
+          CSRF_SECRET: "ci-test-csrf-secret-32-chars-minimum"
+          COOKIE_SECRET: "ci-test-cookie-secret-32-chars-min"
+          API_BASE_URL: "http://127.0.0.1:4000"
+        run: |
+          node apps/api/dist/server.js > /tmp/caseno-api.log 2>&1 &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+          READY=0
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4000/api/ready > /dev/null; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" -ne 1 ]; then
+            echo "API failed readiness check (/api/ready)"
+            tail -n 60 /tmp/caseno-api.log || true
+            exit 1
+          fi
+          pnpm verify:integration:http
+
+      - name: Upload sanitized integration reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pg-integration-report
+          path: |
+            apps/api/pg-integration-report.json
+            apps/api/http-integration-report.json
+          if-no-files-found: warn
+          retention-days: 14

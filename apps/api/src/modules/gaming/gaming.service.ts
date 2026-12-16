@@ -269,44 +269,158 @@ export async function ensureGamePoolWalletInTx(tx: Prisma.TransactionClient) {
   });
 }
 
+function isTransientTxConflict(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const rec = err as { code?: unknown; cause?: unknown; message?: unknown };
+  const code = typeof rec.code === 'string' ? rec.code : '';
+  if (code === 'P2034' || code === '40001' || code === '40P01') return true;
+  if (rec.cause && isTransientTxConflict(rec.cause)) return true;
+  const msg = typeof rec.message === 'string' ? rec.message : '';
+  return msg.includes('40001') || msg.includes('40P01') || msg.includes('could not serialize access');
+}
+
+async function runSerializableWithRetry<T>(
+  prisma: ReturnType<typeof requireDatabase>,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  maxAttempts = 3,
+): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await prisma.$transaction(fn, {
+        isolationLevel: 'Serializable',
+        maxWait: 10_000,
+        timeout: 20_000,
+      });
+    } catch (err) {
+      lastErr = err;
+      if (!isTransientTxConflict(err) || attempt >= maxAttempts) {
+        throw err;
+      }
+      const baseMs = 40 * Math.pow(2, attempt - 1);
+      const jitterMs = Math.floor(Math.random() * 35);
+      await new Promise((resolve) => setTimeout(resolve, baseMs + jitterMs));
+    }
+  }
+  throw lastErr;
+}
+
+async function finalizeExpiredOrAbandonedSessionInTx(
+  tx: Prisma.TransactionClient,
+  sessionId: string,
+  targetStatus: 'EXPIRED' | 'ABANDONED',
+  reason: string,
+  now: Date,
+): Promise<void> {
+  const [locked] = await tx.$queryRaw<
+    Array<{
+      id: string;
+      player_user_id: string;
+      config_version: number;
+      status: string;
+      settlement_status: string | null;
+      completed_at: Date | null;
+      completion_reason: string | null;
+    }>
+  >`SELECT id, player_user_id, config_version, status::text, settlement_status::text, completed_at, completion_reason FROM game_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
+
+  if (!locked) return;
+
+  let nextSettlement: 'REFUNDED' | 'SETTLED_LOSS' | undefined;
+  if (locked.settlement_status === 'RESERVED') {
+    const isBeforeStartOrPlatformFailure =
+      locked.status === 'CREATED' || /PLATFORM_FAILURE|INIT_FAILED/i.test(reason);
+    if (isBeforeStartOrPlatformFailure) {
+      await releaseWalletReservationInTx(tx, {
+        gameSessionId: sessionId,
+        releaseReason: reason,
+      });
+      nextSettlement = 'REFUNDED';
+    } else {
+      const reservation = await tx.coinReservation.findUnique({
+        where: { gameSessionId: sessionId },
+        select: { id: true, walletId: true, amount: true, status: true },
+      });
+      if (reservation && reservation.status === 'ACTIVE') {
+        const gamePool = await ensureGamePoolWalletInTx(tx);
+        await executeDoubleEntryMovementInTx(tx, {
+          actorUserId: locked.player_user_id ?? 'system-expiry',
+          transactionType: 'GAME_ENTRY',
+          idempotencyScope: 'GAME_ENTRY',
+          idempotencyKey: sessionId,
+          requestFingerprint: `game-entry:${sessionId}`,
+          configVersion: locked.config_version ?? 1,
+          remarks: `Competitive entry consumed on ${targetStatus.toLowerCase()} (${reason})`,
+          meta: { ipAddress: null, userAgent: null, requestId: 'internal-expiry' },
+          consumeReservation: {
+            reservationId: reservation.id,
+            walletId: reservation.walletId,
+            amount: reservation.amount,
+          },
+          prepareWalletsAndValidate: async () => ({
+            sourceWalletId: reservation.walletId,
+            destinationWalletId: gamePool.id,
+            amount: reservation.amount,
+            auditAction: 'GAME_ENTRY_SETTLED',
+          }),
+        });
+      }
+      nextSettlement = 'SETTLED_LOSS';
+    }
+  }
+  const needsStatusUpdate =
+    locked.status !== targetStatus &&
+    ['CREATED', 'ACTIVE', 'PAUSED'].includes(locked.status);
+
+  if (needsStatusUpdate || nextSettlement) {
+    await tx.gameSession.update({
+      where: { id: sessionId },
+      data: {
+        ...(needsStatusUpdate
+          ? {
+              status: targetStatus,
+              completedAt: locked.completed_at ?? now,
+              completionReason: locked.completion_reason ?? reason,
+            }
+          : {}),
+        ...(nextSettlement ? { settlementStatus: nextSettlement } : {}),
+      },
+    });
+  }
+}
+
 async function expireStalePlayerSessions(
   tx: Prisma.TransactionClient,
   playerUserId: string,
   now: Date,
 ): Promise<void> {
-  const staleReserved = await tx.gameSession.findMany({
+  const stale = await tx.gameSession.findMany({
     where: {
       playerUserId,
-      status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] },
-      expiresAt: { lte: now },
-      settlementStatus: 'RESERVED',
+      OR: [
+        {
+          status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] },
+          expiresAt: { lte: now },
+        },
+        {
+          status: 'EXPIRED',
+          settlementStatus: 'RESERVED',
+        },
+      ],
     },
     select: { id: true },
+    take: 50,
   });
 
-  for (const s of staleReserved) {
-    await releaseWalletReservationInTx(tx, {
-      gameSessionId: s.id,
-      releaseReason: 'SESSION_EXPIRED',
-    });
-    await tx.gameSession.update({
-      where: { id: s.id },
-      data: { settlementStatus: 'REFUNDED' },
-    });
+  for (const s of stale) {
+    await finalizeExpiredOrAbandonedSessionInTx(
+      tx,
+      s.id,
+      'EXPIRED',
+      'SESSION_EXPIRED',
+      now,
+    );
   }
-
-  await tx.gameSession.updateMany({
-    where: {
-      playerUserId,
-      status: { in: ['CREATED', 'ACTIVE', 'PAUSED'] },
-      expiresAt: { lte: now },
-    },
-    data: {
-      status: 'EXPIRED',
-      completedAt: now,
-      completionReason: 'SESSION_EXPIRED',
-    },
-  });
 }
 
 // =============================================================================
@@ -415,9 +529,24 @@ export async function startPlayerGameSession(
       });
 
       if (existingIdempotent) {
-        if (existingIdempotent.gameId !== game.id) {
+        const feeOpts = Array.isArray(configSnapshot.entryFeeOptions)
+          ? (configSnapshot.entryFeeOptions as unknown[])
+          : [];
+        const requestedFee =
+          input.entryFeeOptionIndex !== undefined
+            ? feeOpts[input.entryFeeOptionIndex]
+            : undefined;
+        const feeMismatch =
+          typeof requestedFee === 'number' &&
+          existingIdempotent.entryFee !== null &&
+          Number(existingIdempotent.entryFee) !== requestedFee;
+        if (
+          existingIdempotent.gameId !== game.id ||
+          existingIdempotent.difficulty !== chosenDifficulty ||
+          feeMismatch
+        ) {
           throw new ConflictAppError(
-            'Idempotency key already used for a different game.',
+            'Idempotency key already used with different session parameters.',
             'IDEMPOTENCY_CONFLICT',
           );
         }
@@ -470,37 +599,9 @@ export async function startPlayerGameSession(
         competitive.walletSettlementEnabled &&
         competitive.entryFee > 0;
 
-      // Apply per-player server-tracked progression step for competitive rounds (up to maxProgressionSteps)
+      // Competitive rules and difficulty must be identical for every player (AGENTS.md §1).
+      // Never mutate difficultySpeedMultiplier per player across sessions.
       const effectiveConfigSnapshot: Record<string, unknown> = { ...configSnapshot };
-      if (shouldReserveEntry) {
-        const progressionStats = await tx.playerGameStats.findUnique({
-          where: {
-            playerUserId_gameId: {
-              playerUserId: actor.userId,
-              gameId: game.id,
-            },
-          },
-          select: { progressionStep: true },
-        });
-        const maxSteps =
-          typeof effectiveConfigSnapshot.maxProgressionSteps === 'number'
-            ? effectiveConfigSnapshot.maxProgressionSteps
-            : 5;
-        const speedStep =
-          typeof effectiveConfigSnapshot.progressionSpeedStep === 'number'
-            ? effectiveConfigSnapshot.progressionSpeedStep
-            : 0.12;
-        const appliedStep = Math.min(maxSteps, Math.max(0, progressionStats?.progressionStep ?? 0));
-        if (appliedStep > 0) {
-          const baseMult =
-            typeof effectiveConfigSnapshot.difficultySpeedMultiplier === 'number'
-              ? effectiveConfigSnapshot.difficultySpeedMultiplier
-              : 1;
-          effectiveConfigSnapshot.difficultySpeedMultiplier = Number(
-            Math.min(2.5, baseMult + appliedStep * speedStep).toFixed(2),
-          );
-        }
-      }
 
       const initPayload = buildEngineInitPayload(resolvedEngineKey, effectiveConfigSnapshot);
 
@@ -680,17 +781,22 @@ export async function getPlayerGameSession(
   const row = await findOwnedSession(prisma, actor, sessionId, meta);
   const now = new Date();
   if (
-    ['CREATED', 'ACTIVE', 'PAUSED'].includes(row.status) &&
-    now.getTime() > row.expiresAt.getTime()
+    (['CREATED', 'ACTIVE', 'PAUSED'].includes(row.status) &&
+      now.getTime() > row.expiresAt.getTime()) ||
+    (row.status === 'EXPIRED' && row.settlementStatus === 'RESERVED')
   ) {
-    const expired = await prisma.gameSession.update({
-      where: { id: row.id },
-      data: {
-        status: 'EXPIRED',
-        completedAt: now,
-        completionReason: 'SESSION_EXPIRED',
-      },
-      include: { game: { select: { name: true, slug: true } } },
+    const expired = await prisma.$transaction(async (tx) => {
+      await finalizeExpiredOrAbandonedSessionInTx(
+        tx,
+        row.id,
+        'EXPIRED',
+        'SESSION_EXPIRED',
+        now,
+      );
+      return tx.gameSession.findUniqueOrThrow({
+        where: { id: row.id },
+        include: { game: { select: { name: true, slug: true } } },
+      });
     });
     return toGameSessionDto(expired);
   }
@@ -754,11 +860,45 @@ export async function transitionPlayerGameSessionStatus(
 
     let nextSettlementStatus = owned.settlementStatus;
     if (nextStatus === 'ABANDONED' && owned.settlementStatus === 'RESERVED') {
-      await releaseWalletReservationInTx(tx, {
-        gameSessionId: owned.id,
-        releaseReason: reason ?? 'PLAYER_ABANDONED',
-      });
-      nextSettlementStatus = 'REFUNDED';
+      if (owned.status === 'CREATED') {
+        // Initialization failure before gameplay starts: refund reservation
+        await releaseWalletReservationInTx(tx, {
+          gameSessionId: owned.id,
+          releaseReason: reason ?? 'INIT_FAILED_BEFORE_START',
+        });
+        nextSettlementStatus = 'REFUNDED';
+      } else {
+        // Voluntary abandonment after gameplay starts: settle as LOSS to GAME_POOL
+        const reservation = await tx.coinReservation.findUnique({
+          where: { gameSessionId: owned.id },
+          select: { id: true, walletId: true, amount: true, status: true },
+        });
+        if (reservation && reservation.status === 'ACTIVE') {
+          const gamePool = await ensureGamePoolWalletInTx(tx);
+          await executeDoubleEntryMovementInTx(tx, {
+            actorUserId: actor.userId,
+            transactionType: 'GAME_ENTRY',
+            idempotencyScope: 'GAME_ENTRY',
+            idempotencyKey: owned.id,
+            requestFingerprint: `game-entry:${owned.id}`,
+            configVersion: owned.configVersion,
+            remarks: `Competitive entry consumed on post-start abandon for ${owned.referenceCode}`,
+            meta: { ipAddress: null, userAgent: null, requestId: 'internal-abandon' },
+            consumeReservation: {
+              reservationId: reservation.id,
+              walletId: reservation.walletId,
+              amount: owned.entryFee,
+            },
+            prepareWalletsAndValidate: async () => ({
+              sourceWalletId: reservation.walletId,
+              destinationWalletId: gamePool.id,
+              amount: owned.entryFee,
+              auditAction: 'GAME_ENTRY_SETTLED',
+            }),
+          });
+          nextSettlementStatus = 'SETTLED_LOSS';
+        }
+      }
     }
 
     const row = await tx.gameSession.update({
@@ -979,19 +1119,113 @@ export async function completePlayerGameSession(
     ]);
   }
 
-  const now = new Date();
+  if (
+    input.configVersion !== owned.configVersion ||
+    input.engineVersion !== owned.engineVersion
+  ) {
+    throw new ConflictAppError(
+      'Submitted configuration or engine version does not match the authorized session snapshot.',
+      'CONFIG_VERSION_MISMATCH',
+    );
+  }
 
-  return prisma.$transaction(
+  const now = new Date();
+  const authoritativeElapsedSeconds = Math.max(
+    0,
+    Math.floor((now.getTime() - owned.startedAt.getTime()) / 1000),
+  );
+  const configObj =
+    owned.configSnapshot &&
+    typeof owned.configSnapshot === 'object' &&
+    !Array.isArray(owned.configSnapshot)
+      ? (owned.configSnapshot as Record<string, unknown>)
+      : {};
+
+  // Run deterministic CPU replay validation outside the Serializable transaction
+  // so database row locks are not held during simulation replay.
+  const validation = validateAndScoreSession({
+    engineKey,
+    seed: owned.initSeed,
+    difficulty: owned.difficulty,
+    configSnapshot: configObj,
+    payload: parsedPayload.data as Record<string, unknown>,
+    authoritativeElapsedSeconds,
+  });
+
+  const txResult = await runSerializableWithRetry(
+    prisma,
     async (tx) => {
       const [locked] = await tx.$queryRaw<
-        Array<{ id: string; status: string; expires_at: Date }>
-      >`SELECT id, status::text, expires_at FROM game_sessions WHERE id = ${owned.id}::uuid FOR UPDATE`;
+        Array<{
+          id: string;
+          status: string;
+          expires_at: Date;
+          config_version: number;
+          engine_version: string;
+          player_user_id: string;
+          settlement_status: string | null;
+        }>
+      >`SELECT id, status::text, expires_at, config_version, engine_version, player_user_id::text, settlement_status::text FROM game_sessions WHERE id = ${owned.id}::uuid FOR UPDATE`;
 
-      if (!locked) {
+      if (!locked || locked.player_user_id !== actor.userId) {
         throw new NotFoundAppError('Game session not found.');
       }
 
+      if (
+        locked.config_version !== owned.configVersion ||
+        locked.engine_version !== owned.engineVersion
+      ) {
+        throw new ConflictAppError(
+          'Authorized session snapshot changed before settlement.',
+          'CONFIG_VERSION_MISMATCH',
+        );
+      }
+
       if (locked.status === 'COMPLETED' || locked.status === 'INVALIDATED') {
+        const existingSession = await tx.gameSession.findUnique({
+          where: { id: owned.id },
+          include: { game: { select: { name: true, slug: true } } },
+        });
+        const existingResult = await tx.gameResult.findUnique({
+          where: { sessionId: owned.id },
+        });
+        if (existingSession && existingResult) {
+          const recoveredResultDto: GameResultDto = {
+            id: existingResult.id,
+            sessionId: existingResult.sessionId,
+            gameId: existingResult.gameId,
+            gameName: existingSession.game.name,
+            gameSlug: existingSession.game.slug,
+            difficulty: normalizeDifficultyLabel(existingResult.difficulty),
+            engineVersion: existingResult.engineVersion,
+            configVersion: existingResult.configVersion,
+            outcome: existingResult.outcome as GameResultDto['outcome'],
+            reportedScore: existingResult.reportedScore,
+            validatedScore: existingResult.validatedScore,
+            validationStatus: existingResult.validationStatus as GameResultValidationStatus,
+            validationNotes: existingResult.validationNotes,
+            isPersonalBest: existingResult.isPersonalBest,
+            durationSeconds: existingResult.durationSeconds,
+            movesCount: existingResult.movesCount,
+            payloadSummary:
+              existingResult.payloadSummary &&
+              typeof existingResult.payloadSummary === 'object' &&
+              !Array.isArray(existingResult.payloadSummary)
+                ? (existingResult.payloadSummary as Record<string, unknown>)
+                : {},
+            completedAt: existingResult.completedAt.toISOString(),
+          };
+          return {
+            expired: false as const,
+            data: {
+              session: toGameSessionDto(existingSession),
+              result: recoveredResultDto,
+              newlyUnlockedAchievements: [],
+              personalBestScore: existingResult.validatedScore,
+              isNewPersonalBest: existingResult.isPersonalBest,
+            },
+          };
+        }
         throw new ConflictAppError(
           'Game session has already been completed or finalized.',
           'DUPLICATE_COMPLETION',
@@ -1007,50 +1241,8 @@ export async function completePlayerGameSession(
 
       // Allow small 15-second network submission grace window past expiresAt
       if (now.getTime() > locked.expires_at.getTime() + 15_000) {
-        await tx.gameSession.update({
-          where: { id: owned.id },
-          data: {
-            status: 'EXPIRED',
-            completedAt: now,
-            completionReason: 'EXPIRED_BEFORE_SUBMISSION',
-          },
-        });
-        throw new ConflictAppError(
-          'Session expired before result submission could be processed.',
-          'GAME_SESSION_EXPIRED',
-        );
+        return { expired: true as const, data: null };
       }
-
-      if (
-        input.configVersion !== owned.configVersion ||
-        input.engineVersion !== owned.engineVersion
-      ) {
-        throw new ConflictAppError(
-          'Submitted configuration or engine version does not match the authorized session snapshot.',
-          'CONFIG_VERSION_MISMATCH',
-        );
-      }
-
-      const authoritativeElapsedSeconds = Math.max(
-        0,
-        Math.floor((now.getTime() - owned.startedAt.getTime()) / 1000),
-      );
-
-      const configObj =
-        owned.configSnapshot &&
-        typeof owned.configSnapshot === 'object' &&
-        !Array.isArray(owned.configSnapshot)
-          ? (owned.configSnapshot as Record<string, unknown>)
-          : {};
-
-      const validation = validateAndScoreSession({
-        engineKey,
-        seed: owned.initSeed,
-        difficulty: owned.difficulty,
-        configSnapshot: configObj,
-        payload: parsedPayload.data as Record<string, unknown>,
-        authoritativeElapsedSeconds,
-      });
 
       const finalStatus: GameSessionStatus = validation.valid
         ? 'COMPLETED'
@@ -1147,11 +1339,44 @@ export async function completePlayerGameSession(
 
       if (owned.settlementStatus === 'RESERVED' && owned.entryFee > 0n) {
         if (!validation.valid || finalValidationStatus !== 'VERIFIED') {
-          await releaseWalletReservationInTx(tx, {
-            gameSessionId: owned.id,
-            releaseReason: 'VERIFICATION_FAILED',
-          });
-          settlementStatus = 'REFUNDED';
+          const isDeliberateManipulation = finalValidationStatus === 'REJECTED';
+          if (isDeliberateManipulation) {
+            const reservation = await tx.coinReservation.findUnique({
+              where: { gameSessionId: owned.id },
+              select: { id: true, walletId: true, amount: true, status: true },
+            });
+            if (reservation && reservation.status === 'ACTIVE') {
+              const gamePool = await ensureGamePoolWalletInTx(tx);
+              await executeDoubleEntryMovementInTx(tx, {
+                actorUserId: actor.userId,
+                transactionType: 'GAME_ENTRY',
+                idempotencyScope: 'GAME_ENTRY',
+                idempotencyKey: owned.id,
+                requestFingerprint: `game-entry:${owned.id}`,
+                configVersion: owned.configVersion,
+                remarks: `Competitive entry consumed on confirmed manipulation for ${owned.referenceCode}`,
+                meta,
+                consumeReservation: {
+                  reservationId: reservation.id,
+                  walletId: reservation.walletId,
+                  amount: owned.entryFee,
+                },
+                prepareWalletsAndValidate: async () => ({
+                  sourceWalletId: reservation.walletId,
+                  destinationWalletId: gamePool.id,
+                  amount: owned.entryFee,
+                  auditAction: 'GAME_ENTRY_SETTLED',
+                }),
+              });
+              settlementStatus = 'SETTLED_LOSS';
+            }
+          } else {
+            await releaseWalletReservationInTx(tx, {
+              gameSessionId: owned.id,
+              releaseReason: 'VERIFICATION_FAILED',
+            });
+            settlementStatus = 'REFUNDED';
+          }
         } else {
           const reservation = await tx.coinReservation.findUnique({
             where: { gameSessionId: owned.id },
@@ -1418,15 +1643,35 @@ export async function completePlayerGameSession(
       );
 
       return {
-        session: toGameSessionDto(updatedSession),
-        result: resultDto,
-        newlyUnlockedAchievements: newlyUnlocked,
-        personalBestScore,
-        isNewPersonalBest,
+        expired: false as const,
+        data: {
+          session: toGameSessionDto(updatedSession),
+          result: resultDto,
+          newlyUnlockedAchievements: newlyUnlocked,
+          personalBestScore,
+          isNewPersonalBest,
+        },
       };
     },
-    { isolationLevel: 'Serializable', maxWait: 10_000, timeout: 20_000 },
   );
+
+  if (txResult.expired) {
+    await prisma.$transaction((tx) =>
+      finalizeExpiredOrAbandonedSessionInTx(
+        tx,
+        owned.id,
+        'EXPIRED',
+        'EXPIRED_BEFORE_SUBMISSION',
+        now,
+      ),
+    );
+    throw new ConflictAppError(
+      'Session expired before result submission could be processed.',
+      'GAME_SESSION_EXPIRED',
+    );
+  }
+
+  return txResult.data;
 }
 
 // =============================================================================

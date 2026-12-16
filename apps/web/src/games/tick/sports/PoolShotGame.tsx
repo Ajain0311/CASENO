@@ -15,10 +15,19 @@ import type { TickClientGame } from '../client-types';
 import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
+interface PoolRipple {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   drag: { sx: number; sy: number; cx: number; cy: number } | null;
   key: { ang: number; pow: number; active: boolean };
   table: HTMLCanvasElement | null;
+  ripples: PoolRipple[];
 }
 
 const T = POOL_T;
@@ -54,12 +63,19 @@ function renderTable(): HTMLCanvasElement | null {
   rrect(g, T.left - 34, T.top - 34, T.right - T.left + 68, T.bottom - T.top + 68, 22, wood, '#431407', 2);
   // cushions
   rrect(g, T.left - 12, T.top - 12, T.right - T.left + 24, T.bottom - T.top + 24, 8, '#0f5132');
-  // felt
+  // felt + subtle weave
   const felt = g.createRadialGradient(320, 200, 40, 320, 200, 360);
   felt.addColorStop(0, '#14866d');
   felt.addColorStop(1, '#0b5446');
   g.fillStyle = felt;
   g.fillRect(T.left, T.top, T.right - T.left, T.bottom - T.top);
+  g.fillStyle = 'rgba(255,255,255,0.025)';
+  for (let y = T.top + 4; y < T.bottom; y += 8) g.fillRect(T.left, y, T.right - T.left, 1);
+  // cushion shadow
+  g.strokeStyle = 'rgba(0,0,0,0.35)';
+  g.lineWidth = 4;
+  g.strokeRect(T.left + 1, T.top + 1, T.right - T.left - 2, T.bottom - T.top - 2);
+  g.lineWidth = 1;
   // head string + spot
   g.strokeStyle = 'rgba(255,255,255,0.12)';
   g.beginPath();
@@ -85,10 +101,11 @@ function renderTable(): HTMLCanvasElement | null {
     g.arc(T.right + 24, y, 2.5, 0, Math.PI * 2);
     g.fill();
   }
-  // pockets
+  // pockets with brass leather rim
   for (const p of POOL_POCKETS) {
-    circle(g, p.x, p.y, p.r + 4, '#1c1917');
-    circle(g, p.x, p.y, p.r, '#000');
+    circle(g, p.x, p.y, p.r + 5, '#b45309', '#fde68a', 1);
+    circle(g, p.x, p.y, p.r + 3, '#1c1917');
+    circle(g, p.x, p.y, p.r, '#020617');
   }
   return c;
 }
@@ -100,12 +117,26 @@ function drawBall(g: CanvasRenderingContext2D, x: number, y: number, id: number)
   g.fill();
   if (id === 0) {
     circle(g, x, y, POOL_BALL_R, gloss(g, x, y, POOL_BALL_R, '#ffffff', '#cbd5e1'));
+    circle(g, x - 3, y - 3, 2, 'rgba(255,255,255,0.6)');
     return;
   }
   const [l, d] = BALL_COLORS[(id - 1) % BALL_COLORS.length]!;
-  circle(g, x, y, POOL_BALL_R, gloss(g, x, y, POOL_BALL_R, l, d));
-  circle(g, x, y, 4.6, '#f8fafc');
-  label(g, String(id), x, y + 0.5, 6.5, '#0f172a', 'center', 900);
+  const striped = id >= 9;
+  if (striped) {
+    circle(g, x, y, POOL_BALL_R, gloss(g, x, y, POOL_BALL_R, '#ffffff', '#cbd5e1'));
+    g.save();
+    g.beginPath();
+    g.arc(x, y, POOL_BALL_R, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = l;
+    g.fillRect(x - POOL_BALL_R, y - POOL_BALL_R * 0.48, POOL_BALL_R * 2, POOL_BALL_R * 0.96);
+    g.restore();
+  } else {
+    circle(g, x, y, POOL_BALL_R, gloss(g, x, y, POOL_BALL_R, l, d));
+  }
+  const rollOx = Math.sin((x + y) * 0.06) * 1.4;
+  circle(g, x + rollOx, y, 4.6, '#f8fafc');
+  label(g, String(id), x + rollOx, y + 0.5, 6.5, '#0f172a', 'center', 900);
 }
 
 function dragOf(sim: PoolShotSim, ui: Ui): { dx: number; dy: number } | null {
@@ -120,7 +151,7 @@ const enc = (v: number) => Math.max(0, Math.min(600, v + POOL_DRAG_OFFSET));
 const client: TickClientGame<PoolShotConfig, PoolShotSim, Ui> = {
   def: POOL_SHOT,
   backdrop: '#0c0a09',
-  initUi: () => ({ drag: null, key: { ang: 0, pow: 80, active: false }, table: renderTable() }),
+  initUi: () => ({ drag: null, key: { ang: 0, pow: 80, active: false }, table: renderTable(), ripples: [] }),
   pointerDown: (sim, p, ui) => {
     if (sim.phase !== 'aim') return null;
     ui.drag = { sx: p.x, sy: p.y, cx: p.x, cy: p.y };
@@ -166,21 +197,27 @@ const client: TickClientGame<PoolShotConfig, PoolShotSim, Ui> = {
     { label: 'Shots', value: sim.shotsLeft, tone: sim.shotsLeft <= 2 ? 'bad' : undefined },
     { label: 'Streak', value: sim.streak, tone: sim.streak >= 2 ? 'good' : undefined },
   ],
-  onFx: (fx, api) => {
+  onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? 320;
     const y = fx.y ?? 200;
+    const pan = (x / 640) * 2 - 1;
     switch (fx.kind) {
       case 'shot':
-        api.sfx('hit');
+        api.gameSfx?.('cueStrike', { pan });
         break;
-      case 'click':
-        api.sfx('tap');
+      case 'click': {
+        const cNow = performance.now();
+        ui.ripples.push({ x, y, start: cNow, until: cNow + 260, color: '#f8fafc' });
+        api.gameSfx?.('ballClack', { pan });
         break;
+      }
       case 'cushion':
-        api.sfx('bounce');
+        api.gameSfx?.('cushionThud', { pan });
         break;
-      case 'pot':
-        api.sfx(fx.text ? 'great' : 'coin');
+      case 'pot': {
+        const pNow = performance.now();
+        ui.ripples.push({ x, y, start: pNow, until: pNow + 420, color: '#fde047' });
+        api.gameSfx?.('pocketDrop', { pan, step: fx.text ? 3 : 0 });
         api.burst(x, y, '#fde047', fx.text ? 22 : 12, 150);
         api.pop(x, y + (y < 200 ? 30 : -30), `+${fx.v}`, '#fde68a', 18);
         if (fx.text) {
@@ -188,6 +225,7 @@ const client: TickClientGame<PoolShotConfig, PoolShotSim, Ui> = {
           api.shake(4);
         }
         break;
+      }
       case 'scratch':
         api.sfx('bad');
         api.pop(x, y + (y < 200 ? 30 : -30), 'SCRATCH −1 shot', '#fca5a5', 16);
@@ -210,9 +248,18 @@ const client: TickClientGame<PoolShotConfig, PoolShotSim, Ui> = {
         break;
     }
   },
-  draw: (g, sim, ui) => {
+  draw: (g, sim, ui, t) => {
     if (!ui.table) ui.table = renderTable();
     if (ui.table) g.drawImage(ui.table, 0, 0, POOL_W, POOL_H);
+    for (let i = ui.ripples.length - 1; i >= 0; i -= 1) {
+      const rp = ui.ripples[i]!;
+      if (t >= rp.until) {
+        ui.ripples.splice(i, 1);
+        continue;
+      }
+      const rt = (t - rp.start) / (rp.until - rp.start);
+      circle(g, rp.x, rp.y, 6 + rt * 22, undefined, rp.color, 2 * (1 - rt));
+    }
     const c = sim.cue;
     const d = dragOf(sim, ui);
     let pull = 0;

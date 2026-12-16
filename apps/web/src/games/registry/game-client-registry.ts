@@ -54,6 +54,18 @@ export function getGameArt(key: string | null | undefined): string | undefined {
 }
 
 const cachedComponents = new Map<string, LazyGameComponent>();
+const preloadedModules = new Map<string, Promise<unknown>>();
+
+export function preloadGameModule(engineKey: string | null | undefined): Promise<unknown> | null {
+  const info = getClientGameInfo(engineKey);
+  if (!info || !engineKey) return null;
+  let promise = preloadedModules.get(engineKey);
+  if (!promise) {
+    promise = info.load();
+    preloadedModules.set(engineKey, promise);
+  }
+  return promise;
+}
 
 export function getLazyGameComponent(engineKey: string | null | undefined): LazyGameComponent | null {
   const info = getClientGameInfo(engineKey);

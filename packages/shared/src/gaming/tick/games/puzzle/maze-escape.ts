@@ -236,7 +236,7 @@ export const MAZE_ESCAPE = defineTickGame<MazeEscapeConfig, MazeEscapeSim>({
     height: 640,
     inputBounds: { aMax: STOP, xMax: 0, yMax: 0 },
     session: { def: 180, min: 60, max: 600 },
-    targetScoreByFee: [2500, 2800, 3100, 3450],
+    targetScoreByFee: [2600, 3000, 3400, 3600],
     params: {
       cellMs: { kind: 'int', min: 70, max: 250, def: 115, label: 'Time to cross one cell (ms)' },
       gemPoints: { kind: 'int', min: 0, max: 200, def: 25, label: 'Points per gem' },

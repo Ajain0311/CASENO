@@ -190,19 +190,13 @@ export async function getPlayerHome(actor: AuthContext): Promise<PlayerHomeDto> 
   }
   const prisma = requireDatabase();
 
-  const walletId = await prisma.$transaction(async (tx) => {
-    const w = await ensureUserWallet(tx, actor.userId, 'PLAYER');
-    return w.id;
-  });
-
-  await ensureDefaultGamesCatalog();
   const [
     settings,
     coinPolicy,
     userRow,
-    wallet,
+    existingWallet,
     unreadCount,
-    categoriesRaw,
+    allCategoriesRaw,
     enabledGamesRaw,
     favoritesRaw,
     announcements,
@@ -218,15 +212,14 @@ export async function getPlayerHome(actor: AuthContext): Promise<PlayerHomeDto> 
         playerPreference: true,
       },
     }),
-    prisma.coinWallet.findUniqueOrThrow({
-      where: { id: walletId },
+    prisma.coinWallet.findUnique({
+      where: { ownerUserId: actor.userId },
       include: WALLET_OWNER_INCLUDE,
     }),
     prisma.notification.count({
       where: { recipientUserId: actor.userId, isRead: false },
     }),
     prisma.gameCategory.findMany({
-      where: { isEnabled: true },
       orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
     }),
     prisma.gameCatalogItem.findMany({
@@ -238,13 +231,23 @@ export async function getPlayerHome(actor: AuthContext): Promise<PlayerHomeDto> 
       select: { gameId: true },
     }),
     queryActiveAnnouncements(prisma),
+    ensureDefaultGamesCatalog(),
   ]);
 
-  const disabledCategoryRows = await prisma.gameCategory.findMany({
-    where: { isEnabled: false },
-    select: { slug: true },
-  });
-  const disabledCategorySlugs = new Set(disabledCategoryRows.map((c) => c.slug.toLowerCase()));
+  const wallet =
+    existingWallet ??
+    (await prisma.$transaction(async (tx) => {
+      const w = await ensureUserWallet(tx, actor.userId, 'PLAYER');
+      return tx.coinWallet.findUniqueOrThrow({
+        where: { id: w.id },
+        include: WALLET_OWNER_INCLUDE,
+      });
+    }));
+
+  const categoriesRaw = allCategoriesRaw.filter((c) => c.isEnabled);
+  const disabledCategorySlugs = new Set(
+    allCategoriesRaw.filter((c) => !c.isEnabled).map((c) => c.slug.toLowerCase()),
+  );
   const countByCat = new Map<string, number>();
   // A game is hidden only when its category is explicitly disabled; games whose category
   // has no registered row stay visible.

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { PlayerGameCardDto } from '@caseno/shared';
 import { cn } from '@/lib/utils';
 import { GameArt } from './lobby/GameArt';
+import { useGameLaunch } from './launch/GameLaunchContext';
 
 interface GameCardProps {
   game: PlayerGameCardDto;
@@ -42,6 +43,7 @@ function GameCardImpl({
   const playable = status === 'playable';
   const categoryLabel = game.categoryName ?? game.category;
   const isRail = variant === 'rail';
+  const gameLaunch = useGameLaunch();
 
   return (
     <article
@@ -52,7 +54,7 @@ function GameCardImpl({
         'focus-within:border-[var(--player-accent-electric-hover)] motion-safe:active:translate-y-0 motion-safe:active:scale-[0.985]',
       )}
     >
-      <div className="relative aspect-[16/10] w-full overflow-hidden">
+      <div className="relative aspect-video w-full overflow-hidden">
         <GameArt
           game={game}
           imgClassName={cn(
@@ -101,21 +103,34 @@ function GameCardImpl({
         </span>
         <h3
           className={cn(
-            'line-clamp-1 font-semibold tracking-tight text-[var(--text-primary)]',
+            'line-clamp-1 font-[family-name:var(--font-display)] font-semibold tracking-tight text-[var(--text-primary)]',
             isRail ? 'text-sm' : 'text-sm sm:text-base',
           )}
         >
-          <Link
-            to={`/player/games/${game.slug}`}
-            className={cn(
-              // Stretched link: the whole card is one focusable, clickable target.
-              'outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
-              'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric-hover)]',
-            )}
-          >
-            {game.name}
-            {!playable && <span className="sr-only"> ({STATUS_LABEL[status]})</span>}
-          </Link>
+          {playable && gameLaunch ? (
+            <button
+              type="button"
+              onClick={() => gameLaunch.openGameLaunch(game)}
+              className={cn(
+                'text-left outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
+                'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric-hover)]',
+              )}
+            >
+              {game.name}
+            </button>
+          ) : (
+            <Link
+              to={`/player/games/${game.slug}`}
+              className={cn(
+                // Stretched link: the whole card is one focusable, clickable target.
+                'outline-none after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-[""]',
+                'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--player-accent-electric-hover)]',
+              )}
+            >
+              {game.name}
+              {!playable && <span className="sr-only"> ({STATUS_LABEL[status]})</span>}
+            </Link>
+          )}
         </h3>
         {caption && (
           <p className="truncate text-[11px] text-[var(--text-muted)]">{caption}</p>
@@ -191,7 +206,7 @@ export function GameCardSkeleton({ variant = 'grid' }: { variant?: 'grid' | 'rai
       aria-hidden="true"
       className="flex h-full flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border-subtle)] bg-[var(--player-surface-card)]"
     >
-      <div className="aspect-[16/10] w-full animate-pulse bg-[var(--bg-surface-muted)]" />
+      <div className="aspect-video w-full animate-pulse bg-[var(--bg-surface-muted)]" />
       <div className={cn('space-y-2', variant === 'rail' ? 'p-2.5 sm:p-3' : 'p-3 sm:p-4')}>
         <div className="h-2.5 w-16 animate-pulse rounded bg-[var(--bg-surface-muted)]" />
         <div className="h-4 w-3/4 animate-pulse rounded bg-[var(--bg-surface-muted)]" />

@@ -13,6 +13,9 @@ import { Select } from '@/components/ui/form-controls';
 import { Input, Label } from '@/components/ui/primitives';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { AccountStatusBadge } from '@/components/ui/status-badge';
+import { AudioSettingsPanel } from '@/components/player/AudioSettingsPanel';
+import { GameplayPreferencesCard } from '@/components/player/GameplayPreferencesCard';
+import { PlayerAvatar } from '@/components/gaming/CasenoGamingComponents';
 import {
   usePlayerProfileQuery,
   useUpdatePlayerProfileMutation,
@@ -94,13 +97,16 @@ export function PlayerProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
-          Profile & Security
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Manage permitted profile details, accessibility preferences, and active sessions.
-        </p>
+      <div className="flex items-center gap-3.5">
+        <PlayerAvatar name={profile?.displayName ?? profile?.username ?? 'Player'} size="lg" />
+        <div>
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">
+            {profile?.displayName ?? 'Profile & Security'}
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {profile?.username ? `@${profile.username} • ` : ''}Manage profile details, audio, gameplay, and security settings.
+          </p>
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -253,6 +259,9 @@ export function PlayerProfilePage() {
               </Button>
             </CardContent>
           </Card>
+
+          <AudioSettingsPanel />
+          <GameplayPreferencesCard />
         </div>
       </div>
     </div>

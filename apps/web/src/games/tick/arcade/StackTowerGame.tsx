@@ -42,6 +42,7 @@ interface Ui {
   banner: { text: string; at: number } | null;
   stars: { x: number; y: number; r: number }[];
   clouds: { x: number; y: number; s: number }[];
+  placeAt: number;
 }
 
 const hueFor = (level: number) => (205 + level * 11) % 360;
@@ -83,8 +84,17 @@ function block(g: CanvasRenderingContext2D, cx: number, y: number, w: number, hu
     g.fillStyle = grd;
     g.fillRect(x, y, w, BH);
   }
-  g.fillStyle = 'rgba(255,255,255,0.28)';
+  g.fillStyle = 'rgba(255,255,255,0.34)';
   g.fillRect(x, y, w, 2);
+  // Subtle architectural seam & window accents on front face.
+  if (w >= 26) {
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    const cols = Math.min(8, Math.floor((w - 10) / 14));
+    const step = (w - 12) / Math.max(1, cols);
+    for (let c = 0; c < cols; c += 1) {
+      g.fillRect(x + 6 + c * step, y + 6, Math.max(4, step - 5), BH - 12);
+    }
+  }
 }
 
 function drawSky(g: CanvasRenderingContext2D, sim: StackTowerSim, ui: Ui, now: number): void {
@@ -119,6 +129,28 @@ function drawSky(g: CanvasRenderingContext2D, sim: StackTowerSim, ui: Ui, now: n
       g.fill();
     }
   }
+  // Distant modern city skyline (parallaxed away as tower climbs).
+  const skyOff = ui.cam * 0.2;
+  if (skyOff < 280) {
+    const buildings = [
+      [8, 120, 44], [56, 175, 38], [98, 140, 46], [150, 200, 40], [198, 110, 34],
+      [246, 165, 48], [300, 190, 42], [348, 135, 44],
+    ] as const;
+    g.save();
+    g.globalAlpha = Math.max(0, 1 - skyOff / 280) * 0.65;
+    for (const [bx, bh, bw] of buildings) {
+      const by = H - bh + skyOff;
+      g.fillStyle = '#1e293b';
+      g.fillRect(bx, by, bw, bh + 40);
+      g.fillStyle = 'rgba(253, 224, 71, 0.32)';
+      for (let wy = by + 10; wy < H + skyOff - 14; wy += 14) {
+        for (let wx = bx + 6; wx < bx + bw - 8; wx += 10) {
+          if (((wx + wy) % 7) !== 0) g.fillRect(wx, wy, 4, 6);
+        }
+      }
+    }
+    g.restore();
+  }
 }
 
 const drop = (sim: StackTowerSim): TickEmit => (sim.over || !sim.meter.room(sim.elapsedMs) ? null : [0]);
@@ -134,6 +166,7 @@ const client: TickClientGame<StackTowerConfig, StackTowerSim, Ui> = {
     banner: null,
     stars: Array.from({ length: 50 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.5 + Math.random() * 1.4 })),
     clouds: Array.from({ length: 5 }, (_, i) => ({ x: Math.random() * W, y: i * 160, s: 0.7 + Math.random() * 0.6 })),
+    placeAt: -1000,
   }),
   pointerDown: (sim) => drop(sim),
   keyDown: (sim, key) => (key === ' ' || key === 'Enter' || key === 'ArrowDown' || key === 's' || key === 'S' ? drop(sim) : null),
@@ -152,21 +185,23 @@ const client: TickClientGame<StackTowerConfig, StackTowerSim, Ui> = {
     switch (fx.kind) {
       case 'perfect': {
         const cx = fx.x ?? W / 2;
+        ui.placeAt = performance.now();
         ui.rings.push({ cx, level, w: sim.w, at: performance.now() });
         api.burst(cx, sy + BH / 2, `hsl(${hueFor(level)},100%,80%)`, 16, 180);
         api.pop(cx, sy - 18, fx.text === 'grow' ? 'PERFECT · GROW!' : `PERFECT +${fx.v}`, '#fef9c3', 17);
-        api.sfx(sim.streak >= 3 ? 'great' : 'good');
+        api.gameSfx?.('perfectStack', { step: Math.min(8, sim.streak) });
         break;
       }
       case 'place':
+        ui.placeAt = performance.now();
         api.burst(fx.x ?? W / 2, sy + BH, 'rgba(255,255,255,0.8)', 6, 90);
-        api.sfx('drop');
+        api.gameSfx?.('blockPlace');
         break;
       case 'slice': {
         const w = fx.v ?? 0;
         const cx = fx.x ?? 0;
         ui.pieces.push({ cx, y: levelY(level), w, vy: 0, vx: cx > W / 2 ? 40 : -40, rot: 0, vr: cx > W / 2 ? 2.2 : -2.2, hue: hueFor(level) });
-        api.sfx('hit');
+        api.gameSfx?.('sliceDrop', { pan: (cx / W) * 2 - 1 });
         break;
       }
       case 'miss': {
@@ -178,7 +213,7 @@ const client: TickClientGame<StackTowerConfig, StackTowerSim, Ui> = {
       }
       case 'level':
         ui.banner = { text: `${fx.v} HIGH!`, at: performance.now() };
-        api.sfx('level');
+        api.gameSfx?.('heightMilestone');
         break;
       default:
         break;
@@ -208,7 +243,8 @@ const client: TickClientGame<StackTowerConfig, StackTowerSim, Ui> = {
       const y = levelY(i);
       if (y < viewTop || y > viewBot) continue;
       const b = sim.blocks[i]!;
-      block(g, b.cx, y, b.w, hueFor(i));
+      const settle = i === sim.blocks.length - 1 ? Math.max(0, 1 - (now - ui.placeAt) / 180) * 3 : 0;
+      block(g, b.cx, y + settle, b.w, hueFor(i));
     }
 
     // perfect ripples

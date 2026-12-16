@@ -61,11 +61,12 @@ const client: TickClientGame<SlideTilesConfig, SlideTilesSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     if (fx.kind === 'slide' && fx.x !== undefined && fx.y !== undefined && fx.v !== undefined) {
       ui.slides.set(fx.v, { from: fx.x, to: fx.y, at: performance.now() });
-      api.sfx('tap');
+      api.gameSfx?.('ceramicSlide');
+      if (fx.y === fx.v - 1) api.gameSfx?.('lockedPlace');
     } else if (fx.kind === 'clear') {
       ui.gained = fx.v ?? 0;
       api.burst(W / 2, TOP + SIDE / 2, '#ffd790', 30, 280);
-      api.sfx('win');
+      api.gameSfx?.('boardSolve');
     } else if (fx.kind === 'board') {
       ui.slides.clear();
     }
@@ -88,16 +89,26 @@ const client: TickClientGame<SlideTilesConfig, SlideTilesSim, Ui> = {
       const slide = ui.slides.get(tile);
       const progress = slide?.to === i ? Math.max(0, Math.min(1, (now - slide.at) / 120)) : 1;
       const offset = (1 - progress) ** 3;
+      const lift = Math.sin(progress * Math.PI) * 5;
       const x = left(i) + 4 + (slide ? (left(slide.from) - left(i)) * offset : 0);
-      const y = top(i) + 4 + (slide ? (top(slide.from) - top(i)) * offset : 0);
+      const y = top(i) + 4 + (slide ? (top(slide.from) - top(i)) * offset : 0) - lift;
       const size = cell - 8;
       const isHome = i === tile - 1;
       const metal = g.createLinearGradient(x, y, x + size, y + size);
       metal.addColorStop(0, isHome ? '#ffedbe' : '#c9834e');
       metal.addColorStop(1, isHome ? '#dd9958' : '#90502f');
-      rrect(g, x, y + 4, size, size - 2, 13, '#4e2a21');
+      rrect(g, x, y + 4 + lift * 0.6, size, size - 2, 13, 'rgba(0,0,0,0.38)');
       rrect(g, x, y, size, size - 4, 13, metal, sim.canSlide(i) ? '#ffe5ae' : '#a87350', sim.canSlide(i) ? 2 : 1);
       rrect(g, x + 6, y + 6, size - 12, size - 16, 9, undefined, '#ffffff33');
+      // Top specular highlight + home indicator dot
+      g.fillStyle = 'rgba(255,255,255,0.28)';
+      g.fillRect(x + 10, y + 2, size - 20, 2);
+      if (isHome) {
+        g.fillStyle = '#15803d';
+        g.beginPath();
+        g.arc(x + size - 12, y + 12, 3.5, 0, Math.PI * 2);
+        g.fill();
+      }
       label(g, String(tile), x + size / 2, y + size / 2 - 2, cell * 0.42, '#251620', 'center', 800);
     });
 

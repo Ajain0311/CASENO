@@ -277,7 +277,7 @@ export function GameCatalogPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Game Catalog & Engine Registry</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">Game Catalog & Engine Registry</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             Manage registered Phase 8 free-play game engines, configuration versions, statistics,
             categories, and announcements. Unregistered entries remain strictly non-playable.

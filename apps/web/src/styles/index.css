@@ -9,6 +9,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   * {
@@ -40,4 +41,33 @@ html[data-reduced-motion='true'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* Immersive mobile gameplay lock: prevents pull-to-refresh, document scroll, and accidental text selection */
+html.caseno-gameplay-lock,
+body.caseno-gameplay-lock {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  height: 100vh;
+  height: 100dvh;
+}
+
+html.caseno-overlay-lock,
+body.caseno-overlay-lock {
+  overflow: hidden !important;
+  overflow-x: clip !important;
+  overscroll-behavior: contain !important;
+}
+
+@keyframes caseno-rotate-hint {
+  0%, 100% { transform: rotate(0deg); }
+  45%, 65% { transform: rotate(90deg); }
+}
+
+.caseno-rotate-hint {
+  animation: caseno-rotate-hint 2.2s ease-in-out infinite;
 }

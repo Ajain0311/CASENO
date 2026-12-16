@@ -14,11 +14,21 @@ import type { TickClientGame } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
+interface Ripple {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   aim: { x: number; y: number };
   press: { px: number; py: number; ax: number; ay: number } | null;
   keyHold: boolean;
   boardCache: HTMLCanvasElement | null;
+  stageCache: HTMLCanvasElement | null;
+  ripples: Ripple[];
 }
 
 const SEG = (Math.PI * 2) / 20;
@@ -34,6 +44,51 @@ function wedge(g: CanvasRenderingContext2D, k: number, r0: number, r1: number, f
   g.closePath();
   g.fillStyle = fill;
   g.fill();
+}
+
+function renderStage(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = DARTS_W * 2;
+  c.height = DARTS_H * 2;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.scale(2, 2);
+
+  const bg = g.createRadialGradient(DARTS_CX, DARTS_CY, 60, DARTS_CX, DARTS_CY, 520);
+  bg.addColorStop(0, '#1f2a3d');
+  bg.addColorStop(1, '#070a11');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, DARTS_W, DARTS_H);
+
+  // Dark stage wood planks.
+  g.strokeStyle = 'rgba(255,255,255,0.035)';
+  for (let x = 0; x < DARTS_W; x += 35) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, 490);
+    g.stroke();
+  }
+
+  // Overhead tournament spotlights.
+  for (const lx of [90, DARTS_W - 90]) {
+    const beam = g.createRadialGradient(lx, 12, 6, DARTS_CX, DARTS_CY, 290);
+    beam.addColorStop(0, 'rgba(254, 249, 195, 0.22)');
+    beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    g.fillStyle = beam;
+    g.fillRect(0, 0, DARTS_W, DARTS_H);
+    rrect(g, lx - 14, 4, 28, 10, 3, '#334155', '#64748b', 1);
+  }
+
+  // Subtle tournament audience silhouettes at bottom.
+  g.fillStyle = 'rgba(5, 8, 15, 0.72)';
+  for (let i = 0; i < 18; i += 1) {
+    const ax = i * 26 + ((i * 19) % 7);
+    const ay = DARTS_H - 18 + ((i * 11) % 8);
+    circle(g, ax, ay - 12, 8, 'rgba(5,8,15,0.72)');
+    g.fillRect(ax - 11, ay - 5, 22, 26);
+  }
+  return c;
 }
 
 function renderBoard(): HTMLCanvasElement | null {
@@ -55,7 +110,8 @@ function renderBoard(): HTMLCanvasElement | null {
   const rim = g.createRadialGradient(DARTS_CX, DARTS_CY, 170, DARTS_CX, DARTS_CY, 204);
   rim.addColorStop(0, '#1f2433');
   rim.addColorStop(1, '#0b0d14');
-  circle(g, DARTS_CX, DARTS_CY, 204, rim);
+  circle(g, DARTS_CX, DARTS_CY, 204, rim, '#64748b', 2.5);
+  circle(g, DARTS_CX, DARTS_CY, 200, undefined, 'rgba(226,232,240,0.22)', 1);
   const R = DARTS_RINGS;
   for (let k = 0; k < 20; k += 1) {
     const dark = k % 2 === 0;
@@ -131,7 +187,7 @@ const clampAim = (v: number, max: number) => Math.max(0, Math.min(max, v));
 const client: TickClientGame<DartsProConfig, DartsProSim, Ui> = {
   def: DARTS_PRO,
   backdrop: '#0c1018',
-  initUi: () => ({ aim: { x: DARTS_CX, y: DARTS_CY - 70 }, press: null, keyHold: false, boardCache: renderBoard() }),
+  initUi: () => ({ aim: { x: DARTS_CX, y: DARTS_CY - 70 }, press: null, keyHold: false, boardCache: renderBoard(), stageCache: renderStage(), ripples: [] }),
   pointerDown: (_sim, p, ui) => {
     ui.press = { px: p.x, py: p.y, ax: ui.aim.x, ay: ui.aim.y };
     return null;
@@ -179,10 +235,10 @@ const client: TickClientGame<DartsProConfig, DartsProSim, Ui> = {
     { label: 'Target', value: sim.targetNumber || '—', tone: 'good' },
     { label: 'Trebles', value: sim.trebles },
   ],
-  onFx: (fx, api) => {
+  onFx: (fx, api, _sim, ui) => {
     switch (fx.kind) {
       case 'throw':
-        api.sfx('whoosh');
+        api.gameSfx?.('dartThrow');
         break;
       case 'steady':
         api.sfx('tick');
@@ -191,50 +247,55 @@ const client: TickClientGame<DartsProConfig, DartsProSim, Ui> = {
         const pts = fx.v ?? 0;
         const x = fx.x ?? DARTS_CX;
         const y = fx.y ?? DARTS_CY;
+        const pan = (x / (DARTS_CX * 2)) * 2 - 1;
         const big = pts >= 40;
+        const rNow = performance.now();
+        ui.ripples.push({ x, y, start: rNow, until: rNow + 380, color: pts === 0 ? '#fca5a5' : big ? '#fde047' : '#38bdf8' });
         if (pts === 0) {
-          api.sfx('bad');
+          api.gameSfx?.('boardThud', { pan, pitchShift: 0.75 });
           api.pop(x, y - 18, 'MISS', '#fca5a5', 16);
           break;
         }
-        api.sfx(big ? 'great' : 'hit');
+        api.gameSfx?.('boardThud', { pan });
+        if (fx.text?.startsWith('BULL')) api.gameSfx?.('bullseyeHit', { pan });
+        else if (big) api.gameSfx?.('tripleScore', { pan });
         api.burst(x, y, big ? '#fde047' : '#e2e8f0', big ? 16 : 6, big ? 170 : 90);
         api.pop(x, y - 20, `${fx.text} +${pts}`, big ? '#fde047' : '#f1f5f9', big ? 20 : 15);
         if (fx.text?.startsWith('BULL')) api.shake(4);
         break;
       }
       case 'ton':
-        api.sfx('win');
+        api.gameSfx?.('bullseyeHit');
         api.shake(6);
         api.burst(DARTS_CX, DARTS_CY, '#f472b6', 30, 260);
         api.pop(DARTS_CX, DARTS_CY - 40, `${fx.text} +${fx.v}`, '#f9a8d4', 26);
         break;
       case 'visit':
-        api.sfx('coin');
+        api.gameSfx?.('tripleScore');
         break;
       case 'round':
-        if ((fx.x ?? 1) > 1) api.sfx('level');
+        if ((fx.x ?? 1) > 1) api.gameSfx?.('tripleScore', { pitchShift: 1.1 });
         break;
       default:
         break;
     }
   },
   draw: (g, sim, ui, t) => {
-    const bg = g.createRadialGradient(DARTS_CX, DARTS_CY, 60, DARTS_CX, DARTS_CY, 520);
-    bg.addColorStop(0, '#1f2a3d');
-    bg.addColorStop(1, '#070a11');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, DARTS_W, DARTS_H);
-    // wall planks
-    g.strokeStyle = 'rgba(255,255,255,0.03)';
-    for (let x = 0; x < DARTS_W; x += 35) {
-      g.beginPath();
-      g.moveTo(x, 0);
-      g.lineTo(x, 490);
-      g.stroke();
-    }
+    if (!ui.stageCache) ui.stageCache = renderStage();
+    if (ui.stageCache) g.drawImage(ui.stageCache, 0, 0, DARTS_W, DARTS_H);
     if (!ui.boardCache) ui.boardCache = renderBoard();
     if (ui.boardCache) g.drawImage(ui.boardCache, 0, 0, DARTS_W, DARTS_H);
+
+    // Expanding scoring ripples.
+    for (let i = ui.ripples.length - 1; i >= 0; i -= 1) {
+      const rp = ui.ripples[i]!;
+      if (t >= rp.until) {
+        ui.ripples.splice(i, 1);
+        continue;
+      }
+      const rt = (t - rp.start) / (rp.until - rp.start);
+      circle(g, rp.x, rp.y, 4 + rt * 26, undefined, `rgba(253,224,71,${(1 - rt) * 0.8})`, 2);
+    }
 
     // highlight the round's target number
     if (sim.targetNumber > 0) {

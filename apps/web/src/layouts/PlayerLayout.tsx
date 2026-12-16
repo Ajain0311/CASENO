@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { GameLaunchProvider } from '@/components/player/launch/GameLaunchContext';
 import {
   Activity,
   ChevronDown,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { VirtualCoinIcon } from '@/components/gaming/CasenoGamingComponents';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,7 @@ import { Input } from '@/components/ui/primitives';
 import { webConfig } from '@/config/env';
 import { useCurrentUser, useLogoutMutation } from '@/hooks/useAuth';
 import { usePlayerWalletOverviewQuery } from '@/hooks/useCoins';
+import { useBalanceVisibility } from '@/lib/balance-visibility';
 import { usePlayerGameCategoriesQuery, usePlayerHomeQuery } from '@/hooks/usePlayer';
 import { cn } from '@/lib/utils';
 import { formatCoinAmount } from '@/services/coins.service';
@@ -79,6 +82,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
     navigate('/login', { replace: true });
   };
 
+  const [balanceHidden] = useBalanceVisibility();
   const symbol = walletQuery.data?.policy.coinSymbol ?? homeQuery.data?.coinSymbol ?? 'VC';
   const availableRaw =
     walletQuery.data?.wallet.availableBalance ?? homeQuery.data?.wallet.availableBalance;
@@ -87,6 +91,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
   const logoRef = homeQuery.data?.branding.logoRef;
 
   return (
+    <GameLaunchProvider>
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <a
         href="#main-content"
@@ -106,7 +111,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
                 />
               ) : (
                 <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-md)] bg-[var(--player-accent-electric)] text-[var(--player-accent-electric-foreground)] shadow-sm">
-                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                  <VirtualCoinIcon className="h-6 w-6" />
                 </span>
               )}
               <span className="text-sm font-bold tracking-tight sm:text-base">
@@ -123,13 +128,18 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
                   'exact' in item && item.exact
                     ? location.pathname === item.to
                     : location.pathname.startsWith(item.to);
+                const isSecondary =
+                  item.label === 'History' ||
+                  item.label === 'Achievements' ||
+                  item.label === 'Support';
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors',
+                      'whitespace-nowrap rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors',
+                      isSecondary && 'hidden 2xl:inline-flex',
                       active
                         ? 'bg-[var(--player-surface-interactive)] text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]',
@@ -154,7 +164,7 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
 
           <form
             onSubmit={handleSearchSubmit}
-            className="hidden max-w-xs flex-1 items-center md:flex"
+            className="hidden min-w-[160px] max-w-[210px] flex-1 items-center xl:flex"
             role="search"
           >
             <div className="relative w-full">
@@ -176,8 +186,8 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
               className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--player-surface-interactive)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--player-accent-electric)] sm:px-3 sm:text-xs"
               title="Available virtual coin balance"
             >
-              <Coins className="h-3.5 w-3.5 shrink-0 text-[var(--accent-player)]" />
-              <span className="truncate">{balanceText}</span>
+              <VirtualCoinIcon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{balanceHidden ? '••••••' : balanceText}</span>
             </Link>
 
             <NotificationBell viewAllHref="/player/notifications" />
@@ -402,5 +412,6 @@ export function PlayerLayout({ children }: { children?: ReactNode }) {
         </Link>
       </nav>
     </div>
+    </GameLaunchProvider>
   );
 }

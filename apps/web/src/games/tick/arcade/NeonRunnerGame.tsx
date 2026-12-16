@@ -207,6 +207,12 @@ function drawRunner(g: CanvasRenderingContext2D, sim: NeonRunnerSim, now: number
   g.translate(x, y);
   g.shadowColor = '#22d3ee';
   g.shadowBlur = 14;
+  // Trailing energy ribbons
+  if (!sim.over) {
+    for (let i = 1; i <= 3; i += 1) {
+      circle(g, -i * 6, -34 + i * 2, 7 - i * 1.5, 'rgba(34, 211, 238, 0.16)');
+    }
+  }
   const run = Math.sin(sim.dist / 22);
   if (sim.sliding() && sim.height < 10) {
     rrect(g, -26, -22, 52, 20, 10, gloss(g, 0, -12, 26, '#a5f3fc', '#0891b2'));
@@ -282,30 +288,36 @@ const client: TickClientGame<NeonRunnerConfig, NeonRunnerSim, Ui> = {
     { label: 'Coins', value: sim.coins, tone: 'accent' },
     { label: 'Speed', value: Math.round(sim.speed / 10) },
   ],
+  audioParams: (sim) => ({
+    speed: Math.min(1, Math.max(0.2, sim.speed / 360)),
+    intensity: 0.72,
+  }),
   onFx: (fx, api, sim, ui) => {
     const x = px(fx.x ?? 1, 0);
+    const pan = (x / W) * 2 - 1;
     switch (fx.kind) {
       case 'coin':
         api.burst(x, PLAYER_Y - 40 - (fx.y ?? 0), '#facc15', 6, 110);
-        api.sfx('coin');
+        api.gameSfx?.('energyOrb', { pan });
         break;
       case 'magnet':
         api.burst(x, PLAYER_Y - 40, '#fde047', 18, 180);
         api.pop(x, PLAYER_Y - 90, 'MAGNET!', '#fde047', 18);
-        api.sfx('level');
+        api.gameSfx?.('speedCombo');
         break;
       case 'jump':
-        api.sfx('whoosh');
+        api.gameSfx?.('cyberJump', { pan });
         break;
       case 'slide':
         api.burst(x, PLAYER_Y, '#e879f9', 8, 120);
-        api.sfx('drop');
+        api.gameSfx?.('cyberLand', { pan });
         break;
       case 'land':
         api.burst(x, PLAYER_Y, '#67e8f9', 5, 80);
+        api.gameSfx?.('cyberLand', { pan, volumeScale: 0.7 });
         break;
       case 'lane':
-        api.sfx('tap');
+        api.gameSfx?.('cyberJump', { pan, pitchShift: 0.85, volumeScale: 0.65 });
         break;
       case 'hit':
         ui.hurtAt = performance.now();

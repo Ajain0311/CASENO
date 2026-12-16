@@ -51,7 +51,7 @@ export function AdminPlayersPage() {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">My Players</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight sm:text-2xl">My Players</h1>
           <p className="text-sm text-[var(--text-secondary)]">
             Manage Players assigned exclusively to your Admin hierarchy.
             {counts && (

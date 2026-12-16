@@ -42,12 +42,19 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 function block(g: CanvasRenderingContext2D, x: number, y: number, s: number, color: number, alpha = 1) {
   const [lt, dk] = COLORS[color] ?? COLORS[1]!;
   g.globalAlpha = alpha;
+  const r = Math.max(3, s * 0.16);
+  // Contact shadow
+  g.fillStyle = 'rgba(0,0,0,0.34)';
+  g.beginPath();
+  g.roundRect(x + 1.5, y + 3.5, s - 3, s - 3, r);
+  g.fill();
   const grd = g.createLinearGradient(x, y, x, y + s);
   grd.addColorStop(0, lt);
   grd.addColorStop(1, dk);
-  const r = Math.max(3, s * 0.16);
-  rrect(g, x + 1.5, y + 1.5, s - 3, s - 3, r, grd, 'rgba(0,0,0,0.25)', 1);
-  g.fillStyle = 'rgba(255,255,255,0.28)';
+  rrect(g, x + 1.5, y + 1.5, s - 3, s - 3, r, grd, 'rgba(255,255,255,0.22)', 1);
+  // Inner beveled facet + specular highlight
+  rrect(g, x + s * 0.18, y + s * 0.18, s * 0.64, s * 0.64, r * 0.5, undefined, 'rgba(255,255,255,0.18)', 1);
+  g.fillStyle = 'rgba(255,255,255,0.32)';
   g.beginPath();
   g.roundRect(x + s * 0.16, y + s * 0.12, s * 0.68, s * 0.18, s * 0.09);
   g.fill();
@@ -199,7 +206,7 @@ const client: TickClientGame<BlockFitConfig, BlockFitSim, Ui> = {
     const t = now();
     if (fx.kind === 'place') {
       ui.placedAt = t;
-      api.sfx('drop');
+      api.gameSfx?.('blockPlace');
     } else if (fx.kind === 'line' && fx.x !== undefined && fx.y !== undefined) {
       ui.lines.push({ kind: fx.x, idx: fx.y, t });
       for (let j = 0; j < BLOCK_FIT_N; j += 4) {
@@ -213,15 +220,16 @@ const client: TickClientGame<BlockFitConfig, BlockFitSim, Ui> = {
       const px = BX + (c % BLOCK_FIT_N) * CELL + CELL / 2;
       const py = BY + Math.floor(c / BLOCK_FIT_N) * CELL;
       api.pop(px, py, `+${fx.v}${(fx.y ?? 1) >= 2 ? `  COMBO x${fx.y}` : ''}`, '#fde68a', n >= 2 ? 24 : 19);
-      api.sfx(n >= 2 ? 'great' : 'good');
+      api.gameSfx?.('lineClear', { step: Math.min(6, n) });
       api.shake(n >= 2 ? 5 : 2);
     } else if (fx.kind === 'allclear') {
       api.pop(W / 2, BY + BS / 2, 'BOARD CLEAR!', '#86efac', 34);
-      api.sfx('win');
+      api.gameSfx?.('lineClear', { pitchShift: 1.25 });
     } else if (fx.kind === 'refill') {
       ui.trayAt = t;
+      api.gameSfx?.('blockPick');
     } else if (fx.kind === 'stuck') {
-      api.sfx('lose');
+      api.gameSfx?.('invalidPlace');
     }
   },
   draw: (g, sim, ui, t) => {
@@ -254,7 +262,7 @@ const client: TickClientGame<BlockFitConfig, BlockFitSim, Ui> = {
       const y = BY + Math.floor(i / N) * CELL;
       const v = sim.cells[i]!;
       if (!v) {
-        rrect(g, x + 2, y + 2, CELL - 4, CELL - 4, 7, 'rgba(148,163,184,0.07)');
+        rrect(g, x + 2, y + 2, CELL - 4, CELL - 4, 7, 'rgba(15,23,42,0.55)', 'rgba(148,163,184,0.12)', 1);
         continue;
       }
       const s = placedSet.has(i) ? 1 + 0.12 * pop : 1;

@@ -13,9 +13,19 @@ import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawTopCar, rateOk, RACING_CAR_COLORS } from './racing-ui';
 
+interface Pulse {
+  x: number;
+  y: number;
+  start: number;
+  until: number;
+  color: string;
+}
+
 interface Ui {
   map: HTMLCanvasElement;
   sent: number[];
+  pulses: Pulse[];
+  lastToggleAt: number;
 }
 
 const LANES = [
@@ -37,17 +47,43 @@ function makeMap(): HTMLCanvasElement {
   g.scale(2, 2);
 
   const city = g.createLinearGradient(0, 0, V.w, V.h);
-  city.addColorStop(0, '#213449');
-  city.addColorStop(0.55, '#141827');
-  city.addColorStop(1, '#32243b');
+  city.addColorStop(0, '#1e3044');
+  city.addColorStop(0.55, '#131726');
+  city.addColorStop(1, '#2d2138');
   g.fillStyle = city;
   g.fillRect(0, 0, V.w, V.h);
-  g.fillStyle = '#62617b';
+
+  // Sidewalks & greenery strips in the four city quadrants.
+  const quadrants = [
+    [0, 0, V.cx - 58, V.cy - 58],
+    [V.cx + 58, 0, V.w - (V.cx + 58), V.cy - 58],
+    [0, V.cy + 58, V.cx - 58, V.h - (V.cy + 58)],
+    [V.cx + 58, V.cy + 58, V.w - (V.cx + 58), V.h - (V.cy + 58)],
+  ] as const;
+  for (const [qx, qy, qw, qh] of quadrants) {
+    g.fillStyle = '#3c4257';
+    g.fillRect(qx, qy, qw, qh);
+    g.fillStyle = '#25353a';
+    g.fillRect(qx + 8, qy + 8, Math.max(0, qw - 16), Math.max(0, qh - 16));
+  }
+
+  // Road shoulders & asphalt.
+  g.fillStyle = '#62657f';
   g.fillRect(V.cx - 58, 0, 116, V.h);
   g.fillRect(0, V.cy - 58, V.w, 116);
-  g.fillStyle = '#313548';
+  g.fillStyle = '#2c3144';
   g.fillRect(V.cx - V.half, 0, V.half * 2, V.h);
   g.fillRect(0, V.cy - V.half, V.w, V.half * 2);
+
+  // Subtle asphalt grain bands.
+  g.fillStyle = 'rgba(255,255,255,0.02)';
+  for (let y = 6; y < V.h; y += 14) g.fillRect(V.cx - V.half + 3, y, V.half * 2 - 6, 3);
+  for (let x = 6; x < V.w; x += 14) g.fillRect(x, V.cy - V.half + 3, 3, V.half * 2 - 6);
+
+  // Intersection box subtle diagonal hatch.
+  g.strokeStyle = 'rgba(255,214,130,0.12)';
+  g.lineWidth = 2;
+  g.strokeRect(V.cx - V.half + 2, V.cy - V.half + 2, V.half * 2 - 4, V.half * 2 - 4);
 
   g.fillStyle = '#c99171';
   for (let y = 0; y < V.h; y += 25) {
@@ -56,6 +92,16 @@ function makeMap(): HTMLCanvasElement {
   for (let x = 0; x < V.w; x += 25) {
     if (x < V.cx - 73 || x > V.cx + 65) g.fillRect(x, V.cy - 1, 12, 2);
   }
+
+  // Painted lane direction arrows on incoming asphalt.
+  g.fillStyle = 'rgba(226,232,240,0.22)';
+  g.font = '700 18px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('↓', V.cx - 24, V.cy - 102);
+  g.fillText('↑', V.cx + 24, V.cy + 102);
+  g.fillText('→', V.cx - 102, V.cy + 24);
+  g.fillText('←', V.cx + 102, V.cy - 24);
 
   g.fillStyle = '#e7edfa';
   for (let i = -43; i <= 43; i += 14) {
@@ -73,15 +119,27 @@ function makeMap(): HTMLCanvasElement {
   for (const [x, y, w, h] of [
     [19, 34, 113, 125], [282, 29, 103, 148], [31, 477, 93, 104], [286, 487, 105, 97],
   ] as const) {
-    rrect(g, x + 8, y + 9, w, h, 11, '#101522');
+    rrect(g, x + 8, y + 9, w, h, 11, '#0e1320');
     rrect(g, x, y, w, h, 10, '#3b435d', '#68708c', 2);
     rrect(g, x + 8, y + 9, w - 16, h - 18, 7, '#293147');
     rrect(g, x + w / 2 - 20, y + h / 2 - 14, 40, 28, 6, '#212737', '#49556c', 2);
+    circle(g, x + w / 2 - 9, y + h / 2, 5, '#192030', '#4f5d78', 1);
+    circle(g, x + w / 2 + 9, y + h / 2, 4, '#192030', '#4f5d78', 1);
     for (let i = 16; i < h - 12; i += 16) {
       rrect(g, x + 12, y + i, 3, 8, 1, '#e7a171');
       rrect(g, x + w - 15, y + i, 3, 8, 1, '#6ec7d0');
     }
   }
+
+  // Miniature roadside trees with soft shadows.
+  for (const [tx, ty] of [
+    [140, 80], [274, 150], [138, 520], [274, 540], [72, 184], [352, 192],
+  ] as const) {
+    circle(g, tx + 3, ty + 4, 11, 'rgba(8,11,18,0.45)');
+    circle(g, tx, ty, 11, '#2d5a4c', '#457d69', 1.5);
+    circle(g, tx - 3, ty - 3, 5, 'rgba(134,239,172,0.22)');
+  }
+
   for (const [x, y] of [[122, 244], [298, 244], [122, 416], [298, 416]] as const) {
     const glow = g.createRadialGradient(x, y, 1, x, y, 31);
     glow.addColorStop(0, 'rgba(255,196,143,.46)');
@@ -97,22 +155,53 @@ function drawCar(g: CanvasRenderingContext2D, c: TrafficEscapeCar, now: number, 
   if (x < -40 || x > V.w + 40 || y < -40 || y > V.h + 40) return;
   const emergency = c.kind === 'ambulance';
   const [body, shade] = emergency ? ['#f5f4ff', '#a1a7be'] : RACING_CAR_COLORS[c.color]!;
+  const remaining = c.stopped ? Math.max(0, 1 - c.waitMs / patienceMs) : 1;
+  const impatientJitter = c.stopped && remaining < 0.35 ? Math.sin(now * 0.045 + c.id) * 1.4 : 0;
+
+  // Exhaust dust puff behind moving cars.
+  if (!c.stopped && c.speed > 20) {
+    const h = HEADINGS[c.lane]!;
+    const backX = x - Math.sin(h) * (c.len * 0.55);
+    const backY = y + Math.cos(h) * (c.len * 0.55);
+    const puff = (now * 0.012 + c.id * 1.7) % 1;
+    circle(g, backX, backY, 3 + puff * 5, `rgba(203,213,225,${0.26 * (1 - puff)})`);
+  }
+
   g.save();
-  g.translate(x, y);
+  g.translate(x + impatientJitter, y);
   g.rotate(HEADINGS[c.lane]!);
-  g.fillStyle = 'rgba(255,229,158,.13)';
+
+  // Soft ground contact shadow.
+  rrect(g, -c.wid / 2 + 3, -c.len / 2 + 4, c.wid, c.len, 7, 'rgba(6,9,16,0.45)');
+
+  // Headlight cones.
+  g.fillStyle = 'rgba(255,229,158,.15)';
   g.beginPath();
   g.moveTo(-c.wid * 0.38, -c.len / 2);
   g.lineTo(c.wid * 0.38, -c.len / 2);
-  g.lineTo(c.wid * 0.8, -c.len / 2 - 24);
-  g.lineTo(-c.wid * 0.8, -c.len / 2 - 24);
+  g.lineTo(c.wid * 0.85, -c.len / 2 - 26);
+  g.lineTo(-c.wid * 0.85, -c.len / 2 - 26);
   g.closePath();
   g.fill();
+
+  // Side mirrors.
+  rrect(g, -c.wid / 2 - 3, -c.len * 0.14, 3, 5, 1, shade);
+  rrect(g, c.wid / 2, -c.len * 0.14, 3, 5, 1, shade);
+
   drawTopCar(g, 0, 0, c.wid, c.len, body, shade, {
     truck: c.kind === 'truck',
     brake: c.stopped || c.speed < 15,
     stripe: c.kind === 'sport' ? '#e0e7ff' : emergency ? '#c83e70' : undefined,
   });
+
+  // Roof specular highlight & direction chevron.
+  rrect(g, -c.wid * 0.28, -c.len * 0.06, c.wid * 0.56, c.len * 0.22, 3, 'rgba(255,255,255,0.16)');
+  if (c.stopped) {
+    // Glowing brake halo when held.
+    circle(g, -c.wid * 0.3, c.len / 2, 4, 'rgba(255,95,95,0.55)');
+    circle(g, c.wid * 0.3, c.len / 2, 4, 'rgba(255,95,95,0.55)');
+  }
+
   if (emergency) {
     const blue = Math.floor(now / 130) % 2 === 0;
     circle(g, -5, -3, 5, blue ? '#7dd3fc' : '#28569b');
@@ -121,7 +210,6 @@ function drawCar(g: CanvasRenderingContext2D, c: TrafficEscapeCar, now: number, 
   g.restore();
 
   if (c.stopped) {
-    const remaining = Math.max(0, 1 - c.waitMs / patienceMs);
     const accent = remaining < 0.3 ? '#ff806b' : '#ffca76';
     rrect(g, x - 20, y + 12, 40, 8, 4, '#131725', accent, 1);
     if (remaining > 0) rrect(g, x - 18, y + 14, 36 * remaining, 4, 2, accent);
@@ -135,7 +223,7 @@ function laneInput(sim: TrafficEscapeSim, ui: Ui, lane: number): TickInputTuple 
 const client: TickClientGame<TrafficEscapeConfig, TrafficEscapeSim, Ui> = {
   def: TRAFFIC_ESCAPE,
   backdrop: '#181c2c',
-  initUi: () => ({ map: makeMap(), sent: [] }),
+  initUi: () => ({ map: makeMap(), sent: [], pulses: [], lastToggleAt: 0 }),
   captureKeys: LANES.map((lane) => lane.key),
   pointerDown: (sim, p, ui) => {
     const lane = LANES.findIndex((b) => Math.abs(p.x - b.x) <= BUTTON_W / 2 && Math.abs(p.y - b.y) <= BUTTON_H / 2);
@@ -149,34 +237,43 @@ const client: TickClientGame<TrafficEscapeConfig, TrafficEscapeSim, Ui> = {
     { label: 'Stage', value: sim.level, tone: 'accent' },
     { label: 'Chances', value: sim.crashesLeft, tone: sim.crashesLeft <= 1 ? 'bad' : undefined },
   ],
-  onFx: (fx, api) => {
+  onFx: (fx, api, _sim, ui) => {
     const x = Math.max(38, Math.min(V.w - 38, fx.x ?? V.cx));
     const y = Math.max(36, Math.min(V.h - 36, fx.y ?? V.cy));
+    const pan = (x / V.w) * 2 - 1;
+    const now = performance.now();
     switch (fx.kind) {
       case 'stop':
-        api.sfx('tap');
+        api.gameSfx?.('blockedBump', { pan });
+        ui.pulses.push({ x, y, start: now, until: now + 380, color: '#ffca76' });
+        ui.lastToggleAt = now;
         break;
       case 'go':
-        api.sfx('select');
+        api.gameSfx?.('vehicleStart', { pan });
+        ui.pulses.push({ x, y, start: now, until: now + 380, color: '#8ff0cf' });
+        ui.lastToggleAt = now;
         break;
       case 'siren':
-        api.sfx('whoosh');
+        api.gameSfx?.('hornHonk', { pan, pitchShift: 1.15 });
         api.pop(V.cx, V.cy - 84, 'AMBULANCE', '#bae6fd', 18);
         break;
       case 'exit':
-        api.sfx('coin');
+        api.gameSfx?.('escapeSuccess', { pan });
+        ui.pulses.push({ x, y, start: now, until: now + 450, color: '#baf7d4' });
+        api.burst(x, y, '#8ff0cf', 8, 120);
         api.pop(x, y, `+${fx.v}`, '#baf7d4', 18);
         break;
       case 'impatient':
-        api.sfx('bad');
+        api.gameSfx?.('hornHonk', { pan });
+        ui.pulses.push({ x, y, start: now, until: now + 420, color: '#ff806b' });
         api.pop(x, y - 24, 'GOING!', '#ffb780', 15);
         break;
       case 'level':
-        api.sfx('level');
+        api.gameSfx?.('escapeSuccess');
         api.pop(V.cx, V.cy - 85, `STAGE ${fx.v}`, '#bce6ff', 21);
         break;
       case 'crash':
-        api.sfx('boom');
+        api.gameSfx?.('blockedBump', { pan, volumeScale: 1.3 });
         api.burst(x, y, '#ff9b68', 22, 185);
         api.shake(9);
         api.pop(x, y - 28, 'COLLISION', '#ffd2bf', 18);
@@ -185,11 +282,36 @@ const client: TickClientGame<TrafficEscapeConfig, TrafficEscapeSim, Ui> = {
   },
   draw: (g, sim, ui, now, cfg) => {
     g.drawImage(ui.map, 0, 0, V.w, V.h);
+
+    // Expanding interaction & exit ripples.
+    for (let i = ui.pulses.length - 1; i >= 0; i--) {
+      const p = ui.pulses[i]!;
+      if (now >= p.until) {
+        ui.pulses.splice(i, 1);
+        continue;
+      }
+      const t = (now - p.start) / (p.until - p.start);
+      g.save();
+      g.globalAlpha = (1 - t) * 0.75;
+      circle(g, p.x, p.y, 14 + t * 28, undefined, p.color, 2.5);
+      g.restore();
+    }
+
     for (const c of sim.cars) drawCar(g, c, now, cfg.patienceMs);
+
+    // Pulsing lane control buttons with live status indicator.
+    const pulseAlpha = 0.55 + Math.sin(now * 0.006) * 0.25;
     LANES.forEach((b, lane) => {
       const car = sim.laneCar(lane);
       const accent = !car ? '#718099' : car.stopped ? '#ffca76' : '#8ff0cf';
-      rrect(g, b.x - BUTTON_W / 2, b.y - BUTTON_H / 2, BUTTON_W, BUTTON_H, 13, '#171e2e', accent, 1.5);
+      rrect(g, b.x - BUTTON_W / 2 + 2, b.y - BUTTON_H / 2 + 3, BUTTON_W, BUTTON_H, 13, 'rgba(7,10,18,0.5)');
+      rrect(g, b.x - BUTTON_W / 2, b.y - BUTTON_H / 2, BUTTON_W, BUTTON_H, 13, '#171e2e', accent, car ? 1.8 : 1.2);
+      if (car) {
+        g.save();
+        g.globalAlpha = pulseAlpha;
+        circle(g, b.x + BUTTON_W / 2 - 10, b.y - BUTTON_H / 2 + 10, 3.5, accent);
+        g.restore();
+      }
       label(g, b.arrow, b.x, b.y - 8, 22, accent, 'center', 800);
       label(g, car?.stopped ? 'RELEASE' : car ? 'HOLD' : 'CLEAR', b.x, b.y + 13, 10, '#eef2ff', 'center', 800);
     });

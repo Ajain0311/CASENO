@@ -1,62 +1,73 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Ocean Hunter Underwater Reef Artwork">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
   <defs>
-    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#062945" />
-      <stop offset="55%" stop-color="#064e6e" />
-      <stop offset="100%" stop-color="#031726" />
+    <linearGradient id="oceanBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="38%" stop-color="#0369a1"/>
+      <stop offset="100%" stop-color="#061b33"/>
     </linearGradient>
-    <radialGradient id="sunGlow" cx="50%" cy="10%" r="70%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45" />
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
-    </radialGradient>
+    <linearGradient id="sunRay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </linearGradient>
     <linearGradient id="goldFish" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fde047" />
-      <stop offset="100%" stop-color="#f97316" />
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
     </linearGradient>
-    <linearGradient id="krakenGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#c084fc" />
-      <stop offset="100%" stop-color="#581c87" />
+    <linearGradient id="coral1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#881337"/>
+    </linearGradient>
+    <linearGradient id="coral2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#064e3b"/>
     </linearGradient>
   </defs>
-  <rect width="800" height="450" fill="url(#seaGrad)" />
-  <rect width="800" height="450" fill="url(#sunGlow)" />
-  <!-- Sun rays -->
-  <polygon points="140,0 220,0 320,450 200,450" fill="#7dd3fc" opacity="0.08" />
-  <polygon points="360,0 460,0 590,450 430,450" fill="#7dd3fc" opacity="0.1" />
-  <polygon points="590,0 670,0 770,450 660,450" fill="#7dd3fc" opacity="0.06" />
-  <!-- Seabed -->
-  <path d="M0,395 Q160,360 320,395 T640,385 T800,395 L800,450 L0,450 Z" fill="#02131f" />
-  <ellipse cx="130" cy="405" rx="95" ry="26" fill="#0c4a6e" opacity="0.65" />
-  <ellipse cx="670" cy="408" rx="110" ry="28" fill="#0c4a6e" opacity="0.65" />
-  <!-- Kraken silhouette -->
-  <g transform="translate(560,150)">
-    <ellipse cx="0" cy="-10" rx="64" ry="52" fill="url(#krakenGrad)" opacity="0.92" />
-    <path d="M-40,26 Q-70,70 -50,110 M-15,32 Q-25,80 -10,120 M15,32 Q25,80 10,120 M40,26 Q70,70 50,110" stroke="#9333ea" stroke-width="11" stroke-linecap="round" fill="none" />
-    <circle cx="-22" cy="-2" r="8" fill="#fde047" />
-    <circle cx="22" cy="-2" r="8" fill="#fde047" />
-    <circle cx="-22" cy="-2" r="3.5" fill="#0f172a" />
-    <circle cx="22" cy="-2" r="3.5" fill="#0f172a" />
+  <rect width="1200" height="675" fill="url(#oceanBg)"/>
+  <!-- Sunbeams -->
+  <polygon points="220,0 380,0 560,675 300,675" fill="url(#sunRay)"/>
+  <polygon points="560,0 740,0 920,675 660,675" fill="url(#sunRay)"/>
+  <polygon points="860,0 990,0 1120,675 940,675" fill="url(#sunRay)"/>
+  <!-- Distant Reef Silhouette -->
+  <path d="M0,560 Q180,470 360,540 T720,520 T1080,550 L1200,530 L1200,675 L0,675 Z" fill="#082f49" opacity="0.7"/>
+  <!-- Coral Reefs -->
+  <path d="M60,675 C60,570 110,540 120,470 C130,540 175,520 185,590 C195,520 230,550 240,675 Z" fill="url(#coral1)"/>
+  <path d="M960,675 C960,550 1010,510 1030,430 C1050,510 1090,490 1110,570 C1130,510 1170,540 1180,675 Z" fill="url(#coral1)"/>
+  <path d="M220,675 C235,590 270,560 285,500 C300,570 330,580 345,675 Z" fill="url(#coral2)"/>
+  <path d="M820,675 C835,590 865,550 885,495 C905,565 935,585 950,675 Z" fill="url(#coral2)"/>
+  <!-- Tropical Fish (Left & Right) -->
+  <g transform="translate(240,260)">
+    <polygon points="-55,0 -95,-26 -85,0 -95,26" fill="#f43f5e"/>
+    <ellipse cx="0" cy="0" rx="62" ry="34" fill="#fb7185"/>
+    <path d="M-15,-30 Q0,0 -15,30" stroke="#ffe4e6" stroke-width="8" fill="none"/>
+    <circle cx="32" cy="-8" r="6" fill="#0f172a"/>
+    <circle cx="34" cy="-10" r="2" fill="#ffffff"/>
   </g>
-  <!-- Golden Koi & Clownfish -->
-  <g transform="translate(215,180)">
-    <polygon points="-44,0 -74,-20 -66,0 -74,20" fill="#fbbf24" />
-    <ellipse cx="0" cy="0" rx="44" ry="24" fill="url(#goldFish)" />
-    <circle cx="24" cy="-5" r="5" fill="#ffffff" />
-    <circle cx="26" cy="-5" r="2.5" fill="#0f172a" />
+  <g transform="translate(930,210) scale(-0.9,0.9)">
+    <polygon points="-55,0 -95,-26 -85,0 -95,26" fill="#22d3ee"/>
+    <ellipse cx="0" cy="0" rx="60" ry="32" fill="#38bdf8"/>
+    <path d="M-12,-28 Q4,0 -12,28" stroke="#e0f2fe" stroke-width="7" fill="none"/>
+    <circle cx="30" cy="-7" r="6" fill="#0f172a"/>
+    <circle cx="32" cy="-9" r="2" fill="#ffffff"/>
   </g>
-  <g transform="translate(340,285) scale(0.75)">
-    <polygon points="-40,0 -66,-18 -58,0 -66,18" fill="#38bdf8" />
-    <ellipse cx="0" cy="0" rx="40" ry="22" fill="#06d6a0" />
-    <circle cx="20" cy="-4" r="4.5" fill="#ffffff" />
-    <circle cx="21.5" cy="-4" r="2.2" fill="#0f172a" />
+  <!-- Centerpiece Golden Fish -->
+  <g transform="translate(600,335)">
+    <ellipse cx="0" cy="70" rx="140" ry="18" fill="#041526" opacity="0.35"/>
+    <polygon points="-125,0 -210,-62 -180,0 -210,62" fill="#f59e0b"/>
+    <path d="M-30,-74 Q20,-125 65,-68 Z" fill="#fbbf24"/>
+    <path d="M-20,72 Q25,112 55,66 Z" fill="#d97706"/>
+    <ellipse cx="0" cy="0" rx="145" ry="78" fill="url(#goldFish)"/>
+    <ellipse cx="22" cy="-22" rx="85" ry="30" fill="#fef9c3" opacity="0.28"/>
+    <path d="M-45,-62 Q-15,0 -45,62" stroke="#fef3c7" stroke-width="10" stroke-opacity="0.55" fill="none"/>
+    <path d="M10,-72 Q40,0 10,72" stroke="#fef3c7" stroke-width="10" stroke-opacity="0.45" fill="none"/>
+    <circle cx="88" cy="-18" r="14" fill="#ffffff"/>
+    <circle cx="92" cy="-18" r="8" fill="#0f172a"/>
+    <circle cx="95" cy="-21" r="3" fill="#ffffff"/>
   </g>
-  <!-- Plasma cannon aim beam -->
-  <line x1="400" y1="420" x2="230" y2="195" stroke="#38bdf8" stroke-width="3" stroke-dasharray="8 8" opacity="0.7" />
-  <circle cx="230" cy="195" r="18" fill="none" stroke="#7dd3fc" stroke-width="2.5" opacity="0.85" />
-  <circle cx="400" cy="422" r="34" fill="#0ea5e9" stroke="#fbbf24" stroke-width="4" />
   <!-- Bubbles -->
-  <circle cx="150" cy="120" r="8" fill="none" stroke="#bae6fd" stroke-width="2" opacity="0.7" />
-  <circle cx="172" cy="92" r="5" fill="none" stroke="#bae6fd" stroke-width="1.5" opacity="0.6" />
-  <circle cx="460" cy="115" r="7" fill="none" stroke="#bae6fd" stroke-width="2" opacity="0.65" />
-  <circle cx="695" cy="88" r="9" fill="none" stroke="#bae6fd" stroke-width="2" opacity="0.6" />
+  <g fill="#e0f2fe" fill-opacity="0.35" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.5">
+    <circle cx="430" cy="210" r="12"/><circle cx="455" cy="165" r="7"/><circle cx="420" cy="130" r="5"/>
+    <circle cx="775" cy="240" r="14"/><circle cx="795" cy="190" r="8"/><circle cx="760" cy="145" r="6"/>
+    <circle cx="310" cy="430" r="9"/><circle cx="890" cy="410" r="10"/>
+  </g>
 </svg>

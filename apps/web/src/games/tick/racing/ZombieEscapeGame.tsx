@@ -111,20 +111,25 @@ const client: TickClientGame<ZombieEscapeConfig, ZombieEscapeSim, Ui> = {
     { label: 'Hearts', value: sim.lives, tone: sim.lives === 1 ? 'bad' : 'accent' },
     { label: 'Escapes', value: sim.escapes },
   ],
+  audioParams: (sim) => ({
+    intensity: 0.7,
+    tension: Math.min(1, Math.max(0.25, sim.walkers.length / 8)),
+  }),
   onFx: (fx, api) => {
     const x = fx.x ?? 240;
     const y = fx.y ?? 290;
+    const pan = (x / V.w) * 2 - 1;
     if (fx.kind === 'light' || fx.kind === 'escape') {
-      api.sfx(fx.kind === 'escape' ? 'level' : 'coin');
+      api.gameSfx?.('escapeMilestone', { pan });
       api.burst(x, y, MINT, 16, 160);
       api.pop(x, y - 12, `+${fx.v}`, MINT, 19);
     } else if (fx.kind === 'gate') {
-      api.sfx('good');
+      api.gameSfx?.('runnerStep', { pan });
     } else if (fx.kind === 'bump') {
-      api.sfx('bad');
+      api.gameSfx?.('zombieGroan', { pan });
       api.shake(4);
     } else if (fx.kind === 'pulse') {
-      api.sfx('whoosh');
+      api.gameSfx?.('runnerJump', { pan });
       api.burst(x, y, '#ffddac', 20, 210);
     }
   },
@@ -151,20 +156,34 @@ const client: TickClientGame<ZombieEscapeConfig, ZombieEscapeSim, Ui> = {
 
     for (const walker of sim.walkers) {
       const y = walker.y + Math.sin(now / 135 + walker.id * 0.9) * 2;
+      const shuffle = Math.sin(now / 160 + walker.id) * 3;
       circle(g, walker.x, y + 7, 16, '#102321b0');
-      rrect(g, walker.x - 14, y - 13, 28, 26, 10, walker.dazzled > 0 ? '#806d96' : '#b16b45', '#331e2b', 1.5);
-      rrect(g, walker.x - 3, y - 19, 6, 7, 3, '#73764d');
-      circle(g, walker.x - 5, y - 3, 2.2, '#fffacf');
-      circle(g, walker.x + 5, y - 3, 2.2, '#fffacf');
+      // Outstretched zombie arms
+      g.strokeStyle = walker.dazzled > 0 ? '#a78bfa' : '#84cc16';
+      g.lineWidth = 4;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(walker.x - 10, y - 4);
+      g.lineTo(walker.x - 17, y + 4 + shuffle);
+      g.moveTo(walker.x + 10, y - 4);
+      g.lineTo(walker.x + 17, y + 4 - shuffle);
+      g.stroke();
+      rrect(g, walker.x - 14, y - 13, 28, 26, 10, walker.dazzled > 0 ? '#806d96' : '#65a30d', '#1a2e05', 1.5);
+      rrect(g, walker.x - 3, y - 19, 6, 7, 3, '#a3e635');
+      circle(g, walker.x - 5, y - 3, 2.5, '#fef08a');
+      circle(g, walker.x + 5, y - 3, 2.5, '#fef08a');
       if (walker.dazzled > 0) label(g, '✧', walker.x, y - 21, 13, '#e9d0ff');
     }
 
     const { x, y } = sim.runner;
     if (sim.immuneMs > 0 && sim.pulseMs === 0) g.globalAlpha = 0.54 + Math.sin(now / 60) * 0.32;
+    // Survivor lantern aura
+    circle(g, x, y, 28 + Math.sin(now / 180) * 2, 'rgba(253, 224, 71, 0.1)');
     circle(g, x, y + 7, 16, '#172328');
-    rrect(g, x - 11, y - 10, 22, 24, 8, '#76caca', '#172a3e', 2);
+    rrect(g, x - 11, y - 10, 22, 24, 8, '#38bdf8', '#0c4a6e', 2);
     circle(g, x, y - 6, 8, '#ffdec1', '#33445a', 2);
-    rrect(g, x - 9, y - 14, 18, 7, 3, '#ffc370');
+    rrect(g, x - 9, y - 14, 18, 7, 3, '#f59e0b');
+    circle(g, x, y - 11, 2.5, '#fef08a');
     g.globalAlpha = 1;
     if (sim.pulseMs > 0) {
       const stage = 1 - sim.pulseMs / 650;

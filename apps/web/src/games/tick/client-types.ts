@@ -1,4 +1,5 @@
 import type { TickConfigBase, TickFx, TickGameDefinition, TickSim } from '@caseno/shared/gaming';
+import type { AmbienceParams } from '../audio/AmbientManager';
 import type { FxApi } from './fx';
 
 /** One logged input: action id plus optional integer coordinates (logical canvas units). */
@@ -34,6 +35,7 @@ export interface TickClientGame<C extends TickConfigBase = TickConfigBase, S ext
   pointerDown?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerMove?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerUp?: (sim: S, p: TickPointer, ui: U) => TickEmit;
+  pointerCancel?: (sim: S, ui: U) => void;
   keyDown?: (sim: S, key: string, ui: U) => TickEmit;
   keyUp?: (sim: S, key: string, ui: U) => TickEmit;
   /** Called before every 20ms step, e.g. for held-key steering. `keys` holds currently pressed keys. */
@@ -41,6 +43,8 @@ export interface TickClientGame<C extends TickConfigBase = TickConfigBase, S ext
   hud?: (sim: S, cfg: C) => TickHudChip[];
   /** Map a cosmetic sim event to sound / particles. */
   onFx?: (fx: TickFx, api: FxApi, sim: S, ui: U) => void;
+  /** Optional continuous ambience / engine modulation parameters derived from sim state. */
+  audioParams?: (sim: S, cfg: C) => AmbienceParams;
   /** Keys whose default browser action should be suppressed while playing. */
   captureKeys?: string[];
 }

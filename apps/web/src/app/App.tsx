@@ -224,6 +224,17 @@ const DevGamesSandboxPage = import.meta.env.DEV
       })),
     )
   : null;
+const DevDesignSystemPage = import.meta.env.DEV
+  ? lazy(() =>
+      import('@/pages/dev/DesignSystemPage').then((m) => ({
+        default: m.DesignSystemPage,
+      })),
+    )
+  : null;
+
+const DevAudioSandboxPage = import.meta.env.DEV
+  ? lazy(() => import('@/games/dev/DevAudioSandboxPage'))
+  : null;
 
 function RouteFallback() {
   return (
@@ -405,6 +416,27 @@ export function App() {
                     element={
                       <Suspense fallback={<RouteFallback />}>
                         <DevGamesSandboxPage />
+                      </Suspense>
+                    }
+                  />
+                )}
+                {DevDesignSystemPage && (
+                  <Route
+                    path="/dev/design-system"
+                    element={
+                      <Suspense fallback={<RouteFallback />}>
+                        <DevDesignSystemPage />
+                      </Suspense>
+                    }
+                  />
+                )}
+
+                {DevAudioSandboxPage && (
+                  <Route
+                    path="/dev/audio-sandbox"
+                    element={
+                      <Suspense fallback={<RouteFallback />}>
+                        <DevAudioSandboxPage />
                       </Suspense>
                     }
                   />

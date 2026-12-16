@@ -83,16 +83,22 @@ function ship(g: CanvasRenderingContext2D, G: Grid, s: SeaShip, sunk: boolean): 
   const y0 = G.y + Math.floor(a / N) * G.cell + 3;
   const x1 = G.x + (b % N) * G.cell + G.cell - 3;
   const y1 = G.y + Math.floor(b / N) * G.cell + G.cell - 3;
+  // Soft water shadow beneath hull.
+  rrect(g, x0 + 2, y0 + 3, x1 - x0, y1 - y0, Math.min(x1 - x0, y1 - y0) / 2, 'rgba(2,6,23,0.45)');
   const grd = g.createLinearGradient(x0, y0, x1, y1);
-  grd.addColorStop(0, sunk ? '#7f1d1d' : '#94a3b8');
+  grd.addColorStop(0, sunk ? '#7f1d1d' : '#cbd5e1');
   grd.addColorStop(1, sunk ? '#450a0a' : '#475569');
-  rrect(g, x0, y0, x1 - x0, y1 - y0, Math.min(x1 - x0, y1 - y0) / 2, grd, sunk ? '#fca5a5' : '#e2e8f0', 1.5);
+  rrect(g, x0, y0, x1 - x0, y1 - y0, Math.min(x1 - x0, y1 - y0) / 2, grd, sunk ? '#fca5a5' : '#f1f5f9', 1.5);
+  // Inner deck centerline & bridge turrets.
+  const horiz = x1 - x0 > y1 - y0;
+  if (horiz) rrect(g, x0 + 8, (y0 + y1) / 2 - 2, Math.max(4, x1 - x0 - 16), 4, 2, 'rgba(15,23,42,0.22)');
+  else rrect(g, (x0 + x1) / 2 - 2, y0 + 8, 4, Math.max(4, y1 - y0 - 16), 2, 'rgba(15,23,42,0.22)');
   const dots = s.cells.length <= 2 ? [0.5] : s.cells.slice(1, -1).map((_, k) => k + 1);
   for (const d of dots) {
     const f = d / (s.cells.length - 1);
     const cx = (x0 + x1) / 2 + (x1 - x0) * (f - 0.5) * (s.cells.length <= 2 ? 0 : 1);
     const cy = (y0 + y1) / 2 + (y1 - y0) * (f - 0.5) * (s.cells.length <= 2 ? 0 : 1);
-    circle(g, cx, cy, G.cell * 0.14, sunk ? '#991b1b' : '#334155', sunk ? '#fca5a5' : '#cbd5e1', 1);
+    circle(g, cx, cy, G.cell * 0.15, sunk ? '#991b1b' : '#334155', sunk ? '#fca5a5' : '#e2e8f0', 1.2);
   }
 }
 
@@ -191,30 +197,31 @@ const client: TickClientGame<SeaBattleConfig, SeaBattleSim, Ui> = {
     const big = { x: BIG.x + (i % N) * BIG.cell + BIG.cell / 2, y: BIG.y + Math.floor(i / N) * BIG.cell + BIG.cell / 2 };
     const mini = { x: MINI.x + (i % N) * MINI.cell + MINI.cell / 2, y: MINI.y + Math.floor(i / N) * MINI.cell + MINI.cell / 2 };
     const now = performance.now();
+    const pan = (big.x / W) * 2 - 1;
     if (fx.kind === 'miss') {
-      api.sfx('drop');
+      api.gameSfx?.('waterSplash', { pan });
       ui.splashes.push({ board: 'enemy', cell: i, kind: 'miss', at: now });
     } else if (fx.kind === 'hit' || fx.kind === 'sunk') {
-      api.sfx(fx.kind === 'sunk' ? 'boom' : 'hit');
+      api.gameSfx?.('fleetScore', { pan, volumeScale: fx.kind === 'sunk' ? 1.15 : 0.9 });
       api.burst(big.x, big.y, '#f97316', fx.kind === 'sunk' ? 30 : 14, fx.kind === 'sunk' ? 240 : 150);
       api.pop(big.x, big.y - 18, `+${fx.v}`, '#fde68a', fx.kind === 'sunk' ? 22 : 16);
       if (fx.kind === 'sunk') api.shake(6);
       ui.splashes.push({ board: 'enemy', cell: i, kind: 'hit', at: now });
     } else if (fx.kind === 'hmiss') {
-      api.sfx('tick');
+      api.gameSfx?.('turnChange');
       ui.splashes.push({ board: 'home', cell: i, kind: 'miss', at: now });
     } else if (fx.kind === 'hhit' || fx.kind === 'hsunk') {
-      api.sfx('bad');
+      api.gameSfx?.('fleetScore', { pitchShift: 0.75 });
       api.burst(mini.x, mini.y, '#ef4444', 10, 90);
       api.shake(fx.kind === 'hsunk' ? 5 : 2);
       ui.splashes.push({ board: 'home', cell: i, kind: 'hit', at: now });
     } else if (fx.kind === 'win') {
-      api.sfx('win');
+      api.gameSfx?.('fleetScore', { pitchShift: 1.25 });
       api.burst(W / 2, 290, '#fde047', 40, 280);
     } else if (fx.kind === 'loss') api.sfx('lose');
-    else if (fx.kind === 'reroll') api.sfx('whoosh');
-    else if (fx.kind === 'start') api.sfx('level');
-    else if (fx.kind === 'setup') api.sfx('select');
+    else if (fx.kind === 'reroll') api.gameSfx?.('gridSelect');
+    else if (fx.kind === 'start') api.gameSfx?.('turnChange');
+    else if (fx.kind === 'setup') api.gameSfx?.('gridSelect');
     if (ui.splashes.length > 12) ui.splashes.splice(0, ui.splashes.length - 12);
   },
   draw: (g, sim, ui, now) => {
@@ -229,6 +236,10 @@ const client: TickClientGame<SeaBattleConfig, SeaBattleSim, Ui> = {
       label(g, 'YOUR FLEET', W / 2, 90, 15, '#e0f2fe', 'center', 900);
       sea(g, BIG, now);
       for (const s of sim.home.ships) ship(g, BIG, s, false);
+      for (let k = 0; k < N; k += 1) {
+        label(g, COLS[k]!, BIG.x + k * BIG.cell + BIG.cell / 2, BIG.y + N * BIG.cell + 12, 10, 'rgba(148,163,184,0.7)', 'center', 700);
+        label(g, String(k + 1), BIG.x - 14, BIG.y + k * BIG.cell + BIG.cell / 2, 10, 'rgba(148,163,184,0.7)', 'center', 700);
+      }
       button(g, BTN_REROLL, `↻ Re-roll (${sim.rerollsLeft})`, '#7dd3fc', { disabled: sim.rerollsLeft <= 0, size: 16 });
       button(g, BTN_START, '▶ Start battle', '#fde047', { active: true, size: 16 });
       label(g, 'Ships never touch. Happy with the layout? Start the battle!', W / 2, 640, 13, 'rgba(224,242,254,0.75)', 'center', 600);

@@ -709,7 +709,7 @@ export const CHESS_DUEL = defineTickGame<ChessDuelConfig, ChessDuelSim>({
     // Bound whole-round search work and replay payload size, even at the fastest legal cadence.
     session: { def: 480, min: 240, max: 540 },
     maxInputsPerSecond: 2,
-    targetScoreByFee: [200, 300, 700, 1300],
+    targetScoreByFee: [100, 200, 300, 1100],
     params: {
       aiDepth: { kind: 'int', min: 1, max: 4, def: 2, label: 'House max search depth (plies, plus captures)' },
       aiNodeCap: { kind: 'int', min: 200, max: 500, def: 500, label: 'House node budget per move' },

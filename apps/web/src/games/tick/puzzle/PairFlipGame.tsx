@@ -235,7 +235,7 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
   ],
   onFx: (fx, api, sim, ui) => {
     const t = now();
-    if (fx.kind === 'flip') api.sfx('tap');
+    if (fx.kind === 'flip') api.gameSfx?.('cardFlip');
     else if (fx.kind === 'match' && fx.x !== undefined && fx.y !== undefined) {
       for (const i of [fx.x, fx.y]) {
         ui.matchedAt.set(i, t);
@@ -244,22 +244,22 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
       }
       const c = cardCenter(sim, fx.y);
       api.pop(c.x, c.y - c.h / 2 - 6, `+${fx.v} ${fx.text ?? ''}`, '#fde68a', 18);
-      api.sfx(sim.streak >= 3 ? 'great' : 'good');
+      api.gameSfx?.(sim.streak >= 3 ? 'streakMatch' : 'pairMatch', { pan: (c.x / W) * 2 - 1, step: Math.min(6, sim.streak) });
     } else if (fx.kind === 'miss' && fx.x !== undefined && fx.y !== undefined) {
       ui.missAt.set(fx.x, t);
       ui.missAt.set(fx.y, t);
-      api.sfx('drop');
+      api.gameSfx?.('pairMismatch');
     } else if (fx.kind === 'clear') {
       api.pop(W / 2, H / 2 - 30, fx.text === 'perfect' ? 'PERFECT GRID!' : 'GRID CLEARED!', '#86efac', 30);
       api.burst(W / 2, H / 2, '#86efac', 36, 240);
-      api.sfx('win');
+      api.gameSfx?.('streakMatch');
     } else if (fx.kind === 'deal') {
       ui.dealAt = t;
       ui.face = [];
       ui.matchedAt.clear();
       ui.missAt.clear();
       ui.cur = Math.min(ui.cur, sim.cards.length - 1);
-      if (sim.level > 1) api.sfx('whoosh');
+      if (sim.level > 1) api.gameSfx?.('cardFlip');
     }
   },
   draw: (g, sim, ui, t) => {
@@ -303,8 +303,14 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
       const glow = ma !== undefined ? Math.max(0, 1 - (t - ma) / 600) : 0;
       const cw = c.w * sx * ease;
       const chh = c.h * ease;
+      const lift = Math.sin(p * Math.PI) * 7;
       const x = c.x - cw / 2 + shake;
-      const y = c.y - chh / 2 + (1 - ease) * 30;
+      const y = c.y - chh / 2 + (1 - ease) * 30 - lift;
+      // Soft contact shadow
+      g.fillStyle = `rgba(0,0,0,${0.32 * ease})`;
+      g.beginPath();
+      g.roundRect(x + 2, y + 4 + lift * 0.6, cw, chh, 10);
+      g.fill();
       g.save();
       g.globalAlpha = ease * (matched && glow === 0 ? 0.55 : 1);
       if (glow > 0) {
@@ -315,8 +321,12 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
         const grd = g.createLinearGradient(x, y, x + cw, y + chh);
         grd.addColorStop(0, '#0f766e');
         grd.addColorStop(1, '#1e3a8a');
-        rrect(g, x, y, cw, chh, 10, grd, 'rgba(94,234,212,0.55)', 2);
+        rrect(g, x, y, cw, chh, 10, grd, 'rgba(94,234,212,0.65)', 2);
         g.shadowBlur = 0;
+        // Metallic inner frame & corner pips
+        if (cw > 18) {
+          rrect(g, x + 5 * sx, y + 5, Math.max(2, cw - 10 * sx), chh - 10, 6, undefined, 'rgba(253,230,138,0.28)', 1);
+        }
         // back pattern: nested diamonds
         g.strokeStyle = 'rgba(204,251,241,0.28)';
         g.lineWidth = 1.5;

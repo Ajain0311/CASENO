@@ -12,7 +12,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, label, rrect } from '../fx';
+import { circle, drawAmbientParticles, drawLightRays, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
@@ -195,10 +195,11 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
   onFx: (fx, api, _sim, ui) => {
     const x = fx.x ?? SB_W / 2;
     const y = fx.y ?? 200;
+    const pan = (x / SB_W) * 2 - 1;
     const t = now();
     switch (fx.kind) {
       case 'drop':
-        api.sfx('whoosh');
+        api.gameSfx?.('torpedoLaunch', { pan });
         break;
       case 'splash':
         api.burst(x, y, '#e0f2fe', 10, 120);
@@ -206,27 +207,27 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
         break;
       case 'blast':
         api.burst(x, y, (fx.v ?? 0) > 0 ? '#fdba74' : '#bae6fd', (fx.v ?? 0) > 0 ? 18 : 14, 170);
-        api.sfx('boom');
+        api.gameSfx?.('hullImpact', { pan });
         api.shake((fx.v ?? 0) > 0 ? 7 : 4);
         break;
       case 'sunkSub':
         api.burst(x, y, SUB_COL[fx.v ?? 0] ?? '#fff', 22, 200);
         api.pop(x, y - 20, fx.text ?? '', (fx.text ?? '').includes('CHAIN') ? '#fde047' : '#e0f2fe', (fx.text ?? '').includes('CHAIN') ? 20 : 16);
-        api.sfx((fx.text ?? '').includes('CHAIN') ? 'great' : 'good');
+        api.gameSfx?.('targetSunk', { pan });
         break;
       case 'dent':
         api.pop(x, y - 16, fx.text ?? '', '#cbd5e1', 13);
-        api.sfx('hit');
+        api.gameSfx?.('hullImpact', { pan, volumeScale: 0.7 });
         break;
       case 'defuse':
         api.pop(x, y - 12, fx.text ?? '', '#86efac', 13);
-        api.sfx('pop');
+        api.gameSfx?.('sonarPing', { pan });
         break;
       case 'torpedo':
-        api.sfx('tap');
+        api.gameSfx?.('sonarPing', { pan, volumeScale: 0.8 });
         break;
       case 'mine':
-        api.sfx('bounce');
+        api.gameSfx?.('sonarPing', { pan, pitchShift: 0.85 });
         break;
       case 'fizz':
         api.burst(x, y, '#e0f2fe', 6, 70);
@@ -235,7 +236,7 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
         ui.hitFlash = t;
         api.burst(x, y, '#f97316', 26, 200);
         api.shake(12);
-        api.sfx('bad');
+        api.gameSfx?.('hullImpact', { pan });
         break;
       case 'shipSunk':
         ui.banner = { text: 'SHIP LOST', at: t, color: '#f87171' };
@@ -273,6 +274,23 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
     sea.addColorStop(1, '#082032');
     g.fillStyle = sea;
     g.fillRect(0, SB_SURFACE, SB_W, SB_H - SB_SURFACE);
+    g.save();
+    g.beginPath();
+    g.rect(0, SB_SURFACE, SB_W, SB_H - SB_SURFACE);
+    g.clip();
+    drawLightRays(g, SB_W, SB_H, t, 'rgba(125,211,252,0.05)', 5);
+    drawAmbientParticles(g, SB_W, SB_H, t, 14, 'rgba(186,230,253,0.22)');
+    g.restore();
+    // Animated ocean surface wave
+    g.strokeStyle = 'rgba(224,242,254,0.55)';
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let x = 0; x <= SB_W; x += 20) {
+      const wy = SB_SURFACE + Math.sin(x * 0.04 + t * 0.004) * 2;
+      if (x === 0) g.moveTo(x, wy);
+      else g.lineTo(x, wy);
+    }
+    g.stroke();
     // Depth gauge
     for (let d = 1; d <= 3; d += 1) {
       const y = SB_SURFACE + d * 90;
@@ -280,13 +298,22 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
       g.fillRect(0, y, 14, 1);
       label(g, `${d * 100}m`, 18, y, 9, 'rgba(186,230,253,0.4)', 'left', 700);
     }
-    // Seabed
+    // Seabed + underwater rock & kelp silhouettes
     g.fillStyle = '#1c1917';
     g.beginPath();
     g.moveTo(0, SB_H);
     for (let x = 0; x <= SB_W; x += 32) g.lineTo(x, SB_H - 8 - Math.abs(Math.sin(x * 0.02)) * 8);
     g.lineTo(SB_W, SB_H);
     g.fill();
+    g.strokeStyle = 'rgba(20, 184, 166, 0.38)';
+    g.lineWidth = 3;
+    for (const kx of [52, 175, 340, 480, 565]) {
+      const sway = Math.sin(t * 0.002 + kx) * 6;
+      g.beginPath();
+      g.moveTo(kx, SB_H - 8);
+      g.quadraticCurveTo(kx + sway, SB_H - 26, kx + sway * 1.4, SB_H - 42);
+      g.stroke();
+    }
 
     // Throw range on the surface
     g.fillStyle = 'rgba(253,224,71,0.12)';

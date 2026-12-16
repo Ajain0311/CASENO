@@ -136,20 +136,20 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
       const my = (cy(fx.x) + cy(fx.y)) / 2;
       api.burst(mx, my, '#f9a8d4', 16, 160);
       api.pop(mx, my - 16, `${fx.text} +${fx.v}`, '#fde68a', 18);
-      api.sfx((fx.text ?? '').length >= 6 ? 'great' : 'good');
+      api.gameSfx?.((fx.text ?? '').length >= 6 ? 'longWord' : 'wordAccept', { pan: (mx / W) * 2 - 1 });
     } else if (fx.kind === 'miss' && fx.x !== undefined && fx.y !== undefined) {
       ui.miss = { a: fx.x, b: fx.y, t };
-      api.sfx('bad');
+      api.gameSfx?.('wordReject');
     } else if (fx.kind === 'clear') {
       api.pop(W / 2, GY + GS / 2, 'GRID CLEAR!', '#86efac', 32);
-      api.sfx('win');
+      api.gameSfx?.('longWord', { pitchShift: 1.1 });
     } else if (fx.kind === 'grid') {
       ui.gridAt = t;
       ui.foundAt.clear();
       ui.pointer = null;
       ui.miss = null;
       ui.start = -1;
-      if (sim.level > 1) api.sfx('level');
+      if (sim.level > 1) api.gameSfx?.('letterSelect');
     }
   },
   draw: (g, sim, ui, t) => {
@@ -157,6 +157,13 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
     label(g, 'WORD HUNT', GX, 30, 22, '#f9a8d4', 'left', 900);
     label(g, sim.level >= 3 ? 'any direction · backwards too' : sim.level === 2 ? 'across · down · diagonal' : 'across · down', W - GX, 31, 12, 'rgba(251,207,232,0.7)', 'right', 700);
     rrect(g, GX - 6, GY - 6, GS + 12, GS + 12, 14, '#1a0f2e', 'rgba(249,168,212,0.3)', 2);
+    // Beveled tabletop letter tiles
+    for (let i = 0; i < N * N; i += 1) {
+      const tx = cx(i) - CELL / 2 + 2;
+      const ty = cy(i) - CELL / 2 + 2;
+      rrect(g, tx, ty + 2, CELL - 4, CELL - 4, 8, 'rgba(0,0,0,0.28)');
+      rrect(g, tx, ty, CELL - 4, CELL - 4, 8, 'rgba(255,255,255,0.06)', 'rgba(249,168,212,0.16)', 1);
+    }
     // found words
     sim.words.forEach((w, k) => {
       if (!w.found) return;
@@ -166,11 +173,14 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
       capsule(g, w.start, w.end, HUES[k % HUES.length]!, CELL * 0.72 * grow);
       g.globalAlpha = 1;
     });
-    // miss flash
+    // miss flash with shake
+    const missShake = ui.miss && t - ui.miss.t < 400 ? Math.sin((t - ui.miss.t) / 18) * 4 * (1 - (t - ui.miss.t) / 400) : 0;
     if (ui.miss && t - ui.miss.t < 400 && sim.line(ui.miss.a, ui.miss.b)) {
-      g.globalAlpha = 0.5 * (1 - (t - ui.miss.t) / 400);
+      g.save();
+      g.translate(missShake, 0);
+      g.globalAlpha = 0.55 * (1 - (t - ui.miss.t) / 400);
       capsule(g, ui.miss.a, ui.miss.b, '#ef4444', CELL * 0.72);
-      g.globalAlpha = 1;
+      g.restore();
     }
     // live selection
     const selEnd = ui.pointer !== null ? ui.end : ui.kb ? ui.cur : ui.start;
