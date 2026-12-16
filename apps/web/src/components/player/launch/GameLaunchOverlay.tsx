@@ -21,7 +21,7 @@ import { usePlayerWalletOverviewQuery } from '@/hooks/useCoins';
 import { preloadGameModule } from '@/games/registry/game-client-registry';
 import { playSound } from '@/games/audio/SoundLibrary';
 import { checkCoinAffordability, resolveAvailableBalance } from '@/lib/wallet-balance';
-import { cn } from '@/lib/utils';
+import { useBalanceVisibility } from '@/lib/balance-visibility';
 import { CoinSelector, GoldCoinIcon } from './CoinSelector';
 import { GameLoadingScreen } from './GameLoadingScreen';
 
@@ -71,6 +71,9 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [lastPayload, setLastPayload] = useState<Record<string, unknown> | null>(null);
 
+  const [balanceHidden] = useBalanceVisibility();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const ownsFullscreen = useRef(false);
   const startingRef = useRef(false);
   const completingRef = useRef(false);
   const abandoningRef = useRef(false);
@@ -88,6 +91,25 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
     }
     onClose();
   }, [onClose]);
+
+  // Request fullscreen while the Play gesture is still active. Portals survive phase changes.
+  const leaveFullscreen = useCallback(() => {
+    if (!ownsFullscreen.current) return;
+    ownsFullscreen.current = false;
+    if (document.fullscreenElement === document.documentElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+  useEffect(() => leaveFullscreen, [leaveFullscreen]);
+  useEffect(() => {
+    if (phase !== 'SELECTING') return;
+    leaveFullscreen();
+    const previous = document.activeElement;
+    closeButton.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, [phase, leaveFullscreen]);
 
   // Lock background document scroll while launch overlay is open
   useEffect(() => {
@@ -110,6 +132,10 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
       launchHistoryPushedRef.current = true;
     }
     const onPop = () => {
+      if (phaseRef.current === 'AUTHORIZING_AND_LOADING' && startingRef.current) {
+        window.history.pushState({ ...(window.history.state ?? {}), casenoLaunch: game.id }, '');
+        return;
+      }
       if (phaseRef.current !== 'PLAYING') {
         closedByPopRef.current = true;
         onClose();
@@ -125,7 +151,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
   useEffect(() => {
     playSound('ui.modalOpen');
     const key = detail?.engineKey ?? game.engineKey ?? game.slug;
-    preloadGameModule(key);
+    void preloadGameModule(key)?.catch(() => {});
   }, [detail?.engineKey, game.engineKey, game.slug]);
 
   // Sync default fee index when detail config loads
@@ -160,10 +186,19 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
       : detail.supportedDifficulties[0]!;
 
   const handleStartRound = useCallback(async () => {
-    if (startingRef.current) return;
+    if (startingRef.current || !detail) return;
     if (feeConfig.isCompetitive && !affordability.canProceed) return;
 
     startingRef.current = true;
+    const root = document.documentElement;
+    if (!document.fullscreenElement && root.requestFullscreen) {
+      ownsFullscreen.current = true;
+      void root.requestFullscreen({ navigationUI: 'hide' }).then(() => {
+        if (!ownsFullscreen.current && document.fullscreenElement === root) {
+          void document.exitFullscreen().catch(() => {});
+        }
+      }).catch(() => { ownsFullscreen.current = false; });
+    }
     setLaunchError(null);
     setCompletionResult(null);
     setLastPayload(null);
@@ -178,17 +213,16 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
     const idempotencyKey = pendingStartKeyRef.current.key;
 
     try {
-      const [session] = await Promise.all([
-        startMutation.mutateAsync({
-          idOrSlug: game.id,
-          input: {
-            difficulty,
-            entryFeeOptionIndex: feeConfig.isCompetitive ? selectedFeeIndex : undefined,
-            idempotencyKey,
-          },
-        }),
-        preloadPromise,
-      ]);
+      // An unavailable game chunk must never start a paid session.
+      await Promise.all([preloadPromise, import('./GamePlayContainer')]);
+      const session = await startMutation.mutateAsync({
+        idOrSlug: game.id,
+        input: {
+          difficulty,
+          entryFeeOptionIndex: feeConfig.isCompetitive ? selectedFeeIndex : undefined,
+          idempotencyKey,
+        },
+      });
       pendingStartKeyRef.current = null;
       void walletQuery.refetch();
 
@@ -208,11 +242,13 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
       playSound('ui.gameStart');
       setPhase('PLAYING');
     } catch (err) {
+      leaveFullscreen();
       setLaunchError(friendlyLaunchError(err));
     } finally {
       startingRef.current = false;
     }
   }, [
+    leaveFullscreen,
     affordability.canProceed,
     detail?.engineKey,
     difficulty,
@@ -222,6 +258,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
     game.slug,
     grossPayout,
     selectedFee,
+    selectedFeeIndex,
     selectedTarget,
     startMutation,
   ]);
@@ -322,10 +359,10 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
         game={game}
         error={launchError}
         onRetry={() => void handleStartRound()}
-        onCancel={() => {
+        onCancel={launchError ? () => {
           setLaunchError(null);
           setPhase('SELECTING');
-        }}
+        } : undefined}
       />
     );
     return typeof document !== 'undefined' ? createPortal(loadingView, document.body) : loadingView;
@@ -355,11 +392,14 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
           completionResult={completionResult}
           targetScore={authorizedSession?.targetScore ?? selectedTarget}
           entryFee={authorizedSession?.entryFee ?? selectedFee}
-          isCompetitive={feeConfig.isCompetitive}
+          isCompetitive={Boolean(authorizedSession?.entryFee)}
           personalBestScore={personalBestScore}
-          updatedBalance={availableBalance}
+          updatedBalance={balanceHidden || walletQuery.isFetching ? null : availableBalance}
           error={launchError}
-          onPlayAgain={() => void handleStartRound()}
+          onPlayAgain={() => {
+            if (feeConfig.isCompetitive && !affordability.canProceed) setPhase('SELECTING');
+            else void handleStartRound();
+          }}
           onChangeCoins={() => {
             setCompletionResult(null);
             setAuthorizedSession(null);
@@ -373,6 +413,12 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
     return typeof document !== 'undefined' ? createPortal(resultView, document.body) : resultView;
   }
 
+  const retry = detailQuery.isError || (feeConfig.isCompetitive && walletQuery.isError);
+  const loading = !detail || (feeConfig.isCompetitive && affordability.isChecking);
+  const blocked = feeConfig.isCompetitive && !affordability.canProceed;
+  const balanceHint = availableBalance < Math.min(...feeConfig.feeOptions)
+    ? 'You need more coins to enter.'
+    : 'Select a lower entry to play.';
   // SELECTING phase: Mobile bottom sheet / Desktop centered modal
   const selectView = (
     <div
@@ -383,61 +429,44 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
       onClick={(e) => {
         if (e.target === e.currentTarget) handleRequestClose();
       }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') handleRequestClose();
+        if (event.key !== 'Tab') return;
+        const items = event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)');
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && event.target === first) { event.preventDefault(); last?.focus(); }
+        if (!event.shiftKey && event.target === last) { event.preventDefault(); first?.focus(); }
+      }}
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-[#030612]/60 backdrop-blur-sm sm:items-center sm:p-2"
     >
-      <div
-        className={cn(
-          'relative z-20 flex w-full max-w-md max-w-full flex-col overflow-hidden bg-[#0e1424] text-white shadow-[0_24px_80px_rgba(0,0,0,0.8)]',
-          'max-h-[92dvh] rounded-t-3xl border-t border-white/15 sm:rounded-3xl sm:border',
-          'transition-transform duration-200 ease-out',
-        )}
-        style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        {/* Banner artwork */}
-        <div className="relative h-32 w-full shrink-0 overflow-hidden sm:h-40">
-          <GameArt game={game} imgClassName="h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0e1424] via-[#0e1424]/40 to-transparent" />
-          <button
-            type="button"
-            onClick={handleRequestClose}
-            aria-label="Close launch overlay"
-            data-testid="launch-close-btn"
-            className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/50 text-white/85 backdrop-blur-md transition hover:bg-black/75 hover:text-white"
-          >
-            <X className="h-4 w-4" />
+      <div className="flex max-h-[min(96dvh,700px)] w-full max-w-[460px] flex-col overflow-hidden rounded-t-[26px] border border-white/15 bg-[#101425] text-white shadow-2xl sm:rounded-[26px]">
+        <header className="flex shrink-0 items-center gap-3 bg-gradient-to-r from-indigo-500/20 to-transparent px-4 py-3 [@media(max-height:440px)]:py-1">
+          <div className="relative h-14 w-[88px] shrink-0 overflow-hidden rounded-xl ring-1 ring-white/15 [@media(max-height:440px)]:h-10 [@media(max-height:440px)]:w-16">
+            <GameArt game={game} priority />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-indigo-200">{game.categoryName || game.category}</div>
+            <h2 className="truncate text-xl font-bold tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>{game.name}</h2>
+          </div>
+          <button type="button" ref={closeButton} onClick={handleRequestClose} aria-label="Close launch"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+            <X className="h-5 w-5" />
           </button>
-          <div className="absolute bottom-2.5 left-4 right-4">
-            <h2 className="truncate text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-              {game.name}
-            </h2>
-          </div>
-        </div>
-
-        {/* Scrollable body for ultra-small screens, compact enough to fit without scrolling on standard mobile */}
-        <div className="flex-1 space-y-3.5 overflow-y-auto px-4 pb-5 pt-2 sm:px-5">
-          {/* Available balance */}
-          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5">
-            <span className="text-xs font-medium text-white/65">Available Balance</span>
-            <div className="flex items-center gap-1.5 font-mono text-sm font-bold tabular-nums text-amber-300">
-              <GoldCoinIcon className="h-4 w-4" />
-              <span>
-                {walletQuery.isLoading ? '...' : `${availableBalance.toLocaleString()} Coins`}
-              </span>
-            </div>
-          </div>
-
-          {feeConfig.isCompetitive ? (
+        </header>
+        <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 [@media(max-height:440px)]:space-y-1.5 [@media(max-height:440px)]:py-1">
+          {retry ? <p role="alert" className="text-sm text-amber-200">Couldn’t load round details. Check your connection.</p>
+            : !detail ? <div role="status" className="h-28 animate-pulse rounded-xl bg-white/5 p-4">Loading round…</div>
+            : feeConfig.isCompetitive ? (
             <>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-white/60">
-                    Choose Entry
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">Entry coins</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+                    Available <GoldCoinIcon className="h-4 w-4" />
+                    <strong className="tabular-nums text-amber-200">
+                      {balanceHidden ? '••••••' : walletQuery.isLoading ? '…' : availableBalance.toLocaleString()}
+                    </strong>
                   </span>
-                  {!affordability.canProceed && !walletQuery.isLoading && (
-                    <span className="text-xs font-medium text-rose-400">
-                      Insufficient balance
-                    </span>
-                  )}
                 </div>
                 <CoinSelector
                   feeOptions={feeConfig.feeOptions}
@@ -452,10 +481,10 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
               </div>
 
               {/* Target & Payout summary */}
-              <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-black/25 p-3 text-center">
+              <div className="grid grid-cols-3 rounded-xl bg-[#080d1c] py-2.5 text-center">
                 <div>
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-white/50">
-                    Target Score
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-300">
+                    Target
                   </span>
                   <span
                     data-testid="launch-target-score"
@@ -465,25 +494,25 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
                   </span>
                 </div>
                 <div className="border-x border-white/10 px-1">
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-white/50">
-                    Winning Payout
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-300">
+                    Max payout
                   </span>
                   <span
                     data-testid="launch-winning-payout"
                     className="mt-0.5 block font-mono text-sm font-bold tabular-nums text-amber-300"
                   >
-                    {grossPayout} Coins
+                    {grossPayout}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] font-medium uppercase tracking-wider text-white/50">
-                    Net Profit
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-300">
+                    Max gain
                   </span>
                   <span
                     data-testid="launch-net-profit"
                     className="mt-0.5 block font-mono text-sm font-bold tabular-nums text-emerald-400"
                   >
-                    +{netProfit} Coins
+                    +{netProfit}
                   </span>
                 </div>
               </div>
@@ -499,6 +528,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
             <div className="rounded-xl border border-white/10 bg-white/[0.02]">
               <button
                 type="button"
+                aria-expanded={howToOpen}
                 onClick={() => setHowToOpen((v) => !v)}
                 className="flex w-full items-center justify-between px-3.5 py-2 text-xs font-semibold text-white/75 hover:text-white"
               >
@@ -507,9 +537,9 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
                   How to Play
                 </span>
                 {howToOpen ? (
-                  <ChevronUp className="h-4 w-4 text-white/50" />
+                  <ChevronUp className="h-4 w-4 text-slate-300" />
                 ) : (
-                  <ChevronDown className="h-4 w-4 text-white/50" />
+                  <ChevronDown className="h-4 w-4 text-slate-300" />
                 )}
               </button>
               {howToOpen && (
@@ -520,24 +550,31 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
             </div>
           )}
 
-          {/* Primary Play Now CTA */}
-          <Button
-            type="button"
-            size="lg"
-            disabled={
-              detailQuery.isLoading ||
-              (feeConfig.isCompetitive && !affordability.canProceed)
-            }
-            onClick={() => void handleStartRound()}
-            data-testid="launch-play-now-btn"
-            className="w-full rounded-2xl bg-[var(--player-accent-electric)] py-6 text-base font-extrabold tracking-wide text-white shadow-[0_8px_30px_rgba(124,58,237,0.45)] transition hover:bg-[var(--player-accent-electric-hover)] disabled:opacity-50"
-          >
-            <Play className="mr-2 h-5 w-5 fill-current" />
-            {feeConfig.isCompetitive
-              ? `PLAY NOW • ${selectedFee} COINS`
-              : 'PLAY FREE'}
-          </Button>
         </div>
+        <footer className="shrink-0 border-t border-white/10 bg-[#12172b] px-4 pt-2" style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}>
+          {detail && feeConfig.isCompetitive && !retry && (
+            <p aria-live="polite" className="mb-2 text-center text-xs text-slate-300">
+              {blocked && !loading ? balanceHint : 'Leaving or timing out costs your entry.'}
+            </p>
+          )}
+          <Button
+            type="button" disabled={!retry && (loading || blocked)}
+            onClick={() => {
+              if (retry) { void detailQuery.refetch(); void walletQuery.refetch(); return; }
+              void handleStartRound();
+            }}
+            data-testid="launch-play-now-btn"
+            className="h-14 w-full rounded-2xl bg-gradient-to-r from-[#80ffe1] to-[#61dcff] text-lg font-extrabold text-[#041621] shadow-[0_5px_24px_#34dfce26] transition hover:brightness-110 active:scale-[.98] disabled:opacity-55 [@media(max-height:440px)]:h-12"
+          >
+            <Play className="h-5 w-5 fill-current" aria-hidden />
+            {retry ? 'Try again' : loading ? 'Getting ready…' : blocked ? 'Not enough coins' : feeConfig.isCompetitive ? 'Play now' : 'Play free'}
+            {feeConfig.isCompetitive && !retry && !loading && !blocked && (
+              <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-black/10 px-2.5 py-1 text-sm font-bold">
+                <GoldCoinIcon className="h-4 w-4" /> {selectedFee} coins
+              </span>
+            )}
+          </Button>
+        </footer>
       </div>
     </div>
   );

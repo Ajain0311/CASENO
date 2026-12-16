@@ -67,39 +67,30 @@ export function CoinSelector({
             onClick={() => onSelect(idx)}
             data-testid={`coin-tier-${fee}`}
             className={cn(
-              'group relative flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center',
+              'group relative flex min-h-12 items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center',
               'transition-all duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--player-accent-electric)]',
               selected && !insufficient
                 ? 'border-amber-400/90 bg-gradient-to-b from-amber-500/20 via-amber-500/10 to-transparent shadow-[0_0_20px_-4px_rgba(245,158,11,0.45)] motion-safe:scale-[1.03]'
                 : !insufficient
-                  ? 'border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/70 hover:border-amber-400/50 hover:bg-[var(--bg-surface-muted)] motion-safe:active:scale-[0.97]'
-                  : 'cursor-not-allowed border-[var(--border-subtle)]/60 bg-[var(--bg-surface-muted)]/30 opacity-50',
+                  ? 'border-white/15 bg-white/5 hover:border-amber-300/60 hover:bg-white/10 motion-safe:active:scale-[0.97]'
+                  : 'cursor-not-allowed border-white/10 opacity-50',
             )}
           >
             <GoldCoinIcon
               className={cn(
-                'h-6 w-6 transition-transform duration-200',
+                'h-4 w-4 transition-transform duration-200',
                 selected && !insufficient && 'motion-safe:scale-110',
               )}
             />
             <span
               className={cn(
                 'font-mono text-sm font-bold tabular-nums sm:text-base',
-                selected && !insufficient ? 'text-amber-300' : 'text-[var(--text-primary)]',
+                selected && !insufficient ? 'text-amber-300' : 'text-white',
               )}
             >
               {fee}
             </span>
-            <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-              {insufficient ? (
-                <span className="inline-flex items-center gap-0.5 text-[var(--status-danger)]">
-                  <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                  Low
-                </span>
-              ) : (
-                'Coins'
-              )}
-            </span>
+            {insufficient && <Lock aria-label="Insufficient coins" className="absolute right-0.5 top-0.5 h-3 w-3" />}
           </button>
         );
       })}

@@ -41,7 +41,7 @@ export function resolveGameFeeConfig(
   rawConfig: Record<string, unknown> | null | undefined,
 ): ResolvedGameFeeConfig {
   const cfg = (rawConfig ?? {}) as Record<string, unknown>;
-  const isCompetitive = cfg.gameMode === 'COMPETITIVE';
+  const isCompetitive = cfg.gameMode === 'COMPETITIVE' && cfg.walletSettlementEnabled === true;
 
   const feeOptions = Array.isArray(cfg.entryFeeOptions)
     ? cfg.entryFeeOptions.filter((v): v is number => typeof v === 'number' && v > 0)
@@ -55,8 +55,7 @@ export function resolveGameFeeConfig(
   const idx = defaultFee !== undefined ? feeOptions.indexOf(defaultFee) : -1;
   const defaultFeeIndex = idx >= 0 ? idx : feeOptions.length > 2 ? 2 : 0;
 
-  const winMultiplier =
-    typeof cfg.winMultiplier === 'number' && cfg.winMultiplier > 0 ? cfg.winMultiplier : 2;
+  const winMultiplier = 2; // Match the authoritative competitive payout rule.
   const maxPayoutPerSession =
     typeof cfg.maxPayoutPerSession === 'number' && cfg.maxPayoutPerSession > 0
       ? cfg.maxPayoutPerSession
@@ -92,6 +91,9 @@ export function friendlyLaunchError(err: unknown): string {
     return 'Your available coin balance is not enough for this entry. Choose a lower coin tier or ask your admin for coins.';
   }
   if (err instanceof ApiClientError) {
+    if (err.code === 'GAME_POOL_UNAVAILABLE') return 'This round is temporarily unavailable. Your coins are safe.';
+    if (err.code === 'SESSION_COOLDOWN_ACTIVE') return 'Give it a few seconds before the next round.';
+    if (err.code === 'DAILY_ENTRY_LIMIT_REACHED') return 'You’ve played all your rounds for today.';
     if (err.statusCode === 401 || err.statusCode === 403) {
       return 'Your session expired. Please sign in again to play.';
     }

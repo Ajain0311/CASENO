@@ -27,8 +27,10 @@ export function GameLaunchProvider({ children }: { children: ReactNode }) {
     <GameLaunchContext.Provider value={{ openGameLaunch, closeGameLaunch }}>
       {children}
       {activeGame && (
-        <Suspense fallback={null}>
-          <GameLaunchOverlay game={activeGame} onClose={closeGameLaunch} />
+        <Suspense fallback={<div role="status" className="fixed inset-0 z-[90] grid place-items-center bg-black/50 backdrop-blur-sm">
+          <span className="rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white">Opening {activeGame.name}…</span>
+        </div>}>
+          <GameLaunchOverlay key={activeGame.id} game={activeGame} onClose={closeGameLaunch} />
         </Suspense>
       )}
     </GameLaunchContext.Provider>
