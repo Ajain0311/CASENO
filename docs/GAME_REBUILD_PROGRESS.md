@@ -215,7 +215,7 @@ Built, build-checked, NOT tested · board geometry and cached pieces
 
 ## racing
 
-Pending · cached actors and parallax
+Built, build-checked, NOT tested · cached actors and parallax
 
 - highway-racer · racing/HighwayRacerGame.tsx
 - rocket-dash · racing/RocketDashGame.tsx

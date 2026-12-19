@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import {
   DRIFT_MASTER,
   DRIFT_MASTER_HEADINGS,
@@ -24,6 +25,18 @@ interface Puff {
   r: number;
   life: number;
 }
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#07142a','#171639');
+  for(let i=0;i<80;i++){
+    g.fillStyle='#8cd0f012';
+    g.fillRect(i*89%w,i*131%h,52,31);
+    g.fillStyle='#56d4ff33';
+    g.fillRect(i*89%w,i*131%h,52,2);
+  }
+
+};
+
 interface Ui {
   holds: Map<number, -1 | 1>;
   sent: number[];
@@ -66,13 +79,10 @@ function drawCar(g: CanvasRenderingContext2D, x: number, y: number, ang: number,
   rrect(g, -14 + 2, -9 + 3, 30, 18, 5, 'rgba(0,0,0,0.45)');
   g.fillStyle = '#0b0f17';
   for (const [wx, wy] of [[-9, -10], [-9, 7], [7, -10], [7, 7]] as const) g.fillRect(wx, wy, 7, 3);
-  const grd = g.createLinearGradient(0, -9, 0, 9);
-  grd.addColorStop(0, '#fde047');
-  grd.addColorStop(0.5, '#facc15');
-  grd.addColorStop(1, '#a16207');
-  rrect(g, -15, -9, 30, 18, 5, grd, '#713f12', 1.2);
-  g.fillStyle = '#1d4ed8';
-  g.fillRect(-15, -2, 30, 4);
+
+  artPath(g,'M-16 -9H9L16 -6V6L9 9H-16Z','#ffd153');
+  artPath(g,'M-15 -7H11L15 -4H-15Z','#ff7049');
+  artPath(g,'M-16 5H13L9 8H-16Z','#c96d21');
   // Carbon rear wing + windshield reflection
   rrect(g, -17, -9, 3, 18, 1, '#0f172a', '#38bdf8', 0.8);
   rrect(g, -3, -7, 9, 14, 3, '#0f172a');
@@ -159,19 +169,13 @@ const client: TickClientGame<DriftMasterConfig, DriftMasterSim, Ui> = {
     ui.camX += (tx - ui.camX) * Math.min(1, dt * 6);
     ui.camY += (ty - ui.camY) * Math.min(1, dt * 6);
 
-    // Nighttime dark-grid backdrop
-    g.fillStyle = '#091122';
-    g.fillRect(0, 0, V.w, V.h);
-    const tile = 64;
-    const wx0 = Math.floor((ui.camX - V.w / 2) / tile);
-    const wy0 = Math.floor((ui.camY - V.h / 2) / tile);
-    g.fillStyle = '#0d172d';
-    for (let iy = wy0; iy <= wy0 + V.h / tile + 1; iy += 1) {
-      for (let ix = wx0; ix <= wx0 + V.w / tile + 1; ix += 1) {
-        if (((ix + iy) & 1) === 0) g.fillRect(ix * tile - ui.camX + V.w / 2, iy * tile - ui.camY + V.h / 2, tile, tile);
-      }
-    }
 
+    artPlate(g,V.w,V.h,scenery);
+    for(let j=0;j<17;j++){
+      const x=((j*97-ui.camX*.5)%V.w+V.w)%V.w;
+      const y=((j*177-ui.camY*.5)%V.h+V.h)%V.h;
+      artPath(g,'M-12 0 -5 -8H11L19 0 11 7H-5Z','#7de5fb24',x,y);
+    }
     g.save();
     g.translate(V.w / 2 - ui.camX, V.h / 2 - ui.camY);
     g.lineJoin = 'round';

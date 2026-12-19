@@ -1,9 +1,19 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, horizon as artHorizon, constellation as artConstellation, type Paint } from '../../kit/scenery';
 import { NINJA_RUN, NINJA_RUN_VIEW as V, type NinjaRunConfig, type NinjaRunSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickEmit } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawButton, heartRow, inButton, rateOk } from './racing-ui';
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#110d32','#512151','#c95d62');
+  artMoon(g,470,104,64,'#fff6d3','#ee835e');
+  artConstellation(g,w,h*.44,100,'#ffeddd77');
+  artHorizon(g,w,245,'M0 0V-41H-9L18 -56H5L26 -72H15L38 -95 68 -72H53L79 -56H63L92 -41H81V0Z','#251447',95,8);
+
+};
 
 interface Ui {
   pending: { id: number; y: number; t: number; acted: boolean } | null;
@@ -28,15 +38,7 @@ const hash = (i: number): number => {
 const act = (sim: NinjaRunSim, ui: Ui, a: number): TickEmit => (rateOk(ui.sent, sim.elapsedMs) ? [a] : null);
 
 function drawSky(g: CanvasRenderingContext2D, dist: number): void {
-  const grd = g.createLinearGradient(0, 0, 0, V.h);
-  grd.addColorStop(0, '#1e1b4b');
-  grd.addColorStop(0.55, '#9d174d');
-  grd.addColorStop(1, '#f97316');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, V.w, V.h);
-  circle(g, 500, 80, 46, 'rgba(254,243,199,0.18)');
-  circle(g, 500, 80, 34, '#fef3c7');
-  circle(g, 488, 72, 7, 'rgba(253,230,138,0.7)');
+  artPlate(g,V.w,V.h,scenery);
   // Far mountains.
   for (const [par, base, amp, color, seed] of [
     [0.08, 210, 70, '#4c1d95', 1],
@@ -198,12 +200,11 @@ function drawNinja(g: CanvasRenderingContext2D, sim: NinjaRunSim, ui: Ui, now: n
   g.moveTo(0, -6);
   g.lineTo(Math.sin(legA) * 11 + 4, 2);
   g.stroke();
-  // Head + headband + trailing ribbons.
-  circle(g, 2, -18, 9, '#111827');
-  g.fillStyle = '#fde68a';
-  g.fillRect(3, -20, 7, 3);
-  g.fillStyle = '#dc2626';
-  g.fillRect(-7, -24, 18, 4);
+
+  artPath(g,'M-7 -15 -8 -29 -2 -24 8 -28 12 -16 5 -9Z','#faf5d2');
+  artPath(g,'M-6 -20 9 -21 6 -15 0 -16Z','#aa152d');
+  artPath(g,'M-6 -25H10L11 -22H-6Z','#f33945');
+  g.fillStyle='#dc2626';
   const flap = Math.sin(now / 70) * 4;
   g.beginPath();
   g.moveTo(-7, -23);

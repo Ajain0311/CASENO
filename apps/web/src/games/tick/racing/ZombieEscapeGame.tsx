@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon, horizon as artHorizon } from '../../kit/scenery';
 import {
   ZOMBIE_ESCAPE, ZOMBIE_ESCAPE_VIEW as V, zombieEscapeDirection,
   type ZombieEscapeConfig, type ZombieEscapeSim,
@@ -28,7 +29,10 @@ function garden(): HTMLCanvasElement {
   canvas.height = V.h;
   const g = canvas.getContext('2d');
   if (!g) return canvas;
-  vgrad(g, V.w, V.h, '#33203d', '#151823');
+
+  artWash(g,V.w,V.h,'#133033','#1e0e29');
+  artMoon(g,49,27,19,'#f9eed8','#8ccfbc');
+  artHorizon(g,V.w,70,'M0 0 18 -21H7L31 -58 51 -22H40L61 0Z','#081d23',51,4);
   rrect(g, 10, 61, V.w - 20, V.bottom - V.top + 20, 19, '#242d31', '#7f6a90', 2);
   g.save();
   g.beginPath();
@@ -168,8 +172,9 @@ const client: TickClientGame<ZombieEscapeConfig, ZombieEscapeSim, Ui> = {
       g.moveTo(walker.x + 10, y - 4);
       g.lineTo(walker.x + 17, y + 4 - shuffle);
       g.stroke();
-      rrect(g, walker.x - 14, y - 13, 28, 26, 10, walker.dazzled > 0 ? '#806d96' : '#65a30d', '#1a2e05', 1.5);
-      rrect(g, walker.x - 3, y - 19, 6, 7, 3, '#a3e635');
+
+      artPath(g,'M-14 -9 -7 -15 4 -12 9 -15 15 -8 12 11 0 15 -12 11Z',walker.dazzled>0?'#806d96':'#76a642',walker.x,y);
+      artPath(g,'M-13 -8 -9 -17 3 -14 13 -16 12 -9 -3 -12 -1 -7Z','#252037',walker.x,y+shuffle*.3);
       circle(g, walker.x - 5, y - 3, 2.5, '#fef08a');
       circle(g, walker.x + 5, y - 3, 2.5, '#fef08a');
       if (walker.dazzled > 0) label(g, '✧', walker.x, y - 21, 13, '#e9d0ff');

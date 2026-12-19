@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash } from '../../kit/scenery';
 import {
   TANK_BATTLE, TANK_BATTLE_BUMPERS, TANK_BATTLE_VIEW as V,
   type TankBattleCart, type TankBattleConfig, type TankBattleSim,
@@ -37,7 +38,9 @@ function map(): HTMLCanvasElement {
   canvas.height = V.h;
   const g = canvas.getContext('2d');
   if (!g) return canvas;
-  vgrad(g, V.w, V.h, '#452d61', '#281d40');
+
+  artWash(g,V.w,V.h,'#1a1629','#374358');
+  for(let j=0;j<V.w;j+=21)artPath(g,'M0 0H11L20 15H9Z','#e99d3f',j,V.top-23);
   rrect(g, V.left - 6, V.top - 6, V.right - V.left + 12, V.bottom - V.top + 12, 13, '#171e3e', '#ecd3ff', 2);
   g.save();
   g.beginPath();
@@ -84,9 +87,10 @@ function cart(g: CanvasRenderingContext2D, body: TankBattleCart, rival: boolean,
   g.fill();
   g.rotate(Math.atan2(body.aimY, body.aimX));
   const rim = rival ? PINK : BLUE;
-  rrect(g, -17, -15, 29, 30, 8, '#22213b');
-  rrect(g, -15, -17, 28, 8, 4, rim);
-  rrect(g, -15, 9, 28, 8, 4, rim);
+
+  artPath(g,'M-17 -12 -11 -17H12L17 -10V10L12 17H-11L-17 12Z','#131f2c');
+  artPath(g,'M-15 -17H13V-9H-15Z M-15 9H13V17H-15Z',rim);
+  artPath(g,'M-11 -7H12L18 0 12 7H-11Z','#76839c');
   const treadOff = (now * 0.025) % 6;
   for (let i = -12 + treadOff; i <= 10; i += 6) {
     rrect(g, i, -16, 2, 6, 1, '#664b82');

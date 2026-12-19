@@ -1,9 +1,24 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, constellation as artConstellation, type Paint } from '../../kit/scenery';
 import { ROCKET_DASH, ROCKET_DASH_VIEW as V, type RocketDashConfig, type RocketDashSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawStar, heartRow } from './racing-ui';
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#110a2c','#453170','#20152e');
+  artMoon(g,w*.73,h*.42,93,'#f1947a','#6c376f');
+  artConstellation(g,w,h,240,'#fce0ff66');
+  for(let i=0;i<10;i++){
+    g.strokeStyle='#edaf9d77';
+    g.beginPath();
+    g.ellipse(w*.73,h*.42,115+i*4,18+i*2,-.3,0,Math.PI);
+    g.stroke();
+  }
+
+};
 
 interface Ui {
   holds: Set<number>;
@@ -23,12 +38,7 @@ const hash = (i: number): number => {
 };
 
 function drawBackdrop(g: CanvasRenderingContext2D, dist: number, now: number): void {
-  const grd = g.createLinearGradient(0, 0, 0, V.h);
-  grd.addColorStop(0, '#120826');
-  grd.addColorStop(0.5, '#25104f');
-  grd.addColorStop(1, '#09071a');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, V.w, V.h);
+  artPlate(g,V.w,V.h,scenery);
 
   // Twinkling parallax starfield + procedural nebula glow.
   for (let s = 0; s < 28; s += 1) {
@@ -218,21 +228,10 @@ function drawRocket(g: CanvasRenderingContext2D, sim: RocketDashSim, now: number
   g.lineTo(-4, 7);
   g.closePath();
   g.fill();
-  // body
-  const bg = g.createLinearGradient(0, -8, 0, 8);
-  bg.addColorStop(0, '#f8fafc');
-  bg.addColorStop(1, '#94a3b8');
-  g.fillStyle = bg;
-  g.beginPath();
-  g.moveTo(-13, -7);
-  g.lineTo(8, -7);
-  g.quadraticCurveTo(20, 0, 8, 7);
-  g.lineTo(-13, 7);
-  g.closePath();
-  g.fill();
-  g.strokeStyle = '#334155';
-  g.lineWidth = 1.2;
-  g.stroke();
+
+  artPath(g,'M-16 -5 -22 -12 -3 -7 9 -6 18 0 9 6 -3 7 -22 12 -16 5Z','#ec5340');
+  artPath(g,'M-13 -6Q3 -12 18 0Q5 10 -13 6Z','#ffdc93');
+  artPath(g,'M-13 1Q0 5 18 0L5 7H-13Z','#b94433');
   // Metallic hull panel seam & cockpit reflection.
   g.strokeStyle = 'rgba(51,65,85,0.45)';
   g.beginPath();

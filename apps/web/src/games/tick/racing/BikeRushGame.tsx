@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, horizon as artHorizon, type Paint } from '../../kit/scenery';
 import {
   BIKE_RUSH,
   BIKE_RUSH_TARGET_STEPS,
@@ -21,6 +22,16 @@ const CAM_BACK = 260;
 const SEG = BIKE_RUSH_WORLD.segment;
 const CURVE_K = 600;
 const DRAW_SEGS = 70;
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#2e77a5','#afe8df','#fff3ca');
+  artHorizon(g,w,h,'M0 0 16 -83 34 -61 69 -135 75 -74 101 -37V0Z','#6184a4',134,3);
+  for(let j=0;j<3;j++){
+    artPath(g,'M-5 0 -1 -70 -26 -86 0 -75 25 -90 4 -70 9 -43 0 -64 5 0Z','#fff7eb',53+j*89,h,1-j*.19);
+  }
+
+};
 
 interface Ui {
   drag: { id: number; x: number; base: number; lastStep: number; lastT: number } | null;
@@ -102,11 +113,7 @@ function quad(g: CanvasRenderingContext2D, x1: number, y1: number, w1: number, x
 }
 
 function drawSky(g: CanvasRenderingContext2D, off: number): void {
-  const grd = g.createLinearGradient(0, 0, 0, HORIZON);
-  grd.addColorStop(0, '#0ea5e9');
-  grd.addColorStop(1, '#fde68a');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, SW, HORIZON + 2);
+  artPlate(g,SW,HORIZON+2,scenery);
   circle(g, 470 - off * 0.2, 70, 26, '#fff7ed');
   circle(g, 470 - off * 0.2, 70, 40, 'rgba(255,247,237,0.25)');
   for (const [par, base, amp, color, seed] of [
@@ -178,14 +185,12 @@ function drawBike(g: CanvasRenderingContext2D, x: number, y: number, lean: numbe
   rrect(g, -5, -34, 10, 6, 2, '#ef4444');
   // Handlebars
   rrect(g, -24, -56, 48, 4, 2, '#334155');
-  // Rider with racing jacket & helmet visor reflection
-  rrect(g, -13, -78, 26, 28, 10, '#1d4ed8', '#1e3a8a', 1.5);
-  g.fillStyle = '#60a5fa';
-  g.fillRect(-4, -76, 8, 22);
-  circle(g, 0, -86, 11, '#f8fafc', '#334155', 1.5);
-  rrect(g, -9, -90, 18, 6, 2, '#0f172a');
-  g.fillStyle = 'rgba(186, 230, 253, 0.7)';
-  g.fillRect(-6, -89, 7, 2);
+
+  artPath(g,'M-11 -48 -16 -72 0 -82 16 -72 11 -48Z','#19274e');
+  artPath(g,'M-14 -72 0 -63 14 -72 9 -61 0 -55 -9 -61Z','#ff4738');
+  artMoon(g,0,-86,12,'#fff9d4','#cb4632');
+  artPath(g,'M-12 -89Q0 -94 12 -89L8 -82H-8Z','#09213a');
+  artPath(g,'M-9 -89H6L-4 -87Z','#bbffff');
   g.strokeStyle = '#1e3a8a';
   g.lineWidth = 5;
   g.lineCap = 'round';

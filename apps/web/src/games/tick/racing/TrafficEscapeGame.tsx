@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash } from '../../kit/scenery';
 import {
   TRAFFIC_ESCAPE,
   TRAFFIC_ESCAPE_ACTIONS as ACTION,
@@ -46,13 +47,12 @@ function makeMap(): HTMLCanvasElement {
   if (!g) return map;
   g.scale(2, 2);
 
-  const city = g.createLinearGradient(0, 0, V.w, V.h);
-  city.addColorStop(0, '#1e3044');
-  city.addColorStop(0.55, '#131726');
-  city.addColorStop(1, '#2d2138');
-  g.fillStyle = city;
-  g.fillRect(0, 0, V.w, V.h);
 
+  artWash(g,V.w,V.h,'#333759','#2a2742','#553341');
+  for(let j=0;j<50;j++){
+    const x=j*159%V.w,y=j*103%V.h;
+    artPath(g,'M0 0H61V34H0Z M5 5H56V29H5Z','#a6a6d033',x,y);
+  }
   // Sidewalks & greenery strips in the four city quadrants.
   const quadrants = [
     [0, 0, V.cx - 58, V.cy - 58],
@@ -194,8 +194,12 @@ function drawCar(g: CanvasRenderingContext2D, c: TrafficEscapeCar, now: number, 
     stripe: c.kind === 'sport' ? '#e0e7ff' : emergency ? '#c83e70' : undefined,
   });
 
-  // Roof specular highlight & direction chevron.
-  rrect(g, -c.wid * 0.28, -c.len * 0.06, c.wid * 0.56, c.len * 0.22, 3, 'rgba(255,255,255,0.16)');
+
+  artPath(g,'M-8 6 0 -5 8 6 0 2Z','#fff4c4',0,1,c.wid/24);
+  if(c.kind==='truck')for(let j=0;j<4;j++){
+    g.fillStyle='#15182966';
+    g.fillRect(-c.wid*.36,c.len*(.16+j*.07),c.wid*.72,1.5);
+  }
   if (c.stopped) {
     // Glowing brake halo when held.
     circle(g, -c.wid * 0.3, c.len / 2, 4, 'rgba(255,95,95,0.55)');

@@ -47,3 +47,5 @@ Shooting · All eight clients under tick/shooting use original procedural scener
 Arcade · All eight clients in tick/arcade use original CASENO character and landscape paths, tower windows, floor inlays, orchard fruit and enamel collectibles created with kit/scenery.ts. Project source terms apply.
 
 puzzle · Original CASENO procedural facets, enclosures, medallions, fox, card backs, embossed tiles, woodwork, station and laboratory backgrounds in tick/puzzle use kit/scenery.ts under project source terms. Existing audio retained.
+
+racing · Original CASENO procedural rider silhouettes, hulls, vehicle bodies, helmets, skyline plates, coast foliage, track details and garden creatures in tick/racing use kit/scenery.ts under project source terms. Existing audio retained.

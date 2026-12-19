@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, horizon as artHorizon, constellation as artConstellation, type Paint } from '../../kit/scenery';
 import {
   HILL_RIDER,
   HILL_RIDER_CONTROLS as CONTROLS,
@@ -10,6 +11,14 @@ import type { TickClientGame, TickInputTuple } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawButton, inButton, rateOk } from './racing-ui';
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#553965','#f27e63','#ffce7c');
+  artHorizon(g,w,h,'M0 0V-190H9L19 -287 44 -285 50 -197 68 -206 71 -147 101 -191V0Z','#a94c4f',115,3);
+  artConstellation(g,w,95,50,'#fff3cc99');
+
+};
 
 interface Ui {
   held: Map<number, number>;
@@ -44,14 +53,7 @@ function drawMountain(g: CanvasRenderingContext2D, offset: number, base: number,
 }
 
 function drawSky(g: CanvasRenderingContext2D, distance: number): void {
-  const sky = g.createLinearGradient(0, 0, 0, V.h);
-  sky.addColorStop(0, '#161b3b');
-  sky.addColorStop(0.48, '#64527d');
-  sky.addColorStop(0.77, '#e9a277');
-  sky.addColorStop(1, '#f9cc9c');
-  g.fillStyle = sky;
-  g.fillRect(0, 0, V.w, V.h);
-
+  artPlate(g,V.w,V.h,scenery);
   const sunX = 512 - distance / 135;
   const sun = g.createRadialGradient(sunX, 92, 9, sunX, 92, 89);
   sun.addColorStop(0, '#ffdc96');
@@ -235,7 +237,9 @@ function drawBike(g: CanvasRenderingContext2D, sim: HillRiderSim, now: number): 
   g.lineTo(-3, -22);
   g.lineTo(9, -15);
   g.stroke();
-  circle(g, 0, -27, 6.5, '#faaf7b', '#1c2e4a', 1.5);
+
+  artPath(g,'M-7 -22 -8 -31 -4 -36 5 -35 11 -30 6 -29 8 -22Z','#ff5539');
+  artPath(g,'M-7 -29 11 -31 8 -28H-5Z','#ffdf4c');
   rrect(g, 2, -29, 5, 3.6, 1.1, '#3d5475');
   g.restore();
 }

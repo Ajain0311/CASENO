@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import {
   BOAT_RACING,
   BOAT_RACING_ACTIONS as ACTION,
@@ -10,6 +11,22 @@ import type { TickClientGame, TickInputTuple } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawButton, inButton, rateOk, steerFrom } from './racing-ui';
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#559879','#f9d791','#428874');
+  for(let i=0;i<73;i++){
+    g.save();
+    g.translate(i*83%w,i*137%h);
+    g.rotate(i);
+    for(let j=0;j<6;j++){
+      g.rotate(Math.PI/3);
+      artPath(g,'M0 0Q18 -17 32 3Q20 -2 0 0Z',j%2?'#226a57':'#387b53');
+    }
+    g.restore();
+  }
+
+};
 
 interface Ui {
   steer: Map<number, -1 | 1>;
@@ -59,13 +76,7 @@ function drawFineWater(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: num
 }
 
 function drawChannel(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number): void {
-  const shore = g.createLinearGradient(0, 0, V.w, V.h);
-  shore.addColorStop(0, '#cfad7e');
-  shore.addColorStop(0.55, '#8c725f');
-  shore.addColorStop(1, '#d0a984');
-  g.fillStyle = shore;
-  g.fillRect(0, 0, V.w, V.h);
-
+  artPlate(g,V.w,V.h,scenery);
   const water = g.createLinearGradient(0, 0, V.w, V.h);
   water.addColorStop(0, '#23a695');
   water.addColorStop(0.4, '#0a756e');
@@ -147,33 +158,12 @@ function drawBoat(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number):
   }
 
   g.globalAlpha = sim.bankCooldown > 450 && Math.floor(now / 85) % 2 ? 0.55 : 1;
-  g.fillStyle = '#193647';
-  g.beginPath();
-  g.moveTo(2, -26);
-  g.quadraticCurveTo(14, -11, 16, 6);
-  g.lineTo(12, 25);
-  g.lineTo(-9, 25);
-  g.lineTo(-12, 8);
-  g.quadraticCurveTo(-10, -12, 2, -26);
-  g.closePath();
-  g.fill();
 
-  const hull = g.createLinearGradient(-12, 0, 13, 0);
-  hull.addColorStop(0, '#dd824c');
-  hull.addColorStop(0.4, '#fff2cc');
-  hull.addColorStop(1, '#f4af6f');
-  g.fillStyle = hull;
-  g.beginPath();
-  g.moveTo(0, -28);
-  g.quadraticCurveTo(11, -13, 12, 3);
-  g.lineTo(9, 20);
-  g.lineTo(-9, 20);
-  g.lineTo(-12, 3);
-  g.quadraticCurveTo(-11, -13, 0, -28);
-  g.closePath();
-  g.fill();
-  rrect(g, -6, -7, 12, 20, 5, '#34556a', '#9b642e', 1.2);
-  rrect(g, -5, -6, 10, 5, 2, '#baeae8');
+  artPath(g,'M0 -33 13 -4 16 21 9 18 0 23 -9 18 -16 21 -13 -4Z','#041d36');
+  artPath(g,'M0 -30 11 -3 12 17 -12 17 -11 -3Z','#fa5a37');
+  artPath(g,'M0 -30 4 -4 3 18 -3 18 -4 -4Z','#fff8c4');
+  artPath(g,'M-7 8 -5 -7 0 -11 5 -7 7 8Z','#143e58');
+  artPath(g,'M-5 -6 0 -9 5 -6 3 -2H-4Z','#7ce6ff');
   // Windshield specular glint + bow spray
   g.fillStyle = 'rgba(255,255,255,0.65)';
   g.fillRect(-4, -5, 4, 2);

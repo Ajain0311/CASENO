@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   HIGHWAY_RACER,
   HIGHWAY_RACER_VIEW as V,
@@ -41,17 +42,13 @@ const hash = (i: number): number => {
 };
 
 function drawScenery(g: CanvasRenderingContext2D, dist: number): void {
-  // Grass verges with mowing stripes.
-  const stripe = 64;
-  const off = dist % (stripe * 2);
-  for (const [x0, w] of [
-    [0, V.roadX - 6],
-    [V.roadX + V.roadW + 6, V.w - V.roadX - V.roadW - 6],
-  ] as const) {
-    g.fillStyle = '#166534';
-    g.fillRect(x0, 0, w, V.h);
-    g.fillStyle = '#15803d';
-    for (let y = -stripe * 2 + off; y < V.h; y += stripe * 2) g.fillRect(x0, y, w, stripe);
+
+  for(const [x,dir] of [[0,1],[V.w,-1]] as const){
+    for(let y=dist%96-96;y<V.h;y+=96){
+      artPath(g,'M0 0H42V96H0Z','#854739',x,y,dir,1);
+      artPath(g,'M0 0 27 18 34 69 8 90 0 87Z','#ce8851',x,y,dir,1);
+      artPath(g,'M0 0V-9H-7V-22H-3V-15H0V-31H6V-11H10V-17H15V-6H6V0Z','#2c7354',x+16*dir,y+64);
+    }
   }
   // Kerbs + metallic guardrail posts.
   const kerb = 24;
@@ -238,7 +235,7 @@ const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
     }
   },
   draw: (g, sim, ui, now) => {
-    vgrad(g, V.w, V.h, '#14532d', '#052e16');
+    artWash(g,V.w,V.h,'#995237','#fda45c');
     drawScenery(g, sim.dist);
     drawRoad(g, sim.dist);
 
@@ -319,7 +316,17 @@ const client: TickClientGame<HighwayRacerConfig, HighwayRacerSim, Ui> = {
       }
       circle(g, 0, 0, 52, 'rgba(56,189,248,0.12)');
     }
-    drawTopCar(g, 0, 0, V.carW, V.carH, '#2dd4bf', '#115e59', { stripe: 'rgba(255,255,255,0.85)', alpha: blink ? 0.35 : 1 });
+
+    g.save();
+    g.globalAlpha=blink?.35:1;
+    g.scale(V.carW/40,V.carH/76);
+    artPath(g,'M-18 -26 -10 -38H10L18 -26 20 34 12 38H-12L-20 34Z','#ed5730');
+    artPath(g,'M-4 -38H4V38H-4Z','#fff0ba');
+    artPath(g,'M-16 -6 -10 -17H10L16 -6 13 19H-13Z','#092745');
+    artPath(g,'M-12 -8 -8 -14H10L-1 -8Z','#84ddf9');
+    artPath(g,'M-19 28H19V33H-19Z','#25203b');
+    for(const d of [-1,1])artMoon(g,d*11,-30,4,'#fff','#ffd57d');
+    g.restore();
     g.restore();
 
     // HUD overlay.
