@@ -71,7 +71,6 @@ function drawGrid(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme) {
   const headerText:Record<string,[string,string]> = {
     hunt:['Tap the highlighted relic','Relic search'],
     match:['Reveal matching pairs',s.marked.length/2+' / 8 pairs'],
-    board:['Reach the flag through open cells','Maze route'],
     gem:['Link three adjacent gems',s.selected.length+' / 3 linked'],
     bingo:['Mark the called number',String(s.board[s.goal[s.marked.length]!]??'—')],
     keno:[s.age<s.previewMs?'Memorize highlighted numbers':'Recall the highlighted numbers',s.age<s.previewMs?Math.ceil((s.previewMs-s.age)/1000)+'s preview':s.selected.length+' / '+s.goal.length],
@@ -85,7 +84,6 @@ function drawGrid(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme) {
     let value=String(s.board[i]??''),active=selected||marked,fill=t.panel,stroke=t.accent;
     if(kind==='hunt'){active=i===s.huntIndex;value=active?'✦':'·';}
     if(kind==='match'){value=selected||marked?GLYPHS[(s.board[i]!-1)%6]!+String(s.board[i]):'?';}
-    if(kind==='board'){active=i===s.player||i===s.routeGoal;value=s.blocked.includes(i)?'×':i===s.player?'●':i===s.routeGoal?'⚑':'·';if(s.blocked.includes(i))fill='#19202d';}
     if(kind==='keno'&&s.age<s.previewMs)active=s.goal.includes(i);
     if(kind==='gem'){fill=GEMS[(s.board[i]!-1)%GEMS.length]!;stroke=selected?'#ffffff':t.base;}
     if(active&&kind!=='gem')fill=t.accent;
@@ -189,7 +187,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && e.kind==='reels')).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['reels','board'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

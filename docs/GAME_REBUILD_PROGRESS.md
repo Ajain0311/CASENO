@@ -39,7 +39,7 @@ Pending · star/StarExpansionGame.tsx
 
 ## Star · board (11)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Board.ts (formerly star/StarExpansionGame.tsx)
 
 - fox-crystal-trail · forest/fox v3 · 1050/1375/1675/2050
 - desert-lantern-quest · desert/lamp v4 · 1050/1375/1700/2050

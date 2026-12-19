@@ -15,3 +15,5 @@ No proprietary game packs, ROMs, images, or paid audio bundles are included.
 
 ## Star reels and stage
 The 14 packs in tick/star/reelSkins.ts, paths, horizons, seal textures, rays, motes and lighting in tick/star/Reels.tsx and kit/stage.ts are original procedural CASENO artwork authored for this repository. Same terms as project source. System fonts and existing CASENO sound events only. No external assets.
+
+Star board maps in tick/star/Board.ts use original procedural tokens, island cuts, scenery and obstacle paths authored for CASENO under project source terms. Existing sound events only.
