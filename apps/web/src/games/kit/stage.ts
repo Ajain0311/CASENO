@@ -8,31 +8,6 @@ export function fitBuffer(canvas: HTMLCanvasElement, w:number, h:number, dpr:num
   }
 }
 
-// Sample only scenery at the edges. Mirrored strips carry the light beyond the
-// safe area without duplicating the scoreboard or showing a second game board.
-export function spill(target: HTMLCanvasElement | null, source: HTMLCanvasElement) {
-  const g=target?.getContext('2d');
-  if(!target || !g) return;
-  const {width:w,height:h}=target;
-  const sw=source.width, sh=source.height;
-  const band=Math.max(1,Math.round(sw*.12));
-  g.save();
-  g.fillStyle='#080d19';
-  g.fillRect(0,0,w,h);
-  g.globalAlpha=.78;
-  g.translate(w,0);
-  g.scale(-1,1);
-  g.drawImage(source,0,0,band,sh,w/2,0,w/2,h);
-  g.drawImage(source,sw-band,0,band,sh,0,0,w/2,h);
-  g.restore();
-  const shade=g.createLinearGradient(0,0,0,h);
-  shade.addColorStop(0,'#04091355');
-  shade.addColorStop(.5,'#0a122500');
-  shade.addColorStop(1,'#03071666');
-  g.fillStyle=shade;
-  g.fillRect(0,0,w,h);
-}
-
 export function textures() {
   const cache = new Map<string,HTMLCanvasElement>();
   return (key:string,w:number,h:number,paint:(g:Brush)=>void) => {

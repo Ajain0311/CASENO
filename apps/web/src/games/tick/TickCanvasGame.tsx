@@ -1,6 +1,5 @@
-import { StageSurface } from '../kit/StageSurface';
-import { fitBuffer, spill } from '../kit/stage';
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { fitBuffer } from '../kit/stage';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   resolveDefaultTargetScore,
   sanitizeTickConfig,
@@ -79,9 +78,6 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
   );
   const target = props.targetScore ?? resolveDefaultTargetScore(config);
 
-  const localSurface = useRef<HTMLCanvasElement>(null);
-  const outerSurface = useContext(StageSurface);
-  const ambientRef = outerSurface ?? localSurface;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
   const mutedRef = useRef(muted);
@@ -110,7 +106,6 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
-    let lastSpill = -Infinity;
     const sim = game.def.create(seed, config);
     const ui = (game.initUi ? game.initUi(sim, config) : ({} as U)) as U;
     const inputs: TickInput[] = [];
@@ -343,10 +338,6 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       }
       game.draw(g, sim, ui, now, config, reducedMotion);
       if (tier !== 'low') fxLayer.draw(g);
-      if (now - lastSpill > (tier === 'low' || reducedMotion ? 1000 : 100)) {
-        spill(ambientRef.current,canvas);
-        lastSpill = now;
-      }
     };
     raf = requestAnimationFrame(frame);
     emitHud();
@@ -366,7 +357,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       document.removeEventListener('visibilitychange', onVisibility);
       finishRef.current = null;
     };
-  }, [config, seed, game, target, reducedMotion, W, H, meta, ambientRef]);
+  }, [config, seed, game, target, reducedMotion, W, H, meta]);
 
   const lastFinish = useRef(finishSignal);
   useEffect(() => {
@@ -414,10 +405,8 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       </div>
       <div
         className={`relative flex items-center justify-center overflow-hidden ${fullscreen ? 'min-h-0 flex-1' : 'rounded-xl border border-[var(--border-strong)]'}`}
-        style={{ background: outerSurface ? 'transparent' : game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
+        style={{ background: fullscreen ? 'radial-gradient(ellipse at center, #334155, transparent 76%), ' + (game.backdrop ?? '#05070d') : game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
       >
-        {fullscreen && !outerSurface && <canvas ref={localSurface} width={48} height={48} aria-hidden
-          className="pointer-events-none absolute inset-0 h-full w-full scale-125 opacity-70 blur-2xl" />}
         <canvas
           ref={canvasRef}
           aria-label={`${meta.name} game canvas`}
