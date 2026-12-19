@@ -1,4 +1,170 @@
-# Client scene rebuild
+# Individual game rebuild
+
+## Current pass
+
+The launch container was restored to its pre-ec853e9 source in e180f0b. The legacy engine directories match that baseline. Typecheck and build passed. No gameplay checks were run for that change.
+
+Each design below is a proposal. The prior pass and its bundle sizes are historical. None of those results certify the current tier work.
+
+| Game and design brief | Assets | Build | Checks |
+|---|---|---|---|
+| [air-hockey](game-briefs/air-hockey.md) | Pending | Pending | None |
+| [alien-attack](game-briefs/alien-attack.md) | Pending | Pending | None |
+| [ancient-shark-chase](game-briefs/ancient-shark-chase.md) | Pending | Pending | None |
+| [archery-pro](game-briefs/archery-pro.md) | Pending | Pending | None |
+| [asteroid-blast](game-briefs/asteroid-blast.md) | Pending | Pending | None |
+| [balance-dragon-rhythm](game-briefs/balance-dragon-rhythm.md) | Pending | Pending | None |
+| [ball-bounce](game-briefs/ball-bounce.md) | Pending | Pending | None |
+| [bengal-tiger-trail](game-briefs/bengal-tiger-trail.md) | Pending | Pending | None |
+| [bike-rush](game-briefs/bike-rush.md) | Pending | Pending | None |
+| [bison-triple-stamp](game-briefs/bison-triple-stamp.md) | Pending | Pending | None |
+| [block-fit](game-briefs/block-fit.md) | Pending | Pending | None |
+| [boat-racing](game-briefs/boat-racing.md) | Pending | Pending | None |
+| [bone-beat-festival](game-briefs/bone-beat-festival.md) | Pending | Pending | None |
+| [bowling-strike](game-briefs/bowling-strike.md) | Pending | Pending | None |
+| [bright-star-constellations](game-briefs/bright-star-constellations.md) | Pending | Pending | None |
+| [bubble-burst](game-briefs/bubble-burst.md) | Pending | Pending | None |
+| [buccaneer-map-quest](game-briefs/buccaneer-map-quest.md) | Pending | Pending | None |
+| [capital-debate-duel](game-briefs/capital-debate-duel.md) | Pending | Pending | None |
+| [capitol-strategy-cards](game-briefs/capitol-strategy-cards.md) | Pending | Pending | None |
+| [carnival-wild-cards](game-briefs/carnival-wild-cards.md) | Pending | Pending | None |
+| [cat-relic-quest](game-briefs/cat-relic-quest.md) | Pending | Pending | None |
+| [cavern-gold-rush](game-briefs/cavern-gold-rush.md) | Pending | Pending | None |
+| [celestial-fortune-seals](game-briefs/celestial-fortune-seals.md) | Pending | Pending | None |
+| [celestial-qilin-dash](game-briefs/celestial-qilin-dash.md) | Pending | Pending | None |
+| [checkers-duel](game-briefs/checkers-duel.md) | Pending | Pending | None |
+| [chess-duel](game-briefs/chess-duel.md) | Pending | Pending | None |
+| [citadel-siege-run](game-briefs/citadel-siege-run.md) | Pending | Pending | None |
+| [city-block-route](game-briefs/city-block-route.md) | Pending | Pending | None |
+| [clover-duck-pond](game-briefs/clover-duck-pond.md) | Pending | Pending | None |
+| [coin-collector](game-briefs/coin-collector.md) | Pending | Pending | None |
+| [color-orbit-precision](game-briefs/color-orbit-precision.md) | Pending | Pending | None |
+| [coral-circuit-trials](game-briefs/coral-circuit-trials.md) | Pending | Pending | None |
+| [coral-crown-expedition](game-briefs/coral-crown-expedition.md) | Pending | Pending | None |
+| [cricket-hit](game-briefs/cricket-hit.md) | Pending | Pending | None |
+| [crimson-bull-charge](game-briefs/crimson-bull-charge.md) | Pending | Pending | None |
+| [crown-combination-cards](game-briefs/crown-combination-cards.md) | Pending | Pending | None |
+| [crown-jewel-cache](game-briefs/crown-jewel-cache.md) | Pending | Pending | None |
+| [crystal-chain-crusher](game-briefs/crystal-chain-crusher.md) | Pending | Pending | None |
+| [darts-pro](game-briefs/darts-pro.md) | Pending | Pending | None |
+| [deep-sea-dive](game-briefs/deep-sea-dive.md) | Pending | Pending | None |
+| [deep-tentacle-escape](game-briefs/deep-tentacle-escape.md) | Pending | Pending | None |
+| [desert-lantern-quest](game-briefs/desert-lantern-quest.md) | Pending | Pending | None |
+| [diamond-vault-clusters](game-briefs/diamond-vault-clusters.md) | Pending | Pending | None |
+| [drift-master](game-briefs/drift-master.md) | Pending | Pending | None |
+| [ducky-pond-rescue](game-briefs/ducky-pond-rescue.md) | Pending | Pending | None |
+| [eight-armed-reef-rescue](game-briefs/eight-armed-reef-rescue.md) | Pending | Pending | None |
+| [ember-imp-rush](game-briefs/ember-imp-rush.md) | Pending | Pending | None |
+| [emberwing-flight](game-briefs/emberwing-flight.md) | Pending | Pending | None |
+| [emerald-clover-cache](game-briefs/emerald-clover-cache.md) | Pending | Pending | None |
+| [endless-road](game-briefs/endless-road.md) | Pending | Pending | None |
+| [feather-frenzy](game-briefs/feather-frenzy.md) | Pending | Pending | None |
+| [festival-beat-party](game-briefs/festival-beat-party.md) | Pending | Pending | None |
+| [fiesta-tile-parade](game-briefs/fiesta-tile-parade.md) | Pending | Pending | None |
+| [four-in-a-row](game-briefs/four-in-a-row.md) | Pending | Pending | None |
+| [fox-crystal-trail](game-briefs/fox-crystal-trail.md) | Pending | Pending | None |
+| [galaxy-defender](game-briefs/galaxy-defender.md) | Pending | Pending | None |
+| [gem-swap](game-briefs/gem-swap.md) | Pending | Pending | None |
+| [gilded-triple-align](game-briefs/gilded-triple-align.md) | Pending | Pending | None |
+| [global-football-cup](game-briefs/global-football-cup.md) | Pending | Pending | None |
+| [golden-celestial-seal](game-briefs/golden-celestial-seal.md) | Pending | Pending | None |
+| [golden-wyrm-quest](game-briefs/golden-wyrm-quest.md) | Pending | Pending | None |
+| [gorilla-canopy-dash](game-briefs/gorilla-canopy-dash.md) | Pending | Pending | None |
+| [haunted-relic-search](game-briefs/haunted-relic-search.md) | Pending | Pending | None |
+| [highway-racer](game-briefs/highway-racer.md) | Pending | Pending | None |
+| [hill-rider](game-briefs/hill-rider.md) | Pending | Pending | None |
+| [hoop-shot](game-briefs/hoop-shot.md) | Pending | Pending | None |
+| [island-compass-quest](game-briefs/island-compass-quest.md) | Pending | Pending | None |
+| [jade-palace-relics](game-briefs/jade-palace-relics.md) | Pending | Pending | None |
+| [jade-toad-jump](game-briefs/jade-toad-jump.md) | Pending | Pending | None |
+| [jazz-crown-cards](game-briefs/jazz-crown-cards.md) | Pending | Pending | None |
+| [jewel-cluster-gallery](game-briefs/jewel-cluster-gallery.md) | Pending | Pending | None |
+| [jump-master](game-briefs/jump-master.md) | Pending | Pending | None |
+| [klondike-solitaire](game-briefs/klondike-solitaire.md) | Pending | Pending | None |
+| [lantern-festival-tiles](game-briefs/lantern-festival-tiles.md) | Pending | Pending | None |
+| [last-light-outpost](game-briefs/last-light-outpost.md) | Pending | Pending | None |
+| [leopard-relic-hunt](game-briefs/leopard-relic-hunt.md) | Pending | Pending | None |
+| [liquid-sort](game-briefs/liquid-sort.md) | Pending | Pending | None |
+| [lucky-hog-savings](game-briefs/lucky-hog-savings.md) | Pending | Pending | None |
+| [ludo-race](game-briefs/ludo-race.md) | Pending | Pending | None |
+| [mahjong-tiles](game-briefs/mahjong-tiles.md) | Pending | Pending | None |
+| [marble-legion-route](game-briefs/marble-legion-route.md) | Pending | Pending | None |
+| [maze-escape](game-briefs/maze-escape.md) | Pending | Pending | None |
+| [merge-tiles](game-briefs/merge-tiles.md) | Pending | Pending | None |
+| [midnight-outbreak-escape](game-briefs/midnight-outbreak-escape.md) | Pending | Pending | None |
+| [midnight-triple-align](game-briefs/midnight-triple-align.md) | Pending | Pending | None |
+| [mine-sweep](game-briefs/mine-sweep.md) | Pending | Pending | None |
+| [mini-golf](game-briefs/mini-golf.md) | Pending | Pending | None |
+| [molten-triple-align](game-briefs/molten-triple-align.md) | Pending | Pending | None |
+| [moonlight-bingo-grid](game-briefs/moonlight-bingo-grid.md) | Pending | Pending | None |
+| [moonwolf-trail](game-briefs/moonwolf-trail.md) | Pending | Pending | None |
+| [mummy-relic-vault](game-briefs/mummy-relic-vault.md) | Pending | Pending | None |
+| [neon-night-beat](game-briefs/neon-night-beat.md) | Pending | Pending | None |
+| [neon-runner](game-briefs/neon-runner.md) | Pending | Pending | None |
+| [night-citadel-maze](game-briefs/night-citadel-maze.md) | Pending | Pending | None |
+| [ninja-run](game-briefs/ninja-run.md) | Pending | Pending | None |
+| [number-constellation](game-briefs/number-constellation.md) | Pending | Pending | None |
+| [number-drop](game-briefs/number-drop.md) | Pending | Pending | None |
+| [number-galaxy-memory](game-briefs/number-galaxy-memory.md) | Pending | Pending | None |
+| [orchard-cluster-party](game-briefs/orchard-cluster-party.md) | Pending | Pending | None |
+| [pair-flip](game-briefs/pair-flip.md) | Pending | Pending | None |
+| [penalty-kick](game-briefs/penalty-kick.md) | Pending | Pending | None |
+| [pepper-triple-heat](game-briefs/pepper-triple-heat.md) | Pending | Pending | None |
+| [piggy-vault-puzzle](game-briefs/piggy-vault-puzzle.md) | Pending | Pending | None |
+| [piglet-savings-match](game-briefs/piglet-savings-match.md) | Pending | Pending | None |
+| [polar-compass-board](game-briefs/polar-compass-board.md) | Pending | Pending | None |
+| [pool-shot](game-briefs/pool-shot.md) | Pending | Pending | None |
+| [prairie-bison-run](game-briefs/prairie-bison-run.md) | Pending | Pending | None |
+| [prosperity-puzzle-vault](game-briefs/prosperity-puzzle-vault.md) | Pending | Pending | None |
+| [pumpkin-light-match](game-briefs/pumpkin-light-match.md) | Pending | Pending | None |
+| [quantum-symbol-circuit](game-briefs/quantum-symbol-circuit.md) | Pending | Pending | None |
+| [retro-triple-align](game-briefs/retro-triple-align.md) | Pending | Pending | None |
+| [river-angler-challenge](game-briefs/river-angler-challenge.md) | Pending | Pending | None |
+| [rocket-dash](game-briefs/rocket-dash.md) | Pending | Pending | None |
+| [sandstone-prince-quest](game-briefs/sandstone-prince-quest.md) | Pending | Pending | None |
+| [savanna-trail-ride](game-briefs/savanna-trail-ride.md) | Pending | Pending | None |
+| [sea-battle](game-briefs/sea-battle.md) | Pending | Pending | None |
+| [serpent-temple-expedition](game-briefs/serpent-temple-expedition.md) | Pending | Pending | None |
+| [serpent-temple-trial](game-briefs/serpent-temple-trial.md) | Pending | Pending | None |
+| [shark-hunter](game-briefs/shark-hunter.md) | Pending | Pending | None |
+| [skeleton-rock-rhythm](game-briefs/skeleton-rock-rhythm.md) | Pending | Pending | None |
+| [sky-hopper](game-briefs/sky-hopper.md) | Pending | Pending | None |
+| [slide-tiles](game-briefs/slide-tiles.md) | Pending | Pending | None |
+| [snake-rush](game-briefs/snake-rush.md) | Pending | Pending | None |
+| [snowfall-parcel-hunt](game-briefs/snowfall-parcel-hunt.md) | Pending | Pending | None |
+| [solar-firebird-realm](game-briefs/solar-firebird-realm.md) | Pending | Pending | None |
+| [spring-rabbit-match](game-briefs/spring-rabbit-match.md) | Pending | Pending | None |
+| [stack-tower](game-briefs/stack-tower.md) | Pending | Pending | None |
+| [starlight-number-memory](game-briefs/starlight-number-memory.md) | Pending | Pending | None |
+| [submarine-battle](game-briefs/submarine-battle.md) | Pending | Pending | None |
+| [sudoku-sprint](game-briefs/sudoku-sprint.md) | Pending | Pending | None |
+| [sunny-duck-pond](game-briefs/sunny-duck-pond.md) | Pending | Pending | None |
+| [sunstone-vault](game-briefs/sunstone-vault.md) | Pending | Pending | None |
+| [table-tennis](game-briefs/table-tennis.md) | Pending | Pending | None |
+| [tank-battle](game-briefs/tank-battle.md) | Pending | Pending | None |
+| [target-master](game-briefs/target-master.md) | Pending | Pending | None |
+| [thunder-crown-trial](game-briefs/thunder-crown-trial.md) | Pending | Pending | None |
+| [tic-tac-toe-plus](game-briefs/tic-tac-toe-plus.md) | Pending | Pending | None |
+| [tiger-guardian-trial](game-briefs/tiger-guardian-trial.md) | Pending | Pending | None |
+| [traffic-escape](game-briefs/traffic-escape.md) | Pending | Pending | None |
+| [triple-orbit-challenge](game-briefs/triple-orbit-challenge.md) | Pending | Pending | None |
+| [tropical-fruit-clusters](game-briefs/tropical-fruit-clusters.md) | Pending | Pending | None |
+| [tropical-parade-rhythm](game-briefs/tropical-parade-rhythm.md) | Pending | Pending | None |
+| [twenty-one-studio](game-briefs/twenty-one-studio.md) | Pending | Pending | None |
+| [twin-crystal-alignment](game-briefs/twin-crystal-alignment.md) | Pending | Pending | None |
+| [twin-orbit-timing](game-briefs/twin-orbit-timing.md) | Pending | Pending | None |
+| [velocity-breakpoint](game-briefs/velocity-breakpoint.md) | Pending | Pending | None |
+| [vintage-symbol-align](game-briefs/vintage-symbol-align.md) | Pending | Pending | None |
+| [wildlife-tracker-challenge](game-briefs/wildlife-tracker-challenge.md) | Pending | Pending | None |
+| [winter-gift-workshop](game-briefs/winter-gift-workshop.md) | Pending | Pending | None |
+| [winter-surprise-search](game-briefs/winter-surprise-search.md) | Pending | Pending | None |
+| [word-hunt](game-briefs/word-hunt.md) | Pending | Pending | None |
+| [wyrm-crystal-cache](game-briefs/wyrm-crystal-cache.md) | Pending | Pending | None |
+| [wyrm-sentinel-trial](game-briefs/wyrm-sentinel-trial.md) | Pending | Pending | None |
+| [yuletide-tile-lights](game-briefs/yuletide-tile-lights.md) | Pending | Pending | None |
+| [zombie-escape](game-briefs/zombie-escape.md) | Pending | Pending | None |
+
+## Historical rebuild log
 
 Paths are relative to apps/web/src/games/tick. Star entries list theme/motif, variant and targets in 10/20/50/100 fee order. Standalone targets follow their own definitions.
 
@@ -6,7 +172,7 @@ Paths are relative to apps/web/src/games/tick. Star entries list theme/motif, va
 
 The 97 expansion titles load 13 family modules. Each uses per-title artwork data. The first three games load separate puzzle modules. The old Star renderers have been removed. The 55 category entries have new scene art integrated in place. Their existing input code, animation logic, effects, HUDs and parts of the foreground rendering remain. These are partial renderer rewrites. A full replacement of the remaining older artwork and full visual review are outstanding.
 
-All commits are local on main. GitHub denied the first push and retry with HTTP 403. No tests, screenshots, replay checks or performance measurements were run. The build statuses below cover TypeScript and production bundling only.
+The initial 21 commits were subsequently pushed to main. No tests, screenshots, replay checks or performance measurements were run. The build statuses below cover TypeScript and production bundling only.
 
 ## Reuse map
 
