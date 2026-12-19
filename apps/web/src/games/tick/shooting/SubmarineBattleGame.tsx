@@ -1,3 +1,4 @@
+import { plate, path, wash, moon, horizon, type Paint } from '../../kit/scenery';
 import {
   SB_H,
   SB_REACH,
@@ -15,6 +16,16 @@ import type { TickClientGame, TickInputTuple } from '../client-types';
 import { circle, drawAmbientParticles, drawLightRays, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#442662','#cd4a66','#182743');
+  moon(g,w*.78,SB_SURFACE,52,'#ffda84','#fa754d');
+  horizon(g,w,SB_SURFACE,'M0 0V-21H14V-46H25V-39H32V-7H49V-57H80V-36H93V-15H101V0Z','#35173c',73,11);
+  for(let i=0;i<5;i++){
+    path(g,'M-4 0V-54L-32 -46V-49L0 -68 48 -57V-53H5V0Z','#191836',55+i*137,SB_SURFACE,.72);
+  }
+};
 
 interface Ui {
   budget: ShootInputBudget;
@@ -42,29 +53,19 @@ function drawSub(g: CanvasRenderingContext2D, s: SubmarineBattleSub, t: number):
   g.translate(s.x, s.y);
   g.scale(s.dir, 1);
   const flash = s.flash > 0;
-  const hull = g.createLinearGradient(0, -k.ry, 0, k.ry);
-  hull.addColorStop(0, flash ? '#fff' : '#475569');
-  hull.addColorStop(1, flash ? '#e2e8f0' : '#0f172a');
-  g.fillStyle = hull;
-  g.beginPath();
-  g.ellipse(0, 0, k.rx, k.ry, 0, 0, Math.PI * 2);
-  g.fill();
-  // Conning tower
-  rrect(g, -k.rx * 0.15, -k.ry - 9, k.rx * 0.45, 10, 3, flash ? '#fff' : '#334155');
-  g.fillStyle = '#94a3b8';
-  g.fillRect(k.rx * 0.05, -k.ry - 15, 2, 7);
-  // Kind stripe and portholes
-  g.fillStyle = SUB_COL[s.kind]!;
-  g.fillRect(-k.rx * 0.7, -2, k.rx * 1.3, 4);
-  for (let i = 0; i < 3; i += 1) circle(g, -k.rx * 0.35 + i * k.rx * 0.32, -k.ry * 0.35, 1.8, '#fde68a');
-  // Propeller
-  g.strokeStyle = '#94a3b8';
-  g.lineWidth = 2;
-  const blade = Math.sin(t / 40) * 6;
-  g.beginPath();
-  g.moveTo(-k.rx - 2, -blade);
-  g.lineTo(-k.rx - 2, blade);
-  g.stroke();
+
+  const color=flash?'#ffffff':SUB_COL[s.kind]!;
+  g.scale(k.rx/40,k.ry/14);
+  path(g,'M-30 0 -45 -15 -43 13Z',color);
+  path(g,'M-10 -11V-21H2L12 -11Z','#859eae');
+  g.fillStyle='#afdef4';
+  g.fillRect(-4,-26,3,8);
+  path(g,'M-39 -4Q-5 -22 30 -9Q53 0 29 10Q0 18 -39 5Z',color);
+  path(g,'M-29 -6Q-2 -19 29 -7Z','#ffffff99');
+  path(g,'M-32 4H35Q10 23 -32 4Z','#04192c99');
+  for(let x=-16;x<=21;x+=11)circle(g,x,-2,3,'#ffec9b','#063248',1);
+  g.fillStyle='#abc7d8';
+  g.fillRect(-43,-8*Math.sin(t/40),2,16*Math.sin(t/40));
   g.restore();
   if (k.hp > 1) for (let i = 0; i < k.hp; i += 1) circle(g, s.x - (k.hp - 1) * 4 + i * 8, s.y - k.ry - 22, 2.5, i < s.hp ? '#f87171' : 'rgba(15,23,42,0.6)');
 }
@@ -252,13 +253,7 @@ const client: TickClientGame<SubmarineBattleConfig, SubmarineBattleSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    // Sky
-    const sky = g.createLinearGradient(0, 0, 0, SB_SURFACE);
-    sky.addColorStop(0, '#1e3a8a');
-    sky.addColorStop(1, '#f59e0b');
-    g.fillStyle = sky;
-    g.fillRect(0, 0, SB_W, SB_SURFACE);
-    circle(g, 520, SB_SURFACE - 6, 26, 'rgba(254,215,170,0.9)');
+    plate(g,SB_W,SB_H,scenery);
     for (const c of ui.clouds) {
       const cx = (((c.x + t / (60 / c.s)) % (SB_W + 120)) + SB_W + 120) % (SB_W + 120) - 60;
       g.fillStyle = 'rgba(255,237,213,0.45)';

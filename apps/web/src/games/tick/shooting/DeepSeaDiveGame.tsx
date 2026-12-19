@@ -1,3 +1,4 @@
+import { plate, path, wash, horizon, constellation, type Paint } from '../../kit/scenery';
 import {
   DEEP_SEA_DIVE,
   DEEP_SEA_DIVE_DOCK as DOCK,
@@ -11,13 +12,26 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple, TickPointer } from '../client-types';
-import { circle, drawAmbientParticles, drawLightRays, label, rrect, vgrad } from '../fx';
+import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
 const RELIC_COLORS = ['#ffd7a1', '#eadeaf', '#9df3df'] as const;
 const MOVEMENT_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', 'A', 'D', 'W', 'S'];
 const TIER_LINES = [152, 289, 445];
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#0b8993','#093460','#111330','#030a17');
+  const rock='M0 0V-128L21 -157 40 -93 63 -112 87 -54 101 -73V0Z';
+  horizon(g,w,h,rock,'#10213b',103,3);
+  for(let i=0;i<12;i++){
+    const x=i*44;
+    path(g,'M-3 0V-26L-18 -39 -14 -42 -4 -35 -6 -61 0 -63 4 -42 14 -51 17 -48 5 -32 5 0Z','#14495b',x,h,1,1+i%3*.6);
+  }
+  path(g,'M-53 0L-76 -30H-8V-112H-2V-30H54L37 0Z M-1 -104L44 -45H0Z','#0a1528',w*.68,h-53,1.4);
+  constellation(g,w,h,130,'#70f2ff55');
+};
 
 interface Ui {
   budget: ShootInputBudget;
@@ -97,56 +111,25 @@ function drawSub(g: CanvasRenderingContext2D, sim: DeepSeaDiveSim, now: number):
   g.save();
   g.translate(sim.x, sim.y);
   g.scale(sim.heading, 1);
-  const beam = g.createLinearGradient(12, 0, 60, 0);
-  beam.addColorStop(0, '#f5ffb865');
-  beam.addColorStop(1, '#f5ffb800');
-  g.fillStyle = beam;
-  g.beginPath();
-  g.moveTo(10, -5);
-  g.lineTo(63, -23);
-  g.lineTo(63, 15);
-  g.lineTo(10, 4);
-  g.closePath();
-  g.fill();
-  g.fillStyle = '#6b341f';
-  g.beginPath();
-  g.ellipse(-16, 0, 6, 5 + Math.sin(now / 50) * 2.2, 0, 0, Math.PI * 2);
-  g.fill();
-  // Propeller bubble wake
-  for (let i = 1; i <= 3; i += 1) {
-    const bx = -20 - i * 7 - ((now * 0.03 + i * 5) % 9);
-    const by = Math.sin(now * 0.015 + i * 2) * 3;
-    circle(g, bx, by, 2.2 - i * 0.4, 'rgba(186,230,253,0.45)');
+
+  path(g,'M13 -4 78 -28 78 21 13 5Z','#fffca12b');
+  path(g,'M-15 -4 -26 -12 -23 10 -14 6Z','#ea7124');
+  path(g,'M-19 -6Q-2 -22 16 -7L20 4Q9 16 -15 9Z','#ffba33');
+  path(g,'M-15 6Q0 9 18 2L13 11H-12Z','#b95c23');
+  for(const x of [-6,7]){
+    circle(g,x,-2,6,'#1a344b','#ffe393',1.5);
+    circle(g,x-1,-4,2,'#a5f7ff');
   }
-  rrect(g, -16, -10, 34, 20, 9, '#f8b65d', '#fff3a8', 1.5);
-  rrect(g, -9, -15, 12, 8, 3, '#ffd087', '#fff3a8');
-  rrect(g, -8, 9, 20, 4, 2, '#714334');
-  circle(g, 6, -0.5, 6.6, '#143a51', '#edfffb', 1.5);
-  circle(g, 8, -2.5, 1.8, '#adf2ff');
+  circle(g,17,0,3,'#ffffb3');
+  for(let i=0;i<4;i++){
+    const a=(now/650+i*.25)%1;
+    circle(g,-22-a*24,-a*a*22,1+a*2,undefined,'#c1ffff88');
+  }
   g.restore();
 }
 
 function drawWater(g: CanvasRenderingContext2D, now: number): void {
-  vgrad(g, W, H, '#1b5d69', '#061524');
-  drawLightRays(g, W, H, now, 'rgba(114, 255, 241, 0.045)', 4);
-  drawAmbientParticles(g, W, H, now, 16, 'rgba(186, 230, 253, 0.22)');
-  const sun = g.createRadialGradient(185, 91, 10, 185, 91, 280);
-  sun.addColorStop(0, '#72fff136');
-  sun.addColorStop(1, '#3e80a800');
-  g.fillStyle = sun;
-  g.fillRect(0, 86, W, H - 86);
-  g.fillStyle = '#103747';
-  g.fillRect(0, 0, W, 87);
-  g.strokeStyle = '#89e3d67a';
-  g.lineWidth = 1.5;
-  g.beginPath();
-  for (let i = 0; i <= W; i += 15) {
-    const y = 88 + 2 * Math.sin(i / 27 + now / 400);
-    if (i === 0) g.moveTo(i, y);
-    else g.lineTo(i, y);
-  }
-  g.stroke();
-
+    plate(g,W,H,scenery);
   TIER_LINES.forEach((y, tier) => {
     g.strokeStyle = '#8dd5e343';
     g.lineWidth = 1;

@@ -1,3 +1,4 @@
+import { plate, path, wash, moon, horizon, type Paint } from '../../kit/scenery';
 import {
   AA_ALIEN_H,
   AA_ALIEN_W,
@@ -17,9 +18,21 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, label, rrect, vgrad } from '../fx';
+import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#0b0627','#31154e','#8b3861');
+  moon(g,w*.23,h*.64,h*.26,'#dc736b','#633870');
+  horizon(g,w,ground,'M0 0V-24L19 -55 22 -91 45 -56 71 -78 84 -19 101 -44V0Z','#261541',108,9);
+  for(let i=0;i<11;i++){
+    const x=i*59;
+    path(g,'M-18 0 -10 -90 0 -121 8 -98 17 0Z','#341d54',x,ground,.8,.42+i%3*.21);
+    path(g,'M-5 -68 0 -110 4 -68Z','#ff9fca66',x,ground,.8,.42+i%3*.21);
+  }
+};
 
 interface Ui {
   stars: { x: number; y: number; r: number; tw: number }[];
@@ -42,90 +55,24 @@ const ground = AA_CANNON_Y + 18;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 
 function drawAlien(g: CanvasRenderingContext2D, a: AlienAttackAlien, frame: number, t: number): void {
-  const col = TYPE_COLORS[a.type]!;
-  const x = a.x;
-  const y = a.y;
-  const w = AA_ALIEN_W;
-  const h = AA_ALIEN_H;
+
+  const tint=TYPE_COLORS[a.type]!;
   g.save();
-  if (a.mode === 1) {
-    g.shadowColor = col;
-    g.shadowBlur = 14;
+  g.translate(a.x,a.y);
+  g.scale(AA_ALIEN_W/40,AA_ALIEN_H/32);
+  if(a.mode===1){g.shadowColor=tint;g.shadowBlur=9;}
+  const shell=[
+    'M-18 10Q-20 -19 0 -15Q20 -19 18 10L9 4 0 12 -9 4Z',
+    'M-20 -11 -11 -4 -4 -14 4 -14 11 -4 20 -11 17 9 0 14 -17 9Z',
+    'M-19 2 -10 -4 -15 -15 0 -9 15 -15 10 -4 19 2 12 12 -12 12Z',
+  ][a.type]!;
+  for(let i=-1;i<=1;i++){
+    path(g,'M-3 0Q-7 11 2 13L0 8 3 0Z',tint,i*11,5,frame%2?1:-1,.7+.18*Math.sin(t*.01+i));
   }
-  if (a.type === 0) {
-    // Squid: dome head with wiggling tentacles
-    const grd = g.createRadialGradient(x - 4, y - 6, 2, x, y - 2, w / 2);
-    grd.addColorStop(0, '#f5d0fe');
-    grd.addColorStop(1, col);
-    g.fillStyle = grd;
-    g.beginPath();
-    g.ellipse(x, y - 2, w / 2 - 3, h / 2, 0, Math.PI, 0);
-    g.lineTo(x + w / 2 - 3, y + 2);
-    g.lineTo(x - w / 2 + 3, y + 2);
-    g.closePath();
-    g.fill();
-    g.strokeStyle = col;
-    g.lineWidth = 3;
-    g.lineCap = 'round';
-    for (let i = -1; i <= 1; i += 1) {
-      const sway = (frame ? 3 : -3) * (i === 0 ? -1 : 1);
-      g.beginPath();
-      g.moveTo(x + i * 8, y + 2);
-      g.quadraticCurveTo(x + i * 8 + sway, y + 8, x + i * 9 - sway, y + h / 2 + 2);
-      g.stroke();
-    }
-    circle(g, x - 5, y - 4, 3, '#1e1b4b');
-    circle(g, x + 5, y - 4, 3, '#1e1b4b');
-  } else if (a.type === 1) {
-    // Crab drone: angular hull with opening pincers
-    g.fillStyle = col;
-    g.beginPath();
-    g.moveTo(x - 9, y - h / 2 + 2);
-    g.lineTo(x + 9, y - h / 2 + 2);
-    g.lineTo(x + 12, y + 4);
-    g.lineTo(x - 12, y + 4);
-    g.closePath();
-    g.fill();
-    const open = frame ? 0.5 : 0.15;
-    g.strokeStyle = '#a5f3fc';
-    g.lineWidth = 3;
-    g.lineCap = 'round';
-    for (const s of [-1, 1]) {
-      g.beginPath();
-      g.moveTo(x + s * 11, y);
-      g.lineTo(x + s * 15, y + 6);
-      g.lineTo(x + s * (15 - open * 10), y + 11);
-      g.stroke();
-    }
-    rrect(g, x - 6, y - 6, 12, 5, 2, '#0e7490');
-    circle(g, x, y - 3.5, 2, frame ? '#fef08a' : '#fde047');
-    g.fillStyle = '#155e75';
-    g.fillRect(x - 8, y + 4, 3, 5);
-    g.fillRect(x + 5, y + 4, 3, 5);
-  } else {
-    // Blob: single big eye and antennae
-    const wob = frame ? 1.5 : -1.5;
-    const grd = g.createRadialGradient(x - 4, y - 4, 2, x, y, w / 2);
-    grd.addColorStop(0, '#d9f99d');
-    grd.addColorStop(1, col);
-    g.fillStyle = grd;
-    g.beginPath();
-    g.ellipse(x, y + 1, w / 2 - 2 + wob, h / 2 - wob * 0.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = col;
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(x - 5, y - h / 2 + 3);
-    g.lineTo(x - 9, y - h / 2 - 4);
-    g.moveTo(x + 5, y - h / 2 + 3);
-    g.lineTo(x + 9, y - h / 2 - 4);
-    g.stroke();
-    circle(g, x - 9, y - h / 2 - 4, 2.2, '#fde047');
-    circle(g, x + 9, y - h / 2 - 4, 2.2, '#fde047');
-    circle(g, x, y, 6, '#f7fee7');
-    const look = Math.sin(t / 400 + a.id) * 2;
-    circle(g, x + look, y + 1, 3, '#14532d');
-  }
+  path(g,shell,tint);
+  path(g,'M-15 -2Q0 -9 15 -2L10 6H-10Z','#160f37');
+  for(const x of [-6,6])circle(g,x,0,3,'#fff');
+  path(g,'M-8 -8Q0 -16 9 -9Z','#ffffff99');
   g.restore();
 }
 
@@ -272,12 +219,7 @@ const client: TickClientGame<AlienAttackConfig, AlienAttackSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    vgrad(g, AA_W, AA_H, '#120a2e', '#1e1036');
-    const glow = g.createRadialGradient(AA_W / 2, AA_H + 40, 20, AA_W / 2, AA_H + 40, 360);
-    glow.addColorStop(0, 'rgba(236,72,153,0.32)');
-    glow.addColorStop(1, 'rgba(236,72,153,0)');
-    g.fillStyle = glow;
-    g.fillRect(0, 0, AA_W, AA_H);
+    plate(g,AA_W,AA_H,scenery);
     for (const s of ui.stars) {
       g.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t / 1000 + s.tw));
       g.fillStyle = '#f5f3ff';

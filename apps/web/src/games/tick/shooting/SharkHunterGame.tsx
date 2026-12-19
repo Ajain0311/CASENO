@@ -1,3 +1,4 @@
+import { plate, path, wash, horizon, type Paint } from '../../kit/scenery';
 import {
   SH_GUN_X,
   SH_GUN_Y,
@@ -13,6 +14,18 @@ import type { TickClientGame, TickInputTuple } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#009895','#086180','#082944');
+  for(let i=0;i<13;i++){
+    path(g,'M0 0C10 43 73 25 81 0Q50 14 0 0Z','#9dfcfe22',i*61,-4,1.4,.8+i%4*.3);
+  }
+  horizon(g,w,h,'M0 0V-160H20V-171H51V-158H64V-47H101V0Z M12 -105V-124H46V-105Z','#073454',132,5);
+  for(let i=0;i<33;i++){
+    path(g,'M-18 -7 -11 -1Q1 -12 15 0Q1 10 -11 2L-18 8Z','#04294488',w*.23+i*49%231,h*.48+Math.sin(i*17)*48,.45+i%4*.13);
+  }
+};
 
 interface Ui {
   budget: ShootInputBudget;
@@ -45,96 +58,21 @@ function drawShark(g: CanvasRenderingContext2D, sp: number, x: number, y: number
   g.translate(x, y);
   g.scale(dir, 1);
   const tailSwing = Math.sin(t / (sp === 1 ? 60 : 110)) * H * 0.5;
-  if (sp === 5) {
-    // Golden grouper: round fish
-    g.fillStyle = flash ? '#fff' : body;
-    g.beginPath();
-    g.ellipse(0, 0, L, H * 1.2, 0, 0, Math.PI * 2);
-    g.fill();
-    g.beginPath();
-    g.moveTo(-L * 0.9, 0);
-    g.lineTo(-L * 1.6, -H + tailSwing * 0.4);
-    g.lineTo(-L * 1.6, H + tailSwing * 0.4);
-    g.closePath();
-    g.fill();
-    circle(g, L * 0.5, -H * 0.25, 2.5, '#1c1917');
-    g.globalAlpha = 0.6;
-    circle(g, -L * 0.1, -H * 0.3, H * 0.35, belly);
-    g.globalAlpha = 1;
-    g.restore();
-    return;
-  }
-  // Tail
-  g.fillStyle = flash ? '#fff' : body;
-  g.beginPath();
-  g.moveTo(-L * 0.8, 0);
-  g.lineTo(-L * 1.35, -H * 1.3 + tailSwing);
-  g.lineTo(-L * 1.15, tailSwing * 0.5);
-  g.lineTo(-L * 1.3, H * 0.9 + tailSwing);
-  g.closePath();
-  g.fill();
-  // Body
-  const grd = g.createLinearGradient(0, -H, 0, H);
-  grd.addColorStop(0, flash ? '#fff' : body);
-  grd.addColorStop(0.55, flash ? '#fff' : body);
-  grd.addColorStop(0.6, flash ? '#fff' : belly);
-  grd.addColorStop(1, flash ? '#fff' : belly);
-  g.fillStyle = grd;
-  g.beginPath();
-  g.moveTo(L, H * 0.1);
-  g.quadraticCurveTo(L * 0.6, -H * 1.1, -L * 0.2, -H);
-  g.quadraticCurveTo(-L * 0.8, -H * 0.6, -L * 0.9, 0);
-  g.quadraticCurveTo(-L * 0.6, H * 0.9, L * 0.1, H * 0.9);
-  g.quadraticCurveTo(L * 0.8, H * 0.7, L, H * 0.1);
-  g.fill();
-  // Dorsal + pectoral fins
-  g.fillStyle = flash ? '#fff' : body;
-  g.beginPath();
-  g.moveTo(L * 0.1, -H * 0.95);
-  g.lineTo(-L * 0.15, -H * 2.0);
-  g.lineTo(-L * 0.35, -H * 0.85);
-  g.closePath();
-  g.fill();
-  g.beginPath();
-  g.moveTo(L * 0.25, H * 0.5);
-  g.lineTo(-L * 0.05, H * 1.5);
-  g.lineTo(-L * 0.1, H * 0.6);
-  g.closePath();
-  g.fill();
-  if (sp === 2) {
-    // Hammer head
-    rrect(g, L * 0.72, -H * 1.1, L * 0.22, H * 2.2, H * 0.4, flash ? '#fff' : body);
-    circle(g, L * 0.83, -H * 0.95, 2, '#0f172a');
-  } else {
-    circle(g, L * 0.62, -H * 0.3, sp === 4 ? 3 : 2.2, '#0f172a');
-    // Gills
-    g.strokeStyle = 'rgba(15,23,42,0.35)';
-    g.lineWidth = 1;
-    for (let i = 0; i < 3; i += 1) {
-      g.beginPath();
-      g.moveTo(L * (0.38 - i * 0.07), -H * 0.3);
-      g.lineTo(L * (0.34 - i * 0.07), H * 0.3);
-      g.stroke();
-    }
-  }
-  if (sp === 3 && !flash) {
-    g.strokeStyle = 'rgba(41,37,36,0.45)';
-    g.lineWidth = 2.5;
-    for (let i = 0; i < 5; i += 1) {
-      g.beginPath();
-      g.moveTo(L * (0.2 - i * 0.2), -H * 0.85);
-      g.lineTo(L * (0.12 - i * 0.2), -H * 0.1);
-      g.stroke();
-    }
-  }
-  if (sp === 4) {
-    // Teeth line
-    g.strokeStyle = '#f8fafc';
-    g.lineWidth = 1.2;
-    g.beginPath();
-    for (let i = 0; i < 5; i += 1) g.lineTo(L * (0.95 - i * 0.07), H * (0.25 + (i % 2) * 0.12));
-    g.stroke();
-  }
+
+  g.scale(L/50,H/19);
+  const tint=flash?'#fff':body;
+  path(g,'M-26 0 -54 -22 -47 -3 -57 17Z',tint,-9,0,1,1+tailSwing/H*.64);
+  if(sp!==5)path(g,'M-18 -11 -15 -32 9 -11Z',tint);
+  path(g,sp===5?'M-44 0Q-23 -35 35 -11L50 0Q24 29 -22 13Z':'M-48 0Q8 -34 51 -1Q25 27 -48 0Z',tint);
+  path(g,'M-40 2Q10 7 50 -1Q24 25 -40 2Z',belly);
+  path(g,'M-8 0 -21 22 8 4Z',tint);
+  if(sp===2)path(g,'M30 -22H48V17H33Z',tint);
+  if(sp===3)for(let i=-3;i<=1;i++)path(g,'M0 -11 7 -12 4 3Z','#102438aa',i*9,0);
+  for(let i=0;i<3;i++)path(g,'M0 -6Q-4 0 0 4L-1 0Z','#0c2944',13+i*4,0);
+  circle(g,32,-5,3.4,'#fff');
+  circle(g,33,-5,2.2,'#0c1329');
+  path(g,'M24 3 47 1Q36 12 24 3Z','#311c30');
+  path(g,'M29 3 32 6 34 3 37 6 39 2Z','#fff');
   g.restore();
 }
 
@@ -282,12 +220,7 @@ const client: TickClientGame<SharkHunterConfig, SharkHunterSim, Ui> = {
   draw: (g, sim, ui, t) => {
     const dt = ui.lastT ? Math.min(0.05, (t - ui.lastT) / 1000) : 0;
     ui.lastT = t;
-    const sea = g.createLinearGradient(0, 0, 0, SH_H);
-    sea.addColorStop(0, '#0e7490');
-    sea.addColorStop(0.45, '#075985');
-    sea.addColorStop(1, '#082f49');
-    g.fillStyle = sea;
-    g.fillRect(0, 0, SH_W, SH_H);
+    plate(g,SH_W,SH_H,scenery);
     // Light rays
     g.save();
     g.globalCompositeOperation = 'lighter';

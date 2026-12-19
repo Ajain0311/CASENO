@@ -1,3 +1,4 @@
+import { plate, path, wash, moon, type Paint } from '../../kit/scenery';
 import {
   AB_H,
   AB_KEY,
@@ -13,6 +14,21 @@ import type { TickClientGame, TickInputTuple } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#091331','#110d20','#301930');
+  moon(g,w*.82,h*.24,h*.34,'#805362','#191124');
+  for(let i=0;i<17;i++){
+    g.beginPath();
+    g.ellipse(w*.82,h*.24,h*(.4+i*.016),h*(.07+i*.004),-.44,0,Math.PI);
+    g.strokeStyle=i%3?'#faa66c44':'#ffc09699';
+    g.stroke();
+  }
+  for(let i=0;i<36;i++){
+    path(g,'M-11 0 -5 -10 8 -7 13 2 2 8 -7 4Z','#59517077',i*79%w,h*.75+Math.sin(i*73)*46,.3+i%6*.12);
+  }
+};
 
 interface Ui {
   budget: ShootInputBudget;
@@ -62,18 +78,24 @@ function drawRock(g: CanvasRenderingContext2D, r: AsteroidBlastRock, ui: Ui, t: 
     else g.lineTo(px, py);
   }
   g.closePath();
-  const grd = g.createRadialGradient(x - r.r * 0.3, y - r.r * 0.3, r.r * 0.1, x, y, r.r);
-  grd.addColorStop(0, '#a8a29e');
-  grd.addColorStop(1, '#3f3a36');
-  g.fillStyle = grd;
+
+  g.fillStyle='#443652';
   g.fill();
-  g.strokeStyle = '#d6d3d1';
-  g.lineWidth = 1.5;
+  g.strokeStyle='#ffd69e';
+  g.lineWidth=1.25;
   g.stroke();
-  if (r.size >= 2) {
-    circle(g, x + Math.cos(rot) * r.r * 0.35, y + Math.sin(rot) * r.r * 0.35, r.r * 0.18, 'rgba(0,0,0,0.25)');
-    circle(g, x + Math.cos(rot + 2.4) * r.r * 0.4, y + Math.sin(rot + 2.4) * r.r * 0.4, r.r * 0.12, 'rgba(0,0,0,0.25)');
-  }
+  g.save();
+  g.clip();
+  g.translate(x,y);
+  g.rotate(rot);
+  g.scale(r.r/30,r.r/30);
+  path(g,'M-34 -11 -4 -35 28 -23 12 -6 -7 -13 -16 0Z','#c88574');
+  path(g,'M-33 -10 -16 0 -6 34 -32 21Z','#906479');
+  path(g,'M27 -25 10 -5 20 11 6 34 37 19Z','#241f37');
+  path(g,'M-29 9 -10 6 0 -8 2 5 23 12 0 9 -1 23 -5 7Z','#ffac55');
+  for(const [cx,cy] of [[-15,-14],[11,-17],[12,18]] as const)
+    circle(g,cx,cy,4,'#382c42','#f1ae86',1);
+  g.restore();
 }
 
 const client: TickClientGame<AsteroidBlastConfig, AsteroidBlastSim, Ui> = {
@@ -229,28 +251,7 @@ const client: TickClientGame<AsteroidBlastConfig, AsteroidBlastSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    g.fillStyle = '#04050f';
-    g.fillRect(0, 0, AB_W, AB_H);
-    const neb = g.createRadialGradient(480, 90, 10, 480, 90, 300);
-    neb.addColorStop(0, 'rgba(244,114,182,0.18)');
-    neb.addColorStop(1, 'rgba(244,114,182,0)');
-    g.fillStyle = neb;
-    g.fillRect(0, 0, AB_W, AB_H);
-    // Distant ringed planet + faint asteroid belt silhouettes
-    circle(g, 110, 95, 34, 'rgba(56, 189, 248, 0.14)', 'rgba(125, 211, 252, 0.28)', 1.5);
-    g.strokeStyle = 'rgba(244, 114, 182, 0.22)';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.ellipse(110, 95, 58, 13, 0.25, 0, Math.PI * 2);
-    g.stroke();
-    g.fillStyle = 'rgba(148, 163, 184, 0.12)';
-    for (let i = 0; i < 6; i += 1) {
-      const bx = ((i * 130 + t * 0.008) % (AB_W + 40)) - 20;
-      const by = 45 + (i % 3) * 145;
-      g.beginPath();
-      g.ellipse(bx, by, 7 + (i % 3) * 3, 5 + (i % 2) * 2, i, 0, Math.PI * 2);
-      g.fill();
-    }
+    plate(g,AB_W,AB_H,scenery);
     // Parallax stars follow the ship's motion a little.
     for (const s of ui.stars) {
       const sx = (((s.x - sim.x * s.z * 0.15) % AB_W) + AB_W) % AB_W;

@@ -1,3 +1,4 @@
+import { plate, path, wash, moon, horizon, type Paint } from '../../kit/scenery';
 import {
   TARGET_MASTER,
   TM_COUNTER_Y,
@@ -14,6 +15,23 @@ import type { TickClientGame, TickInputTuple } from '../client-types';
 import { circle, drawLightRays, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#200c2a','#9e3b39','#361635');
+  moon(g,w*.72,116,88,'#ffcc8c','#ed6c53');
+  horizon(g,w,338,'M0 0V-50H8V-85L20 -108 32 -85V-55H54V-72H76V-44H101V0Z','#4a2138',113,7);
+  for(let x=18;x<w;x+=40){
+    g.fillStyle='#ffd580';
+    g.fillRect(x,16,5,9);
+    path(g,'M-16 0H16L0 22Z',x%80===18?'#fdce68':'#e74251',x,26);
+  }
+  for(const x of [4,615]){
+    g.fillStyle='#421328';
+    g.fillRect(x,0,20,h);
+    for(let y=0;y<h;y+=20)moon(g,x+10,y,4,'#ffee93','#d27529');
+  }
+};
 
 interface Ui {
   budget: ShootInputBudget;
@@ -32,8 +50,8 @@ const AMMO_BTN = { x: TM_W - 112, y: TM_H - 50, w: 104, h: 44 };
 const inAmmo = (x: number, y: number) => x >= AMMO_BTN.x && x <= AMMO_BTN.x + AMMO_BTN.w && y >= AMMO_BTN.y && y <= AMMO_BTN.y + AMMO_BTN.h;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 const RING_COLORS = {
-  rail: ['#facc15', '#dc2626', '#f8fafc', '#dc2626'],
-  pop: ['#facc15', '#2563eb', '#f8fafc', '#2563eb'],
+  rail: ['#facc15', '#bc1841', '#f8fafc', '#bc1841'],
+  pop: ['#facc15', '#075fa7', '#f8fafc', '#075fa7'],
 };
 
 function drawBoard(g: CanvasRenderingContext2D, t: TargetMasterTarget, cy: number, ui: Ui, scaleY: number): void {
@@ -41,7 +59,12 @@ function drawBoard(g: CanvasRenderingContext2D, t: TargetMasterTarget, cy: numbe
   g.save();
   g.translate(t.x, cy);
   g.scale(1, scaleY);
-  circle(g, 0, 0, t.r + 3, '#3f2a14');
+  for(let n=0;n<16;n++){
+    g.rotate(Math.PI/8);
+    g.fillStyle=n%2?'#b67536':'#ffe99e';
+    g.fillRect(-3,t.r-1,6,6);
+  }
+  circle(g, 0, 0, t.r + 3, '#ffdf8e');
   for (let i = 3; i >= 0; i -= 1) circle(g, 0, 0, TM_RINGS[i]! * t.r, cols[i]!);
   circle(g, -t.r * 0.3, -t.r * 0.35, t.r * 0.18, 'rgba(255,255,255,0.35)');
   const holes = ui.holes.get(t.id);
@@ -176,23 +199,7 @@ const client: TickClientGame<TargetMasterConfig, TargetMasterSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    // Curtain backdrop
-    const wall = g.createLinearGradient(0, 0, 0, TM_H);
-    wall.addColorStop(0, '#450a0a');
-    wall.addColorStop(1, '#1c0a05');
-    g.fillStyle = wall;
-    g.fillRect(0, 0, TM_W, TM_H);
-    for (let x = 0; x < TM_W; x += 40) {
-      g.fillStyle = 'rgba(254,226,226,0.06)';
-      g.fillRect(x, 0, 20, TM_H);
-    }
-    drawLightRays(g, TM_W, TM_H, t, 'rgba(253, 224, 71, 0.06)', 4);
-    // Valance with scallops and bulbs
-    rrect(g, 0, 0, TM_W, 30, 0, '#b91c1c');
-    for (let x = 0; x < TM_W; x += 40) {
-      circle(g, x + 20, 30, 20, x % 80 === 0 ? '#b91c1c' : '#fef3c7');
-      circle(g, x + 20, 10, 4, Math.floor(t / 300 + x / 40) % 2 ? '#fde047' : '#fef9c3');
-    }
+    plate(g,TM_W,TM_H,scenery);
     // Rails (wooden tracks) and rail targets
     for (let rail = 0; rail < 3; rail += 1) {
       const ry = TM_RAIL_Y[rail]! + 34;

@@ -174,7 +174,7 @@ Built, build-checked, NOT tested · star/LeopardRelicHunt.ts, star/MoonwolfTrail
 
 ## shooting
 
-Pending · cached actors and parallax
+Built, build-checked, NOT tested · cached actors and parallax
 
 - galaxy-defender · shooting/GalaxyDefenderGame.tsx
 - alien-attack · shooting/AlienAttackGame.tsx

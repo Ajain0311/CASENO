@@ -1,3 +1,4 @@
+import { plate as drawPlate, path, wash, moon, horizon, type Paint } from '../../kit/scenery';
 import {
   BB_DANGER_Y,
   BB_H,
@@ -16,7 +17,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, drawLightRays, gloss, label, rrect, vgrad } from '../fx';
+import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { ShootInputBudget } from './input-budget';
 
@@ -39,6 +40,22 @@ interface Falling {
   vy: number;
   color: number;
 }
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#291346','#18265d','#072334');
+  for(let i=0;i<12;i++){
+    g.save();
+    g.translate(w/2,h*.46);
+    g.rotate(i*Math.PI/6);
+    path(g,'M0 0L-40 430H40Z','#77bcff0e');
+    g.restore();
+  }
+  horizon(g,w,h,'M0 0V-46Q14 -182 43 -89Q71 -148 101 -76V0Z','#21455f',98,9);
+  for(let i=0;i<22;i++){
+    moon(g,i*89%w,i*167%h,5+i%4*5,'#405b8b','#1d315e');
+  }
+};
 
 interface Ui {
   budget: ShootInputBudget;
@@ -102,18 +119,19 @@ function symbol(g: CanvasRenderingContext2D, color: number, x: number, y: number
 function bubble(g: CanvasRenderingContext2D, color: number, x: number, y: number, r = BB_R - 1, alpha = 1): void {
   const [light, dark] = COLORS[color] ?? COLORS[0]!;
   g.globalAlpha = alpha;
-  // Soft contact shadow + glossy sphere + iridescent rim
-  circle(g, x, y + 1.5, r, 'rgba(0,0,0,0.25)');
-  circle(g, x, y, r, gloss(g, x, y, r, light, dark), 'rgba(255,255,255,0.48)', 1.25);
-  // Bottom inner caustic crescent
-  g.strokeStyle = 'rgba(255,255,255,0.28)';
-  g.lineWidth = 1.5;
+
+  const skin=g.createRadialGradient(x-r*.32,y-r*.5,r*.06,x,y,r);
+  skin.addColorStop(0,'#fff');
+  skin.addColorStop(.28,light);
+  skin.addColorStop(.84,dark);
+  skin.addColorStop(1,light);
+  circle(g,x,y,r,skin,'#ffffffaa',1);
+  g.strokeStyle='#ffffff99';
+  g.lineWidth=1.4;
   g.beginPath();
-  g.arc(x, y, r * 0.72, Math.PI * 0.15, Math.PI * 0.85);
+  g.arc(x,y,r*.8,.16,1.48);
   g.stroke();
-  // Primary + secondary specular reflection highlights
-  circle(g, x - r * 0.34, y - r * 0.38, r * 0.24, 'rgba(255,255,255,0.82)');
-  circle(g, x - r * 0.14, y - r * 0.54, r * 0.1, 'rgba(255,255,255,0.9)');
+  circle(g,x-r*.45,y-r*.42,r*.12,'#ffffffcc');
   symbol(g, color, x, y, r);
   g.globalAlpha = 1;
 }
@@ -246,13 +264,7 @@ const client: TickClientGame<BubbleBurstConfig, BubbleBurstSim, Ui> = {
   draw: (g, sim, ui, t) => {
     const dt = ui.lastT ? Math.min(0.05, (t - ui.lastT) / 1000) : 0;
     ui.lastT = t;
-    vgrad(g, BB_W, BB_H, '#1e1b4b', '#0f172a');
-    drawLightRays(g, BB_W, BB_H, t, 'rgba(165,180,252,0.045)', 4);
-    for (let i = 0; i < 9; i += 1) {
-      const bx = (i * 97 + 30) % BB_W;
-      const by = BB_H - ((t / 40 + i * 140) % (BB_H + 40));
-      circle(g, bx, by, 6 + (i % 3) * 4, undefined, 'rgba(165,180,252,0.12)', 1.5);
-    }
+    drawPlate(g,BB_W,BB_H,scenery);
     // Side walls
     rrect(g, 0, 0, BB_LEFT, BB_H, 0, 'rgba(99,102,241,0.25)');
     rrect(g, BB_RIGHT, 0, BB_W - BB_RIGHT, BB_H, 0, 'rgba(99,102,241,0.25)');

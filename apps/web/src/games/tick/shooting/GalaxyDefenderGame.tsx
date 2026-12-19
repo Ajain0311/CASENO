@@ -1,3 +1,4 @@
+import { plate, path, wash, moon, type Paint } from '../../kit/scenery';
 import {
   GALAXY_DEFENDER,
   GD_BARREL,
@@ -23,6 +24,23 @@ interface Star {
   r: number;
   tw: number;
 }
+
+const scenery:Paint=(g,w,h)=>{
+
+  wash(g,w,h,'#090922','#171439','#060717');
+  for(let i=0;i<6;i++){
+    g.save();
+    g.translate(w/2,h/2);
+    g.rotate(i*Math.PI/3);
+    for(let j=0;j<420;j++){
+      g.fillStyle=j%3?'#875bf433':'#64dcff55';
+      g.fillRect(j*Math.cos(j*.008)+j%34,j*Math.sin(j*.008),3,3);
+    }
+    g.restore();
+  }
+  moon(g,0,h*.89,w*.28,'#28618c','#090b25');
+  moon(g,w*.87,h*.14,28,'#9767af','#202042');
+};
 
 interface Ui {
   stars: Star[];
@@ -78,11 +96,20 @@ function drawEnemy(g: CanvasRenderingContext2D, e: GalaxyDefenderEnemy, ui: Ui, 
       else g.lineTo(px, py);
     }
     g.closePath();
-    g.fillStyle = flash ? '#ffffff' : gloss(g, e.x, e.y, e.r, e.kind === 0 ? '#e2e8f0' : '#d6d3d1', e.kind === 0 ? '#475569' : '#44403c');
+
+    g.fillStyle=flash?'#fff':e.kind===0?'#789dd6':'#cc5447';
     g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.25)';
-    g.lineWidth = 1;
+    g.strokeStyle='#fff1cf';
+    g.lineWidth=1.2;
     g.stroke();
+    g.save();
+    g.clip();
+    g.translate(e.x,e.y);
+    g.rotate(rot);
+    g.scale(e.r/20,e.r/20);
+    path(g,'M-21 -9 5 -22 -7 1 17 22 -19 18Z','#24194388');
+    path(g,'M-15 -7 6 -15 1 -1 8 12 -6 4Z',e.kind?'#ffc454':'#d6ffff');
+    g.restore();
     if (e.kind === 1) {
       circle(g, e.x - e.r * 0.3, e.y - e.r * 0.2, e.r * 0.22, 'rgba(0,0,0,0.25)');
       circle(g, e.x + e.r * 0.35, e.y + e.r * 0.25, e.r * 0.15, 'rgba(0,0,0,0.25)');
@@ -342,19 +369,7 @@ const client: TickClientGame<GalaxyDefenderConfig, GalaxyDefenderSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    // Deep space backdrop with a soft nebula
-    g.fillStyle = '#050816';
-    g.fillRect(0, 0, GD_W, GD_H);
-    const neb = g.createRadialGradient(120, 140, 10, 120, 140, 320);
-    neb.addColorStop(0, 'rgba(124,58,237,0.28)');
-    neb.addColorStop(1, 'rgba(124,58,237,0)');
-    g.fillStyle = neb;
-    g.fillRect(0, 0, GD_W, GD_H);
-    const neb2 = g.createRadialGradient(400, 560, 10, 400, 560, 300);
-    neb2.addColorStop(0, 'rgba(14,165,233,0.22)');
-    neb2.addColorStop(1, 'rgba(14,165,233,0)');
-    g.fillStyle = neb2;
-    g.fillRect(0, 0, GD_W, GD_H);
+    plate(g,GD_W,GD_H,scenery);
     for (const s of ui.stars) {
       g.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(t / 900 + s.tw));
       g.fillStyle = '#e2e8f0';
