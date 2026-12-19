@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, horizon as artHorizon, type Paint } from '../../kit/scenery';
 import {
   STACK_TOWER,
   STACK_TOWER_BLOCK_H,
@@ -34,6 +35,15 @@ interface Ring {
   w: number;
   at: number;
 }
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#36295d','#d96770','#ffbd77');
+  artMoon(g,w*.77,h*.36,62,'#ffefb4','#f78851');
+  artHorizon(g,w,h,'M0 0V-164H16V-232H38V-178H50V-292H65V-167H84V-212H101V0Z','#582d59',78,4);
+  artPath(g,'M0 0V-210L-70 -188V-194L4 -233 110 -185H8V0Z','#3e2754',45,h,1.4);
+
+};
+
 interface Ui {
   cam: number;
   last: number;
@@ -87,25 +97,20 @@ function block(g: CanvasRenderingContext2D, cx: number, y: number, w: number, hu
   g.fillStyle = 'rgba(255,255,255,0.34)';
   g.fillRect(x, y, w, 2);
   // Subtle architectural seam & window accents on front face.
-  if (w >= 26) {
-    g.fillStyle = 'rgba(255,255,255,0.14)';
-    const cols = Math.min(8, Math.floor((w - 10) / 14));
-    const step = (w - 12) / Math.max(1, cols);
-    for (let c = 0; c < cols; c += 1) {
-      g.fillRect(x + 6 + c * step, y + 6, Math.max(4, step - 5), BH - 12);
-    }
+  for(let x0=x+5;x0<x+w-10;x0+=14){
+    g.fillStyle='#2b294d';
+    g.fillRect(x0,y+4,10,BH-8);
+    g.fillStyle=Math.sin(x0*3+hue)>0?'#ffdc83':'#7295cd';
+    g.fillRect(x0+1,y+5,3,BH-11);
+    g.fillRect(x0+5,y+5,3,BH-11);
   }
 }
 
 function drawSky(g: CanvasRenderingContext2D, sim: StackTowerSim, ui: Ui, now: number): void {
   const t = Math.min(1, sim.height / 60);
-  const top = `hsl(${250 - t * 20}, ${60 - t * 20}%, ${70 - t * 62}%)`;
-  const bot = `hsl(${330 - t * 90}, ${70 - t * 30}%, ${82 - t * 62}%)`;
-  const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, top);
-  grd.addColorStop(1, bot);
-  g.fillStyle = grd;
-  g.fillRect(0, 0, W, H);
+  artPlate(g,W,H,scenery);
+  g.fillStyle='rgba(10,9,40,'+t*.8+')';
+  g.fillRect(0,0,W,H);
   if (t > 0.3) {
     g.globalAlpha = Math.min(1, (t - 0.3) / 0.4);
     for (const s of ui.stars) {

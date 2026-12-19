@@ -43,3 +43,5 @@ Star poker · tick/star/Poker.ts uses original procedural CASENO paths, textures
 Standalone Star puzzles · LeopardRelicHunt.ts, MoonwolfTrail.ts and PiggyVaultPuzzle.ts contain original procedural animal portraits, foliage, ice and coins drawn for CASENO. Project source terms apply.
 
 Shooting · All eight clients under tick/shooting use original procedural scenery and foreground art created for CASENO, including the fairground, abyss, crystal valley, asteroid belt, galactic core, flooded ruins, industrial port and pearl grotto. kit/scenery.ts contains the drawing and caching routines. Project source terms apply. Existing audio retained.
+
+Arcade · All eight clients in tick/arcade use original CASENO character and landscape paths, tower windows, floor inlays, orchard fruit and enamel collectibles created with kit/scenery.ts. Project source terms apply.

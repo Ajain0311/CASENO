@@ -187,7 +187,7 @@ Built, build-checked, NOT tested · cached actors and parallax
 
 ## arcade
 
-Pending · cached actors and parallax
+Built, build-checked, NOT tested · cached actors and parallax
 
 - snake-rush · arcade/SnakeRushGame.tsx
 - sky-hopper · arcade/SkyHopperGame.tsx

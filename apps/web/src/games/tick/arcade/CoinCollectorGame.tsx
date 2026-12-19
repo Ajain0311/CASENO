@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import {
   COIN_COLLECTOR,
   COIN_COLLECTOR_ACTION,
@@ -19,55 +20,27 @@ const W = COIN_COLLECTOR_W;
 const H = COIN_COLLECTOR_H;
 const M = 18;
 
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#25323b','#122331','#3e2c37');
+  for(let y=0;y<h+50;y+=48)for(let x=0;x<w+50;x+=48){
+    artPath(g,'M0 -22 22 0 0 22 -22 0Z M0 -18 18 0 0 18 -18 0Z','#bf7b5040',x,y);
+  }
+  g.translate(w/2,h/2);
+  for(let i=0;i<16;i++){
+    g.rotate(Math.PI/8);
+    artPath(g,'M0 -137 20 -72 0 -50 -20 -72Z','#d9a35525');
+  }
+  artMoon(g,0,0,50,'#80583f','#302331');
+
+};
+
 interface Ui {
   joy: { ox: number; oy: number; x: number; y: number } | null;
   motes: { x: number; y: number; s: number }[];
   lastDx: number;
   lastDy: number;
   collectAt: number;
-}
-
-let templeCache: HTMLCanvasElement | null = null;
-
-function getTempleFloor(): HTMLCanvasElement {
-  if (templeCache) return templeCache;
-  const c = document.createElement('canvas');
-  c.width = W * 2;
-  c.height = H * 2;
-  const g = c.getContext('2d');
-  if (!g) return c;
-  g.scale(2, 2);
-
-  const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, H * 0.72);
-  bg.addColorStop(0, '#134e4a');
-  bg.addColorStop(0.65, '#0b2f35');
-  bg.addColorStop(1, '#05161a');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, W, H);
-
-  for (let y = M; y < H - M; y += 36) {
-    for (let x = M; x < W - M; x += 36) {
-      const even = ((x + y) / 36) % 2 === 0;
-      g.fillStyle = even ? 'rgba(45,212,191,0.06)' : 'rgba(6,24,28,0.22)';
-      g.fillRect(x, y, 36, 36);
-      g.strokeStyle = 'rgba(20, 184, 166, 0.08)';
-      g.lineWidth = 1;
-      g.strokeRect(x + 0.5, y + 0.5, 35, 35);
-    }
-  }
-
-  // Temple outer walls & corner treasure medallions.
-  g.fillStyle = 'rgba(0,0,0,0.48)';
-  g.fillRect(0, 0, W, M - 5);
-  g.fillRect(0, H - M + 5, W, M - 5);
-  g.fillRect(0, 0, M - 5, H);
-  g.fillRect(W - M + 5, 0, M - 5, H);
-  rrect(g, M - 4, M - 4, W - 2 * M + 8, H - 2 * M + 8, 14, undefined, '#eab308', 3);
-  for (const [cx, cy] of [[M + 4, M + 4], [W - M - 4, M + 4], [M + 4, H - M - 4], [W - M - 4, H - M - 4]] as const) {
-    circle(g, cx, cy, 6, '#f59e0b', '#fef08a', 1.5);
-  }
-  templeCache = c;
-  return c;
 }
 
 const toIndex = (dx: number, dy: number): number => {
@@ -77,7 +50,7 @@ const toIndex = (dx: number, dy: number): number => {
 };
 
 function drawFloor(g: CanvasRenderingContext2D, ui: Ui, now: number): void {
-  g.drawImage(getTempleFloor(), 0, 0, W, H);
+  artPlate(g,W,H,scenery);
   // sweeping treasure torchlight
   const sx = ((now / 12) % (W + 300)) - 150;
   const sweep = g.createLinearGradient(sx - 80, 0, sx + 80, 0);
@@ -94,34 +67,14 @@ function drawFloor(g: CanvasRenderingContext2D, ui: Ui, now: number): void {
 
 function drawCoin(g: CanvasRenderingContext2D, x: number, y: number, now: number, id: number): void {
   const w = Math.max(2.2, Math.abs(Math.cos(now / 200 + id)) * 9.5);
-  // Soft ground contact shadow.
-  g.fillStyle = 'rgba(0,0,0,0.3)';
-  g.beginPath();
-  g.ellipse(x, y + 11, w * 0.85, 2.6, 0, 0, Math.PI * 2);
-  g.fill();
 
   g.save();
-  g.shadowColor = '#facc15';
-  g.shadowBlur = 10;
-  g.beginPath();
-  g.ellipse(x, y, w, 9.5, 0, 0, Math.PI * 2);
-  g.fillStyle = gloss(g, x, y, 9.5, '#fef9c3', '#d97706');
-  g.fill();
-  g.strokeStyle = '#92400e';
-  g.lineWidth = 1;
-  g.stroke();
+  g.translate(x,y);
+  g.scale(w/10,1);
+  artMoon(g,0,0,10,'#ffffb2','#d3811c');
+  artPath(g,'M0 -7 5 0 0 7 -5 0Z','#a14c15');
+  artPath(g,'M0 -5 3 0 0 4Z','#ffe885');
   g.restore();
-
-  if (w > 4.8) {
-    // Engraved inner coin rim & emblem.
-    g.strokeStyle = 'rgba(180, 83, 9, 0.55)';
-    g.lineWidth = 1;
-    g.beginPath();
-    g.ellipse(x, y, w * 0.68, 6.4, 0, 0, Math.PI * 2);
-    g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.75)';
-    g.fillRect(x - w * 0.25, y - 4, 1.8, 6);
-  }
 }
 
 function drawPower(g: CanvasRenderingContext2D, sim: CoinCollectorSim, now: number): void {

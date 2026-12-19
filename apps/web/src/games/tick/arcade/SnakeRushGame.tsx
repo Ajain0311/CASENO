@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import {
   SNAKE_RUSH,
   SNAKE_RUSH_CELL,
@@ -22,6 +23,19 @@ interface Mote {
   speed: number;
   hue: number;
 }
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#072e29','#153b34','#062325');
+  for(let j=0;j<h;j+=C)for(let i=0;i<w;i+=C){
+    if((i+j)%(2*C)) {g.fillStyle='#80ba8920';g.fillRect(i,j,C,C);}
+  }
+  for(let i=0;i<26;i++){
+    const x=i%2?0:w;
+    artPath(g,'M0 0Q19 -31 42 -3Q19 17 0 0Z M0 0L32 -4 12 1Z','#49845255',x,23*i,i%2?1:-1,1);
+  }
+
+};
 
 interface Ui {
   start: { x: number; y: number } | null;
@@ -50,68 +64,8 @@ function turn(sim: SnakeRushSim, d: number): TickEmit {
 const cx = (x: number) => x * C + C / 2;
 const cy = (y: number) => y * C + C / 2;
 
-let jungleCache: HTMLCanvasElement | null = null;
-
-function getJungleFloor(): HTMLCanvasElement {
-  if (jungleCache) return jungleCache;
-  const c = document.createElement('canvas');
-  c.width = W * 2;
-  c.height = H * 2;
-  const g = c.getContext('2d');
-  if (!g) return c;
-  g.scale(2, 2);
-
-  vgrad(g, W, H, '#0f291e', '#091b14');
-
-  // Lush mossy checkerboard grass tiles.
-  for (let y = 0; y < SNAKE_RUSH_ROWS; y += 1) {
-    for (let x = 0; x < SNAKE_RUSH_COLS; x += 1) {
-      g.fillStyle = (x + y) % 2 === 0 ? 'rgba(52, 211, 153, 0.06)' : 'rgba(6, 20, 14, 0.24)';
-      g.fillRect(x * C, y * C, C, C);
-      // Subtle grass tufts on deterministic cells.
-      if (((x * 17 + y * 31) % 11) === 0) {
-        const gx = x * C + 8;
-        const gy = y * C + C - 5;
-        g.strokeStyle = 'rgba(74, 222, 128, 0.2)';
-        g.lineWidth = 1.2;
-        g.beginPath();
-        g.moveTo(gx, gy);
-        g.lineTo(gx - 2, gy - 5);
-        g.moveTo(gx + 3, gy);
-        g.lineTo(gx + 5, gy - 6);
-        g.stroke();
-      }
-      // Tiny jungle blossoms on sparse cells.
-      if (((x * 23 + y * 13) % 29) === 0) {
-        const fx = x * C + C * 0.72;
-        const fy = y * C + C * 0.35;
-        circle(g, fx, fy, 2.5, 'rgba(251, 191, 36, 0.35)');
-        circle(g, fx, fy, 1, 'rgba(254, 240, 138, 0.55)');
-      }
-    }
-  }
-
-  // Decorative corner fern leaves.
-  g.fillStyle = 'rgba(22, 101, 52, 0.45)';
-  for (const [lx, ly, ang] of [
-    [14, 14, 0.6], [W - 14, 14, 2.5], [14, H - 14, -0.6], [W - 14, H - 14, -2.5],
-  ] as const) {
-    g.save();
-    g.translate(lx, ly);
-    g.rotate(ang);
-    g.beginPath();
-    g.ellipse(0, 0, 22, 7, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-  }
-
-  rrect(g, 1.5, 1.5, W - 3, H - 3, 10, undefined, 'rgba(74, 222, 128, 0.5)', 3);
-  jungleCache = c;
-  return c;
-}
-
 function drawBackground(g: CanvasRenderingContext2D, ui: Ui, now: number): void {
-  g.drawImage(getJungleFloor(), 0, 0, W, H);
+  artPlate(g,W,H,scenery);
   // Warm sunlit canopy firefly motes.
   for (const m of ui.motes) {
     const y = (m.y - now * m.speed * 0.001 + H * 4) % (H + 40) - 20;
@@ -147,14 +101,13 @@ function drawFruit(g: CanvasRenderingContext2D, x: number, y: number, now: numbe
   const py = cy(y);
   const r = 7.5 + Math.sin(now / 160) * 0.8;
   g.save();
-  g.shadowColor = '#fb7185';
-  g.shadowBlur = 16;
-  circle(g, px, py + 1, r, gloss(g, px, py + 1, r, '#fecdd3', '#e11d48'));
+
+  g.translate(px,py);
+  g.scale(r/8,r/8);
+  artPath(g,'M0 -6Q-12 -12 -8 1Q0 16 8 1Q12 -12 0 -6Z','#ff3b62');
+  artPath(g,'M0 -5 -8 -10 -3 -10 -1 -14 3 -9 8 -9Z','#8fff64');
+  for(const dx of [-4,0,4])circle(g,dx,dx?0:4,1,'#fff39d');
   g.restore();
-  g.fillStyle = '#4ade80';
-  g.beginPath();
-  g.ellipse(px + 3, py - r + 1, 4, 2, -0.5, 0, Math.PI * 2);
-  g.fill();
 }
 
 function drawStar(g: CanvasRenderingContext2D, x: number, y: number, r: number, spin: number): void {

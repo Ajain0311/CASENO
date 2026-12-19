@@ -1,3 +1,4 @@
+import { path as artPath, moon as artMoon, horizon as artHorizon } from '../../kit/scenery';
 import {
   SKY_HOPPER,
   SKY_HOPPER_GROUND,
@@ -98,6 +99,7 @@ function drawWorld(g: CanvasRenderingContext2D, sim: SkyHopperSim, ui: Ui, now: 
   g.shadowBlur = 30;
   circle(g, sx, 96, 26, pal.night > 0.5 ? '#e0e7ff' : '#fef9c3');
   g.restore();
+  artHorizon(g,W,GY,'M0 0V-91H9V-182L22 -199 35 -182V-125H57V-76H101V0Z','#24468355',108,3);
   const d = sim.dist;
   for (let i = 0; i < 4; i += 1) {
     const cx = ((i * 140 - d * 0.18) % (W + 160) + W + 160) % (W + 160) - 80;
@@ -180,57 +182,15 @@ function drawPuff(g: CanvasRenderingContext2D, sim: SkyHopperSim, ui: Ui, now: n
   g.translate(SKY_HOPPER_X, y);
   g.rotate(tilt);
   const r = SKY_HOPPER_R + 2;
-  // shadow puff tufts
-  for (const [dx, dy] of [
-    [-r * 0.8, 2],
-    [-r * 0.5, r * 0.6],
-  ] as const)
-    circle(g, dx, dy, r * 0.45, '#f472b6');
-  circle(g, 0, 0, r, gloss(g, 0, 0, r, '#ffe4f1', '#ec4899'));
-  // sprout
-  g.strokeStyle = '#15803d';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(-2, -r + 1);
-  g.quadraticCurveTo(-4, -r - 7, 2, -r - 9);
-  g.stroke();
-  g.fillStyle = '#4ade80';
-  g.beginPath();
-  g.ellipse(4, -r - 9, 5, 2.6, -0.4, 0, Math.PI * 2);
-  g.fill();
-  // wing
-  const wingA = -0.4 - flapPhase * 1.2 + (sim.started ? 0 : Math.sin(now / 90) * 0.4);
-  g.save();
-  g.translate(-3, 3);
-  g.rotate(wingA);
-  g.fillStyle = '#fbcfe8';
-  g.strokeStyle = '#db2777';
-  g.lineWidth = 1.2;
-  g.beginPath();
-  g.ellipse(-6, 0, 9, 5, 0, 0, Math.PI * 2);
-  g.fill();
-  g.stroke();
-  g.restore();
-  // eye + cheek + beak
-  circle(g, 6, -4, 5, '#ffffff');
-  if (sim.dead) {
-    g.strokeStyle = '#1e293b';
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.moveTo(4, -6);
-    g.lineTo(8, -2);
-    g.moveTo(8, -6);
-    g.lineTo(4, -2);
-    g.stroke();
-  } else circle(g, 7.5, -4, 2.4, '#1e1b4b');
-  circle(g, 4, 4, 2.6, 'rgba(251,113,133,0.6)');
-  g.fillStyle = '#f59e0b';
-  g.beginPath();
-  g.moveTo(r - 2, -1);
-  g.lineTo(r + 6, 1.5);
-  g.lineTo(r - 2, 4);
-  g.closePath();
-  g.fill();
+
+  g.scale(r/16,r/16);
+  artPath(g,'M-9 0 -24 -10 -20 4 -26 11 -9 7Z','#8b3f9c');
+  artMoon(g,0,0,16,'#ffda64','#e46632');
+  artPath(g,'M2 2Q5 -11 15 -9L16 5Q5 17 -6 11Z','#fff9d6');
+  circle(g,10,-3,3,'#211c43');
+  artPath(g,'M14 0 24 3 14 6Z','#ff9d23');
+  g.rotate(-flapPhase*1.4);
+  artPath(g,'M-2 5Q-19 13 -22 -5Q-12 -11 -2 5Z','#f24463');
   g.restore();
 }
 

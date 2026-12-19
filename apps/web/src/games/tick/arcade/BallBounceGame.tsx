@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, horizon as artHorizon, constellation as artConstellation, type Paint } from '../../kit/scenery';
 import {
   BALL_BOUNCE,
   BALL_BOUNCE_ACTION,
@@ -27,6 +28,15 @@ interface Impact {
   color: string;
 }
 
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#120d30','#56295f','#1b153d');
+  artMoon(g,w*.72,h*.38,78,'#ffba70','#b33873');
+  artHorizon(g,w,h,'M0 0V-100L25 -165 32 -126 58 -229 79 -134 101 -180V0Z','#1a1433',123,7);
+  artConstellation(g,w,h*.54,88,'#fffaff77');
+
+};
+
 interface Ui {
   dragging: boolean;
   dragX: number;
@@ -55,18 +65,7 @@ function hills(g: CanvasRenderingContext2D, off: number, base: number, amp: numb
 }
 
 function drawBackground(g: CanvasRenderingContext2D, sim: BallBounceSim, ui: Ui, now: number): void {
-  const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, '#0b1330');
-  grd.addColorStop(0.55, '#1e1646');
-  grd.addColorStop(1, '#120b29');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, W, H);
-  const sun = g.createRadialGradient(470, 80, 5, 470, 80, 120);
-  sun.addColorStop(0, 'rgba(103,232,249,0.75)');
-  sun.addColorStop(0.28, 'rgba(168,85,247,0.3)');
-  sun.addColorStop(1, 'rgba(168,85,247,0)');
-  g.fillStyle = sun;
-  g.fillRect(0, 0, W, H);
+  artPlate(g,W,H,scenery);
   // Subtle futuristic horizon grid lines.
   g.strokeStyle = 'rgba(56, 189, 248, 0.08)';
   g.lineWidth = 1;
@@ -194,17 +193,10 @@ function drawBall(g: CanvasRenderingContext2D, sim: BallBounceSim, ui: Ui, now: 
   g.save();
   g.translate(sim.ballX, sim.ballY + (1 - sq) * R);
   g.scale(1 / sq, sq);
-  g.shadowColor = '#fb923c';
-  g.shadowBlur = 16;
-  circle(g, 0, 0, R, gloss(g, 0, 0, R, '#fed7aa', '#ea580c'));
-  g.shadowBlur = 0;
-  // rolling stripe
-  const a = sim.dist / 14;
-  g.strokeStyle = 'rgba(255,255,255,0.55)';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.arc(0, 0, R * 0.65, -a, -a + 1.4);
-  g.stroke();
+
+  artMoon(g,0,0,R,'#c3ffff','#007b94');
+  g.rotate(sim.dist/14);
+  artPath(g,'M-9 1 -2 -8 1 -1 9 -1 0 9 -2 2Z','#ffffff',0,0,R/12);
   g.restore();
 }
 

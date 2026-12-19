@@ -1,3 +1,4 @@
+import { path as artPath } from '../../kit/scenery';
 import {
   ENDLESS_ROAD,
   ENDLESS_ROAD_ACTION,
@@ -54,8 +55,10 @@ function drawRow(g: CanvasRenderingContext2D, sim: EndlessRoadSim, r: EndlessRoa
   const y = y0 - C;
   const t = sim.elapsedMs;
   if (r.kind === 'grass') {
-    g.fillStyle = idx % 2 === 0 ? '#86c46a' : '#7aba5e';
+    g.fillStyle = idx % 2 === 0 ? '#57b08d' : '#439978';
     g.fillRect(0, y, W, C);
+    for(let n=0;n<22;n++)
+      artPath(g,'M-5 0 -6 -4 0 -2 2 -9 4 -3 9 -5 5 0Z','#16473155',(idx*11+n*89)%W,y+11+n*17%(C-12));
     g.fillStyle = 'rgba(255,255,255,0.35)';
     for (let i = 0; i < 6; i += 1) {
       const fx = ((idx * 97 + i * 61) % W) + 4;
@@ -243,19 +246,14 @@ function drawPlayer(g: CanvasRenderingContext2D, sim: EndlessRoadSim, ui: Ui, no
   g.scale(1 + (1 - squash), squash);
   const face = sim.lastDir === 3 ? -1 : sim.lastDir === 1 ? 1 : 0;
   const back = sim.lastDir === 2;
-  // backpack
-  rrect(g, -9 - face * 3, -4, 18, 14, 5, '#f97316');
-  circle(g, 0, 0, 13, gloss(g, 0, 0, 13, '#ccfbf1', '#0d9488'));
-  // ears
-  circle(g, -9, -10, 4.5, '#0f766e');
-  circle(g, 9, -10, 4.5, '#0f766e');
-  if (!back) {
-    for (const s of [-1, 1]) {
-      circle(g, s * 5 + face * 3, -2, 3.6, '#ffffff');
-      circle(g, s * 5 + face * 4, -1.5, 1.8, '#0f172a');
-    }
-    circle(g, face * 4, 4, 2, '#fb7185');
+
+  artPath(g,'M-12 10 -14 -16 -5 -10H6L14 -16 12 10Z','#f07835');
+  if(!back){
+    artPath(g,'M-12 -3 0 2 12 -3 9 8 0 14 -9 8Z','#fff0c2');
+    for(const d of [-1,1])circle(g,d*6+face*2,-3,2.5,'#110f32');
+    circle(g,face*4,5,3,'#291539');
   }
+  artPath(g,'M-12 8H12V12H-8L-18 18Z','#27748b');
   g.restore();
 }
 

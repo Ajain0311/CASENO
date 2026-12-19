@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, horizon as artHorizon, type Paint } from '../../kit/scenery';
 import {
   JUMP_MASTER,
   JUMP_MASTER_ACTION,
@@ -27,6 +28,15 @@ interface Crumb {
   rot: number;
 }
 
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#3479bb','#84d8df','#ffeab2');
+  artMoon(g,w*.24,h*.24,60,'#ffffdc','#ffd481');
+  artHorizon(g,w,h,'M0 0V-63L35 -201 63 -87 74 -122 101 -63V0Z','#6288a9',141,4);
+  artHorizon(g,w,h,'M0 0V-21L24 -79 50 -35 77 -115 101 -30V0Z','#355d87',194,7);
+
+};
+
 interface Ui {
   dragging: boolean;
   dragX: number;
@@ -45,11 +55,9 @@ const sy = (sim: JumpMasterSim, h: number) => JUMP_MASTER_FLOOR_Y - (h - sim.cam
 
 function sky(g: CanvasRenderingContext2D, sim: JumpMasterSim, ui: Ui, now: number): void {
   const t = Math.min(1, sim.cam / 12000);
-  const grd = g.createLinearGradient(0, 0, 0, H);
-  grd.addColorStop(0, `hsl(${205 + t * 45}, ${80 - t * 30}%, ${62 - t * 54}%)`);
-  grd.addColorStop(1, `hsl(${190 + t * 80}, ${70 - t * 20}%, ${85 - t * 62}%)`);
-  g.fillStyle = grd;
-  g.fillRect(0, 0, W, H);
+  artPlate(g,W,H,scenery);
+  g.fillStyle='rgba(10,9,40,'+t*.8+')';
+  g.fillRect(0,0,W,H);
   if (t > 0.25) {
     g.globalAlpha = Math.min(1, (t - 0.25) * 2);
     for (const s of ui.stars) {
@@ -182,36 +190,16 @@ function hopper(g: CanvasRenderingContext2D, x: number, y: number, sim: JumpMast
   g.save();
   g.translate(x, y);
   g.scale(ui.face * (1 / squash) ** 0.5, squash);
-  // legs
-  g.strokeStyle = '#7c3aed';
-  g.lineWidth = 4;
-  g.lineCap = 'round';
-  const kick = sim.vy > 0 ? 4 : -2;
-  g.beginPath();
-  g.moveTo(-6, -8);
-  g.lineTo(-8, 0 + kick * 0.3);
-  g.moveTo(6, -8);
-  g.lineTo(9, 0 - kick * 0.3);
-  g.stroke();
-  // body (bean)
-  g.shadowColor = '#c084fc';
-  g.shadowBlur = 10;
-  rrect(g, -13, -38, 26, 32, 13, gloss(g, -2, -26, 18, '#f5d0fe', '#9333ea'));
-  g.shadowBlur = 0;
-  // belly + eye + ear tufts
-  g.fillStyle = 'rgba(255,255,255,0.35)';
-  g.beginPath();
-  g.ellipse(2, -16, 7, 8, 0, 0, Math.PI * 2);
-  g.fill();
-  circle(g, 5, -28, 5.5, '#ffffff');
-  circle(g, 7, -28, 2.6, '#1e1b4b');
-  g.fillStyle = '#e879f9';
-  g.beginPath();
-  g.moveTo(-8, -36);
-  g.lineTo(-12, -47);
-  g.lineTo(-3, -38);
-  g.closePath();
-  g.fill();
+
+  const step=sim.vy>0?4:-2;
+  for(const d of [-1,1]){
+    artPath(g,'M-5 -10H5L8 0H-6Z','#212048',d*8,d*step);
+  }
+  artPath(g,'M-16 -7 -14 -34 -22 -45 -3 -38 17 -39 13 -6Z','#ff713c');
+  artPath(g,'M-8 -33H18L20 -23 10 -14H-8Z','#30204d');
+  artPath(g,'M-6 -31H14L8 -27H-5Z','#6deafc');
+  circle(g,10,-23,3,'#fff');
+  artPath(g,'M-10 -22 -29 -14 -16 -11Z','#ffdc7a');
   g.restore();
 }
 

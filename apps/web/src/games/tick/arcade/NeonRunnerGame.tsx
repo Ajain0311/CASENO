@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, horizon as artHorizon, type Paint } from '../../kit/scenery';
 import {
   NEON_RUNNER,
   NEON_RUNNER_ACTION,
@@ -19,6 +20,17 @@ const PLAYER_Y = 528;
 const FOCAL = 240;
 const LANE = 104;
 const FAR = 2300;
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#0a0735','#321469','#de397b');
+  artHorizon(g,w,h,'M0 0V-84H13V-108H24V-84H30V-20H61V-54L80 -79 82 -30H101V0Z','#261049',109,9);
+  for(let x=0;x<w;x+=29){
+    g.fillStyle='#7dfff588';
+    g.fillRect(x,h-62+18*Math.sin(x),2,46);
+  }
+
+};
 
 interface Ui {
   start: { x: number; y: number } | null;
@@ -45,11 +57,7 @@ const act = (sim: NeonRunnerSim, a: number): TickEmit => {
 };
 
 function drawSky(g: CanvasRenderingContext2D, sim: NeonRunnerSim, ui: Ui, now: number): void {
-  const sky = g.createLinearGradient(0, 0, 0, HORIZON);
-  sky.addColorStop(0, '#05010f');
-  sky.addColorStop(1, '#4a044e');
-  g.fillStyle = sky;
-  g.fillRect(0, 0, W, HORIZON);
+  artPlate(g,W,HORIZON,scenery);
   for (const s of ui.stars) circle(g, s.x, s.y, s.r * (0.7 + 0.3 * Math.sin(now / 400 + s.x)), 'rgba(248,250,252,0.85)');
   // striped synth sun
   const sx = W / 2 - (sim.laneF - 1) * 10;
@@ -241,9 +249,11 @@ function drawRunner(g: CanvasRenderingContext2D, sim: NeonRunnerSim, now: number
     g.moveTo(12, -46);
     g.lineTo(18 - run * 6, -30);
     g.stroke();
-    // head + visor
-    circle(g, 0, -64, 11, gloss(g, 0, -64, 11, '#f0abfc', '#a21caf'));
-    rrect(g, -9, -68, 18, 6, 3, '#f8fafc');
+
+    artPath(g,'M-12 -58 -10 -78 0 -74 13 -80 12 -58 0 -51Z','#e835df');
+    artPath(g,'M-11 -69H12L8 -60H-7Z','#1d0c3e');
+    artPath(g,'M-7 -66H9L6 -63H-6Z','#70ffff');
+    artPath(g,'M-5 -55 -32 -60 -41 -54 -31 -55 -7 -49Z','#ffc442',0,run*2);
   }
   g.restore();
 }
