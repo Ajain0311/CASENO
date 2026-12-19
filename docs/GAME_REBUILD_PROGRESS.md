@@ -131,7 +131,7 @@ Built, build-checked, NOT tested · star/Cards.ts (formerly star/StarExpansionGa
 
 ## Star · wheel (4)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Wheel.ts (formerly star/StarExpansionGame.tsx)
 
 - velocity-breakpoint · neon/rocket v3 · 1050/1375/1700/2050
 - twin-orbit-timing · neon/wheel v2 · 775/1000/1225/1500

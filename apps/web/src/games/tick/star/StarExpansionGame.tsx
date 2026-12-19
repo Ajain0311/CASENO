@@ -35,18 +35,11 @@ function rect(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,r:n
   g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();
   if(stroke){g.lineWidth=2;g.strokeStyle=stroke;g.stroke();}
 }
-function line(g:CanvasRenderingContext2D,x:number,y:number,x2:number,y2:number,color:string,w=2){
-  g.strokeStyle=color;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();
-}
 function tileAt(x:number,y:number,layout:typeof grid,cols:number,rows:number){
   const dx=x-layout.x,dy=y-layout.y,p=layout.w+layout.gap;
   if(dx<0||dy<0)return null;
   const c=Math.floor(dx/p),r=Math.floor(dy/p);
   return c<cols&&r<rows&&dx%p<layout.w&&dy%p<layout.w?r*cols+c:null;
-}
-function button(g:CanvasRenderingContext2D,t:Theme,label:string,x:number,y:number,w:number,active=false){
-  rect(g,x,y,w,57,14,active?t.accent:t.panel,t.accent);
-  fit(g,label,x+w/2,y+28,18,active?t.base:t.text,true,w-10);
 }
 function header(g:CanvasRenderingContext2D,sim:StarExpansionSim,t:Theme) {
   const grad=g.createLinearGradient(0,0,EXP_W,EXP_H);grad.addColorStop(0,t.base);grad.addColorStop(1,'#0c1422');
@@ -100,32 +93,17 @@ function drawCards(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
   fit(g,'Selected '+s.selected.length+' / '+(3),200,457,17,t.text,true);
   footer(g,t,s,'Tap cards or use keys 1–6');
 }
-function drawWheel(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
-  prompt(g,t,'Stop inside the highlighted sector','Orbit '+(s.cycle+1)+' / '+s.orbitCount);
-  const cx=200,cy=307,r=130;
-  for(let i=0;i<12;i++){
-    const start=i*Math.PI/6;
-    g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,r,start,start+Math.PI/6);g.closePath();g.fillStyle=i%2?t.panel:t.base;g.fill();g.strokeStyle=t.accent;g.globalAlpha=.38;g.stroke();g.globalAlpha=1;
-  }
-  const goal=s.goal[s.cycle]??0,begin=(goal-s.tolerance)*Math.PI*2/1000-Math.PI/2,end=(goal+s.tolerance)*Math.PI*2/1000-Math.PI/2;
-  g.beginPath();g.arc(cx,cy,r-10,begin,end);g.strokeStyle=t.accent;g.lineWidth=24;g.stroke();
-  const a=s.phase*Math.PI*2/1000-Math.PI/2;line(g,cx,cy,cx+Math.cos(a)*(r-5),cy+Math.sin(a)*(r-5),'#ffffff',5);
-  g.beginPath();g.arc(cx,cy,17,0,Math.PI*2);g.fillStyle=t.accent;g.fill();
-  button(g,t,'STOP  •  SPACE',75,442,250);footer(g,t,s,'The white pointer must be in the gold band');
-}
 type Ui={pending:number|null};
 function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickClientGame<TickConfigBase,StarExpansionSim,Ui>{
   return {
     def, backdrop:'#101522', initUi:()=>({pending:null}),
     pointerDown:(s,p,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
-      if(s.kind==='wheel')ui.pending=p.y>=430?0:null;
-      else if(s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
+      if(s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
       else ui.pending=tileAt(p.x,p.y,grid,4,4);
     },
     keyDown:(s,key,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
-      if((s.kind==='wheel')&&(key===' '||key==='Enter')){ui.pending=0;return;}
       const i=KEYS.indexOf(key.toLowerCase());if(i>=0)ui.pending=i;
     },
     tick:(s,ui)=>{if(ui.pending===null||s.elapsedMs<s.nextInputMs)return null;const a=ui.pending;ui.pending=null;return [a];},
@@ -136,7 +114,6 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
       const t=THEMES[s.entry.theme]!;
       header(g,s,t);
       switch(s.kind){
-        case 'wheel':drawWheel(g,s,t);break;
 
 
         case 'poker':drawCards(g,s,t);break;
@@ -145,7 +122,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','cards','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','cards','wheel','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

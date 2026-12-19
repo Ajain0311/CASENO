@@ -31,3 +31,5 @@ Star fish · tick/star/Fish.ts uses original procedural CASENO paths, textures a
 Star match · tick/star/Match.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
 
 Star cards · tick/star/Cards.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
+
+Star wheel · tick/star/Wheel.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
