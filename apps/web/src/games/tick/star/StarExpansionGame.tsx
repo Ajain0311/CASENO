@@ -61,7 +61,6 @@ function footer(g:CanvasRenderingContext2D,t:Theme,s:StarExpansionSim,label:stri
 function drawGrid(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme) {
   const kind=s.kind;
   const headerText:Record<string,[string,string]> = {
-    bingo:['Mark the called number',String(s.board[s.goal[s.marked.length]!]??'—')],
     keno:[s.age<s.previewMs?'Memorize highlighted numbers':'Recall the highlighted numbers',s.age<s.previewMs?Math.ceil((s.previewMs-s.age)/1000)+'s preview':s.selected.length+' / '+s.goal.length],
   };
   const labels=headerText[kind]??['Select tiles',''];
@@ -122,7 +121,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','cards','wheel','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','cards','wheel','bingo','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

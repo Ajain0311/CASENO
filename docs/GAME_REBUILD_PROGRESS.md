@@ -140,7 +140,7 @@ Built, build-checked, NOT tested · star/Wheel.ts (formerly star/StarExpansionGa
 
 ## Star · bingo (4)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Bingo.ts (formerly star/StarExpansionGame.tsx)
 
 - fiesta-tile-parade · fiesta/flower v2 · 1750/2275/2825/3425
 - yuletide-tile-lights · winter/tree v2 · 1725/2275/2800/3400
