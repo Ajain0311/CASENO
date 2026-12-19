@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import {
   SEA_BATTLE,
   SEA_BATTLE_SIZE,
@@ -12,7 +13,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, button, clamp01, hit, statChip, thinkingDots, type Btn } from './board-kit';
+import { banner, button, clamp01, hit, statChip, thinkingDots, type Btn } from './board-kit';
 
 const W = 480;
 const H = 720;
@@ -29,6 +30,22 @@ interface Splash {
   kind: 'miss' | 'hit';
   at: number;
 }
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#032446','#011226','#0a314b');
+  for(let y=0;y<h;y+=24)for(let x=0;x<w;x+=24){
+    g.fillStyle='#6ac2ec44';
+    g.fillRect(x,y,2,2);
+  }
+  for(let r=40;r<420;r+=40){
+    g.strokeStyle='#5cddf633';
+    g.beginPath();
+    g.arc(w*.5,h*.5,r,0,Math.PI*2);
+    g.stroke();
+  }
+
+};
+
 interface Ui {
   cursor: number;
   hover: number;
@@ -85,10 +102,14 @@ function ship(g: CanvasRenderingContext2D, G: Grid, s: SeaShip, sunk: boolean): 
   const y1 = G.y + Math.floor(b / N) * G.cell + G.cell - 3;
   // Soft water shadow beneath hull.
   rrect(g, x0 + 2, y0 + 3, x1 - x0, y1 - y0, Math.min(x1 - x0, y1 - y0) / 2, 'rgba(2,6,23,0.45)');
-  const grd = g.createLinearGradient(x0, y0, x1, y1);
-  grd.addColorStop(0, sunk ? '#7f1d1d' : '#cbd5e1');
-  grd.addColorStop(1, sunk ? '#450a0a' : '#475569');
-  rrect(g, x0, y0, x1 - x0, y1 - y0, Math.min(x1 - x0, y1 - y0) / 2, grd, sunk ? '#fca5a5' : '#f1f5f9', 1.5);
+
+  g.save();
+  g.translate((x0+x1)/2,(y0+y1)/2);
+  if(y1-y0>x1-x0)g.rotate(Math.PI/2);
+  g.scale(Math.max(x1-x0,y1-y0)/100,Math.min(x1-x0,y1-y0)/24);
+  artPath(g,'M-50 -7 -38 -12H28L50 0 28 12H-38L-50 7Z',sunk?'#772b33':'#cbe3e8');
+  artPath(g,'M-45 0H45L27 10H-37Z',sunk?'#4a1622':'#6c889c');
+  g.restore();
   // Inner deck centerline & bridge turrets.
   const horiz = x1 - x0 > y1 - y0;
   if (horiz) rrect(g, x0 + 8, (y0 + y1) / 2 - 2, Math.max(4, x1 - x0 - 16), 4, 2, 'rgba(15,23,42,0.22)');
@@ -225,7 +246,7 @@ const client: TickClientGame<SeaBattleConfig, SeaBattleSim, Ui> = {
     if (ui.splashes.length > 12) ui.splashes.splice(0, ui.splashes.length - 12);
   },
   draw: (g, sim, ui, now) => {
-    backdrop(g, W, H, '#082a4a', '#020a14', 'rgba(56,189,248,0.12)');
+    artPlate(g,W,H,scenery);
     label(g, 'SEA BATTLE', 20, 30, 24, '#7dd3fc', 'left', 900);
     label(g, `Battle ${sim.battleIndex + 1} · shots ${sim.shotsFired} · hits ${sim.hitsLanded}`, 20, 56, 13, '#94a3b8', 'left', 600);
     statChip(g, W - 20 - 92 * 2 - 6, 10, 'WINS', String(sim.wins), '#7dd3fc');

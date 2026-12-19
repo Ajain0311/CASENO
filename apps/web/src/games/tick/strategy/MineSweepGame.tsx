@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import {
   MINE_SWEEP,
   MINE_SWEEP_FLAG,
@@ -10,7 +11,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, button, clamp01, easeOutCubic, hit, statChip, type Btn } from './board-kit';
+import { banner, button, clamp01, easeOutCubic, hit, statChip, type Btn } from './board-kit';
 
 const W = 480;
 const H = 680;
@@ -26,6 +27,17 @@ interface Ripple {
   start: number;
   until: number;
 }
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#0e3034','#0a141b','#113638');
+  for(let i=0;i<33;i++){
+    artPath(g,'M0 0H9L1 13H-8Z','#efb745bb',i*16,0);
+    artPath(g,'M0 0H9L1 13H-8Z','#efb745bb',i*16,h-13);
+  }
+  for(let i=0;i<18;i++)artMoon(g,i%2?9:w-9,i*41,5,'#b7d9ce','#2f4c4f');
+
+};
 
 interface Ui {
   flagMode: boolean;
@@ -57,21 +69,14 @@ function cellAt(sim: MineSweepSim, px: number, py: number): { x: number; y: numb
 }
 
 function drawFlag(g: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
-  g.strokeStyle = '#e2e8f0';
-  g.lineWidth = Math.max(1.5, s * 0.07);
-  g.beginPath();
-  g.moveTo(cx - s * 0.18, cy + s * 0.3);
-  g.lineTo(cx - s * 0.18, cy - s * 0.3);
-  g.stroke();
-  g.fillStyle = '#ef4444';
-  g.beginPath();
-  g.moveTo(cx - s * 0.16, cy - s * 0.3);
-  g.lineTo(cx + s * 0.28, cy - s * 0.14);
-  g.lineTo(cx - s * 0.16, cy + s * 0.02);
-  g.closePath();
-  g.fill();
-  g.fillStyle = '#94a3b8';
-  g.fillRect(cx - s * 0.3, cy + s * 0.28, s * 0.3, s * 0.06);
+
+  g.save();
+  g.translate(cx,cy);
+  g.scale(s/36,s/36);
+  artPath(g,'M-11 11 -7 7H-5V-13H-2V7H6L10 11Z','#faf2c5');
+  artPath(g,'M-3 -13 14 -8 -3 0Z','#ff4143');
+  artPath(g,'M-2 -12 10 -8 -2 -9Z','#ffa37e');
+  g.restore();
 }
 
 function drawMine(g: CanvasRenderingContext2D, cx: number, cy: number, s: number): void {
@@ -201,7 +206,7 @@ const client: TickClientGame<MineSweepConfig, MineSweepSim, Ui> = {
     } else if (fx.kind === 'board') api.gameSfx?.('cascadeReveal', { pitchShift: 1.1 });
   },
   draw: (g, sim, ui, now) => {
-    backdrop(g, W, H, '#0b2530', '#040b10', 'rgba(45,212,191,0.12)');
+    artPlate(g,W,H,scenery);
     label(g, 'MINE SWEEP', 20, 32, 24, '#5eead4', 'left', 900);
     label(g, `Field ${sim.boardIndex + 1} · ${sim.cols}×${sim.rows} · ${sim.mineCount} mines`, 20, 58, 13, '#94a3b8', 'left', 600);
     statChip(g, W - 20 - 92 * 2 - 6, 74, 'LEVEL', String(sim.level), '#5eead4');

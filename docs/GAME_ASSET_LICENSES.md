@@ -49,3 +49,5 @@ Arcade · All eight clients in tick/arcade use original CASENO character and lan
 puzzle · Original CASENO procedural facets, enclosures, medallions, fox, card backs, embossed tiles, woodwork, station and laboratory backgrounds in tick/puzzle use kit/scenery.ts under project source terms. Existing audio retained.
 
 racing · Original CASENO procedural rider silhouettes, hulls, vehicle bodies, helmets, skyline plates, coast foliage, track details and garden creatures in tick/racing use kit/scenery.ts under project source terms. Existing audio retained.
+
+strategy · Original CASENO procedural board inlays, crown counters, card table, festival pawns, pin flags, ship decks, tile profiles, enamel linework and piece finishes in tick/strategy use kit/scenery.ts under project source terms. Existing audio retained.

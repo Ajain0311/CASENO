@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import {
   FOUR_IN_A_ROW,
   FOUR_ROW_COLS,
@@ -11,7 +12,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, clamp01, easeOutBounce, statChip, thinkingDots } from './board-kit';
+import { banner, clamp01, easeOutBounce, statChip, thinkingDots } from './board-kit';
 
 const W = 480;
 const H = 640;
@@ -23,6 +24,17 @@ const BH = CELL * FOUR_ROW_ROWS;
 const R = 24;
 const DROP_Y = 140;
 const FALL_MS = 420;
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#301144','#351953','#120f26');
+  for(let i=0;i<28;i++){
+    artPath(g,'M0 0 14 150H-14Z','#bd61c41c',i*19,0);
+    artMoon(g,i*19,9,4,'#fffadb','#ff9846');
+    artMoon(g,i*19,h-10,4,'#fffadb','#ff9846');
+  }
+
+};
 
 interface Ui {
   hover: number;
@@ -43,20 +55,11 @@ const cy = (r: number) => BY + r * CELL + CELL / 2;
 function disc(g: CanvasRenderingContext2D, x: number, y: number, side: number, alpha = 1): void {
   g.save();
   g.globalAlpha = alpha;
-  if (side === FOUR_ROW_YOU) {
-    circle(g, x, y, R, gloss(g, x, y, R, '#fff6c2', '#d97706'), '#92400e', 2);
-    circle(g, x, y, R * 0.66, undefined, 'rgba(146,64,14,0.48)', 2);
-    circle(g, x, y, R * 0.36, undefined, 'rgba(255,251,235,0.35)', 1.2);
-  } else {
-    circle(g, x, y, R, gloss(g, x, y, R, '#fecdd3', '#be123c'), '#881337', 2);
-    circle(g, x, y, R * 0.66, undefined, 'rgba(136,19,55,0.5)', 2);
-    circle(g, x, y, R * 0.36, undefined, 'rgba(255,228,230,0.3)', 1.2);
-  }
-  g.strokeStyle = 'rgba(255,255,255,0.42)';
-  g.lineWidth = 1.6;
-  g.beginPath();
-  g.arc(x, y, R * 0.82, Math.PI * 1.1, Math.PI * 1.6);
-  g.stroke();
+
+  const gold=side===FOUR_ROW_YOU;
+  artMoon(g,x,y,R,gold?'#fff397':'#ffbac9',gold?'#e99318':'#cb123b');
+  artPath(g,gold?'M0 -14 5 -4 15 -3 8 5 10 15 0 10 -10 15 -8 5 -15 -3 -5 -4Z':'M0 -16 14 0 0 16 -14 0Z M0 -9 7 0 0 9 -7 0Z',gold?'#ad500c':'#ffebdb',x,y,R/23);
+  circle(g,x,y,R*.83,undefined,'#fff2c299',1.5);
   g.restore();
 }
 
@@ -168,7 +171,7 @@ const client: TickClientGame<FourInARowConfig, FourInARowSim, Ui> = {
     } else if (fx.kind === 'newgame') api.gameSfx?.('discRelease');
   },
   draw: (g, sim, ui, now) => {
-    backdrop(g, W, H, '#14164a', '#070818', 'rgba(99,102,241,0.18)');
+    artPlate(g,W,H,scenery);
 
     // header
     label(g, 'FOUR IN A ROW', 24, 34, 24, '#c7d2fe', 'left', 900);

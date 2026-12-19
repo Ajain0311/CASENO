@@ -1,3 +1,4 @@
+import { plate as artPlate, wash as artWash, constellation as artConstellation, type Paint } from '../../kit/scenery';
 import {
   TIC_TAC_TOE_PLUS,
   TTT_PLUS_HOUSE,
@@ -10,7 +11,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, clamp01, easeOutCubic, statChip, thinkingDots } from './board-kit';
+import { banner, clamp01, easeOutCubic, statChip, thinkingDots } from './board-kit';
 
 const W = 480;
 const H = 640;
@@ -80,6 +81,19 @@ function getArenaBase(): HTMLCanvasElement {
   return c;
 }
 
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#210335','#130d29','#161839');
+  artConstellation(g,w,h,240,'#b69dff88');
+  for(let i=0;i<8;i++){
+    g.strokeStyle=i%2?'#49deff33':'#ff329433';
+    g.beginPath();
+    g.ellipse(w/2,h/2,207+i*5,282+i*9,i*.32,0,Math.PI*2);
+    g.stroke();
+  }
+
+};
+
 interface Ui {
   cursor: { r: number; c: number };
   hover: { r: number; c: number } | null;
@@ -122,6 +136,9 @@ function drawX(g: CanvasRenderingContext2D, cx: number, cy: number, s: number, t
     g.lineTo(cx + s - 2 * s * b, cy - s + 2 * s * b);
   }
   g.stroke();
+  g.lineWidth=Math.max(1,width*.22);
+  g.strokeStyle='#fff8df';
+  g.stroke();
   g.restore();
 }
 
@@ -134,6 +151,9 @@ function drawO(g: CanvasRenderingContext2D, cx: number, cy: number, s: number, t
   g.shadowBlur = 10;
   g.beginPath();
   g.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp01(t));
+  g.stroke();
+  g.lineWidth=Math.max(1,width*.22);
+  g.strokeStyle='#fff8df';
   g.stroke();
   g.restore();
 }
@@ -208,7 +228,7 @@ const client: TickClientGame<TicTacToePlusConfig, TicTacToePlusSim, Ui> = {
     } else if (fx.kind === 'newgame') api.gameSfx?.('markX');
   },
   draw: (g, sim, ui, now) => {
-    backdrop(g, W, H, '#1a0f3d', '#07040f', 'rgba(168,85,247,0.16)');
+    artPlate(g,W,H,scenery);
     label(g, 'TIC-TAC-TOE', 24, 30, 24, '#e9d5ff', 'left', 900);
     label(g, 'PLUS', 196, 30, 24, CYAN, 'left', 900);
     label(g, `Game ${sim.gameIndex + 1} · ${sim.youStarted ? 'you start' : 'house starts'} · you are ✕`, 24, 56, 13, '#a5b4fc', 'left', 600);

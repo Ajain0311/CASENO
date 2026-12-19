@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import {
   CHESS_DUEL, chessFrom, chessPromo, chessTo,
   type ChessDuelConfig, type ChessDuelSim, type ChessLastMove,
@@ -6,7 +7,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, button, clamp01, easeInOut, hit, thinkingDots } from './board-kit';
+import { banner, button, clamp01, easeInOut, hit, thinkingDots } from './board-kit';
 
 const W = CHESS_DUEL.meta.width;
 const H = CHESS_DUEL.meta.height;
@@ -34,6 +35,20 @@ interface CaptureFx {
   until: number;
   color: string;
 }
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#101e34','#21464f','#0c1727');
+  for(let n=0;n<36;n++){
+    g.strokeStyle='#91cfca18';
+    g.beginPath();
+    g.moveTo(0,n*22);
+    g.bezierCurveTo(150,n*22-159,275,n*22+70,w,n*22-125);
+    g.stroke();
+  }
+  for(const x of [9,w-9])artPath(g,'M-2 0H2V700H-2Z','#debd85aa',x,0);
+
+};
 
 interface Ui {
   selection: number;
@@ -153,22 +168,21 @@ function piece(g: CanvasRenderingContext2D, x: number, y: number, value: number,
     ink.shadowColor = 'rgba(0,0,0,0.52)';
     ink.shadowOffsetY = 3.5;
     ink.shadowBlur = 7;
-    const gradient = ink.createLinearGradient(8, 2, 34, 36);
-    if (white) {
-      gradient.addColorStop(0, '#fffcf2');
-      gradient.addColorStop(0.55, '#ead4ac');
-      gradient.addColorStop(1, '#ba9560');
-    } else {
-      gradient.addColorStop(0, '#444b54');
-      gradient.addColorStop(0.5, '#1d2229');
-      gradient.addColorStop(1, '#090c10');
-    }
-    ink.fillStyle = gradient;
-    ink.strokeStyle = white ? '#523b24' : '#96a8b2';
+
+    const gradient=ink.createLinearGradient(6,0,34,0);
+    const tones=white?['#bd905d','#fffbe4','#d4bb8c','#fffde5']:['#131931','#44587c','#080e20','#657091'];
+    tones.forEach((tone,i)=>gradient.addColorStop(i/3,tone));
+    ink.fillStyle=gradient;
     ink.fill(path);
-    ink.shadowBlur = 0;
-    ink.shadowOffsetY = 0;
+    ink.shadowBlur=0;
+    ink.shadowOffsetY=0;
+    ink.strokeStyle=white?'#60411f':'#8b9cca';
     ink.stroke(path);
+    ink.save();
+    ink.clip(path);
+    artPath(ink,'M-2 8 40 20V24L0 14Z','#ffffff22');
+    artPath(ink,'M0 34 40 28V34H0Z','#09081144');
+    ink.restore();
     // Dimensional collar & base rings.
     ink.strokeStyle = white ? 'rgba(255,255,255,0.65)' : 'rgba(203,213,225,0.28)';
     ink.lineWidth = 0.9;
@@ -300,7 +314,7 @@ const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
     }
   },
   draw: (g, sim, ui, now) => {
-    backdrop(g, W, H, '#243c42', '#101a1f', 'rgba(124,227,190,0.14)');
+    artPlate(g,W,H,scenery);
     label(g, 'Chess Duel', BX, 34, 29, '#fff0cd', 'left', 900);
     const move = Math.floor(sim.plies / 2) + 1;
     label(g, `Game ${sim.gameIndex + 1}  ·  Move ${move}`, BX, 67, 15, MIST, 'left', 700);

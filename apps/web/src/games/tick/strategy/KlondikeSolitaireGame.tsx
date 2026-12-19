@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash } from '../../kit/scenery';
 import {
   KLONDIKE_FOUNDATION0,
   KLONDIKE_SOLITAIRE,
@@ -52,18 +53,19 @@ function getTableSurface(): HTMLCanvasElement {
   if (!g) return c;
   g.scale(2, 2);
 
-  // Polished mahogany outer table frame.
-  rrect(g, 0, 0, W, H, 0, '#3a1809');
-  feltPanel(g, 6, 6, W - 12, H - 12, 14, '#1b7a4b', '#062616');
-  rrect(g, 6, 6, W - 12, H - 12, 14, undefined, '#9a6838', 2);
 
-  // Subtle felt weave & ambient overhead table lamp glow.
-  const lamp = g.createRadialGradient(W / 2, H * 0.35, 30, W / 2, H * 0.35, 340);
-  lamp.addColorStop(0, 'rgba(254, 249, 195, 0.08)');
-  lamp.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  g.fillStyle = lamp;
-  g.fillRect(6, 6, W - 12, H - 12);
-
+  artWash(g,W,H,'#074741','#0c352e','#04231f');
+  g.save();
+  g.translate(W/2,H/2);
+  for(let i=0;i<24;i++){
+    g.rotate(Math.PI/12);
+    artPath(g,'M0 -197 29 -113 0 -57 -29 -113Z M0 -185 24 -113 0 -67 -24 -113Z','#ffe2a12b');
+  }
+  g.restore();
+  for(let j=0;j<4;j++){
+    g.strokeStyle=j%2?'#b68548':'#351e16';
+    g.strokeRect(2*j,2*j,W-4*j,H-4*j);
+  }
   // Gold-trimmed foundation slot frames.
   for (let f = 0; f < 4; f += 1) {
     rrect(g, COL_X(3 + f) - 1, TOP_Y - 1, CARD_W + 2, CARD_H + 2, 7, undefined, 'rgba(253, 224, 71, 0.35)', 1.5);

@@ -1,9 +1,10 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import { CHECKERS_DUEL, type CheckersDuelConfig, type CheckersDuelSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, clamp01, easeInOut, statChip, thinkingDots, woodPanel } from './board-kit';
+import { banner, clamp01, easeInOut, statChip, thinkingDots, woodPanel } from './board-kit';
 
 const W = 480;
 const H = 640;
@@ -30,6 +31,19 @@ interface RingFx {
   until: number;
   color: string;
 }
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#3b1f13','#1b1016','#532f1c');
+  for(let j=0;j<100;j++){
+    g.strokeStyle='#e7a65716';
+    g.beginPath();
+    g.ellipse(w*.45,j*7,w*.68,4+j%5,0,0,Math.PI*2);
+    g.stroke();
+  }
+  for(const x of [10,w-10])for(let i=0;i<15;i++)artPath(g,'M0 -13 6 0 0 13 -6 0Z','#d39a5488',x,i*48);
+
+};
 
 interface Ui {
   sel: number;
@@ -120,23 +134,19 @@ function piece(g: CanvasRenderingContext2D, x: number, y: number, p: number, alp
   circle(g, x + 2, y + 5 + lift * 0.5, r, 'rgba(0,0,0,0.38)');
   const yy = y - lift;
   const mine = p > 0;
-  // Layered 3D side edge.
-  circle(g, x, yy + 3.5, r, mine ? '#9a7b4f' : '#4b0d0d', mine ? '#694e2c' : '#2d0606', 1.4);
 
-  const grd = g.createRadialGradient(x - r * 0.35, yy - r * 0.4, r * 0.1, x, yy, r);
-  if (mine) {
-    grd.addColorStop(0, '#fffdf3');
-    grd.addColorStop(0.65, '#ebd8b5');
-    grd.addColorStop(1, '#c9ab78');
-  } else {
-    grd.addColorStop(0, '#f87171');
-    grd.addColorStop(0.6, '#b91c1c');
-    grd.addColorStop(1, '#6b1414');
+  const dark=mine?'#b47a47':'#6c0822';
+  const light=mine?'#fff8d1':'#f25160';
+  circle(g,x,yy+4,r,dark);
+  artMoon(g,x,yy,r,light,dark);
+  g.save();
+  g.translate(x,yy);
+  for(let n=0;n<16;n++){
+    g.rotate(Math.PI/8);
+    artPath(g,'M0 -19 2 -14 0 -11 -2 -14Z',light,0,0,r/20);
   }
-  circle(g, x, yy, r, grd, mine ? '#a8875a' : '#450a0a', 1.8);
-  circle(g, x, yy, r * 0.72, undefined, mine ? 'rgba(146,110,60,0.55)' : 'rgba(69,10,10,0.65)', 2);
-  circle(g, x, yy, r * 0.44, undefined, mine ? 'rgba(146,110,60,0.4)' : 'rgba(254,202,202,0.22)', 1.4);
-
+  g.restore();
+  circle(g,x,yy,r*.55,undefined,light,1);
   // Glossy top-left rim highlight.
   g.strokeStyle = 'rgba(255,255,255,0.45)';
   g.lineWidth = 1.6;
@@ -224,7 +234,7 @@ const client: TickClientGame<CheckersDuelConfig, CheckersDuelSim, Ui> = {
     }
   },
   draw: (g, sim, ui, now) => {
-    backdrop(g, W, H, '#2a1709', '#0d0703', 'rgba(251,191,36,0.1)');
+    artPlate(g,W,H,scenery);
     label(g, 'CHECKERS DUEL', 20, 30, 24, '#fde68a', 'left', 900);
     label(g, `Game ${sim.gameIndex + 1} · ${sim.youStarted ? 'you start' : 'house starts'} · you are ivory`, 20, 56, 13, '#d6c4a0', 'left', 600);
     statChip(g, 20, 70, 'WINS', String(sim.wins), '#fde68a');

@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import {
   LUDO_HOME,
   LUDO_HOME_COLUMN,
@@ -12,7 +13,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, button, clamp01, hit, type Btn } from './board-kit';
+import { banner, button, clamp01, hit, type Btn } from './board-kit';
 
 const W = 480;
 const H = 660;
@@ -43,6 +44,16 @@ const HOME_SPOT: [number, number][] = [
 const DIE = { x: 208, y: 568, s: 64 };
 const BTN_ROLL: Btn = { x: 300, y: 574, w: 160, h: 54 };
 const STEP_MS = 85;
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#342458','#161831','#401c42');
+  for(let n=0;n<120;n++){
+    const tint=['#ed5988','#fccc63','#76f6d4','#5599fa'][n%4]!;
+    artPath(g,'M-2 -6H1L4 6H0Z',tint+'77',n*77%w,n*n*29%h);
+  }
+
+};
 
 interface Ui {
   disp: number[][];
@@ -114,8 +125,10 @@ function token(g: CanvasRenderingContext2D, x: number, y: number, player: number
     const pulse = 0.5 + 0.5 * Math.sin(now / 140);
     circle(g, x, y, r + 4 + pulse * 3, undefined, '#ffffff', 2.5);
   }
-  circle(g, x, y, r, gloss(g, x, y, r, '#ffffff', COLORS[player]!), DARK[player], 2);
-  circle(g, x, y, r * 0.5, COLORS[player], 'rgba(255,255,255,0.6)', 1);
+
+  artPath(g,'M-11 5 -6 -4H6L11 5 8 10H-8Z',DARK[player]!,x,y,r/11);
+  artMoon(g,x,y-r*.27,r*.83,'#ffffff',COLORS[player]!);
+  circle(g,x,y,r*.52,'#ffffff99');
   if (labelText) label(g, labelText, x, y + 0.5, 10, '#0f172a', 'center', 900);
 }
 
@@ -259,7 +272,7 @@ const client: TickClientGame<LudoRaceConfig, LudoRaceSim, Ui> = {
     else if (fx.kind === 'newgame') api.gameSfx?.('diceRoll');
   },
   draw: (g, sim, ui, now) => {
-    backdrop(g, W, H, '#111a3d', '#04060f', 'rgba(99,102,241,0.14)');
+    artPlate(g,W,H,scenery);
     label(g, 'LUDO RACE', 18, 28, 24, '#e0e7ff', 'left', 900);
     const turnText = sim.phase === 'result' ? 'Game over' : sim.turn === 0 ? 'Your turn' : `${NAMES[sim.turn]} is playing`;
     label(g, `Game ${sim.gameIndex + 1} · ${turnText}`, 18, 54, 13, sim.turn === 0 ? COLORS[0]! : '#94a3b8', 'left', 700);

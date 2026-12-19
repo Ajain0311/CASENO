@@ -1,9 +1,10 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import { MAHJONG_LAYOUT, MAHJONG_TILES, type MahjongTilesConfig, type MahjongTilesSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { backdrop, banner, button, clamp01, easeOutCubic, hit, type Btn } from './board-kit';
+import { banner, button, clamp01, easeOutCubic, hit, type Btn } from './board-kit';
 
 const W = 480;
 const H = 680;
@@ -26,6 +27,21 @@ interface Ghost {
   face: number;
   at: number;
 }
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#63261f','#1c3b31','#4d1515');
+  for(let i=0;i<14;i++){
+    g.save();
+    g.translate(i%2?35:w-35,48*i);
+    for(let j=0;j<5;j++){
+      g.rotate(Math.PI*.4);
+      artPath(g,'M0 0C-25 -15 5 -41 7 -18Q11 -9 0 0Z','#e5998233');
+    }
+    g.restore();
+  }
+
+};
+
 interface Ui {
   sel: number;
   shake: { i: number; at: number } | null;
@@ -261,10 +277,12 @@ function drawTile(g: CanvasRenderingContext2D, x: number, y: number, kind: numbe
     g.scale(scale, scale);
     g.translate(-(x + TW / 2), -(y + TH / 2));
   }
-  // Soft contact shadow + layered jade tile side.
-  rrect(g, x + SIDE + 2, y + SIDE + 3, TW - 2, TH - 2, 8, 'rgba(0,0,0,0.34)');
-  rrect(g, x + SIDE, y + SIDE, TW - 2, TH - 2, 8, '#0c5952');
-  rrect(g, x + 2, y + 2, TW - 1, TH - 1, 8, '#14b8a6');
+
+  rrect(g,x+SIDE+1,y+SIDE+2,TW,TH,5,'#08151499');
+  for(let i=SIDE;i>0;i--){
+    const jade=i===2?'#e7b350':i>2?'#076655':'#71d4ae';
+    rrect(g,x+i,y+i,TW-1,TH-1,6,jade);
+  }
   if (glow) {
     g.shadowColor = glow;
     g.shadowBlur = 16;
@@ -355,7 +373,7 @@ const client: TickClientGame<MahjongTilesConfig, MahjongTilesSim, Ui> = {
     else if (fx.kind === 'board') api.gameSfx?.('boardClear', { pitchShift: 1.05 });
   },
   draw: (g, sim, ui, now, cfg) => {
-    backdrop(g, W, H, '#3b1d12', '#140905', 'rgba(251,146,60,0.12)');
+    artPlate(g,W,H,scenery);
     // Lacquered table mat beneath the pyramid.
     rrect(g, 16, 86, W - 32, 504, 16, 'rgba(20, 10, 6, 0.55)', 'rgba(217, 155, 82, 0.25)', 1.5);
     rrect(g, 22, 92, W - 44, 492, 12, 'rgba(13, 46, 38, 0.42)', 'rgba(16, 185, 129, 0.16)', 1);

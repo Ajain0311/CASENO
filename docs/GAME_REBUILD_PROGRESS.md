@@ -230,7 +230,7 @@ Built, build-checked, NOT tested · cached actors and parallax
 
 ## strategy
 
-Pending · board geometry and cached pieces
+Built, build-checked, NOT tested · board geometry and cached pieces
 
 - four-in-a-row · strategy/FourInARowGame.tsx
 - mine-sweep · strategy/MineSweepGame.tsx
