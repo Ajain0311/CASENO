@@ -88,7 +88,7 @@ function drawGrid(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme) {
   // The grid occupies the lower area; compact instruction is supplied by the pre-play shell.
 }
 function drawCards(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
-  prompt(g,t,s.kind==='cards'?'Choose '+s.count+' cards totaling':'Choose 3 cards for a',s.kind==='cards'?String(s.goal[0]):s.goal[0]===1?'Triple':'Straight');
+  prompt(g,t,'Choose 3 cards for a',s.goal[0]===1?'Triple':'Straight');
   for(let i=0;i<s.board.length;i++){
     const x=cardGrid.x+(i%3)*(cardGrid.w+cardGrid.gap),y=cardGrid.y+Math.floor(i/3)*(cardGrid.w+cardGrid.gap);
     const selected=s.selected.includes(i);
@@ -97,7 +97,7 @@ function drawCards(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
     fit(g,String(s.board[i]),x+54,y+58,40,t.base,true);
     fit(g,KEYS[i]!,x+88,y+89,13,t.base);
   }
-  fit(g,'Selected '+s.selected.length+' / '+(s.kind==='cards'?s.count:3),200,457,17,t.text,true);
+  fit(g,'Selected '+s.selected.length+' / '+(3),200,457,17,t.text,true);
   footer(g,t,s,'Tap cards or use keys 1–6');
 }
 function drawWheel(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
@@ -120,7 +120,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     pointerDown:(s,p,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
       if(s.kind==='wheel')ui.pending=p.y>=430?0:null;
-      else if(s.kind==='cards'||s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
+      else if(s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
       else ui.pending=tileAt(p.x,p.y,grid,4,4);
     },
     keyDown:(s,key,ui)=>{
@@ -139,13 +139,13 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
         case 'wheel':drawWheel(g,s,t);break;
 
 
-        case 'cards':case 'poker':drawCards(g,s,t);break;
+        case 'poker':drawCards(g,s,t);break;
         default:drawGrid(g,s,t);break;
       }
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','cards','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

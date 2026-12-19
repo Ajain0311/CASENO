@@ -3,7 +3,9 @@ import type { TickClientEntry } from '../client-types';
 
 const expansion: Record<string, TickClientEntry> = Object.fromEntries(STAR_EXPANSION.map(entry => [entry.id, {
 
-  load: entry.kind === 'match'
+  load: entry.kind === 'cards'
+    ? () => import('../star/Cards').then(m => ({ default: m.cards(entry.id) }))
+    : entry.kind === 'match'
     ? () => import('../star/Match').then(m => ({ default: m.match(entry.id) }))
     : entry.kind === 'fish'
     ? () => import('../star/Fish').then(m => ({ default: m.fish(entry.id) }))

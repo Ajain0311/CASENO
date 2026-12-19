@@ -121,7 +121,7 @@ Built, build-checked, NOT tested · star/Match.ts (formerly star/StarExpansionGa
 
 ## Star · cards (5)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Cards.ts (formerly star/StarExpansionGame.tsx)
 
 - lucky-hog-savings · rose/pig v2 · 2400/3125/3875/4700
 - capital-debate-duel · royal/ballot v4 · 2400/3125/3875/4700
