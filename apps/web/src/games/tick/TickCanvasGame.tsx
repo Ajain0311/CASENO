@@ -1,5 +1,6 @@
+import { StageSurface } from '../kit/StageSurface';
 import { fitBuffer, spill } from '../kit/stage';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   resolveDefaultTargetScore,
   sanitizeTickConfig,
@@ -54,6 +55,7 @@ const toList = (e: TickEmit): TickInputTuple[] => {
 export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
   props: GameEngineProps & { game: TickClientGame<C, S, U> },
 ) {
+  const [defaultMotionPreference] = useState(() => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const {
     game,
     seed,
@@ -61,7 +63,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     paused,
     muted,
     fullscreen = false,
-    reducedMotion = false,
+    reducedMotion = defaultMotionPreference,
     finishSignal = 0,
     onScoreChange,
     onComplete,
@@ -77,7 +79,9 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
   );
   const target = props.targetScore ?? resolveDefaultTargetScore(config);
 
-  const ambientRef = useRef<HTMLCanvasElement>(null);
+  const localSurface = useRef<HTMLCanvasElement>(null);
+  const outerSurface = useContext(StageSurface);
+  const ambientRef = outerSurface ?? localSurface;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
   const mutedRef = useRef(muted);
@@ -362,7 +366,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       document.removeEventListener('visibilitychange', onVisibility);
       finishRef.current = null;
     };
-  }, [config, seed, game, target, reducedMotion, W, H, meta]);
+  }, [config, seed, game, target, reducedMotion, W, H, meta, ambientRef]);
 
   const lastFinish = useRef(finishSignal);
   useEffect(() => {
@@ -382,13 +386,14 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
 
   return (
     <div className={fullscreen ? 'flex min-h-0 flex-1 flex-col gap-1.5' : 'flex flex-col gap-2'}>
-      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-1">
+      <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-elevated)] px-2 py-1"
+        style={fullscreen ? { background: 'color-mix(in srgb, var(--surface-elevated) 90%, transparent)' } : undefined}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs font-semibold text-[var(--text-primary)]">
           <span className="font-mono" aria-live="polite">
             {hud.score.toLocaleString()} <span className="text-[var(--text-muted)]">/ {target.toLocaleString()}</span>
             {reached ? <span className="ml-2 text-[var(--status-success)]">GOAL!</span> : null}
           </span>
-          <span className="flex items-center gap-3 font-mono">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono">
             {hud.chips.map((c) => (
               <span key={c.label} className="flex items-center gap-1">
                 <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{c.label}</span>
@@ -409,9 +414,9 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       </div>
       <div
         className={`relative flex items-center justify-center overflow-hidden ${fullscreen ? 'min-h-0 flex-1' : 'rounded-xl border border-[var(--border-strong)]'}`}
-        style={{ background: game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
+        style={{ background: outerSurface ? 'transparent' : game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
       >
-        {fullscreen && <canvas ref={ambientRef} width={48} height={48} aria-hidden
+        {fullscreen && !outerSurface && <canvas ref={localSurface} width={48} height={48} aria-hidden
           className="pointer-events-none absolute inset-0 h-full w-full scale-125 opacity-70 blur-2xl" />}
         <canvas
           ref={canvasRef}

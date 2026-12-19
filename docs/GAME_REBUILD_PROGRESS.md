@@ -1,6 +1,19 @@
 # Client scene rebuild
 
-Paths relative to apps/web/src/games/tick. All groups use the fitted canvas, ambient layer, existing audio and FX. Star packs share cached textures, lighting, particles and controls. Grid and card scenes share board geometry. Moving scenes share parallax and timing helpers. Entries list theme/motif, variant and fee targets.
+Paths are relative to apps/web/src/games/tick. Star entries list theme/motif, variant and targets in 10/20/50/100 fee order. Standalone targets follow their own definitions.
+
+## Scope and handoff
+
+The 97 expansion titles load 13 family modules. Each uses per-title artwork data. The first three games load separate puzzle modules. The old Star renderers have been removed. The 55 category entries have new scene art integrated in place. Their existing input code, animation logic, effects, HUDs and parts of the foreground rendering remain. These are partial renderer rewrites. A full replacement of the remaining older artwork and full visual review are outstanding.
+
+All commits are local on main. GitHub denied the first push and retry with HTTP 403. No tests, screenshots, replay checks or performance measurements were run. The build statuses below cover TypeScript and production bundling only.
+
+## Reuse map
+
+- All titles use TickCanvasGame.tsx, the kit/stage.ts buffer and ambient helpers, kit/StageSurface.ts, existing adaptive quality, audio and feedback. GamePlayContainer owns native fullscreen, touch controls, rotation hints, safe areas, visibility and orientation management. The launch overlays remain in use. The host fits the interactive canvas and extends light from its edges with an oversized ambient layer.
+- Expansion families share star/scene.tsx for feedback, key and pointer handling, plus a per-round texture cache. The kit provides lighting, panels and labels. Dash, rhythm and reels use laneHit. Grid families use gridHit. Cards and poker use star/cardHit.ts. Wheel and fish use single-action controls. Standalone games share star/puzzle.tsx.
+- Other categories use kit/scenery.ts for cached layers, paths, illumination, skylines, texture washes and fields of stars. The existing cached boards, courts and venue renderers use these primitives directly when they already own an offscreen canvas.
+- All original asset credits are in GAME_ASSET_LICENSES.md. No new production dependencies were introduced.
 
 ## Star · reels (14)
 
@@ -168,13 +181,13 @@ Built, build-checked, NOT tested · star/Poker.ts (formerly star/StarExpansionGa
 
 Built, build-checked, NOT tested · star/LeopardRelicHunt.ts, star/MoonwolfTrail.ts, star/PiggyVaultPuzzle.ts (formerly star/StarPuzzleGames.tsx)
 
-- Relic matching · leopard-relic-hunt
-- Ordered tracks · moonwolf-trail
-- Arithmetic pairs · piggy-vault-puzzle
+- Relic matching · leopard-relic-hunt · 1250/1500/1750/2000
+- Ordered tracks · moonwolf-trail · 700/950/1150/1450
+- Arithmetic pairs · piggy-vault-puzzle · 1150/1450/1700/2000
 
 ## shooting
 
-Built, build-checked, NOT tested · cached actors and parallax
+Built, build-checked, NOT tested · partial rewrite of scenery and actor art
 
 - galaxy-defender · shooting/GalaxyDefenderGame.tsx
 - alien-attack · shooting/AlienAttackGame.tsx
@@ -187,7 +200,7 @@ Built, build-checked, NOT tested · cached actors and parallax
 
 ## arcade
 
-Built, build-checked, NOT tested · cached actors and parallax
+Built, build-checked, NOT tested · partial rewrite of scenery and actor art
 
 - snake-rush · arcade/SnakeRushGame.tsx
 - sky-hopper · arcade/SkyHopperGame.tsx
@@ -200,7 +213,7 @@ Built, build-checked, NOT tested · cached actors and parallax
 
 ## puzzle
 
-Built, build-checked, NOT tested · board geometry and cached pieces
+Built, build-checked, NOT tested · partial rewrite of board and piece art
 
 - merge-tiles · puzzle/MergeTilesGame.tsx
 - sudoku-sprint · puzzle/SudokuSprintGame.tsx
@@ -215,7 +228,7 @@ Built, build-checked, NOT tested · board geometry and cached pieces
 
 ## racing
 
-Built, build-checked, NOT tested · cached actors and parallax
+Built, build-checked, NOT tested · partial rewrite of scenery and actor art
 
 - highway-racer · racing/HighwayRacerGame.tsx
 - rocket-dash · racing/RocketDashGame.tsx
@@ -230,7 +243,7 @@ Built, build-checked, NOT tested · cached actors and parallax
 
 ## strategy
 
-Built, build-checked, NOT tested · board geometry and cached pieces
+Built, build-checked, NOT tested · partial rewrite of board and piece art
 
 - four-in-a-row · strategy/FourInARowGame.tsx
 - mine-sweep · strategy/MineSweepGame.tsx
@@ -244,7 +257,7 @@ Built, build-checked, NOT tested · board geometry and cached pieces
 
 ## sports
 
-Built, build-checked, NOT tested · cached actors and parallax
+Built, build-checked, NOT tested · partial rewrite of scenery and actor art
 
 - hoop-shot · sports/HoopShotGame.tsx
 - darts-pro · sports/DartsProGame.tsx
@@ -257,3 +270,85 @@ Built, build-checked, NOT tested · cached actors and parallax
 - table-tennis · sports/TableTennisGame.tsx
 - pool-shot · sports/PoolShotGame.tsx
 
+
+## Production chunks
+
+Vite output in decimal kB. Each Star family size is shared by all titles in that family. Imports and shared vendor files are separate. These figures exclude the network cost of loading shared modules.
+
+| Chunk | kB | gzip kB |
+|---|---:|---:|
+| TickCanvasGame | 16.45 | 6.59 |
+| scenery | 1.13 | 0.63 |
+| scene | 1.34 | 0.80 |
+| puzzle | 1.52 | 0.89 |
+| Reels | 4.36 | 2.34 |
+| Board | 3.54 | 1.95 |
+| Dash | 3.82 | 2.00 |
+| Rhythm | 3.09 | 1.71 |
+| Gem | 2.86 | 1.54 |
+| Hunt | 2.92 | 1.62 |
+| Fish | 2.98 | 1.58 |
+| Match | 2.27 | 1.34 |
+| Cards | 1.99 | 1.18 |
+| Wheel | 2.09 | 1.14 |
+| Bingo | 2.03 | 1.20 |
+| Keno | 1.96 | 1.12 |
+| Poker | 1.91 | 1.13 |
+| LeopardRelicHunt | 1.49 | 0.84 |
+| MoonwolfTrail | 1.60 | 0.91 |
+| PiggyVaultPuzzle | 1.53 | 0.88 |
+| GalaxyDefenderGame | 11.15 | 4.71 |
+| AlienAttackGame | 7.34 | 3.45 |
+| BubbleBurstGame | 7.31 | 3.41 |
+| AsteroidBlastGame | 7.91 | 3.63 |
+| SharkHunterGame | 8.96 | 3.97 |
+| TargetMasterGame | 6.80 | 3.30 |
+| SubmarineBattleGame | 9.27 | 4.07 |
+| DeepSeaDiveGame | 6.58 | 3.27 |
+| SnakeRushGame | 7.58 | 3.55 |
+| SkyHopperGame | 7.16 | 3.33 |
+| StackTowerGame | 6.46 | 3.15 |
+| BallBounceGame | 7.48 | 3.50 |
+| NeonRunnerGame | 8.53 | 3.90 |
+| CoinCollectorGame | 7.97 | 3.63 |
+| JumpMasterGame | 7.95 | 3.68 |
+| EndlessRoadGame | 9.01 | 4.07 |
+| MergeTilesGame | 3.30 | 1.87 |
+| SudokuSprintGame | 6.58 | 3.32 |
+| PairFlipGame | 8.52 | 3.87 |
+| BlockFitGame | 7.19 | 3.58 |
+| GemSwapGame | 8.91 | 4.22 |
+| LiquidSortGame | 6.88 | 3.39 |
+| MazeEscapeGame | 6.01 | 2.99 |
+| WordHuntGame | 5.78 | 2.87 |
+| SlideTilesGame | 3.52 | 1.98 |
+| NumberDropGame | 3.93 | 2.21 |
+| HighwayRacerGame | 8.45 | 3.92 |
+| RocketDashGame | 7.80 | 3.60 |
+| NinjaRunGame | 8.10 | 3.65 |
+| BikeRushGame | 8.74 | 4.20 |
+| DriftMasterGame | 6.38 | 3.14 |
+| TrafficEscapeGame | 7.85 | 3.72 |
+| BoatRacingGame | 5.57 | 2.77 |
+| HillRiderGame | 7.08 | 3.41 |
+| ZombieEscapeGame | 5.14 | 2.75 |
+| TankBattleGame | 5.42 | 2.77 |
+| FourInARowGame | 6.04 | 2.99 |
+| MineSweepGame | 7.93 | 3.78 |
+| TicTacToePlusGame | 8.48 | 3.81 |
+| CheckersDuelGame | 7.79 | 3.82 |
+| KlondikeSolitaireGame | 10.21 | 4.57 |
+| SeaBattleGame | 9.17 | 3.86 |
+| MahjongTilesGame | 8.96 | 4.11 |
+| LudoRaceGame | 7.92 | 3.98 |
+| ChessDuelGame | 9.15 | 4.36 |
+| HoopShotGame | 9.22 | 4.19 |
+| DartsProGame | 8.41 | 3.77 |
+| ArcheryProGame | 10.35 | 4.48 |
+| PenaltyKickGame | 10.17 | 4.21 |
+| BowlingStrikeGame | 8.26 | 3.80 |
+| MiniGolfGame | 8.35 | 3.74 |
+| CricketHitGame | 8.25 | 3.89 |
+| AirHockeyGame | 5.54 | 2.72 |
+| TableTennisGame | 6.80 | 3.11 |
+| PoolShotGame | 7.29 | 3.31 |

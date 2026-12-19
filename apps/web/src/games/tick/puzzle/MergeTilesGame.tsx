@@ -2,7 +2,7 @@ import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, t
 import { MERGE_TILES, type MergeTilesConfig, type MergeTilesSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { bevelRect, label, rrect } from '../fx';
+import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
 const scenery:Paint=(g,w,h)=>{

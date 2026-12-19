@@ -11,7 +11,7 @@ import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
 import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
-import { banner, button, clamp01, feltPanel, hit, type Btn } from './board-kit';
+import { banner, button, clamp01, hit, type Btn } from './board-kit';
 import { CARD_H, CARD_W, drawCard, drawSlot } from './cards';
 
 const W = 480;

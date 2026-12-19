@@ -12,7 +12,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickEmit } from '../client-types';
-import { circle, gloss, label, rrect } from '../fx';
+import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
 const W = BALL_BOUNCE_W;

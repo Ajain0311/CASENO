@@ -1,3 +1,4 @@
+import { StageSurface } from '@/games/kit/StageSurface';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, Pause, Play, SlidersHorizontal, Smartphone, Volume2, VolumeX, X } from 'lucide-react';
 import { normalizeDifficultyLabel } from '@caseno/shared/gaming/types';
@@ -28,6 +29,12 @@ export function GamePlayContainer({
   onSubmitCompletion,
   onExit,
 }: GamePlayContainerProps) {
+  const ambient = useRef<HTMLCanvasElement>(null);
+  const [canExpand] = useState(() => {
+    if (typeof document === 'undefined') return false;
+    const doc = document as Document & { webkitFullscreenEnabled?: boolean };
+    return Boolean(doc.fullscreenEnabled || doc.webkitFullscreenEnabled);
+  });
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -265,8 +272,10 @@ export function GamePlayContainer({
         paddingRight: 'env(safe-area-inset-right)',
       }}
     >
-      {/* Compact non-obstructive top bar */}
-      <div className="relative z-40 flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b101d]/90 px-2 py-0.5 backdrop-blur-sm">
+      <canvas ref={ambient} aria-hidden width={32} height={44}
+        className="pointer-events-none absolute inset-0 h-full w-full scale-110 opacity-90 blur-xl" />
+      {/* Controls stay inside the safe area while the scene extends under it. */}
+      <div className="relative z-40 flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b101d]/70 px-2 py-0.5 backdrop-blur-sm">
         <span className="truncate text-xs font-semibold tracking-wide text-white/85 sm:text-sm">
           {rotateDirection && !rotateDismissed ? (
             <button type="button" data-testid="rotate-device-overlay" onClick={() => setRotateDismissed(true)}
@@ -284,7 +293,7 @@ export function GamePlayContainer({
             onClick={togglePause}
             aria-label={paused ? 'Resume game' : 'Pause game'}
             data-testid="gameplay-pause-btn"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9"
           >
             {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
           </button>
@@ -301,7 +310,7 @@ export function GamePlayContainer({
             }}
             aria-label={muted ? 'Unmute sound' : 'Mute sound'}
             data-testid="gameplay-mute-btn"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9"
           >
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -315,20 +324,20 @@ export function GamePlayContainer({
             aria-label="Audio settings"
             aria-expanded={audioMenuOpen}
             data-testid="gameplay-audio-settings-btn"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9"
           >
             <SlidersHorizontal className="h-4 w-4" />
           </button>
 
-          <button
+          {canExpand && <button
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
             data-testid="gameplay-fullscreen-btn"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 sm:h-8 sm:w-8"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/85 transition hover:bg-white/15 [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9"
           >
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          </button>
+          </button>}
 
           <button
             type="button"
@@ -340,7 +349,7 @@ export function GamePlayContainer({
             }}
             aria-label="Exit game"
             data-testid="gameplay-exit-btn"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-200 transition hover:bg-rose-500/25 sm:h-8 sm:w-8"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/15 text-rose-200 transition hover:bg-rose-500/25 [@media(pointer:fine)]:h-9 [@media(pointer:fine)]:w-9"
           >
             <X className="h-4 w-4" />
           </button>
@@ -363,19 +372,21 @@ export function GamePlayContainer({
       {/* Game canvas viewport */}
       <div className="relative flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
         {LazyGame ? (
-          <Suspense fallback={<LoadingState message="Get Ready!" />}>
-            <LazyGame
-              seed={authorizedSession.initSeed}
-              difficulty={normalizeDifficultyLabel(authorizedSession.difficulty)}
-              configSnapshot={authorizedSession.configSnapshot}
-              targetScore={authorizedSession.targetScore}
-              entryFee={authorizedSession.entryFee}
-              paused={paused}
-              muted={muted}
-              fullscreen={true}
-              onComplete={onSubmitCompletion}
-            />
-          </Suspense>
+          <StageSurface.Provider value={ambient}>
+            <Suspense fallback={<LoadingState message="Get Ready!" />}>
+              <LazyGame
+                seed={authorizedSession.initSeed}
+                difficulty={normalizeDifficultyLabel(authorizedSession.difficulty)}
+                configSnapshot={authorizedSession.configSnapshot}
+                targetScore={authorizedSession.targetScore}
+                entryFee={authorizedSession.entryFee}
+                paused={paused}
+                muted={muted}
+                fullscreen={true}
+                onComplete={onSubmitCompletion}
+              />
+            </Suspense>
+          </StageSurface.Provider>
         ) : (
           <p className="text-sm text-white/70">Game engine unavailable.</p>
         )}

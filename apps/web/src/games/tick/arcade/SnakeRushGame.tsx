@@ -9,7 +9,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickEmit, TickHudChip } from '../client-types';
-import { circle, gloss, label, rrect, vgrad } from '../fx';
+import { circle, gloss, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 
 const C = SNAKE_RUSH_CELL;
