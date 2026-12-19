@@ -31,7 +31,7 @@ export interface TickClientGame<C extends TickConfigBase = TickConfigBase, S ext
   /** Background colour behind the letterboxed canvas. */
   backdrop?: string;
   initUi?: (sim: S, cfg: C) => U;
-  draw: (g: CanvasRenderingContext2D, sim: S, ui: U, nowMs: number, cfg: C) => void;
+  draw: (g: CanvasRenderingContext2D, sim: S, ui: U, nowMs: number, cfg: C, reducedMotion: boolean) => void;
   pointerDown?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerMove?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerUp?: (sim: S, p: TickPointer, ui: U) => TickEmit;

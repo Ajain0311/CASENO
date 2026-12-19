@@ -1,8 +1,5 @@
-import { STAR_EXPANSION_GAMES, type StarExpansionSim, type TickConfigBase } from '@caseno/shared/gaming';
-import type { GameEngineProps } from '../../core/types';
-import { caption, glow, plaque, textures, type Brush } from '../../kit/stage';
-import type { TickClientGame } from '../client-types';
-import { TickCanvasGame } from '../TickCanvasGame';
+import { scene, laneHit } from './scene';
+import { caption, glow, plaque, type Brush } from '../../kit/stage';
 import { skins, type ReelSkin } from './reelSkins';
 
 function landscape(g:Brush,[sky,light,gold,,,rays]:ReelSkin) {
@@ -56,39 +53,9 @@ function seal(g:Brush,[sky,light,gold,,crest]:ReelSkin,value:number){
 }
 
 export function reels(id:string){
-  const def=STAR_EXPANSION_GAMES.find(d=>d.meta.id===id);
-  const skin=skins[id];
-  if(!def || !skin) throw new Error('Missing reel scene '+id);
+  const skin=skins[id]!;
   const [sky,light,gold,horizon,,,sound]=skin;
-  type Ui={pending:number|null; texture:ReturnType<typeof textures>};
-  const game:TickClientGame<TickConfigBase,StarExpansionSim,Ui>={
-    def,backdrop:sky,
-    initUi:()=>({pending:null,texture:textures()}),
-    pointerDown(s,p,u){
-      if(s.elapsedMs>=s.nextInputMs && p.y>=215 && p.x>=25 && p.x<375)
-        u.pending=Math.min(2,Math.floor((p.x-25)/117));
-    },
-    keyDown(s,key,u){
-      const i='123456789qwertyu'.indexOf(key.toLowerCase());
-      if(s.elapsedMs>=s.nextInputMs && i>=0) u.pending=i;
-    },
-    tick(s,u){
-      if(u.pending===null || s.elapsedMs<s.nextInputMs)return null;
-      const i=u.pending;
-      u.pending=null;
-      return [i];
-    },
-    hud:s=>[{label:'Cleared',value:s.cleared,tone:'good'},{label:'Mistakes',value:s.mistakes}],
-    onFx(f,api){
-      if(f.kind==='good'){
-        api.sfx(sound);
-        api.burst(200,108,gold,16,100);
-        api.pop(200,114,f.text??'',gold,20);
-      }else if(f.kind==='bad')api.pop(200,114,'−10','#ffaaa0',22);
-    },
-    draw(g,s,{texture}){
-      g.save();
-      const t=s.elapsedMs/1000;
+  return scene(id,laneHit,gold,sound,(g,s,texture,t)=>{
       g.drawImage(texture('sky',400,540,b=>landscape(b,skin)),0,0,400,540);
       for(let layer=0;layer<2;layer++){
         const ridge=texture('ridge'+layer,600,140,b=>{
@@ -140,8 +107,5 @@ export function reels(id:string){
         caption(g,locked?'LOCKED':'STOP  '+(i+1),x,443,17,edge);
       }
       caption(g,'Tap a reel when its number matches',200,506,15);
-      g.restore();
-    },
-  };
-  return function ReelGame(props:GameEngineProps){return <TickCanvasGame {...props} game={game}/>;};
+  });
 }

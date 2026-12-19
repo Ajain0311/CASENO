@@ -46,9 +46,9 @@ export function scene(id:string,hit:(p:TickPointer)=>number|null,color:string,so
         api.pop(200,140,f.text??'',color,20);
       }else if(f.kind==='bad')api.pop(200,140,'−10','#ffaaa0',22);
     },
-    draw(g,s,u){
+    draw(g,s,u,_now,_config,reducedMotion){
       g.save();
-      draw(g,s,u.texture,s.elapsedMs/1000);
+      draw(g,s,u.texture,reducedMotion ? 0 : s.elapsedMs/1000);
       g.restore();
     },
   };

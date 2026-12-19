@@ -166,7 +166,7 @@ Built, build-checked, NOT tested · star/Poker.ts (formerly star/StarExpansionGa
 
 ## Star · standalone puzzles
 
-Pending · star/StarPuzzleGames.tsx
+Built, build-checked, NOT tested · star/LeopardRelicHunt.ts, star/MoonwolfTrail.ts, star/PiggyVaultPuzzle.ts (formerly star/StarPuzzleGames.tsx)
 
 - Relic matching · leopard-relic-hunt
 - Ordered tracks · moonwolf-trail

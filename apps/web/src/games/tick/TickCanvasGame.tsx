@@ -337,7 +337,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (fxLayer.shakeAmt > 0 && tier !== 'low') {
         g.translate((Math.random() - 0.5) * fxLayer.shakeAmt, (Math.random() - 0.5) * fxLayer.shakeAmt);
       }
-      game.draw(g, sim, ui, now, config);
+      game.draw(g, sim, ui, now, config, reducedMotion);
       if (tier !== 'low') fxLayer.draw(g);
       if (now - lastSpill > (tier === 'low' || reducedMotion ? 1000 : 100)) {
         spill(ambientRef.current,canvas);
