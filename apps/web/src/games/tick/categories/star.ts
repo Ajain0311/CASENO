@@ -2,8 +2,10 @@ import { STAR_EXPANSION, STAR_RULES } from '@caseno/shared/gaming';
 import type { TickClientEntry } from '../client-types';
 
 const expansion: Record<string, TickClientEntry> = Object.fromEntries(STAR_EXPANSION.map(entry => [entry.id, {
-    
-  load: entry.kind === 'board'
+
+  load: entry.kind === 'dash'
+    ? () => import('../star/Dash').then(m => ({ default: m.dash(entry.id) }))
+    : entry.kind === 'board'
     ? () => import('../star/Board').then(m => ({ default: m.board(entry.id) }))
     : entry.kind === 'reels'
     ? () => import('../star/Reels').then(m => ({ default: m.reels(entry.id) }))

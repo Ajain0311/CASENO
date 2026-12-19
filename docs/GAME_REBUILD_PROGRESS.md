@@ -23,7 +23,7 @@ Built, build-checked, NOT tested · star/Reels.tsx + star/reelSkins.ts (formerly
 
 ## Star · dash (11)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Dash.ts (formerly star/StarExpansionGame.tsx)
 
 - ember-imp-rush · ember/flame v0 · 1150/1525/1875/2275
 - crimson-bull-charge · ember/bull v4 · 800/1050/1300/1600

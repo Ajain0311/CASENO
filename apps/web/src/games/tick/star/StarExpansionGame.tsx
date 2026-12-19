@@ -133,7 +133,7 @@ function drawFish(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
   button(g,t,'CAST  •  SPACE',75,442,250);footer(g,t,s,'Catch the moving float at the marked zone');
 }
 function drawLanes(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
-  const rhythm=s.kind==='rhythm';
+  const rhythm=true;
   prompt(g,t,rhythm?'Tap the indicated lane in the timing band':'Select a safe lane before the gate',rhythm?'Beat '+(s.cleared+1):'Gate '+(s.cleared+1));
   const progress=rhythm?s.beatPhase/1000:Math.min(1,s.age/s.eventMs);
   rect(g,26,176,348,21,10,t.panel,t.accent);
@@ -160,7 +160,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     pointerDown:(s,p,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
       if(s.kind==='fish'||s.kind==='wheel')ui.pending=p.y>=430?0:null;
-      else if(s.kind==='dash'||s.kind==='rhythm'){
+      else if(s.kind==='rhythm'){
         if(p.y>=215&&p.x>=25&&p.x<375)ui.pending=Math.min(2,Math.floor((p.x-25)/117));
       } else if(s.kind==='cards'||s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
       else ui.pending=tileAt(p.x,p.y,grid,4,4);
@@ -180,14 +180,14 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
       switch(s.kind){
         case 'wheel':drawWheel(g,s,t);break;
         case 'fish':drawFish(g,s,t);break;
-        case 'dash':case 'rhythm':drawLanes(g,s,t);break;
+        case 'rhythm':drawLanes(g,s,t);break;
         case 'cards':case 'poker':drawCards(g,s,t);break;
         default:drawGrid(g,s,t);break;
       }
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['reels','board'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);
