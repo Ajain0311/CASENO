@@ -55,7 +55,7 @@ Built, build-checked, NOT tested · star/Board.ts (formerly star/StarExpansionGa
 
 ## Star · rhythm (11)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Rhythm.ts (formerly star/StarExpansionGame.tsx)
 
 - global-football-cup · forest/ball v4 · 875/1150/1400/1725
 - solar-firebird-realm · ember/bird v3 · 875/1150/1425/1725

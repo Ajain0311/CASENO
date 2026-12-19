@@ -132,27 +132,6 @@ function drawFish(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
   line(g,x,214,x,335,'#fff',2);g.beginPath();g.ellipse(x,339,13,18,0,0,Math.PI*2);g.fillStyle=t.accent;g.fill();g.strokeStyle='#fff';g.stroke();
   button(g,t,'CAST  •  SPACE',75,442,250);footer(g,t,s,'Catch the moving float at the marked zone');
 }
-function drawLanes(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
-  const rhythm=true;
-  prompt(g,t,rhythm?'Tap the indicated lane in the timing band':'Select a safe lane before the gate',rhythm?'Beat '+(s.cleared+1):'Gate '+(s.cleared+1));
-  const progress=rhythm?s.beatPhase/1000:Math.min(1,s.age/s.eventMs);
-  rect(g,26,176,348,21,10,t.panel,t.accent);
-  if(rhythm){const x=26+348*(650-s.tolerance)/1000,w=348*2*s.tolerance/1000;rect(g,x,178,w,17,7,t.accent);}
-  line(g,26+348*progress,176,26+348*progress,196,'#fff',4);
-  for(let i=0;i<3;i++){
-    const x=26+i*117,active=rhythm?s.goal[0]===i:s.lane===i,obstacle=!rhythm&&s.obstacleLane===i;
-    rect(g,x,220,110,199,14,t.panel,active?t.accent:t.text);
-    for(let j=0;j<3;j++)line(g,x+55,237+j*44,x+55,256+j*44,t.base,4);
-    const y=232+progress*130;
-    if(obstacle)rect(g,x+12,y,86,38,8,'#a43b46','#ffb6a9');
-    if(!rhythm&&s.bonusLane===i)fit(g,'✦',x+55,y+19,34,t.accent,true);
-    if(rhythm&&active)fit(g,'♪',x+55,290,52,t.accent,true);
-    if(!rhythm&&active)rect(g,x+33,373,44,33,8,t.accent,'#fff');
-    button(g,t,'LANE '+(i+1),x,434,110,active);
-  }
-  footer(g,t,s,rhythm?'Match the lane AND timing':'Avoid the red barrier; collect the star');
-}
-
 type Ui={pending:number|null};
 function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickClientGame<TickConfigBase,StarExpansionSim,Ui>{
   return {
@@ -160,9 +139,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     pointerDown:(s,p,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
       if(s.kind==='fish'||s.kind==='wheel')ui.pending=p.y>=430?0:null;
-      else if(s.kind==='rhythm'){
-        if(p.y>=215&&p.x>=25&&p.x<375)ui.pending=Math.min(2,Math.floor((p.x-25)/117));
-      } else if(s.kind==='cards'||s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
+      else if(s.kind==='cards'||s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
       else ui.pending=tileAt(p.x,p.y,grid,4,4);
     },
     keyDown:(s,key,ui)=>{
@@ -180,14 +157,14 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
       switch(s.kind){
         case 'wheel':drawWheel(g,s,t);break;
         case 'fish':drawFish(g,s,t);break;
-        case 'rhythm':drawLanes(g,s,t);break;
+
         case 'cards':case 'poker':drawCards(g,s,t);break;
         default:drawGrid(g,s,t);break;
       }
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

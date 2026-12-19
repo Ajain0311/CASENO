@@ -19,3 +19,5 @@ The 14 packs in tick/star/reelSkins.ts, paths, horizons, seal textures, rays, mo
 Star board maps in tick/star/Board.ts use original procedural tokens, island cuts, scenery and obstacle paths authored for CASENO under project source terms. Existing sound events only.
 
 Star dash in tick/star/Dash.ts uses original CASENO actor silhouettes, skyline paths, roadway and collectible illustrations under project source terms. Existing sound events only.
+
+Star rhythm · tick/star/Rhythm.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
