@@ -1,5 +1,5 @@
 import {
-  STAR_EXPANSION_GAMES, EXP_W, EXP_H,
+  STAR_EXPANSION, STAR_EXPANSION_GAMES, EXP_W, EXP_H,
   type StarExpansionSim, type TickConfigBase, type TickGameDefinition,
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
@@ -109,20 +109,6 @@ function drawCards(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
   fit(g,'Selected '+s.selected.length+' / '+(s.kind==='cards'?s.count:3),200,457,17,t.text,true);
   footer(g,t,s,'Tap cards or use keys 1–6');
 }
-function drawReels(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
-  prompt(g,t,'Match these target seals',s.goal.map(v=>GLYPHS[v-1]).join('   ')+'  ');
-  for(let i=0;i<3;i++){
-    const x=25+i*118,locked=s.selected.includes(i),value=locked?s.goal[i]!:s.reelValues[i]!;
-    rect(g,x,182,112,215,17,t.panel,t.accent);
-    fit(g,GLYPHS[s.goal[i]!-1]!,x+56,206,24,t.accent,true);
-    rect(g,x+12,229,88,116,12,locked?t.accent:t.base,t.accent);
-    fit(g,GLYPHS[value-1]!,x+56,274,42,locked?t.base:t.accent,true);
-    fit(g,String(value),x+56,319,19,locked?t.base:t.text);
-    fit(g,locked?'LOCKED':'MATCH '+s.goal[i],x+56,373,13,t.text,true);
-    button(g,t,locked?'✓':'STOP '+(i+1),x,414,112,locked);
-  }
-  footer(g,t,s,'Stop each reel when it matches');
-}
 function drawWheel(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
   prompt(g,t,'Stop inside the highlighted sector','Orbit '+(s.cycle+1)+' / '+s.orbitCount);
   const cx=200,cy=307,r=130;
@@ -176,7 +162,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     pointerDown:(s,p,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
       if(s.kind==='fish'||s.kind==='wheel')ui.pending=p.y>=430?0:null;
-      else if(s.kind==='reels'||s.kind==='dash'||s.kind==='rhythm'){
+      else if(s.kind==='dash'||s.kind==='rhythm'){
         if(p.y>=215&&p.x>=25&&p.x<375)ui.pending=Math.min(2,Math.floor((p.x-25)/117));
       } else if(s.kind==='cards'||s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
       else ui.pending=tileAt(p.x,p.y,grid,4,4);
@@ -194,7 +180,6 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
       const t=THEMES[s.entry.theme]!;
       header(g,s,t);
       switch(s.kind){
-        case 'reels':drawReels(g,s,t);break;
         case 'wheel':drawWheel(g,s,t);break;
         case 'fish':drawFish(g,s,t);break;
         case 'dash':case 'rhythm':drawLanes(g,s,t);break;
@@ -204,7 +189,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && e.kind==='reels')).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

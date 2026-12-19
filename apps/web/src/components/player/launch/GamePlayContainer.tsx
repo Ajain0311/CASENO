@@ -256,6 +256,7 @@ export function GamePlayContainer({
       className="fixed inset-0 z-50 flex select-none flex-col overflow-hidden bg-[#060911] text-white touch-none"
       style={{
         height: '100dvh',
+        width: '100dvw',
 
         overscrollBehavior: 'none',
         paddingTop: 'env(safe-area-inset-top)',

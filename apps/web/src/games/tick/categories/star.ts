@@ -2,7 +2,9 @@ import { STAR_EXPANSION, STAR_RULES } from '@caseno/shared/gaming';
 import type { TickClientEntry } from '../client-types';
 
 const expansion: Record<string, TickClientEntry> = Object.fromEntries(STAR_EXPANSION.map(entry => [entry.id, {
-  load: () => import('../star/StarExpansionGame').then(m => ({ default: m.createStarExpansionComponent(entry.id) })),
+  load: entry.kind === 'reels'
+    ? () => import('../star/Reels').then(m => ({ default: m.reels(entry.id) }))
+    : () => import('../star/StarExpansionGame').then(m => ({ default: m.createStarExpansionComponent(entry.id) })),
   orientation: 'portrait',
   howTo: [...STAR_RULES[entry.kind].howTo],
   art: '/artwork/' + entry.id + '-banner.png',

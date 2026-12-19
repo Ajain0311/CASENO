@@ -12,3 +12,6 @@ Phase 8 requires zero paid assets or copyrighted casino artwork.
 | Sound Effects (`apps/web/src/games/shared/sound.ts`) | Original Web Audio API oscillator tones (`AudioContext`), user-mutable & autoplay-compliant | Original project source (CASENO) |
 
 No proprietary game packs, ROMs, images, or paid audio bundles are included.
+
+## Star reels and stage
+The 14 packs in tick/star/reelSkins.ts, paths, horizons, seal textures, rays, motes and lighting in tick/star/Reels.tsx and kit/stage.ts are original procedural CASENO artwork authored for this repository. Same terms as project source. System fonts and existing CASENO sound events only. No external assets.

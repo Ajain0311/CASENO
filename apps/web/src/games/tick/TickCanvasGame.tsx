@@ -1,3 +1,4 @@
+import { fitBuffer, spill } from '../kit/stage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   resolveDefaultTargetScore,
@@ -76,6 +77,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
   );
   const target = props.targetScore ?? resolveDefaultTargetScore(config);
 
+  const ambientRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pausedRef = useRef(paused);
   const mutedRef = useRef(muted);
@@ -104,6 +106,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
+    let lastSpill = -Infinity;
     const sim = game.def.create(seed, config);
     const ui = (game.initUi ? game.initUi(sim, config) : ({} as U)) as U;
     const inputs: TickInput[] = [];
@@ -327,6 +330,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       renderAcc = 0;
 
       const activeDpr = resolveEffectiveDpr(tier);
+      fitBuffer(canvas,W,H,activeDpr);
       fxLayer.update(delta / 1000);
       g.setTransform(activeDpr, 0, 0, activeDpr, 0, 0);
       g.clearRect(0, 0, W, H);
@@ -335,6 +339,10 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       }
       game.draw(g, sim, ui, now, config);
       if (tier !== 'low') fxLayer.draw(g);
+      if (now - lastSpill > (tier === 'low' || reducedMotion ? 1000 : 100)) {
+        spill(ambientRef.current,canvas);
+        lastSpill = now;
+      }
     };
     raf = requestAnimationFrame(frame);
     emitHud();
@@ -400,14 +408,16 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
         </div>
       </div>
       <div
-        className={`relative flex items-center justify-center overflow-hidden rounded-xl border border-[var(--border-strong)] ${fullscreen ? 'min-h-0 flex-1' : ''}`}
+        className={`relative flex items-center justify-center overflow-hidden ${fullscreen ? 'min-h-0 flex-1' : 'rounded-xl border border-[var(--border-strong)]'}`}
         style={{ background: game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
       >
+        {fullscreen && <canvas ref={ambientRef} width={48} height={48} aria-hidden
+          className="pointer-events-none absolute inset-0 h-full w-full scale-125 opacity-70 blur-2xl" />}
         <canvas
           ref={canvasRef}
           aria-label={`${meta.name} game canvas`}
           role="img"
-          className="touch-none select-none"
+          className="relative touch-none select-none"
           style={
             fullscreen
               ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, height: `min(100cqh, calc(100cqw / ${ratio}))` }
