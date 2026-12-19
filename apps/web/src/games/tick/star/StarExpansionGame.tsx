@@ -58,27 +58,6 @@ function footer(g:CanvasRenderingContext2D,t:Theme,s:StarExpansionSim,label:stri
   fit(g,label,200,523,12,t.text,false,370);
   fit(g,'Round reward: '+s.reward+' points',200,507,12,t.accent,true);
 }
-function drawGrid(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme) {
-  const kind=s.kind;
-  const headerText:Record<string,[string,string]> = {
-    keno:[s.age<s.previewMs?'Memorize highlighted numbers':'Recall the highlighted numbers',s.age<s.previewMs?Math.ceil((s.previewMs-s.age)/1000)+'s preview':s.selected.length+' / '+s.goal.length],
-  };
-  const labels=headerText[kind]??['Select tiles',''];
-  prompt(g,t,labels[0],labels[1]);
-  fit(g,'Round reward: '+s.reward+' pts',200,161,12,t.accent,true);
-  for(let i=0;i<16;i++){
-    const x=grid.x+(i%4)*(grid.w+grid.gap),y=grid.y+Math.floor(i/4)*(grid.w+grid.gap);
-    const selected=s.selected.includes(i),marked=s.marked.includes(i);
-    let value=String(s.board[i]??''),active=selected||marked,fill=t.panel,stroke=t.accent;
-    if(kind==='keno'&&s.age<s.previewMs)active=s.goal.includes(i);
-    if(active)fill=t.accent;
-    rect(g,x,y,grid.w,grid.w,12,fill,stroke);
-    const text=active?t.base:t.text;
-    fit(g,value,x+grid.w/2,y+33,29,text,true,72);
-    fit(g,KEYS[i]!.toUpperCase(),x+grid.w/2,y+63,11,text);
-  }
-  // The grid occupies the lower area; compact instruction is supplied by the pre-play shell.
-}
 function drawCards(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
   prompt(g,t,'Choose 3 cards for a',s.goal[0]===1?'Triple':'Straight');
   for(let i=0;i<s.board.length;i++){
@@ -99,7 +78,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     pointerDown:(s,p,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
       if(s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
-      else ui.pending=tileAt(p.x,p.y,grid,4,4);
+      
     },
     keyDown:(s,key,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
@@ -116,12 +95,12 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
 
 
         case 'poker':drawCards(g,s,t);break;
-        default:drawGrid(g,s,t);break;
+        
       }
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','cards','wheel','bingo','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','match','cards','wheel','bingo','keno','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

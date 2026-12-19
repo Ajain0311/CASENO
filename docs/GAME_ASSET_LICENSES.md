@@ -35,3 +35,5 @@ Star cards · tick/star/Cards.ts uses original procedural CASENO paths, textures
 Star wheel · tick/star/Wheel.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
 
 Star bingo · tick/star/Bingo.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
+
+Star keno · tick/star/Keno.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.

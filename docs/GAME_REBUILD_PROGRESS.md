@@ -149,7 +149,7 @@ Built, build-checked, NOT tested · star/Bingo.ts (formerly star/StarExpansionGa
 
 ## Star · keno (4)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Keno.ts (formerly star/StarExpansionGame.tsx)
 
 - number-constellation · neon/stars v3 · 500/650/825/1000
 - number-galaxy-memory · violet/stars v1 · 625/825/1000/1225
