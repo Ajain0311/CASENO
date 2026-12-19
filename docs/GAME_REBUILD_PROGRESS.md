@@ -200,7 +200,7 @@ Built, build-checked, NOT tested · cached actors and parallax
 
 ## puzzle
 
-Pending · board geometry and cached pieces
+Built, build-checked, NOT tested · board geometry and cached pieces
 
 - merge-tiles · puzzle/MergeTilesGame.tsx
 - sudoku-sprint · puzzle/SudokuSprintGame.tsx

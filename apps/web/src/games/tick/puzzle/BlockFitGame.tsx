@@ -1,7 +1,8 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import { BLOCK_FIT, BLOCK_FIT_N, BLOCK_FIT_SHAPES, type BlockFitConfig, type BlockFitSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { label, rrect, vgrad } from '../fx';
+import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -27,6 +28,17 @@ const COLORS: Record<number, [string, string]> = {
   7: ['#fdba74', '#c2410c'],
 };
 
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#151b33','#392045','#0e1121');
+  for(let n=0;n<40;n++){
+    artPath(g,'M0 0H14L4 13H-10Z','#ffa54355',n*22,h-19);
+    artPath(g,'M0 0H14L4 13H-10Z','#fb775555',n*22,0);
+  }
+  for(let j=0;j<h;j+=52)for(const x of [9,w-9])artMoon(g,x,j,5,'#eae3ec','#4b4164');
+
+};
+
 interface Ui {
   drag: { slot: number; x: number; y: number; sx: number; sy: number; moved: boolean } | null;
   pick: number;
@@ -42,22 +54,13 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 function block(g: CanvasRenderingContext2D, x: number, y: number, s: number, color: number, alpha = 1) {
   const [lt, dk] = COLORS[color] ?? COLORS[1]!;
   g.globalAlpha = alpha;
-  const r = Math.max(3, s * 0.16);
-  // Contact shadow
-  g.fillStyle = 'rgba(0,0,0,0.34)';
-  g.beginPath();
-  g.roundRect(x + 1.5, y + 3.5, s - 3, s - 3, r);
-  g.fill();
-  const grd = g.createLinearGradient(x, y, x, y + s);
-  grd.addColorStop(0, lt);
-  grd.addColorStop(1, dk);
-  rrect(g, x + 1.5, y + 1.5, s - 3, s - 3, r, grd, 'rgba(255,255,255,0.22)', 1);
-  // Inner beveled facet + specular highlight
-  rrect(g, x + s * 0.18, y + s * 0.18, s * 0.64, s * 0.64, r * 0.5, undefined, 'rgba(255,255,255,0.18)', 1);
-  g.fillStyle = 'rgba(255,255,255,0.32)';
-  g.beginPath();
-  g.roundRect(x + s * 0.16, y + s * 0.12, s * 0.68, s * 0.18, s * 0.09);
-  g.fill();
+
+  const k=s/32;
+  artPath(g,'M2 1H30V27L26 31H2Z',dk,x,y,k);
+  artPath(g,'M2 1H30V24L26 27H2Z',lt,x,y,k);
+  artPath(g,'M4 2H29L24 7H4Z','#ffffff77',x,y,k);
+  artPath(g,'M5 25H24L29 21V26L25 29H5Z','#17153255',x,y,k);
+  artMoon(g,x+s/2,y+s*.46,s*.22,lt,dk);
   g.globalAlpha = 1;
 }
 
@@ -233,7 +236,7 @@ const client: TickClientGame<BlockFitConfig, BlockFitSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    vgrad(g, W, H, '#1a1440', '#0b0a1c');
+    artPlate(g,W,H,scenery);
     label(g, 'BLOCK FIT', BX, 34, 22, '#c4b5fd', 'left', 900);
     if (sim.combo >= 2) {
       const pulse = 1 + 0.05 * Math.sin(t / 110);

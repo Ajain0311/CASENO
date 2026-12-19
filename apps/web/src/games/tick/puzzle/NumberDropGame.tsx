@@ -1,3 +1,4 @@
+import { plate as artPlate, wash as artWash, moon as artMoon, horizon as artHorizon, type Paint } from '../../kit/scenery';
 import {
   NUMBER_DROP,
   NUMBER_DROP_COLS,
@@ -8,7 +9,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { circle, label, rrect, vgrad } from '../fx';
+import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -25,6 +26,19 @@ interface Position {
   at: number;
 }
 
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#006274','#041c32','#083442');
+  for(let j=0;j<16;j++){
+    g.strokeStyle='#5bfff54a';
+    g.beginPath();
+    g.arc(j*117%w,j*81%h,8+j%5*7,0,Math.PI*2);
+    g.stroke();
+  }
+  artHorizon(g,w,h,'M0 0Q25 -54 50 -19Q85 -55 101 0Z','#0a5c60',85,3);
+
+};
+
 interface Ui {
   selected: number;
   recent: number[];
@@ -40,12 +54,13 @@ function tileColor(value: number): string {
 
 function drawCapsule(g: CanvasRenderingContext2D, x: number, y: number, value: number, size: number): void {
   const color = tileColor(value);
-  const light = g.createLinearGradient(x, y - size / 2, x, y + size / 2);
-  light.addColorStop(0, '#effff6');
-  light.addColorStop(0.18, color);
-  light.addColorStop(1, color);
-  rrect(g, x - size / 2, y - size / 2 + 3, size, size, size * 0.31, '#041c20');
-  rrect(g, x - size / 2, y - size / 2, size, size, size * 0.31, light, '#ffffff66', 1.5);
+
+  artMoon(g,x,y,size*.49,'#ffffff',color);
+  g.beginPath();
+  g.arc(x,y,size*.4,.18,Math.PI*.86);
+  g.strokeStyle='#ffffff88';
+  g.lineWidth=2;
+  g.stroke();
   label(g, String(value), x, y, value >= 1000 ? size * 0.33 : size * 0.43, '#071d24', 'center', 900);
 }
 
@@ -101,7 +116,7 @@ const client: TickClientGame<NumberDropConfig, NumberDropSim, Ui> = {
     }
   },
   draw: (g, sim, ui, now) => {
-    vgrad(g, W, H, '#102f38', '#07171e');
+    artPlate(g,W,H,scenery);
     label(g, 'Number Drop', LEFT, 36, 24, '#edfffc', 'left', 800);
     label(g, 'DROP', 282, 17, 9, '#a1d9dc');
     label(g, 'NEXT', 344, 17, 9, '#a1d9dc');

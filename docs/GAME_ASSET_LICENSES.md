@@ -45,3 +45,5 @@ Standalone Star puzzles · LeopardRelicHunt.ts, MoonwolfTrail.ts and PiggyVaultP
 Shooting · All eight clients under tick/shooting use original procedural scenery and foreground art created for CASENO, including the fairground, abyss, crystal valley, asteroid belt, galactic core, flooded ruins, industrial port and pearl grotto. kit/scenery.ts contains the drawing and caching routines. Project source terms apply. Existing audio retained.
 
 Arcade · All eight clients in tick/arcade use original CASENO character and landscape paths, tower windows, floor inlays, orchard fruit and enamel collectibles created with kit/scenery.ts. Project source terms apply.
+
+puzzle · Original CASENO procedural facets, enclosures, medallions, fox, card backs, embossed tiles, woodwork, station and laboratory backgrounds in tick/puzzle use kit/scenery.ts under project source terms. Existing audio retained.

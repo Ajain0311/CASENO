@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import {
   SUDOKU_SPRINT,
   SUDOKU_SPRINT_BREAK_MS,
@@ -7,7 +8,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { bevelRect, label, rrect, vgrad } from '../fx';
+import { bevelRect, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -19,6 +20,18 @@ const CELL = 48;
 const BS = CELL * 9;
 const PAD_Y = 520;
 const PAD_H = 62;
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#2c1b30','#1a1024','#45262e');
+  for(let x=0;x<w;x+=10){
+    g.fillStyle='#ffa56c14';
+    g.fillRect(x,0,2,h);
+  }
+  for(const x of [9,w-10])for(let y=0;y<h;y+=38)
+    artPath(g,'M0 0 8 17 0 33 -8 17Z M0 6 4 17 0 26 -4 17Z','#eaba6a99',x,y);
+
+};
 
 interface Ui {
   sel: number;
@@ -119,7 +132,7 @@ const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t, cfg) => {
-    vgrad(g, W, H, '#17133a', '#0a0918');
+    artPlate(g,W,H,scenery);
     label(g, 'SUDOKU SPRINT', BX, 32, 22, '#a5b4fc', 'left', 900);
     label(g, `Board ${sim.board}`, BX + 190, 33, 14, 'rgba(199,210,254,0.75)', 'left', 700);
     for (let k = 0; k < cfg.maxMistakes && k < 9; k += 1) {
@@ -149,11 +162,16 @@ const client: TickClientGame<SudokuSprintConfig, SudokuSprintSim, Ui> = {
       const y = BY + r * CELL;
       const v = sim.grid[i]!;
       const boxTint = ((Math.floor(r / 3) + Math.floor(c / 3)) & 1) === 0;
-      let fill = sim.given[i] ? (boxTint ? '#221e4d' : '#1b173d') : (boxTint ? '#171538' : '#12102b');
+      let fill = sim.given[i] ? (boxTint ? '#413345' : '#30273b') : (boxTint ? '#171538' : '#12102b');
       if (r === selR || c === selC || b === selB) fill = '#272264';
       if (selV && v === selV) fill = '#3730a3';
       g.fillStyle = fill;
       g.fillRect(x, y, CELL, CELL);
+      if(sim.given[i]){
+        artPath(g,'M2 2H13L2 13Z','#ccab69bb',x,y);
+        g.fillStyle='#00000026';
+        g.fillRect(x+1,y+CELL-4,CELL-2,3);
+      }
       if (v) {
         const k = ease(intro(i));
         const pa = ui.placedAt.get(i);

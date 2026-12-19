@@ -1,8 +1,21 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import { MERGE_TILES, type MergeTilesConfig, type MergeTilesSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { bevelRect, label, rrect, vgrad } from '../fx';
+import { bevelRect, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#0a3542','#0c1529');
+  for(let i=0;i<8;i++){
+    g.strokeStyle='#39d4b933';
+    g.lineWidth=2;
+    g.strokeRect(i*6,i*6,w-i*12,h-i*12);
+  }
+  for(const x of [34,w-35])artMoon(g,x,30,12,'#b8ffcd','#137d70');
+
+};
 
 interface Ui {
   start: { x: number; y: number } | null;
@@ -74,7 +87,7 @@ const client: TickClientGame<MergeTilesConfig, MergeTilesSim, Ui> = {
     else if (fx.kind === 'stuck') api.sfx('lose');
   },
   draw: (g, sim, ui, now) => {
-    vgrad(g, 480, 560, '#0f1b33', '#0a0f1f');
+    artPlate(g,480,560,scenery);
     label(g, 'MERGE TILES', 240, 30, 22, '#7dd3fc', 'center', 900);
     const n = sim.n;
     const cell = BOARD.size / n;
@@ -96,11 +109,15 @@ const client: TickClientGame<MergeTilesConfig, MergeTilesSim, Ui> = {
       const cx = BOARD.x + (i % n) * cell + cell / 2;
       const cy = BOARD.y + Math.floor(i / n) * cell + cell / 2;
       const [bg, fg] = colorFor(v);
-      const grd = g.createLinearGradient(cx, cy - size / 2, cx, cy + size / 2);
-      grd.addColorStop(0, bg);
-      grd.addColorStop(1, '#00000055');
-      bevelRect(g, cx - size / 2, cy - size / 2, size, size, 12, bg);
-      rrect(g, cx - size / 2, cy - size / 2, size, size, 12, grd, 'rgba(255,255,255,0.22)', 1.5);
+
+      const q=size/100;
+      artPath(g,'M-47 -31 -32 -47H32L47 -31V31L32 47H-32L-47 31Z',bg,cx,cy,q);
+      artPath(g,'M-47 -31 -32 -47H32L47 -31 29 -38H-28L-40 -26V22L-47 31Z','#ffffff66',cx,cy,q);
+      artPath(g,'M-47 31 -31 39H31L47 31 32 47H-32Z','#0e163577',cx,cy,q);
+      for(let n=0;n<Math.min(10,Math.log2(v));n++){
+        g.fillStyle=fg;
+        g.fillRect(cx+(n-4.5)*q*6,cy+31*q,3*q,3*q);
+      }
       const fs = v >= 1024 ? 26 : v >= 128 ? 32 : 38;
       label(g, String(v), cx, cy + 1, fs * (n === 5 ? 0.8 : 1) * scale, fg, 'center', 900);
     }

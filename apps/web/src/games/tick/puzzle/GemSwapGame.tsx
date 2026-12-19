@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, horizon as artHorizon, constellation as artConstellation, type Paint } from '../../kit/scenery';
 import {
   GEM_SWAP,
   GEM_SWAP_COL,
@@ -11,7 +12,7 @@ import {
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
 import type { FxApi } from '../fx';
-import { label, rrect, vgrad } from '../fx';
+import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -34,6 +35,14 @@ const GEM: [string, string, string][] = [
   ['#fed7aa', '#ea580c', '#7c2d12'],
   ['#a5f3fc', '#0891b2', '#164e63'],
 ];
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#301232','#0b1529','#211333');
+  artHorizon(g,w,h,'M0 0 20 -63 33 -22 56 -78 80 -38 101 -51V0Z','#5b3077',86,4);
+  artConstellation(g,w,h,86,'#ffc29788');
+
+};
 
 interface Ui {
   pos: Map<number, { x: number; y: number; vy: number }>;
@@ -128,12 +137,19 @@ function drawGem(g: CanvasRenderingContext2D, color: number, special: number, x:
   g.strokeStyle = 'rgba(255,255,255,0.42)';
   g.lineWidth = 1.5;
   g.stroke();
-  // Inner crystal crown table facet
-  shapePath(g, color, x, y, r * 0.48);
-  g.fillStyle = 'rgba(255,255,255,0.14)';
+
+  g.save();
+  g.clip();
+  g.translate(x,y);
+  for(let n=0;n<8;n++){
+    g.rotate(Math.PI/4);
+    artPath(g,'M0 0 0 -26 18 -18Z',n%2?'#ffffff44':'#09082733',0,0,r/20);
+  }
+  g.restore();
+  shapePath(g,color,x,y,r*.43);
+  g.fillStyle=mid;
   g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.35)';
-  g.lineWidth = 1;
+  g.strokeStyle=lt;
   g.stroke();
   // Primary + secondary specular highlight + animated sparkle
   g.beginPath();
@@ -334,7 +350,7 @@ const client: TickClientGame<GemSwapConfig, GemSwapSim, Ui> = {
     if (!ui.disp && ui.pos.size === 0) enterFrame(ui, { ...view }, t);
     ui.disp = ui.queue.length > 0 ? ui.disp : null;
 
-    vgrad(g, W, H, '#0d1b38', '#060b18');
+    artPlate(g,W,H,scenery);
     label(g, 'GEM SWAP', BX, 36, 24, '#93c5fd', 'left', 900);
     label(g, 'match 3 · 4 = line gem · 5 = nova', W - BX, 38, 12, 'rgba(191,219,254,0.6)', 'right', 700);
     rrect(g, BX - 8, BY - 8, BS + 16, BS + 16, 16, '#0b1530', 'rgba(251,191,36,0.45)', 2.5);

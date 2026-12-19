@@ -1,7 +1,8 @@
+import { plate as artPlate, path as artPath, wash as artWash, horizon as artHorizon, type Paint } from '../../kit/scenery';
 import { MAZE_ESCAPE, MAZE_ESCAPE_BREAK_MS, type MazeEscapeConfig, type MazeEscapeSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickEmit } from '../client-types';
-import { circle, label, rrect, vgrad } from '../fx';
+import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -12,6 +13,17 @@ const DX = [0, 1, 0, -1];
 const DY = [-1, 0, 1, 0];
 const KEY_DIR: Record<string, number> = {
   ArrowUp: 0, w: 0, W: 0, ArrowRight: 1, d: 1, D: 1, ArrowDown: 2, s: 2, S: 2, ArrowLeft: 3, a: 3, A: 3,
+};
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#103a42','#071825','#09231f');
+  for(let n=0;n<34;n++){
+    const x=n%2?4:w-4;
+    artPath(g,'M0 0 24 -26 7 -10 16 5Z','#36b59255',x,n*23,n%2?1:-1,1);
+  }
+  artHorizon(g,w,h,'M0 0 19 -29 29 -10 46 -46 73 -4 101 -21V0Z','#32847055',63,4);
+
 };
 
 interface Ui {
@@ -121,7 +133,7 @@ const client: TickClientGame<MazeEscapeConfig, MazeEscapeSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t, cfg) => {
-    vgrad(g, W, H, '#0b1a2e', '#04080f');
+    artPlate(g,W,H,scenery);
     label(g, 'MAZE ESCAPE', 18, 34, 22, '#5eead4', 'left', 900);
     label(g, `Maze ${sim.level} · ${sim.cols}×${sim.rows}`, W - 18, 35, 13, 'rgba(204,251,241,0.7)', 'right', 700);
     const { cs, ox, oy } = geo(sim);
@@ -210,13 +222,9 @@ const client: TickClientGame<MazeEscapeConfig, MazeEscapeSim, Ui> = {
     // Torchlight aura + ground shadow + directional explorer character
     circle(g, pl.x, pl.y, cs * 0.95, 'rgba(251, 191, 36, 0.08)');
     circle(g, pl.x, pl.y + cs * 0.14, cs * 0.3, 'rgba(0,0,0,0.4)');
-    const rg = g.createRadialGradient(pl.x - cs * 0.1, pl.y - cs * 0.1, 1, pl.x, pl.y, cs * 0.34);
-    rg.addColorStop(0, '#fffbeb');
-    rg.addColorStop(1, '#f59e0b');
-    g.shadowColor = '#fbbf24';
-    g.shadowBlur = 14;
-    circle(g, pl.x, pl.y, cs * 0.32, rg);
-    g.shadowBlur = 0;
+
+    artPath(g,'M-12 8 -14 -9 -6 -7 0 -16 6 -7 14 -9 12 8 0 13Z','#f88628',pl.x,pl.y,cs/36);
+    artPath(g,'M-10 -4 0 -6 10 -4 7 4 0 9 -7 4Z','#fff2c4',pl.x,pl.y,cs/36);
     const fx = sim.dir >= 0 ? DX[sim.dir]! * cs * 0.12 : 0;
     const fy = sim.dir >= 0 ? DY[sim.dir]! * cs * 0.12 : 0;
     circle(g, pl.x + fx - cs * 0.08, pl.y + fy - cs * 0.04, Math.max(1.5, cs * 0.055), '#1e293b');

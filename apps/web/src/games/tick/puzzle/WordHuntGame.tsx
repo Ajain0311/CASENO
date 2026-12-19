@@ -1,7 +1,8 @@
+import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
 import { WORD_HUNT, WORD_HUNT_BREAK_MS, WORD_HUNT_N, type WordHuntConfig, type WordHuntSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { label, rrect, vgrad } from '../fx';
+import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -13,6 +14,15 @@ const GX = 20;
 const GY = 58;
 const GS = CELL * N;
 const HUES = ['#f472b6', '#60a5fa', '#34d399', '#fbbf24', '#a78bfa', '#f87171', '#22d3ee', '#a3e635', '#fb923c', '#e879f9'];
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#132a25','#12232b','#20243b');
+  for(let j=0;j<26;j++){
+    artPath(g,'M0 0Q18 -42 49 -19Q32 4 0 0Z M0 0L36 -18 22 -9Z','#42906975',j%2?w:0,j*27,j%2?-1:1,1);
+  }
+
+};
 
 interface Ui {
   start: number;
@@ -153,16 +163,19 @@ const client: TickClientGame<WordHuntConfig, WordHuntSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    vgrad(g, W, H, '#24123f', '#0e0818');
+    artPlate(g,W,H,scenery);
     label(g, 'WORD HUNT', GX, 30, 22, '#f9a8d4', 'left', 900);
     label(g, sim.level >= 3 ? 'any direction · backwards too' : sim.level === 2 ? 'across · down · diagonal' : 'across · down', W - GX, 31, 12, 'rgba(251,207,232,0.7)', 'right', 700);
-    rrect(g, GX - 6, GY - 6, GS + 12, GS + 12, 14, '#1a0f2e', 'rgba(249,168,212,0.3)', 2);
+    rrect(g, GX - 6, GY - 6, GS + 12, GS + 12, 14, '#0a2122', 'rgba(249,168,212,0.3)', 2);
     // Beveled tabletop letter tiles
     for (let i = 0; i < N * N; i += 1) {
       const tx = cx(i) - CELL / 2 + 2;
       const ty = cy(i) - CELL / 2 + 2;
-      rrect(g, tx, ty + 2, CELL - 4, CELL - 4, 8, 'rgba(0,0,0,0.28)');
-      rrect(g, tx, ty, CELL - 4, CELL - 4, 8, 'rgba(255,255,255,0.06)', 'rgba(249,168,212,0.16)', 1);
+
+      const k=(CELL-4)/40;
+      artPath(g,'M0 4 4 0H36L40 4V36L36 40H4L0 36Z','#40534f',tx,ty,k);
+      artPath(g,'M0 4 4 0H36L40 4 4 5 3 36 0 33Z','#91b09e',tx,ty,k);
+      artPath(g,'M3 34H37L40 36 36 40H4Z','#172522',tx,ty,k);
     }
     // found words
     sim.words.forEach((w, k) => {

@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, constellation as artConstellation, type Paint } from '../../kit/scenery';
 import {
   PAIR_FLIP,
   PAIR_FLIP_BREAK_MS,
@@ -8,13 +9,23 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { label, rrect, vgrad } from '../fx';
+import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
 const W = 480;
 const H = 640;
 const AREA = { x: 20, y: 64, w: 440, h: 548 };
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#203e4d','#121438','#16282f');
+  artConstellation(g,w,h,180,'#94ffec77');
+  for(let j=0;j<10;j++){
+    artPath(g,'M0 0Q20 -57 51 -40Q43 -6 0 0Z','#98ffe117',j*56,h);
+  }
+
+};
 
 interface Ui {
   face: number[];
@@ -265,7 +276,7 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
   draw: (g, sim, ui, t) => {
     const dt = Math.min(64, Math.max(0, t - ui.last));
     ui.last = t;
-    vgrad(g, W, H, '#10213f', '#0a0f1f');
+    artPlate(g,W,H,scenery);
     // soft lattice backdrop
     g.strokeStyle = 'rgba(56,189,248,0.05)';
     g.lineWidth = 1;
@@ -327,21 +338,16 @@ const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
         if (cw > 18) {
           rrect(g, x + 5 * sx, y + 5, Math.max(2, cw - 10 * sx), chh - 10, 6, undefined, 'rgba(253,230,138,0.28)', 1);
         }
-        // back pattern: nested diamonds
-        g.strokeStyle = 'rgba(204,251,241,0.28)';
-        g.lineWidth = 1.5;
-        for (let k = 1; k <= 3; k += 1) {
-          const rr = (Math.min(cw, chh) / 2) * (k / 3.6);
-          g.beginPath();
-          g.moveTo(c.x + shake, c.y - rr * 1.2);
-          g.lineTo(c.x + shake + rr * sx, c.y);
-          g.lineTo(c.x + shake, c.y + rr * 1.2);
-          g.lineTo(c.x + shake - rr * sx, c.y);
-          g.closePath();
-          g.stroke();
+
+        g.save();
+        g.translate(c.x+shake,c.y);
+        g.scale(cw/82,chh/96);
+        for(let n=0;n<8;n++){
+          g.rotate(Math.PI/4);
+          artPath(g,'M0 -32 8 -14 0 -4 -8 -14Z M0 -25 4 -14 0 -9 -4 -14Z','#fbd99f');
         }
-        g.fillStyle = 'rgba(255,255,255,0.08)';
-        g.fillRect(x + 4, y + 4, Math.max(0, cw - 8), chh * 0.3);
+        artMoon(g,0,0,8,'#fffbd4','#db9143');
+        g.restore();
       } else {
         const grd = g.createLinearGradient(x, y, x, y + chh);
         grd.addColorStop(0, matched ? '#fefce8' : '#f8fafc');

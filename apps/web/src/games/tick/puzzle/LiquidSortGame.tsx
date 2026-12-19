@@ -1,3 +1,4 @@
+import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import {
   LIQUID_SORT,
   LIQUID_SORT_BREAK_MS,
@@ -10,7 +11,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
-import { label, rrect, vgrad } from '../fx';
+import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -23,6 +24,20 @@ const BTN_Y = 572;
 const BTN = { undo: { x: 60, w: 170 }, restart: { x: 250, w: 170 } };
 
 const LIQ = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#a16207', '#e2e8f0'];
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#152940','#1c4450','#132035');
+  for(let j=0;j<7;j++){
+    const y=77+j*73;
+    g.fillStyle='#a8fcff12';
+    g.fillRect(0,y,w,2);
+    for(let i=0;i<6;i++)g.fillRect(i*84+(j%2)*42,y,2,73);
+  }
+  for(let i=0;i<19;i++)artMoon(g,i*133%w,i*51%h,4+i%4*3,'#346476','#1d3443');
+  artPath(g,'M0 0H480V11H0Z','#6c4b3d',0,h-15);
+
+};
 
 interface Ui {
   sel: number;
@@ -149,7 +164,7 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
     }
   },
   draw: (g, sim, ui, t) => {
-    vgrad(g, W, H, '#14203d', '#080d1a');
+    artPlate(g,W,H,scenery);
     label(g, 'LIQUID SORT', 22, 34, 22, '#7dd3fc', 'left', 900);
     label(g, `Level ${sim.level} · ${sim.colors} colours`, W - 22, 35, 13, 'rgba(186,230,253,0.7)', 'right', 700);
     const n = sim.tubes.length;
@@ -204,6 +219,12 @@ const client: TickClientGame<LiquidSortConfig, LiquidSortSim, Ui> = {
         }
       });
       g.restore();
+
+      for(let k=1;k<=7;k++){
+        const tick=y+TUBE_H*k/8;
+        g.fillStyle='#faffffbb';
+        g.fillRect(left+4,tick,k%2?5:10,1.5);
+      }
       // glass + flared top lip + dual edge reflections
       g.beginPath();
       g.roundRect(left, y, TUBE_W, TUBE_H, [6, 6, TUBE_W / 2, TUBE_W / 2]);

@@ -1,3 +1,4 @@
+import { plate as artPlate, wash as artWash, moon as artMoon, type Paint } from '../../kit/scenery';
 import {
   SLIDE_TILES,
   SLIDE_TILES_INPUT_CAP,
@@ -6,7 +7,7 @@ import {
 } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame, TickInputTuple } from '../client-types';
-import { label, rrect, vgrad } from '../fx';
+import { label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { puzzleInputAllowed } from './input-rate';
 
@@ -19,6 +20,18 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
+};
+
+const scenery:Paint=(g,w,h)=>{
+
+  artWash(g,w,h,'#582d1c','#241323','#412819');
+  for(let j=0;j<60;j++){
+    g.beginPath();
+    g.ellipse(75+(j%3)*131,j*13,124,6,0,0,Math.PI*2);
+    g.strokeStyle='#e2af731a';
+    g.stroke();
+  }
+
 };
 
 interface Ui {
@@ -72,7 +85,7 @@ const client: TickClientGame<SlideTilesConfig, SlideTilesSim, Ui> = {
     }
   },
   draw: (g, sim, ui, now) => {
-    vgrad(g, W, H, '#342124', '#160f18');
+    artPlate(g,W,H,scenery);
     label(g, 'Slide Tiles', LEFT, 38, 27, '#fff0ce', 'left', 800);
     label(g, `${sim.size} × ${sim.size}`, W - LEFT, 38, 15, '#e2ae67', 'right', 700);
 
@@ -99,10 +112,17 @@ const client: TickClientGame<SlideTilesConfig, SlideTilesSim, Ui> = {
       metal.addColorStop(1, isHome ? '#dd9958' : '#90502f');
       rrect(g, x, y + 4 + lift * 0.6, size, size - 2, 13, 'rgba(0,0,0,0.38)');
       rrect(g, x, y, size, size - 4, 13, metal, sim.canSlide(i) ? '#ffe5ae' : '#a87350', sim.canSlide(i) ? 2 : 1);
-      rrect(g, x + 6, y + 6, size - 12, size - 16, 9, undefined, '#ffffff33');
-      // Top specular highlight + home indicator dot
-      g.fillStyle = 'rgba(255,255,255,0.28)';
-      g.fillRect(x + 10, y + 2, size - 20, 2);
+
+      for(const dx of [10,size-10])for(const dy of [10,size-14]){
+        artMoon(g,x+dx,y+dy,3,'#fee8a9','#5c3828');
+        g.fillStyle='#573733';
+        g.fillRect(x+dx-1.8,y+dy-.6,3.6,1.2);
+      }
+      g.strokeStyle='#623a2666';
+      g.lineWidth=2;
+      g.beginPath();
+      g.arc(x+size/2,y+size/2-2,size*.36,0,Math.PI*2);
+      g.stroke();
       if (isHome) {
         g.fillStyle = '#15803d';
         g.beginPath();
