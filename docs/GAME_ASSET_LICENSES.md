@@ -21,3 +21,5 @@ Star board maps in tick/star/Board.ts use original procedural tokens, island cut
 Star dash in tick/star/Dash.ts uses original CASENO actor silhouettes, skyline paths, roadway and collectible illustrations under project source terms. Existing sound events only.
 
 Star rhythm · tick/star/Rhythm.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
+
+Star gem · tick/star/Gem.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.

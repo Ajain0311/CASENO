@@ -71,7 +71,7 @@ Built, build-checked, NOT tested · star/Rhythm.ts (formerly star/StarExpansionG
 
 ## Star · gem (9)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Gem.ts (formerly star/StarExpansionGame.tsx)
 
 - cavern-gold-rush · gold/pick v1 · 1475/1925/2375/2875
 - golden-wyrm-quest · gold/dragon v0 · 1475/1925/2375/2900

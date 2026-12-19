@@ -23,7 +23,6 @@ const THEMES: Record<string,Theme> = {
   retro:{base:'#30271c',panel:'#5b4e35',accent:'#f4ce72',text:'#fff1d2'},
 };
 const KEYS='123456789qwertyu';
-const GEMS=['#66d9dc','#ffc96c','#f89cb9','#a4e493','#b9a2ff'];
 const GLYPHS=['◆','●','✦','▲','■','✚'];
 const grid={x:26,y:175,w:80,gap:9};
 const cardGrid={x:28,y:190,w:108,gap:10};
@@ -71,7 +70,6 @@ function drawGrid(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme) {
   const headerText:Record<string,[string,string]> = {
     hunt:['Tap the highlighted relic','Relic search'],
     match:['Reveal matching pairs',s.marked.length/2+' / 8 pairs'],
-    gem:['Link three adjacent gems',s.selected.length+' / 3 linked'],
     bingo:['Mark the called number',String(s.board[s.goal[s.marked.length]!]??'—')],
     keno:[s.age<s.previewMs?'Memorize highlighted numbers':'Recall the highlighted numbers',s.age<s.previewMs?Math.ceil((s.previewMs-s.age)/1000)+'s preview':s.selected.length+' / '+s.goal.length],
   };
@@ -85,10 +83,9 @@ function drawGrid(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme) {
     if(kind==='hunt'){active=i===s.huntIndex;value=active?'✦':'·';}
     if(kind==='match'){value=selected||marked?GLYPHS[(s.board[i]!-1)%6]!+String(s.board[i]):'?';}
     if(kind==='keno'&&s.age<s.previewMs)active=s.goal.includes(i);
-    if(kind==='gem'){fill=GEMS[(s.board[i]!-1)%GEMS.length]!;stroke=selected?'#ffffff':t.base;}
-    if(active&&kind!=='gem')fill=t.accent;
+    if(active)fill=t.accent;
     rect(g,x,y,grid.w,grid.w,12,fill,stroke);
-    const text=active||kind==='gem'?t.base:t.text;
+    const text=active?t.base:t.text;
     fit(g,value,x+grid.w/2,y+33,kind==='match'?25:29,text,true,72);
     fit(g,KEYS[i]!.toUpperCase(),x+grid.w/2,y+63,11,text);
   }
@@ -164,7 +161,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);
