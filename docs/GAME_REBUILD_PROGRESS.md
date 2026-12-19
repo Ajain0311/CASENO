@@ -110,7 +110,7 @@ Built, build-checked, NOT tested · star/Fish.ts (formerly star/StarExpansionGam
 
 ## Star · match (6)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Match.ts (formerly star/StarExpansionGame.tsx)
 
 - cat-relic-quest · royal/cat v4 · 2275/2950/3650/4450
 - winter-gift-workshop · winter/gift v3 · 2225/2900/3600/4375
