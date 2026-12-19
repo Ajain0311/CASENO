@@ -158,7 +158,7 @@ Built, build-checked, NOT tested · star/Keno.ts (formerly star/StarExpansionGam
 
 ## Star · poker (3)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Poker.ts (formerly star/StarExpansionGame.tsx)
 
 - jazz-crown-cards · royal/crown v3 · 1575/2050/2525/3075
 - carnival-wild-cards · fiesta/cards v3 · 1550/2050/2525/3050

@@ -1,3 +1,4 @@
+import { cardHit } from './cardHit';
 import { caption, glow, plaque } from '../../kit/stage';
 import type { SfxName } from '../fx';
 import { scene } from './scene';
@@ -10,11 +11,6 @@ const suits:Record<string,Suit>={
  'twenty-one-studio':['#0e3730','#ff6759','M0 -18 13 0 0 18 -13 0Z',4,'good'],
  'prosperity-puzzle-vault':['#3c221f','#ffce4a','M-16 -6 -6 -16H6L16 -6V6L6 16H-6L-16 6Z',8,'merge'],
  'capitol-strategy-cards':['#320e36','#eeb780',ballot,12,'level'],
-};
-export const cardHit=({x,y}:{x:number;y:number})=>{
-  x-=28;
-  y-=190;
-  return x>=0 && y>=0 && x<344 && y<226 && x%118<108 && y%118<108?Math.floor(y/118)*3+Math.floor(x/118):null;
 };
 export function cards(id:string){
   const [felt,foil,stamp,corners,sound]=suits[id]!;

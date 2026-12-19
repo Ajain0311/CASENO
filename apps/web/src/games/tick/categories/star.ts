@@ -3,7 +3,9 @@ import type { TickClientEntry } from '../client-types';
 
 const expansion: Record<string, TickClientEntry> = Object.fromEntries(STAR_EXPANSION.map(entry => [entry.id, {
 
-  load: entry.kind === 'keno'
+  load: entry.kind === 'poker'
+    ? () => import('../star/Poker').then(m => ({ default: m.poker(entry.id) }))
+    : entry.kind === 'keno'
     ? () => import('../star/Keno').then(m => ({ default: m.keno(entry.id) }))
     : entry.kind === 'bingo'
     ? () => import('../star/Bingo').then(m => ({ default: m.bingo(entry.id) }))
@@ -27,7 +29,7 @@ const expansion: Record<string, TickClientEntry> = Object.fromEntries(STAR_EXPAN
     ? () => import('../star/Board').then(m => ({ default: m.board(entry.id) }))
     : entry.kind === 'reels'
     ? () => import('../star/Reels').then(m => ({ default: m.reels(entry.id) }))
-    : () => import('../star/StarExpansionGame').then(m => ({ default: m.createStarExpansionComponent(entry.id) })),
+    : () => Promise.reject(new Error('Unknown Star family')),
   orientation: 'portrait',
   howTo: [...STAR_RULES[entry.kind].howTo],
   art: '/artwork/' + entry.id + '-banner.png',
