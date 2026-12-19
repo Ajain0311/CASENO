@@ -85,7 +85,7 @@ Built, build-checked, NOT tested · star/Gem.ts (formerly star/StarExpansionGame
 
 ## Star · hunt (8)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Hunt.ts (formerly star/StarExpansionGame.tsx)
 
 - snowfall-parcel-hunt · winter/gift v1 · 3725/4875/6025/7300
 - last-light-outpost · neon/bolt v0 · 3750/4900/6050/7350
