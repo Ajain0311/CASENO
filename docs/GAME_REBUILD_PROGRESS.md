@@ -98,7 +98,7 @@ Built, build-checked, NOT tested · star/Hunt.ts (formerly star/StarExpansionGam
 
 ## Star · fish (7)
 
-Pending · star/StarExpansionGame.tsx
+Built, build-checked, NOT tested · star/Fish.ts (formerly star/StarExpansionGame.tsx)
 
 - river-angler-challenge · ocean/fish v0 · 1300/1700/2100/2550
 - ducky-pond-rescue · ocean/duck v1 · 1125/1450/1800/2200

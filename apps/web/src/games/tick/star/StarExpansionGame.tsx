@@ -115,31 +115,19 @@ function drawWheel(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
   g.beginPath();g.arc(cx,cy,17,0,Math.PI*2);g.fillStyle=t.accent;g.fill();
   button(g,t,'STOP  •  SPACE',75,442,250);footer(g,t,s,'The white pointer must be in the gold band');
 }
-function drawFish(g:CanvasRenderingContext2D,s:StarExpansionSim,t:Theme){
-  prompt(g,t,'Cast when the float is in the catch zone','Catch timing');
-  rect(g,25,178,350,253,18,t.panel,t.accent);
-  for(let i=0;i<5;i++){
-    g.strokeStyle=t.accent;g.globalAlpha=.18;g.beginPath();g.moveTo(33,200+i*43);
-    for(let x=33;x<367;x+=6)g.lineTo(x,200+i*43+Math.sin(x*.045+i)*7);g.stroke();g.globalAlpha=1;
-  }
-  const x=42+s.floatPosition*316/1000,goal=42+s.goal[0]!*316/1000,w=s.tolerance*316/1000;
-  rect(g,goal-w,285,w*2,83,11,t.base,t.accent);fit(g,'ZONE',goal,302,12,t.accent,true);
-  line(g,x,214,x,335,'#fff',2);g.beginPath();g.ellipse(x,339,13,18,0,0,Math.PI*2);g.fillStyle=t.accent;g.fill();g.strokeStyle='#fff';g.stroke();
-  button(g,t,'CAST  •  SPACE',75,442,250);footer(g,t,s,'Catch the moving float at the marked zone');
-}
 type Ui={pending:number|null};
 function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickClientGame<TickConfigBase,StarExpansionSim,Ui>{
   return {
     def, backdrop:'#101522', initUi:()=>({pending:null}),
     pointerDown:(s,p,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
-      if(s.kind==='fish'||s.kind==='wheel')ui.pending=p.y>=430?0:null;
+      if(s.kind==='wheel')ui.pending=p.y>=430?0:null;
       else if(s.kind==='cards'||s.kind==='poker')ui.pending=tileAt(p.x,p.y,cardGrid,3,2);
       else ui.pending=tileAt(p.x,p.y,grid,4,4);
     },
     keyDown:(s,key,ui)=>{
       if(s.elapsedMs<s.nextInputMs)return;
-      if((s.kind==='fish'||s.kind==='wheel')&&(key===' '||key==='Enter')){ui.pending=0;return;}
+      if((s.kind==='wheel')&&(key===' '||key==='Enter')){ui.pending=0;return;}
       const i=KEYS.indexOf(key.toLowerCase());if(i>=0)ui.pending=i;
     },
     tick:(s,ui)=>{if(ui.pending===null||s.elapsedMs<s.nextInputMs)return null;const a=ui.pending;ui.pending=null;return [a];},
@@ -151,7 +139,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
       header(g,s,t);
       switch(s.kind){
         case 'wheel':drawWheel(g,s,t);break;
-        case 'fish':drawFish(g,s,t);break;
+
 
         case 'cards':case 'poker':drawCards(g,s,t);break;
         default:drawGrid(g,s,t);break;
@@ -159,7 +147,7 @@ function client(def:TickGameDefinition<TickConfigBase,StarExpansionSim>):TickCli
     },
   };
 }
-const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
+const clients=new Map(STAR_EXPANSION_GAMES.filter(d=>!STAR_EXPANSION.some(e=>e.id===d.meta.id && ['rhythm','gem','hunt','fish','reels','board','dash'].includes(e.kind))).map(def=>[def.meta.id,client(def)]));
 export function createStarExpansionComponent(id:string){
   const game=clients.get(id as (typeof STAR_EXPANSION_GAMES)[number]['meta']['id']);
   if(!game)throw new Error('Unknown Star collection game: '+id);

@@ -27,6 +27,7 @@ export function scene(id:string,hit:(p:TickPointer)=>number|null,color:string,so
     },
     keyDown(s,key,u){
       if(s.elapsedMs<s.nextInputMs)return;
+      if((s.kind==='fish'||s.kind==='wheel') && (key===' '||key==='Enter')){u.pending=0;return;}
       const i=keys.indexOf(key.toLowerCase());
       if(i>=0)u.pending=i;
     },
@@ -36,6 +37,7 @@ export function scene(id:string,hit:(p:TickPointer)=>number|null,color:string,so
       u.pending=null;
       return [i];
     },
+    captureKeys:[' ','Enter'],
     hud:s=>[{label:'Cleared',value:s.cleared,tone:'good'},{label:'Mistakes',value:s.mistakes}],
     onFx(f,api){
       if(f.kind==='good'){

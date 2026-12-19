@@ -25,3 +25,5 @@ Star rhythm · tick/star/Rhythm.ts uses original procedural CASENO paths, textur
 Star gem · tick/star/Gem.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
 
 Star hunt · tick/star/Hunt.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
+
+Star fish · tick/star/Fish.ts uses original procedural CASENO paths, textures and scenery under project source terms and existing sound events.
