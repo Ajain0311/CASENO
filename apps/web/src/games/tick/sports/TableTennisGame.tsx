@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash } from '../../kit/scenery';
 import {
   TABLE_TENNIS,
   TT_AI_Y,
@@ -44,18 +45,10 @@ function renderScene(): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(s, s);
-  // arena floor
-  const fl = g.createRadialGradient(210, 330, 60, 210, 330, 460);
-  fl.addColorStop(0, '#7f1d1d');
-  fl.addColorStop(1, '#3f0d12');
-  g.fillStyle = fl;
-  g.fillRect(0, 0, TT_W, TT_H);
-  g.strokeStyle = 'rgba(255,255,255,0.05)';
-  for (let x = 0; x < TT_W; x += 30) {
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, TT_H);
-    g.stroke();
+
+  artWash(g,TT_W,TT_H,'#221233','#9f3559','#4c1833');
+  for(let y=0;y<TT_H;y+=64){
+    for(const x of [9,TT_W-9])artPath(g,'M-7 -19 0 -9 7 -19 7 -8 0 3 -7 -8Z','#ff95999a',x,y);
   }
   // audience silhouettes & stadium spotlights
   g.fillStyle = 'rgba(15, 6, 10, 0.55)';
@@ -96,14 +89,17 @@ function drawPaddle(g: CanvasRenderingContext2D, x: number, y: number, rubber: s
   g.beginPath();
   g.ellipse(x + 3, y + 5, TT_PADDLE_HALF, 11, 0, 0, Math.PI * 2);
   g.fill();
-  rrect(g, x - 6, flip ? y - 30 : y + 6, 12, 24, 4, '#a16207', '#713f12', 1);
-  g.beginPath();
-  g.ellipse(x, y, TT_PADDLE_HALF, 11, 0, 0, Math.PI * 2);
-  g.fillStyle = rubber;
-  g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.35)';
-  g.lineWidth = 1.5;
-  g.stroke();
+
+  g.save();
+  g.translate(x,y);
+  g.scale(1,flip?-1:1);
+  artPath(g,'M-5 0H5L8 32H-8Z','#e9ac65');
+  artPath(g,'M-2 5H2V30H-2Z','#753124');
+  g.scale(TT_PADDLE_HALF/48,1);
+  artPath(g,'M-48 0Q-38 -20 0 -12Q38 -20 48 0Q44 16 0 13Q-44 16 -48 0Z','#ffc893');
+  artPath(g,'M-48 -2Q-40 -15 0 -14Q40 -15 48 -2Q43 11 0 10Q-43 11 -48 -2Z',rubber);
+  artPath(g,'M-35 -7Q0 -18 27 -7Q5 -11 -35 -7Z','#ffffff88');
+  g.restore();
 }
 
 const client: TickClientGame<TableTennisConfig, TableTennisSim, Ui> = {

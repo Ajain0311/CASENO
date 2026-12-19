@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   DARTS_CX,
   DARTS_CY,
@@ -55,21 +56,17 @@ function renderStage(): HTMLCanvasElement | null {
   if (!g) return null;
   g.scale(2, 2);
 
-  const bg = g.createRadialGradient(DARTS_CX, DARTS_CY, 60, DARTS_CX, DARTS_CY, 520);
-  bg.addColorStop(0, '#1f2a3d');
-  bg.addColorStop(1, '#070a11');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, DARTS_W, DARTS_H);
 
-  // Dark stage wood planks.
-  g.strokeStyle = 'rgba(255,255,255,0.035)';
-  for (let x = 0; x < DARTS_W; x += 35) {
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, 490);
-    g.stroke();
+  artWash(g,DARTS_W,DARTS_H,'#36162d','#150d19','#432023');
+  for(let x=0;x<DARTS_W;x+=19){
+    g.fillStyle='#16091477';
+    g.fillRect(x,0,4,DARTS_H);
+    artMoon(g,x,12,4,'#fffac9','#f19647');
   }
-
+  for(let i=0;i<20;i++){
+    const angle=i*Math.PI/10;
+    artMoon(g,DARTS_CX+201*Math.cos(angle),DARTS_CY+201*Math.sin(angle),5,'#ffe49b','#a65342');
+  }
   // Overhead tournament spotlights.
   for (const lx of [90, DARTS_W - 90]) {
     const beam = g.createRadialGradient(lx, 12, 6, DARTS_CX, DARTS_CY, 290);
@@ -152,32 +149,11 @@ function drawDart(g: CanvasRenderingContext2D, x: number, y: number, scale: numb
   g.save();
   g.translate(x, y);
   g.scale(scale, scale);
-  g.strokeStyle = '#cbd5e1';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.lineTo(9, 14);
-  g.stroke();
-  g.strokeStyle = '#475569';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(8, 12);
-  g.lineTo(17, 26);
-  g.stroke();
-  g.fillStyle = color;
-  g.beginPath();
-  g.moveTo(16, 24);
-  g.lineTo(30, 26);
-  g.lineTo(22, 38);
-  g.closePath();
-  g.fill();
-  g.beginPath();
-  g.moveTo(16, 24);
-  g.lineTo(13, 40);
-  g.lineTo(22, 38);
-  g.closePath();
-  g.globalAlpha = 0.75;
-  g.fill();
+
+  artPath(g,'M0 0 7 14 18 28 20 25 10 11Z','#dedfd3');
+  artPath(g,'M5 12 9 9 18 22 14 25Z','#de9656');
+  artPath(g,'M16 25 18 13 31 28 29 41 14 35Z',color);
+  artPath(g,'M16 25 30 38 25 28Z','#ffffff99');
   g.restore();
   circle(g, x, y, 1.6, '#0f172a');
 }

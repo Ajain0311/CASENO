@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   PEN_BALL_R_GOAL,
   PEN_GOAL,
@@ -36,23 +37,18 @@ function renderScene(): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(s, s);
-  const sky = g.createLinearGradient(0, 0, 0, 120);
-  sky.addColorStop(0, '#060b1d');
-  sky.addColorStop(1, '#13224a');
-  g.fillStyle = sky;
-  g.fillRect(0, 0, PEN_W, 120);
-  // stands with crowd
-  g.fillStyle = '#1b2442';
-  g.fillRect(0, 34, PEN_W, 92);
-  const crowd = ['#ef4444', '#f8fafc', '#38bdf8', '#facc15', '#a78bfa', '#fb923c'];
-  for (let y = 40; y < 122; y += 7) {
-    for (let x = (y % 14) / 2; x < PEN_W; x += 8) {
-      g.fillStyle = crowd[(x * 7 + y * 13) % crowd.length]!;
-      g.globalAlpha = 0.35 + (((x * 31 + y * 17) % 10) / 10) * 0.35;
-      g.fillRect(x, y, 4, 4);
+
+  artWash(g,PEN_W,126,'#0d2847','#705072','#2a2945');
+  for(let tier=0;tier<3;tier++){
+    g.fillStyle='#151932';
+    g.fillRect(0,19+tier*32,PEN_W,5);
+    for(let j=0;j<74;j++){
+      const x=j*43%PEN_W,y=28+tier*32+j%3*8;
+      const kit=['#82e1f3','#f9b15e','#fdebda','#ad4652'][(j+tier)%4]!;
+      circle(g,x,y,2.3,'#bf8c6d');
+      artPath(g,'M-4 6 -3 2H3L4 6Z',kit,x,y);
     }
   }
-  g.globalAlpha = 1;
   for (const lx of [30, 390]) {
     const lg = g.createRadialGradient(lx, 18, 2, lx, 18, 120);
     lg.addColorStop(0, 'rgba(255,255,240,0.9)');
@@ -150,13 +146,13 @@ function drawKeeper(g: CanvasRenderingContext2D, x: number, y: number, kit: stri
   g.stroke();
   // shorts
   rrect(g, -13, 4, 26, 12, 4, '#0f172a');
-  // torso & jersey collar
-  rrect(g, -14, -34, 28, 42, 8, kit);
-  rrect(g, -14, -34, 28, 42, 8, 'rgba(255,255,255,0.12)');
-  rrect(g, -6, -34, 12, 5, 2, '#0f172a');
-  label(g, '1', 0, -12, 14, '#0f172a', 'center', 900);
-  // head
-  circle(g, 0, -44, 9, '#e0ac69');
+
+  artPath(g,'M-14 8 -15 -15 -23 -27 -13 -35H13L23 -27 15 -15 14 8Z',kit);
+  artPath(g,'M-15 -34 0 -28 15 -34 9 -25 0 -21 -9 -25Z','#172338');
+  label(g,'1',0,-10,16,'#172338','center',900);
+  artMoon(g,0,-44,9,'#f6c494','#aa5d37');
+  artPath(g,'M-9 -42 -10 -51 -5 -55 4 -54 9 -50 9 -43 4 -48 -6 -47Z','#302334');
+  for(const x of [-3,3])circle(g,x,-44,1.2,'#271922');
   // arms up toward the ball
   g.strokeStyle = kit;
   g.lineWidth = 7;

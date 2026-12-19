@@ -1,3 +1,4 @@
+import { wash as artWash, moon as artMoon, horizon as artHorizon } from '../../kit/scenery';
 import {
   HOOP_BALL_R,
   HOOP_DRAG_OFFSET,
@@ -36,13 +37,14 @@ function getArenaBackdrop(): HTMLCanvasElement {
   if (!g) return c;
   g.scale(2, 2);
 
-  const bg = g.createLinearGradient(0, 0, 0, HOOP_H);
-  bg.addColorStop(0, '#100a2a');
-  bg.addColorStop(0.55, '#1d1344');
-  bg.addColorStop(1, '#2a1a3d');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, HOOP_W, HOOP_H);
 
+  artWash(g,HOOP_W,HOOP_H,'#201638','#9f4050','#412341');
+  artMoon(g,HOOP_W*.74,97,53,'#ffd495','#ff8e44');
+  artHorizon(g,HOOP_W,HOOP_FLOOR,'M0 0V-141H12V-204H25V-203H37V-99H58V-277H76V-153H101V0Z','#2a1d3b',86,4);
+  for(let i=0;i<132;i++){
+    g.fillStyle='#ffc58066';
+    g.fillRect(i*97%HOOP_W,HOOP_FLOOR-12-(i*17%131),4,6);
+  }
   // Arena spotlights.
   for (const lx of [70, 210, 350]) {
     const lg = g.createRadialGradient(lx, -20, 4, lx, -20, 260);
@@ -111,10 +113,15 @@ function drawBackground(g: CanvasRenderingContext2D) {
 
 function drawBall(g: CanvasRenderingContext2D, x: number, y: number, spin: number) {
   const r = HOOP_BALL_R;
-  circle(g, x, y, r, gloss(g, x, y, r, '#ffb35c', '#b4440e'));
+
+  artMoon(g,x,y,r,'#ffce6c','#ce4516');
   g.save();
-  g.translate(x, y);
+  g.translate(x,y);
   g.rotate(spin);
+  for(let i=0;i<34;i++){
+    const a=2.4*i;
+    circle(g,Math.cos(a)*Math.sqrt(i)*r/6,Math.sin(a)*Math.sqrt(i)*r/6,.7,'#74280e77');
+  }
   g.strokeStyle = 'rgba(40,14,4,0.8)';
   g.lineWidth = 1.6;
   g.beginPath();

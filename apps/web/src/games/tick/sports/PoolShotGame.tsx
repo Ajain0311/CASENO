@@ -1,3 +1,4 @@
+import { wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   POOL_BALL_R,
   POOL_DRAG_OFFSET,
@@ -55,22 +56,23 @@ function renderTable(): HTMLCanvasElement | null {
   g.scale(s, s);
   g.fillStyle = '#0c0a09';
   g.fillRect(0, 0, POOL_W, POOL_H);
-  // frame
-  const wood = g.createLinearGradient(0, 0, 0, POOL_H);
-  wood.addColorStop(0, '#7c2d12');
-  wood.addColorStop(0.5, '#9a3412');
-  wood.addColorStop(1, '#5a1e0b');
-  rrect(g, T.left - 34, T.top - 34, T.right - T.left + 68, T.bottom - T.top + 68, 22, wood, '#431407', 2);
-  // cushions
-  rrect(g, T.left - 12, T.top - 12, T.right - T.left + 24, T.bottom - T.top + 24, 8, '#0f5132');
-  // felt + subtle weave
-  const felt = g.createRadialGradient(320, 200, 40, 320, 200, 360);
-  felt.addColorStop(0, '#14866d');
-  felt.addColorStop(1, '#0b5446');
-  g.fillStyle = felt;
-  g.fillRect(T.left, T.top, T.right - T.left, T.bottom - T.top);
-  g.fillStyle = 'rgba(255,255,255,0.025)';
-  for (let y = T.top + 4; y < T.bottom; y += 8) g.fillRect(T.left, y, T.right - T.left, 1);
+
+  artWash(g,POOL_W,POOL_H,'#181325','#321921');
+  for(let i=0;i<13;i++){
+    const d=34-i*1.8;
+    rrect(g,T.left-d,T.top-d,T.right-T.left+2*d,T.bottom-T.top+2*d,20-i,
+      i===1||i===10?'#dfac63':i%2?'#502325':'#632d28');
+  }
+  rrect(g,T.left-12,T.top-12,T.right-T.left+24,T.bottom-T.top+24,9,'#123743');
+  const felt=g.createRadialGradient(320,166,12,320,200,356);
+  felt.addColorStop(0,'#21948d');
+  felt.addColorStop(1,'#07505e');
+  g.fillStyle=felt;
+  g.fillRect(T.left,T.top,T.right-T.left,T.bottom-T.top);
+  for(let y=T.top;y<T.bottom;y+=4){
+    g.fillStyle='#ffffff08';
+    g.fillRect(T.left,y,T.right-T.left,1);
+  }
   // cushion shadow
   g.strokeStyle = 'rgba(0,0,0,0.35)';
   g.lineWidth = 4;
@@ -116,14 +118,14 @@ function drawBall(g: CanvasRenderingContext2D, x: number, y: number, id: number)
   g.ellipse(x + 2, y + 3, POOL_BALL_R, POOL_BALL_R * 0.85, 0, 0, Math.PI * 2);
   g.fill();
   if (id === 0) {
-    circle(g, x, y, POOL_BALL_R, gloss(g, x, y, POOL_BALL_R, '#ffffff', '#cbd5e1'));
+    artMoon(g,x,y,POOL_BALL_R,'#fffef9','#d3d1c3');
     circle(g, x - 3, y - 3, 2, 'rgba(255,255,255,0.6)');
     return;
   }
   const [l, d] = BALL_COLORS[(id - 1) % BALL_COLORS.length]!;
   const striped = id >= 9;
   if (striped) {
-    circle(g, x, y, POOL_BALL_R, gloss(g, x, y, POOL_BALL_R, '#ffffff', '#cbd5e1'));
+    artMoon(g,x,y,POOL_BALL_R,'#fffef9','#d3d1c3');
     g.save();
     g.beginPath();
     g.arc(x, y, POOL_BALL_R, 0, Math.PI * 2);

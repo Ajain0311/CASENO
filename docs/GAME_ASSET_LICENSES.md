@@ -51,3 +51,5 @@ puzzle · Original CASENO procedural facets, enclosures, medallions, fox, card b
 racing · Original CASENO procedural rider silhouettes, hulls, vehicle bodies, helmets, skyline plates, coast foliage, track details and garden creatures in tick/racing use kit/scenery.ts under project source terms. Existing audio retained.
 
 strategy · Original CASENO procedural board inlays, crown counters, card table, festival pawns, pin flags, ship decks, tile profiles, enamel linework and piece finishes in tick/strategy use kit/scenery.ts under project source terms. Existing audio retained.
+
+sports · Original CASENO procedural field scenery, crowd and lighting, court and table finishes, paddle and mallet silhouettes, dart flights, pins, archery, cricket and goalkeeper artwork in tick/sports use kit/scenery.ts under project source terms. Existing audio retained.

@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, horizon as artHorizon, constellation as artConstellation } from '../../kit/scenery';
 import {
   CRICKET_BAT_Y,
   CRICKET_H,
@@ -33,13 +34,10 @@ function renderScene(): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(s, s);
-  const sky = g.createLinearGradient(0, 0, 0, 110);
-  sky.addColorStop(0, '#0f172a');
-  sky.addColorStop(0.6, '#1e293b');
-  sky.addColorStop(1, '#334155');
-  g.fillStyle = sky;
-  g.fillRect(0, 0, CRICKET_W, 110);
 
+  artWash(g,CRICKET_W,110,'#292550','#dc6960');
+  artHorizon(g,CRICKET_W,100,'M0 0V-40H16V-62H34V-21H49V-38H81V-27H101V0Z','#151d39',74,4);
+  artConstellation(g,CRICKET_W,63,48,'#ffe7c7aa');
   // Floodlight towers and warm stadium light cones.
   for (const tx of [38, 128, 292, 382]) {
     g.fillStyle = '#475569';
@@ -277,8 +275,10 @@ const client: TickClientGame<CricketHitConfig, CricketHitSim, Ui> = {
     g.beginPath();
     g.ellipse(bx, by + 27, 20, 6, 0, 0, Math.PI * 2);
     g.fill();
-    rrect(g, bx - 15, by - 58, 30, 44, 10, '#f8fafc', '#cbd5e1', 1);
-    rrect(g, bx - 10, by - 58, 20, 6, 2, '#1d4ed8');
+
+    artPath(g,'M-12 -13 -14 -40 -20 -48 -11 -58H11L20 -48 14 -40 12 -13Z','#ffbd38',bx,by);
+    artPath(g,'M-16 -51 -10 -58 0 -52 10 -58 16 -51 0 -42Z','#12285a',bx,by);
+    label(g,'17',bx,by-31,15,'#152348','center',900);
     // Leg pads with knee rolls.
     rrect(g, bx - 13, by - 14, 11, 40, 4, '#f8fafc', '#94a3b8', 1);
     rrect(g, bx + 2, by - 14, 11, 40, 4, '#f8fafc', '#94a3b8', 1);

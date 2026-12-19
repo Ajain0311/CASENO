@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   GOLF_BALL_R,
   GOLF_CUP_R,
@@ -37,23 +38,19 @@ function renderHole(h: GolfHole): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(s, s);
-  // garden surround
-  const bg = g.createLinearGradient(0, 0, 0, GOLF_H);
-  bg.addColorStop(0, '#14532d');
-  bg.addColorStop(1, '#052e16');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, GOLF_W, GOLF_H);
-  for (let i = 0; i < 70; i += 1) {
-    const x = (i * 97) % GOLF_W;
-    const y = (i * 211) % GOLF_H;
-    circle(g, x, y, 6 + (i % 5) * 2, `rgba(22,101,52,${0.35 + (i % 3) * 0.15})`);
-    if (i % 9 === 0) circle(g, x + 4, y - 3, 2.5, ['#f472b6', '#facc15', '#f8fafc'][i % 3]!);
+
+  artWash(g,GOLF_W,GOLF_H,'#216786','#0e3a49','#0a263b');
+  for(let i=0;i<79;i++){
+    const x=i*71%GOLF_W,y=i*117%GOLF_H;
+    artPath(g,'M-18 0Q-6 6 1 0Q8 5 20 0Q8 9 1 3Q-10 8 -18 0Z','#96fff94a',x,y);
   }
-  // Decorative corner trees with soft shadows (outside playable outline).
-  for (const [tx, ty] of [[24, 96], [GOLF_W - 24, 108], [26, GOLF_H - 36], [GOLF_W - 26, GOLF_H - 40]] as const) {
-    circle(g, tx + 4, ty + 5, 16, 'rgba(0,0,0,0.35)');
-    circle(g, tx, ty, 16, '#15803d', '#166534', 1.5);
-    circle(g, tx - 4, ty - 4, 8, 'rgba(134,239,172,0.28)');
+  for(let i=0;i<24;i++){
+    const x=i%2?GOLF_W-9:9,y=i*89%GOLF_H;
+    artMoon(g,x,y,17,'#a1d858','#125534');
+    for(let j=0;j<5;j++){
+      const a=j*1.256;
+      circle(g,x+5*Math.cos(a),y+5*Math.sin(a),3.6,i%3?'#f5afbb':'#fff4a4');
+    }
   }
   // shadow + green
   g.save();
@@ -68,8 +65,8 @@ function renderHole(h: GolfHole): HTMLCanvasElement | null {
   tracePath(g, h.outline);
   g.clip();
   const grn = g.createRadialGradient(210, 300, 40, 210, 300, 420);
-  grn.addColorStop(0, '#4ade80');
-  grn.addColorStop(1, '#15803d');
+  grn.addColorStop(0, '#8ed965');
+  grn.addColorStop(1, '#287a45');
   g.fillStyle = grn;
   g.fillRect(0, 0, GOLF_W, GOLF_H);
   g.fillStyle = 'rgba(255,255,255,0.05)';
@@ -315,7 +312,7 @@ const client: TickClientGame<MiniGolfConfig, MiniGolfSim, Ui> = {
           const d = 10 + i * (8 + p * 14);
           circle(g, b.x + ux * d, b.y + uy * d, 3 - i * 0.25, `rgba(255,255,255,${0.95 - i * 0.11})`);
         }
-        const col = p < 0.5 ? '#4ade80' : p < 0.8 ? '#facc15' : '#f87171';
+        const col = p < 0.5 ? '#8ed965' : p < 0.8 ? '#facc15' : '#f87171';
         g.strokeStyle = col;
         g.lineWidth = 3;
         g.beginPath();

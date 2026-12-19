@@ -244,7 +244,7 @@ Built, build-checked, NOT tested · board geometry and cached pieces
 
 ## sports
 
-Pending · cached actors and parallax
+Built, build-checked, NOT tested · cached actors and parallax
 
 - hoop-shot · sports/HoopShotGame.tsx
 - darts-pro · sports/DartsProGame.tsx

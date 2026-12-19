@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   AIR_HOCKEY,
   HOCKEY_GOAL_HALF,
@@ -46,8 +47,13 @@ function renderTable(): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(s, s);
-  g.fillStyle = '#070b18';
-  g.fillRect(0, 0, HOCKEY_W, HOCKEY_H);
+
+  artWash(g,HOCKEY_W,HOCKEY_H,'#54133b','#0a1020','#075466');
+  for(let i=0;i<42;i++){
+    for(const x of [0,HOCKEY_W-14]){
+      artPath(g,'M0 0 14 6V12L0 6Z',i<21?'#ff6a99':'#61ffff',x,i*17);
+    }
+  }
   // rails with cyan/magenta neon trim
   rrect(g, T.left - 14, T.top - 14, T.right - T.left + 28, T.bottom - T.top + 28, 26, '#131b2e', '#38bdf8', 2.2);
   const surf = g.createLinearGradient(0, T.top, 0, T.bottom);
@@ -85,9 +91,17 @@ function drawMallet(g: CanvasRenderingContext2D, x: number, y: number, light: st
   g.beginPath();
   g.ellipse(x + 3, y + 5, HOCKEY_MALLET_R, HOCKEY_MALLET_R * 0.9, 0, 0, Math.PI * 2);
   g.fill();
-  circle(g, x, y, HOCKEY_MALLET_R, gloss(g, x, y, HOCKEY_MALLET_R, light, dark));
-  circle(g, x, y, HOCKEY_MALLET_R * 0.62, undefined, 'rgba(255,255,255,0.35)', 2);
-  circle(g, x, y, HOCKEY_MALLET_R * 0.42, gloss(g, x, y, HOCKEY_MALLET_R * 0.42, light, dark));
+
+  const r=HOCKEY_MALLET_R;
+  circle(g,x,y,r,dark,light,2);
+  g.save();
+  g.translate(x,y);
+  for(let j=0;j<8;j++){
+    g.rotate(Math.PI/4);
+    artPath(g,'M-3 -17 -1 -23 4 -22 2 -17Z',light,0,0,r/25);
+  }
+  artMoon(g,-1,-2,r*.59,light,dark);
+  g.restore();
 }
 
 const client: TickClientGame<AirHockeyConfig, AirHockeySim, Ui> = {

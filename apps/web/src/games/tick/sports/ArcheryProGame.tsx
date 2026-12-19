@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   ARCH_BOW_X,
   ARCH_BOW_Y,
@@ -34,17 +35,12 @@ function renderScenery(): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(s, s);
-  const sky = g.createLinearGradient(0, 0, 0, ARCH_GROUND);
-  sky.addColorStop(0, '#7cc4f2');
-  sky.addColorStop(0.7, '#cfe9f7');
-  sky.addColorStop(1, '#f3e7c8');
-  g.fillStyle = sky;
-  g.fillRect(0, 0, ARCH_W, ARCH_GROUND);
-  const sun = g.createRadialGradient(520, 70, 6, 520, 70, 90);
-  sun.addColorStop(0, 'rgba(255,250,220,0.95)');
-  sun.addColorStop(1, 'rgba(255,250,220,0)');
-  g.fillStyle = sun;
-  g.fillRect(400, 0, 240, 200);
+
+  artWash(g,ARCH_W,ARCH_H,'#37607d','#fda875','#ffe3b0');
+  artMoon(g,ARCH_W*.66,110,52,'#fffcdc','#ffbe7e');
+  for(let j=0;j<6;j++){
+    artPath(g,'M-12 0Q-5 -5 0 1Q7 -6 14 -2Q6 -2 0 4Z','#3e3950',ARCH_W*.42+31*j,74+Math.sin(j)*23,.78);
+  }
   // clouds
   g.fillStyle = 'rgba(255,255,255,0.8)';
   for (const [x, y, r] of [[140, 70, 18], [165, 62, 22], [190, 72, 16], [360, 110, 14], [380, 104, 18], [402, 112, 13]] as const) {
@@ -217,19 +213,12 @@ function drawArcher(g: CanvasRenderingContext2D, aim: { dx: number; dy: number }
   g.moveTo(hipX, hipY);
   g.lineTo(78, ARCH_GROUND - 2);
   g.stroke();
-  // torso
-  g.strokeStyle = '#0f766e';
-  g.lineWidth = 13;
-  g.beginPath();
-  g.moveTo(hipX, hipY);
-  g.lineTo(64, 246);
-  g.stroke();
-  // head
-  circle(g, 66, 228, 11, '#f1c27d');
-  g.fillStyle = '#3f2a1a';
-  g.beginPath();
-  g.arc(64, 224, 11, Math.PI, Math.PI * 2);
-  g.fill();
+
+  artPath(g,'M-9 0 -12 -28 -6 -38 7 -36 12 -24 7 0Z','#1a5349',hipX,hipY);
+  artPath(g,'M-8 -35 10 -11 10 -6 -12 -30Z','#d69d54',hipX,hipY);
+  artMoon(g,66,228,11,'#ffe1ac','#b76940');
+  artPath(g,'M-12 5Q-14 -18 7 -12L17 -4H1L-6 6Z','#114640',66,228);
+  circle(g,72,228,1.4,'#2d1e28');
   // bow (perpendicular to the aim)
   const px = -uy;
   const py = ux;

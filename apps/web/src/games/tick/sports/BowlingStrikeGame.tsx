@@ -1,3 +1,4 @@
+import { path as artPath, wash as artWash, moon as artMoon } from '../../kit/scenery';
 import {
   BOWL_BALL_R,
   BOWL_H,
@@ -54,12 +55,12 @@ function renderLane(oilLine: number): HTMLCanvasElement | null {
   const g = c.getContext('2d');
   if (!g) return null;
   g.scale(s, s);
-  const bg = g.createLinearGradient(0, 0, BOWL_W, 0);
-  bg.addColorStop(0, '#0b0820');
-  bg.addColorStop(0.5, '#160f36');
-  bg.addColorStop(1, '#0b0820');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, BOWL_W, BOWL_H);
+
+  artWash(g,BOWL_W,BOWL_H,'#241038','#100d26','#361329');
+  for(let y=40;y<BOWL_H;y+=85)for(const x of [28,BOWL_W-28]){
+    artPath(g,'M0 -31 6 -6 22 0 5 6 0 31 -5 6 -22 0 -6 -6Z','#cf568855',x,y);
+    artMoon(g,x,y,5,'#fff6c3','#cd518e');
+  }
   // neon side strips
   for (const x of [96, 324]) {
     const ng = g.createLinearGradient(x - 8, 0, x + 8, 0);
@@ -141,9 +142,10 @@ function drawPinUp(g: CanvasRenderingContext2D, x: number, y: number) {
   g.beginPath();
   g.ellipse(x + 2, y + 3, BOWL_PIN_R, BOWL_PIN_R * 0.8, 0, 0, Math.PI * 2);
   g.fill();
-  circle(g, x, y, BOWL_PIN_R, gloss(g, x, y, BOWL_PIN_R, '#ffffff', '#cbd5e1'));
-  circle(g, x, y, BOWL_PIN_R * 0.62, undefined, '#dc2626', 2);
-  circle(g, x, y, BOWL_PIN_R * 0.3, '#f8fafc');
+
+  artMoon(g,x,y,BOWL_PIN_R,'#ffffff','#b4c2df');
+  circle(g,x,y-2,BOWL_PIN_R*.64,'#f04953','#992a37',1);
+  artMoon(g,x,y-4,BOWL_PIN_R*.5,'#ffffff','#cfdae4');
 }
 
 function drawPinDown(g: CanvasRenderingContext2D, x: number, y: number, a: number) {
