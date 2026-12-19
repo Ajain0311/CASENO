@@ -5,6 +5,7 @@ import { RACING_GAMES } from './games/racing/index.js';
 import { SHOOTING_GAMES } from './games/shooting/index.js';
 import { SPORTS_GAMES } from './games/sports/index.js';
 import { STRATEGY_GAMES } from './games/strategy/index.js';
+import { STAR_GAMES } from './games/star/index.js';
 import { buildTickEngine, type TickEngine, type TickGameDefinition } from './tick-core.js';
 import type { TickGameId } from './ids.js';
 
@@ -16,6 +17,7 @@ export const TICK_GAME_DEFINITIONS: TickGameDefinition<any, any>[] = [
   ...RACING_GAMES,
   ...STRATEGY_GAMES,
   ...SPORTS_GAMES,
+  ...STAR_GAMES,
 ];
 
 export const TICK_ENGINES: Record<string, TickEngine> = {};

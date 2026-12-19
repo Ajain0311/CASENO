@@ -10,6 +10,8 @@ import { SHOOTING_GAME_IDS } from './games/shooting/ids.js';
 import { SPORTS_GAME_IDS } from './games/sports/ids.js';
 import { STRATEGY_GAME_IDS } from './games/strategy/ids.js';
 
+import { STAR_GAME_IDS } from './games/star/ids.js';
+
 export const TICK_GAME_IDS = [
   ...SHOOTING_GAME_IDS,
   ...ARCADE_GAME_IDS,
@@ -17,6 +19,7 @@ export const TICK_GAME_IDS = [
   ...RACING_GAME_IDS,
   ...STRATEGY_GAME_IDS,
   ...SPORTS_GAME_IDS,
+  ...STAR_GAME_IDS,
 ] as const;
 
 export type TickGameId = (typeof TICK_GAME_IDS)[number];

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-19 — Star collection expansion
+
+- Added 100 original themed games: the initial three standalone puzzle variants and 97 additional variants across 13 shared skill-game families (reels, wheel timing, fishing, dash, rhythm, hunt, matching, maze routing, gem chains, bingo, number memory, card sums and card combinations).
+- Permanent Star badge for the new collection, distinct from the existing administrator-controlled featured status.
+- Each game has its own registered engine key, seed namespace, immutable target tiers, original artwork and lazy-loaded gameplay view.
+- All new games use the established server-authoritative tick replay engine, strict schemas, automatic insert-only catalog sync and competitive virtual-coin config (10/20/50/100 entry tiers, fixed 2× payout). Existing catalog settings are not overwritten.
+- The settlement rollout roster includes every registered game; HTTP integration catalog count derives from the registry. No live database change is made by this patch.
+- See [STAR_COLLECTION.md](STAR_COLLECTION.md) for requested-theme mapping, mechanics, and deployment checks.
+
 ## [0.14.0] - 2026-12-11 (Fruit Catch + Brick Blitz, automatic catalog sync)
 
 - **Fruit Catch** (arcade, portrait) and **Brick Blitz** (arcade, portrait): original paddle games on the shared deterministic server-replay path (`paddle-common.ts`). Same competitive config, goals and settlement path as the other games; settlement stays a per-game Super Admin switch.

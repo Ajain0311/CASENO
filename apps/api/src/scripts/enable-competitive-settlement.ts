@@ -2,6 +2,8 @@ import '../config/load-env.js';
 import { readFileSync } from 'node:fs';
 import { PrismaClient } from '@prisma/client';
 import { REGISTERED_GAME_SEEDS } from '@caseno/shared/gaming';
+import { initializeDefaultGamesCatalog } from '../modules/gaming/catalog-seed.service.js';
+import { disconnectPrisma } from '../database/prisma.js';
 
 // Explicit --apply, or one rollout on a production main deployment. Preview builds never write.
 async function main() {
@@ -21,6 +23,9 @@ async function main() {
   const sql = readFileSync(new URL('../../src/scripts/enable-competitive-settlement.sql', import.meta.url), 'utf8');
   const db = new PrismaClient();
   try {
+    // New registered games must exist before the roster transaction. Production main only;
+    // this insert-only seed preserves existing settings and creates configuration versions.
+    if (deploy) await initializeDefaultGamesCatalog(null);
     await db.$transaction(async tx => {
       if (deploy) await tx.$queryRaw`SELECT set_config('caseno.deploy_once', 'yes', true)`;
       if (slug) await tx.$queryRaw`SELECT set_config('caseno.game_slug', ${slug}, true)`;
@@ -38,6 +43,7 @@ async function main() {
     }, { timeout: 60000 });
   } finally {
     await db.$disconnect();
+    if (deploy) await disconnectPrisma();
   }
 }
 main().catch(error => {

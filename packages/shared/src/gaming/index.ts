@@ -20,3 +20,5 @@ export * from './tick/games/puzzle/index.js';
 export * from './tick/games/racing/index.js';
 export * from './tick/games/strategy/index.js';
 export * from './tick/games/sports/index.js';
+
+export * from './tick/games/star/index.js';

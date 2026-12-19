@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Heart, Play, Star, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { isStarGameId } from '@caseno/shared/gaming';
 import type { PlayerGameCardDto } from '@caseno/shared';
 import { cn } from '@/lib/utils';
 import { GameArt } from './lobby/GameArt';
@@ -75,7 +76,13 @@ function GameCardImpl({
         )}
 
         <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-1.5">
-          {game.isFeatured && (
+          {isStarGameId(game.engineKey ?? game.slug) && (
+            <span aria-label="Star collection" className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-950 shadow-sm">
+              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
+              Star
+            </span>
+          )}
+          {game.isFeatured && !isStarGameId(game.engineKey ?? game.slug) && (
             <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--status-gold)] backdrop-blur-sm">
               <Star className="h-3 w-3 fill-current" aria-hidden="true" />
               Featured

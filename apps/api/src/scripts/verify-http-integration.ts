@@ -449,12 +449,12 @@ async function main() {
     await runTest('H31', 'Competitive start, retry, reservation and post-start abandonment', async () => {
       const games = await plA1Client.request('GET', '/api/player/games');
       assert.equal(games.status, 200);
-      const game = await prisma.gameCatalogItem.findUniqueOrThrow({ where: { slug: 'merge-tiles' } });
+      const game = await prisma.gameCatalogItem.findUniqueOrThrow({ where: { slug: 'leopard-relic-hunt' } });
       const registered = await prisma.gameCatalogItem.findMany({
         where: { slug: { in: REGISTERED_GAME_SEEDS.map(seed => seed.slug) } },
         select: { slug: true, gameConfig: true },
       });
-      assert.equal(registered.length, 60);
+      assert.equal(registered.length, REGISTERED_GAME_SEEDS.length);
       for (const item of registered) {
         const cfg = item.gameConfig as Record<string, unknown>;
         assert.equal(cfg.gameMode, 'COMPETITIVE', item.slug);

@@ -8,6 +8,8 @@ import { SHOOTING_CLIENT } from '../tick/categories/shooting';
 import { SPORTS_CLIENT } from '../tick/categories/sports';
 import { STRATEGY_CLIENT } from '../tick/categories/strategy';
 
+import { STAR_CLIENT } from '../tick/categories/star';
+
 export type LazyGameComponent = LazyExoticComponent<ComponentType<GameEngineProps>>;
 
 export interface ClientGameInfo {
@@ -42,6 +44,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...tick(RACING_CLIENT),
   ...tick(STRATEGY_CLIENT),
   ...tick(SPORTS_CLIENT),
+  ...tick(STAR_CLIENT),
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {
