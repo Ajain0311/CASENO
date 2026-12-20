@@ -4,8 +4,6 @@ import { gridHit, keys, scene } from './scene';
 
 type Deck=[sky:string,foil:string,mask:string,spokes:number,sound:SfxName];
 const decks:Record<string,Deck>={
- 'emerald-clover-cache':['#082f2c','#98ef7f','M0 -7C-25 -39 -34 -2 -9 0C-35 8 -10 33 0 10C15 34 36 2 9 0C34 -6 18 -34 0 -7Z',4,'good'],
- 'pumpkin-light-match':['#281032','#ff8e38','M-3 -16 -6 -24H3V-16Q27 -22 21 8Q15 24 0 18Q-20 24 -22 2Q-24 -19 -3 -16Z',9,'hit'],
  'piglet-savings-match':['#411333','#ff9db6','M-20 -7 -22 -21 -7 -15Q0 -19 7 -15L22 -21 20 -7Q29 19 0 21Q-28 19 -20 -7Z',7,'merge'],
 };
 const inks=['#ff8fa3','#ffd970','#8fffe2','#a2caff','#cf95ff','#91ff73','#ff9f61','#ffffff'];

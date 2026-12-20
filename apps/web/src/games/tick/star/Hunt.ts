@@ -8,8 +8,6 @@ const snow='M-38 18Q-23 -11 1 7Q23 -15 38 15V29H-38Z';
 const brush='M-38 27V-5L-19 11 -13 -5 0 13 24 -8 20 11 38 -2V27Z';
 const rocks='M-38 27 -34 4 -18 -6 -6 11 12 -7 29 -1 38 27Z';
 const skins:Record<string,Habitat>={
- 'haunted-relic-search':['#1e123b','#754994','#8bffbd','M-21 18V-2Q-19 -37 11 -20Q21 -15 21 0V18L8 10 0 20 -9 10Z',snow,'level'],
- 'wildlife-tracker-challenge':['#1b3022','#70913c','#ffcb83','M-19 13Q0 -17 19 13Q18 23 0 17Q-23 24 -19 13M-18 -4a6 7 0 1 0 0 -1M-5 -14a6 7 0 1 0 0 -1M8 -4a6 7 0 1 0 0 -1',brush,'good'],
 };
 
 export function hunt(id:string){

@@ -4,7 +4,6 @@ import type { SfxName } from '../fx';
 
 type Galaxy=[space:string,star:string,arms:number,planet:number,sound:SfxName];
 const skies:Record<string,Galaxy>={
- 'bright-star-constellations':['#112149','#f9e352',7,3,'great'],
  'starlight-number-memory':['#170e2c','#99ffb6',2,5,'level'],
 };
 export function keno(id:string){

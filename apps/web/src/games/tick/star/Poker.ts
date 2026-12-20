@@ -5,7 +5,6 @@ import { cardHit } from './cardHit';
 
 type Theatre=[curtain:string,light:string,crest:string,lights:number,sound:SfxName];
 const rooms:Record<string,Theatre>={
- 'crown-combination-cards':['#062e4b','#fc8c87','M-22 -12H4V18H-22Z M8 -18H22V12H8Z',5,'level'],
 };
 export function poker(id:string){
   const [curtain,light,crest,lights,sound]=rooms[id]!;

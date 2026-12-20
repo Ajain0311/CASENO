@@ -132,3 +132,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | thunder-crown-trial | [approaching_storm](https://polyhaven.com/a/approaching_storm) |
 | carnival-wild-cards | [music_hall_02](https://polyhaven.com/a/music_hall_02) |
 | savanna-trail-ride | [dikhololo_sunset](https://polyhaven.com/a/dikhololo_sunset) |
+| molten-triple-align | [boiler_room](https://polyhaven.com/a/boiler_room) |
+| lantern-festival-tiles | [pond_bridge_night](https://polyhaven.com/a/pond_bridge_night) |
+| bright-star-constellations | [blaubeuren_night](https://polyhaven.com/a/blaubeuren_night) |
+| haunted-relic-search | [church_museum](https://polyhaven.com/a/church_museum) |
+| jewel-cluster-gallery | [entrance_hall](https://polyhaven.com/a/entrance_hall) |
+| buccaneer-map-quest | [small_harbour_sunset](https://polyhaven.com/a/small_harbour_sunset) |
+| emerald-clover-cache | [meadow](https://polyhaven.com/a/meadow) |
+| wildlife-tracker-challenge | [waterbuck_trail](https://polyhaven.com/a/waterbuck_trail) |
+| pumpkin-light-match | [waterkloof_farm](https://polyhaven.com/a/waterkloof_farm) |
+| crown-combination-cards | [ballroom](https://polyhaven.com/a/ballroom) |
