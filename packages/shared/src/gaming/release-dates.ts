@@ -85,6 +85,17 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'quantum-symbol-circuit': '2026-12-20',
   'twin-crystal-alignment': '2026-12-20',
   'midnight-triple-align': '2026-12-20',
+  // Tier 9 (1 reels + 9 rhythm)
+  'golden-celestial-seal': '2026-12-20',
+  'global-football-cup': '2026-12-20',
+  'solar-firebird-realm': '2026-12-20',
+  'tiger-guardian-trial': '2026-12-20',
+  'bone-beat-festival': '2026-12-20',
+  'festival-beat-party': '2026-12-20',
+  'coral-circuit-trials': '2026-12-20',
+  'balance-dragon-rhythm': '2026-12-20',
+  'thunder-crown-trial': '2026-12-20',
+  'skeleton-rock-rhythm': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

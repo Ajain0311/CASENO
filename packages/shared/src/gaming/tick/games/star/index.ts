@@ -79,6 +79,16 @@ import { MOLTEN_TRIPLE_ALIGN } from './molten-triple-align.js';
 import { QUANTUM_SYMBOL_CIRCUIT } from './quantum-symbol-circuit.js';
 import { TWIN_CRYSTAL_ALIGNMENT } from './twin-crystal-alignment.js';
 import { MIDNIGHT_TRIPLE_ALIGN } from './midnight-triple-align.js';
+import { GOLDEN_CELESTIAL_SEAL } from './golden-celestial-seal.js';
+import { GLOBAL_FOOTBALL_CUP } from './global-football-cup.js';
+import { SOLAR_FIREBIRD_REALM } from './solar-firebird-realm.js';
+import { TIGER_GUARDIAN_TRIAL } from './tiger-guardian-trial.js';
+import { BONE_BEAT_FESTIVAL } from './bone-beat-festival.js';
+import { FESTIVAL_BEAT_PARTY } from './festival-beat-party.js';
+import { CORAL_CIRCUIT_TRIALS } from './coral-circuit-trials.js';
+import { BALANCE_DRAGON_RHYTHM } from './balance-dragon-rhythm.js';
+import { THUNDER_CROWN_TRIAL } from './thunder-crown-trial.js';
+import { SKELETON_ROCK_RHYTHM } from './skeleton-rock-rhythm.js';
 
 export * from './expansion.js';
 export * from './leopard-relic-hunt.js';
@@ -161,6 +171,16 @@ export * from './molten-triple-align.js';
 export * from './quantum-symbol-circuit.js';
 export * from './twin-crystal-alignment.js';
 export * from './midnight-triple-align.js';
+export * from './golden-celestial-seal.js';
+export * from './global-football-cup.js';
+export * from './solar-firebird-realm.js';
+export * from './tiger-guardian-trial.js';
+export * from './bone-beat-festival.js';
+export * from './festival-beat-party.js';
+export * from './coral-circuit-trials.js';
+export * from './balance-dragon-rhythm.js';
+export * from './thunder-crown-trial.js';
+export * from './skeleton-rock-rhythm.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
@@ -241,6 +261,16 @@ const DEDICATED_EXPANSION_GAMES = [
   QUANTUM_SYMBOL_CIRCUIT,
   TWIN_CRYSTAL_ALIGNMENT,
   MIDNIGHT_TRIPLE_ALIGN,
+  GOLDEN_CELESTIAL_SEAL,
+  GLOBAL_FOOTBALL_CUP,
+  SOLAR_FIREBIRD_REALM,
+  TIGER_GUARDIAN_TRIAL,
+  BONE_BEAT_FESTIVAL,
+  FESTIVAL_BEAT_PARTY,
+  CORAL_CIRCUIT_TRIALS,
+  BALANCE_DRAGON_RHYTHM,
+  THUNDER_CROWN_TRIAL,
+  SKELETON_ROCK_RHYTHM,
 ];
 
 const DEDICATED_STAR_IDS = new Set<string>(DEDICATED_EXPANSION_GAMES.map((g) => g.meta.id));

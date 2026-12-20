@@ -1,33 +1,10 @@
 # Tiger Guardian Trial
 
-## Core loop and controls
-
-**Bai the shrine guardian** in a bamboo gatehouse at dusk.
-
-Tap the indicated guard stance as a practice staff reaches the painted line.
-
-## Round progression and obstacles
-
-1. **Opening** — Block a low sweep.
-2. **Pressure** — Counter a delayed high strike.
-3. **Payoff** — Return a three-part salute.
-
-**Power-ups and assists** — A perfect block reveals the next stance early.
-
-## Camera and materials
-
-Front-facing sparring view with paper screens and moving silhouettes. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Wood impacts and measured breathing. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A convincing feint punishes automatic tapping. The delayed strike makes the next successful block feel like a read.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Patapon). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing rhythm slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Sprint down an ancient bamboo mountain gauntlet smashing Jade Ward Gates with Tiger Dash and leaping Bamboo Trap Stakes.
+- **60s Arc:** Gauntlet speed escalates continuously across 60 seconds; Golden Jade Amulets activate invulnerable Guardian Rage through all gates.
+- **3 Unique Mechanics:**
+  1. Smooth 3D forest path carving sweeping hovering Guardian Talismans across lanes.
+  2. Tiger Pounce Dash (`Space`/hold) breaks Jade Sanctuary Gates for x6 chains.
+  3. Claw Vault (`W`/`Up`/LEAP) leaps crimson Trap Stakes & Spike Trenches cleanly.
+- **Combo & Elimination:** Unbroken Talismans & smashed gates climb `streak` (`x1..x6`). 3 Jade Spirits; impact consumes one (`0` ends round).
+- **Art & Audio:** Misty emerald bamboo alley, Poly Haven spooky bamboo backdrop, jade & gold tiger sled rig, synthesized woodblock & shatter SFX.

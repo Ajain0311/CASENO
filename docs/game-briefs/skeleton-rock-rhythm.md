@@ -1,33 +1,10 @@
 # Skeleton Rock Rhythm
 
-## Core loop and controls
-
-**Rattle the touring drummer** in an underground rock venue.
-
-Tap the called drum when the descending pick meets the rim.
-
-## Round progression and obstacles
-
-1. **Opening** — Play the kick pattern.
-2. **Pressure** — Catch a delayed snare.
-3. **Payoff** — Close on a crash accent.
-
-**Power-ups and assists** — A soundcheck loop previews the next short phrase.
-
-## Camera and materials
-
-First-person drum rack with moving spot beams. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Kick, distorted guitar and cymbal decay. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The snare deliberately trails the kick. Learning to wait makes the crash land exactly when the guitar cuts out.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Rock_Band_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing rhythm slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Fire golden Guitar Pick Orbs off hanging skull cymbals and neon rock amps for multi-ricochet encore waves.
+- **60s Arc:** 14 precision launches across 60 seconds; clearing an entire stage array restores +4 Picks and awards +650 Encore Bonus.
+- **3 Unique Mechanics:**
+  1. Top-stage turret aiming (`Pointer`/`Click`) onto staggered cymbal & amp peg clusters.
+  2. Normal-vector elastic bounces carry momentum sideways through Gold Guitar Pegs.
+  3. Wave Encore clears grant +650 bonus and +4 Pick Orbs immediately.
+- **Combo & Elimination:** Single-shot multi-peg chains stack `streak` (`x1..x6`). Zero Picks remaining ends the gig.
+- **Art & Audio:** Violet backstage concert lighting, Poly Haven music hall backdrop, blazing gold orb trail, synthesized guitar chord & cymbal crash SFX.

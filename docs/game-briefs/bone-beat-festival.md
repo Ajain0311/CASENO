@@ -1,33 +1,10 @@
 # Bone Beat Festival
 
-## Core loop and controls
-
-**Clack the marimba maker** in a lantern-lit courtyard concert.
-
-Strike the called bar when its mallet shadow touches the inlay.
-
-## Round progression and obstacles
-
-1. **Opening** — Answer a single knock.
-2. **Pressure** — Alternate left and right.
-3. **Payoff** — Play a syncopated closing fill.
-
-**Power-ups and assists** — A tuned resonator sustains a missed cue as an echo.
-
-## Camera and materials
-
-Overhead view of hand-carved resonators and bouncing mallets. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Dry bone clacks with pitched marimba overtones. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The final bar changes the accent without changing the tempo. A short run teaches the ear to separate the two.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Taiko_no_Tatsujin). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing rhythm slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Grapple across moonlit Marigold Ribbons in a Dia-de-los-Muertos plaza collecting Sugar Skulls above Bone Spike floors.
+- **60s Arc:** Oscillating Calavera drones widen sweep amplitude across 60 seconds, rewarding crisp upward arc timing above floor spikes.
+- **3 Unique Mechanics:**
+  1. Pendulum ribbon inertia turning downward swing velocity into soaring high arcs.
+  2. Rhythm grapple (`Tap`/`Space`) hooks forward Candle Chandeliers automatically mid-air.
+  3. Gold Sugar Skulls & Marigold Bouquets stack high multiplier streaks effortlessly.
+- **Combo & Elimination:** Consecutive pickups raise `streak` (`x1..x6`). 3 Marigold Candles; hitting drones or spikes costs one (`0` eliminates).
+- **Art & Audio:** Deep fiesta violet & marigold plaza, Poly Haven dusk arch backdrop, glowing ribbon tether, synthesized marimba & chime SFX.

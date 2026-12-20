@@ -1,33 +1,10 @@
 # Balance Dragon Rhythm
 
-## Core loop and controls
-
-**Lian the ribbon dragon** in a suspended jade bridge above waterfalls.
-
-Tap the indicated balance point when the pendulum crosses the centre band.
-
-## Round progression and obstacles
-
-1. **Opening** — Catch the first sway.
-2. **Pressure** — Reverse on a delayed beat.
-3. **Payoff** — Settle the tail on the centre stone.
-
-**Power-ups and assists** — A fan gust cancels one overswing.
-
-## Camera and materials
-
-Side-stage camera with silk following the dragon’s centre of mass. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Woodblocks and flowing silk. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The tempting instant to correct is often too early. Letting the pendulum reverse first makes the tail settle smoothly.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Rhythm_Paradise). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing rhythm slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Pilot a Yin-Yang Jade Paddle bouncing luminous Dragon Spirit Orbs through cascading temple porcelain tiers.
+- **60s Arc:** Ball velocity scales cleanly per cleared temple wall across 60 seconds; steep side-lane bank shots unlock rapid x6 streaks.
+- **3 Unique Mechanics:**
+  1. Analog pointer / `A`-`D` rail deflecting orbs at angle-sensitive slopes cleanly.
+  2. Gold Imperial Lotus bricks hold +165 base points and drop crisp harmonic sparks.
+  3. Harmony Wide Bar (`Space`) expands paddle span +45% for clutch recoveries.
+- **Combo & Elimination:** Unbroken brick strikes boost `streak` (`x1..x6`). 3 Spirit Orbs; dropping the last ends the run.
+- **Art & Audio:** Jade & ivory temple courtyard, Poly Haven bamboo dragon backdrop, balanced jade bar, synthesized pentatonic chime & crack SFX.

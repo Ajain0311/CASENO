@@ -1202,6 +1202,139 @@ const STAR_TIER8: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER9: Record<string, ClientGameInfo> = {
+  'golden-celestial-seal': {
+    load: () => import('../golden-celestial-seal/index'),
+    orientation: 'any',
+    howTo: [
+      'Carve down the 3D orbital sky-bridge with pointer drag or A/D sweeping Golden Seals.',
+      'Hold Space / Shift (or hold touch) for Dawn Surge smashing Eclipse Gates!',
+      'Tap W / Up or LEAP cleanly over Solar Lasers and Meteor Rifts.',
+    ],
+    art: '/artwork/golden-celestial-seal-banner.png',
+    preview: '/games/golden-celestial-seal/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #78350f, #0f0a04 78%)', tagline: 'Launching Sun Chariot Sky-Bridge…' },
+    isTick: true,
+  },
+  'global-football-cup': {
+    load: () => import('../global-football-cup/index'),
+    orientation: 'any',
+    howTo: [
+      'Sprint touchline rails with A/D (or drag) dodging falling Red Cards!',
+      'Click or tap Trophy Targets to fire volleys (Gold World Cups pay 2x!).',
+      'Press Space / Shift for Hat-Trick Volley clearing cards & targets fast!',
+    ],
+    art: '/artwork/global-football-cup-banner.png',
+    preview: '/games/global-football-cup/preview.webp',
+    loadingTheme: { accent: '#4ade80', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #14532d, #051409 78%)', tagline: 'Floodlighting Global Stadium Pitch…' },
+    isTick: true,
+  },
+  'solar-firebird-realm': {
+    load: () => import('../solar-firebird-realm/index'),
+    orientation: 'any',
+    howTo: [
+      'Sweep your amber Solar Cone over Ash Phantoms for 2x Firebolt damage!',
+      'Kindle Phoenix Braziers to drop Plume Relics unlocking Lv.3 Triple Firebolts.',
+      'Press Space / Shift for Solar Nova blasting every raider within 225px!',
+    ],
+    art: '/artwork/solar-firebird-realm-banner.png',
+    preview: '/games/solar-firebird-realm/preview.webp',
+    loadingTheme: { accent: '#f97316', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #7f1d1d, #140504 78%)', tagline: 'Kindling Phoenix Sky Sanctum…' },
+    isTick: true,
+  },
+  'tiger-guardian-trial': {
+    load: () => import('../tiger-guardian-trial/index'),
+    orientation: 'any',
+    howTo: [
+      'Carve down the 3D bamboo path with pointer drag or A/D collecting Talismans.',
+      'Hold Space / Shift (or hold touch) for Tiger Dash shattering Jade Ward Doors!',
+      'Tap W / Up or LEAP cleanly over Bamboo Trap Stakes and Spike Trenches.',
+    ],
+    art: '/artwork/tiger-guardian-trial-banner.png',
+    preview: '/games/tiger-guardian-trial/preview.webp',
+    loadingTheme: { accent: '#10b981', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #064e3b, #03120b 78%)', tagline: 'Entering Bamboo Guardian Trial…' },
+    isTick: true,
+  },
+  'bone-beat-festival': {
+    load: () => import('../bone-beat-festival/index'),
+    orientation: 'any',
+    howTo: [
+      'Release on the rising forward arc (Tap / Space) to vault smoothly into Sugar Skulls!',
+      'Tap or press Space near forward Candle Rings to latch cleanly above Bone Spikes.',
+      'Arc over oscillating Calavera Drones to keep x6 Gold Skull chains!',
+    ],
+    art: '/artwork/bone-beat-festival-banner.png',
+    preview: '/games/bone-beat-festival/preview.webp',
+    loadingTheme: { accent: '#f472b6', accentSecondary: '#fbbf24', bg: 'radial-gradient(circle at 50% 30%, #581c87, #0c0416 78%)', tagline: 'Tying Marigold Fiesta Ribbons…' },
+    isTick: true,
+  },
+  'festival-beat-party': {
+    load: () => import('../festival-beat-party/index'),
+    orientation: 'any',
+    howTo: [
+      'Slide falling Piñata, Drum, Mask & Star pairs across the 6×12 stage with A/D.',
+      'Rotate pairs with W / Up (or tap center) to pre-stage 4+ matching clusters.',
+      'Press Space / Down (or tap base) to slam & detonate Samba gravity cascades!',
+    ],
+    art: '/artwork/festival-beat-party-banner.png',
+    preview: '/games/festival-beat-party/preview.webp',
+    loadingTheme: { accent: '#fde047', accentSecondary: '#f472b6', bg: 'radial-gradient(circle at 50% 30%, #9d174d, #160410 78%)', tagline: 'Dropping Samba 6×12 Dancefloor…' },
+    isTick: true,
+  },
+  'coral-circuit-trials': {
+    load: () => import('../coral-circuit-trials/index'),
+    orientation: 'any',
+    howTo: [
+      'Surf 360° across reef currents with WASD / pointer drag collecting Neon Pearls.',
+      'Grab Abyssal Conches for a 245px Magnetic Vortex pulling Pearls straight in!',
+      'Press Space / Shift near Venom Spines for Tidal Pulse knockback within 190px!',
+    ],
+    art: '/artwork/coral-circuit-trials-banner.png',
+    preview: '/games/coral-circuit-trials/preview.webp',
+    loadingTheme: { accent: '#22d3ee', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #155e75, #04121a 78%)', tagline: 'Spinning Reef Turbine Arena…' },
+    isTick: true,
+  },
+  'balance-dragon-rhythm': {
+    load: () => import('../balance-dragon-rhythm/index'),
+    orientation: 'any',
+    howTo: [
+      'Slide the Yin-Yang Paddle cleanly with pointer drag or A/D deflecting Spirit Orbs!',
+      'Clip paddle edges to fire steep bank shots through Gold Lotus porcelain tiers.',
+      'Press Space for Harmony Wide Bar expanding paddle span +45%!',
+    ],
+    art: '/artwork/balance-dragon-rhythm-banner.png',
+    preview: '/games/balance-dragon-rhythm/preview.webp',
+    loadingTheme: { accent: '#34d399', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #065f46, #03140e 78%)', tagline: 'Balancing Yin-Yang Dragon Orbs…' },
+    isTick: true,
+  },
+  'thunder-crown-trial': {
+    load: () => import('../thunder-crown-trial/index'),
+    orientation: 'any',
+    howTo: [
+      'Carve down the 3D storm skyway with pointer drag or A/D sweeping Royal Bolts.',
+      'Hold Space / Shift (or hold touch) for Lightning Dash shattering Tempest Pillars!',
+      'Tap W / Up or LEAP cleanly over Arc Wires and Crimson Storm Trenches.',
+    ],
+    art: '/artwork/thunder-crown-trial-banner.png',
+    preview: '/games/thunder-crown-trial/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #1e3a8a, #050918 78%)', tagline: 'Charging Storm Spire Skyway…' },
+    isTick: true,
+  },
+  'skeleton-rock-rhythm': {
+    load: () => import('../skeleton-rock-rhythm/index'),
+    orientation: 'any',
+    howTo: [
+      'Aim downward across hanging Skull Cymbals & Amps with mouse or touch.',
+      'Click or press Space launching Gold Pick Orbs for multi-peg ricochets!',
+      'Clear an entire peg array for +650 Encore Bonus and +4 fresh Picks!',
+    ],
+    art: '/artwork/skeleton-rock-rhythm-banner.png',
+    preview: '/games/skeleton-rock-rhythm/preview.webp',
+    loadingTheme: { accent: '#c084fc', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #4c1d95, #080414 78%)', tagline: 'Tuning Encore Stage Amps…' },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -1226,6 +1359,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...STAR_TIER6,
   ...STAR_TIER7,
   ...STAR_TIER8,
+  ...STAR_TIER9,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {

@@ -1,33 +1,10 @@
 # Golden Celestial Seal
 
-## Core loop and controls
-
-**Amon the solar astronomer** in an eclipse observatory in the high desert.
-
-Lock each disc at its matching solar engraving.
-
-## Round progression and obstacles
-
-1. **Opening** — Read the crescent.
-2. **Pressure** — Track a counter-rotating corona.
-3. **Payoff** — Seal the eclipse at totality.
-
-**Power-ups and assists** — A viewing filter suppresses glare on one disc.
-
-## Camera and materials
-
-Macro view of engraved celestial discs with a moving corona. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Low gong and swelling wind. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The last engraving is visible only against the corona. Tracking its approach before totality rewards attention to the outer rim.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/The_Room_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing reels slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Pilot a radiant Sun Chariot down an orbital sky-bridge smashing Eclipse Gates with Dawn Surge and leaping Meteor Rifts.
+- **60s Arc:** Sky-bridge velocity climbs across 60 seconds; Halo Starlight Orbs grant invulnerable Halo Fever sweeping every lane cleanly.
+- **3 Unique Mechanics:**
+  1. Analog 3D sky-bridge banking collecting orbiting Celestial Seals cleanly.
+  2. Dawn Surge (`Space`/hold) blasts sealed Eclipse Iron Gates for x6 chain multipliers.
+  3. Meteor Vault (`W`/`Up`/LEAP) clears crimson Laser Grids & Orbital Rifts.
+- **Combo & Elimination:** Chained Seals & shattered gates climb `streak` (`x1..x6`). 3 Sun Seals; hazard impact drops one (`0` ends round).
+- **Art & Audio:** Deep twilight gold celestial walkway, Poly Haven rocky ridge backdrop, winged chariot prow rig, synthesized chime & shatter SFX.

@@ -86,6 +86,17 @@ const UPGRADED_TIER1 = new Set<string>([
   'quantum-symbol-circuit',
   'twin-crystal-alignment',
   'midnight-triple-align',
+  // Tier 9 (1 reels + 9 rhythm)
+  'golden-celestial-seal',
+  'global-football-cup',
+  'solar-firebird-realm',
+  'tiger-guardian-trial',
+  'bone-beat-festival',
+  'festival-beat-party',
+  'coral-circuit-trials',
+  'balance-dragon-rhythm',
+  'thunder-crown-trial',
+  'skeleton-rock-rhythm',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');
