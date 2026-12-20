@@ -50,7 +50,7 @@ export class PrairieBisonRunSim extends TickSimBase {
   }
 
   private spawnWave(): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const pattern = Math.floor(this.rng() * 5);
     const rx = BISON_W + 60;
 
@@ -112,7 +112,7 @@ export class PrairieBisonRunSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.rallyMs > 0) this.rallyMs = Math.max(0, this.rallyMs - ms);
 
@@ -227,9 +227,11 @@ export const PRAIRIE_BISON_RUN = defineTickGame<TickConfigBase, PrairieBisonRunS
     width: BISON_W,
     height: BISON_H,
     inputBounds: { aMax: 1, xMax: 0, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [12000, 34000, 42000, 48000],
+    scorePercent: 51,
+    targetScoreByFee: [85472, 90727, 93529, 98517],
     params: {},
   },
   create: (seed, cfg) => new PrairieBisonRunSim(seed, cfg),

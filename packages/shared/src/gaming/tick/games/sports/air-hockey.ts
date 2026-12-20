@@ -325,8 +325,8 @@ export const AIR_HOCKEY = defineTickGame<AirHockeyConfig, AirHockeySim>({
     // after an 8 px change (≤ 13 per second). Session length is capped at 180 s so even a
     // constant drag stays well under the 4000-input / 92 KB payload limits.
     maxInputsPerSecond: 15,
-    session: { def: 150, min: 60, max: 180 },
-    targetScoreByFee: [415, 565, 725, 890],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [586, 732, 895, 1171],
     params: {
       goalsToWin: { kind: 'int', min: 3, max: 11, def: 7, label: 'Goals to win' },
       aiSpeed: { kind: 'int', min: 300, max: 1000, def: 520, label: 'AI mallet top speed (px/s)' },

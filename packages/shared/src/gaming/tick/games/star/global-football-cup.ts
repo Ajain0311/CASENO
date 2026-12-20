@@ -42,7 +42,7 @@ export class GlobalFootballCupSim extends TickSimBase {
   }
 
   private spawnCard(): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.cards.push({
       id: this.nextId++,
       x: 60 + this.rng() * (GFC_W - 120),
@@ -74,7 +74,7 @@ export class GlobalFootballCupSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.fireCdMs > 0) this.fireCdMs = Math.max(0, this.fireCdMs - ms);
     if (this.salvoCdMs > 0) this.salvoCdMs = Math.max(0, this.salvoCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -154,9 +154,11 @@ export const GLOBAL_FOOTBALL_CUP = defineTickGame<TickConfigBase, GlobalFootball
     width: GFC_W,
     height: GFC_H,
     inputBounds: { aMax: 3, xMax: GFC_W, yMax: GFC_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [22000, 30500, 38500, 47500],
+    scorePercent: 92,
+    targetScoreByFee: [52219, 61732, 73247, 98348],
     params: {},
   },
   create: (seed, cfg) => new GlobalFootballCupSim(seed, cfg),

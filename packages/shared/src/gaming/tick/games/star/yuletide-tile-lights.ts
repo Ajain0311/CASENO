@@ -125,7 +125,7 @@ export class YuletideTileLightsSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.frost += (2.4 + diff * 3.0) * dt;
     if (this.frost >= 100) {
       this.frost = 100;
@@ -164,9 +164,10 @@ export const YULETIDE_TILE_LIGHTS = defineTickGame<TickConfigBase, YuletideTileL
     width: YULE_W,
     height: YULE_H,
     inputBounds: { aMax: 35, xMax: 1, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 14,
-    targetScoreByFee: [7200, 8400, 10000, 11600],
+    targetScoreByFee: [49937, 55852, 56787, 59686],
     params: {},
   },
   create: (seed, cfg) => new YuletideTileLightsSim(seed, cfg),

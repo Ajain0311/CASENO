@@ -113,7 +113,7 @@ export class CitadelSiegeRunSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.aegisMs > 0) {
       this.aegisMs = Math.max(0, this.aegisMs - ms);
@@ -262,9 +262,10 @@ export const CITADEL_SIEGE_RUN = defineTickGame<TickConfigBase, CitadelSiegeRunS
     width: CITADEL_W,
     height: CITADEL_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [2300, 3200, 4200, 5600],
+    targetScoreByFee: [48427, 52210, 53053, 60153],
     params: {},
   },
   create: (seed, cfg) => new CitadelSiegeRunSim(seed, cfg),

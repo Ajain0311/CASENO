@@ -41,7 +41,7 @@ export class WyrmSentinelTrialSim extends TickSimBase {
   }
 
   private spawnFoe(force?: 'imp' | 'wyvern'): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const ang = this.rng() * Math.PI * 2;
     const x = ALTAR_X + Math.cos(ang) * 510;
     const y = ALTAR_Y + Math.sin(ang) * 510;
@@ -78,7 +78,7 @@ export class WyrmSentinelTrialSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.roarCdMs > 0) this.roarCdMs = Math.max(0, this.roarCdMs - ms);
     if (this.roarFxMs > 0) this.roarFxMs = Math.max(0, this.roarFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -205,9 +205,10 @@ export const WYRM_SENTINEL_TRIAL = defineTickGame<TickConfigBase, WyrmSentinelTr
     width: WYRM_W,
     height: WYRM_H,
     inputBounds: { aMax: 3, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [3200, 11500, 17500, 23200],
+    targetScoreByFee: [82035, 85620, 88167, 90025],
     params: {},
   },
   create: (seed, cfg) => new WyrmSentinelTrialSim(seed, cfg),

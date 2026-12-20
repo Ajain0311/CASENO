@@ -391,8 +391,8 @@ export const HIGHWAY_RACER = defineTickGame<HighwayRacerConfig, HighwayRacerSim>
     width: 400,
     height: 640,
     inputBounds: { aMax: 4, xMax: 3, yMax: 0 },
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [3800, 5000, 6800, 8800],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [34416, 35897, 37146, 40318],
     params: {
       startSpeed: { kind: 'int', min: 240, max: 420, def: 320, label: 'Start speed (px/s)' },
       maxSpeed: { kind: 'int', min: 480, max: 900, def: 700, label: 'Top speed (px/s)' },

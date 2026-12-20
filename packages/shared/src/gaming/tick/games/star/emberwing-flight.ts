@@ -73,7 +73,7 @@ export class EmberwingFlightSim extends TickSimBase {
 
   private spawnSlice(z: number): void {
     const id = this.nextId;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const rx = this.randRange(-6.2, 6.2);
     const ry = this.randRange(3.2, 10.4);
     this.entities.push({ id: this.nextId++, kind: 'ring', x: rx, y: ry, z, radius: 2.35, hp: 1, hit: false });
@@ -150,7 +150,7 @@ export class EmberwingFlightSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.barrelRollMs > 0) this.barrelRollMs = Math.max(0, this.barrelRollMs - ms);
     if (this.rollCooldownMs > 0) this.rollCooldownMs = Math.max(0, this.rollCooldownMs - ms);
     if (this.fireCooldownMs > 0) this.fireCooldownMs = Math.max(0, this.fireCooldownMs - ms);
@@ -308,9 +308,11 @@ export const EMBERWING_FLIGHT = defineTickGame<TickConfigBase, EmberwingFlightSi
     width: WING_W,
     height: WING_H,
     inputBounds: { aMax: 2, xMax: 200, yMax: 200 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [32000, 36500, 38800, 39900],
+    scorePercent: 85,
+    targetScoreByFee: [92356, 95578, 96488, 98098],
     params: {},
   },
   create: (seed, cfg) => new EmberwingFlightSim(seed, cfg),

@@ -38,6 +38,7 @@ export class SkyHopperSim extends TickSimBase {
   y = 280;
   vy = 0;
   started = false;
+  private hoverMs = 0;
   dead = false;
   dist = 0;
   speed: number;
@@ -89,7 +90,10 @@ export class SkyHopperSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    if (!this.started && this.elapsedMs >= HOVER_MAX_MS) this.started = true;
+    if (!this.started) {
+      this.hoverMs += ms;
+      if (this.hoverMs >= HOVER_MAX_MS) this.started = true;
+    }
     if (this.started) {
       this.vy = Math.min(620, this.vy + this.cfg.gravity * dt);
       this.y += this.vy * dt;
@@ -195,8 +199,8 @@ export const SKY_HOPPER = defineTickGame<SkyHopperConfig, SkyHopperSim>({
     width: SKY_HOPPER_W,
     height: SKY_HOPPER_H,
     inputBounds: { aMax: 0, xMax: 0, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
-    targetScoreByFee: [450, 600, 770, 950],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [3140, 3220, 3316, 3465],
     params: {
       gravity: { kind: 'int', min: 900, max: 2200, def: 1500, label: 'Gravity (px/s²)' },
       flapVelocity: { kind: 'int', min: 300, max: 600, def: 440, label: 'Flap strength (px/s)' },

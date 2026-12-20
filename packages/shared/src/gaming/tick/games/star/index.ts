@@ -1,3 +1,14 @@
+import { CapitalDebateDuelGame } from './capital-debate-duel.js';
+import { CapitolStrategyCardsGame } from './capitol-strategy-cards.js';
+import { CarnivalWildCardsGame } from './carnival-wild-cards.js';
+import { CrownCombinationCardsGame } from './crown-combination-cards.js';
+import { JazzCrownCardsGame } from './jazz-crown-cards.js';
+import { LuckyHogSavingsGame } from './lucky-hog-savings.js';
+import { NeonNightBeatGame } from './neon-night-beat.js';
+import { ProsperityPuzzleVaultGame } from './prosperity-puzzle-vault.js';
+import { TropicalParadeRhythmGame } from './tropical-parade-rhythm.js';
+import { TwentyOneStudioGame } from './twenty-one-studio.js';
+export type { Encounter } from './encounter.js';
 import { STAR_EXPANSION_GAMES } from './expansion.js';
 import { LEOPARD_RELIC_HUNT } from './leopard-relic-hunt.js';
 import { MOONWOLF_TRAIL } from './moonwolf-trail.js';
@@ -184,6 +195,17 @@ export * from './skeleton-rock-rhythm.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
+  CapitalDebateDuelGame,
+  CapitolStrategyCardsGame,
+  CarnivalWildCardsGame,
+  CrownCombinationCardsGame,
+  JazzCrownCardsGame,
+  LuckyHogSavingsGame,
+  NeonNightBeatGame,
+  ProsperityPuzzleVaultGame,
+  TropicalParadeRhythmGame,
+  TwentyOneStudioGame,
+
   EMBER_IMP_RUSH,
   CRIMSON_BULL_CHARGE,
   JADE_TOAD_JUMP,

@@ -42,7 +42,7 @@ export class WinterGiftWorkshopSim extends TickSimBase {
   }
 
   private spawnBomb(): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.bombs.push({
       id: this.nextId++,
       x: 60 + this.rng() * (WGW_W - 120),
@@ -74,7 +74,7 @@ export class WinterGiftWorkshopSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.fireCdMs > 0) this.fireCdMs = Math.max(0, this.fireCdMs - ms);
     if (this.ribbonCdMs > 0) this.ribbonCdMs = Math.max(0, this.ribbonCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -154,9 +154,11 @@ export const WINTER_GIFT_WORKSHOP = defineTickGame<TickConfigBase, WinterGiftWor
     width: WGW_W,
     height: WGW_H,
     inputBounds: { aMax: 3, xMax: WGW_W, yMax: WGW_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [22000, 30500, 38500, 47500],
+    scorePercent: 96,
+    targetScoreByFee: [51072, 63648, 76815, 98746],
     params: {},
   },
   create: (seed, cfg) => new WinterGiftWorkshopSim(seed, cfg),

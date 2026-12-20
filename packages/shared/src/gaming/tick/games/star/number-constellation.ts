@@ -79,7 +79,7 @@ export class NumberConstellationSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.pulsarCdMs > 0) this.pulsarCdMs = Math.max(0, this.pulsarCdMs - ms);
     if (this.pulsarFxMs > 0) this.pulsarFxMs = Math.max(0, this.pulsarFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -165,9 +165,11 @@ export const NUMBER_CONSTELLATION = defineTickGame<TickConfigBase, NumberConstel
     width: CONSTELL_W,
     height: CONSTELL_H,
     inputBounds: { aMax: 2, xMax: CONSTELL_W, yMax: CONSTELL_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [23000, 38500, 43800, 46500],
+    scorePercent: 71,
+    targetScoreByFee: [81213, 90099, 92429, 98733],
     params: {},
   },
   create: (seed, cfg) => new NumberConstellationSim(seed, cfg),

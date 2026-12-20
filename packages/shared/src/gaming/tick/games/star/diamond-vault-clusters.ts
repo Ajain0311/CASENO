@@ -92,7 +92,7 @@ export class DiamondVaultClustersSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.overdriveMs > 0) {
       this.overdriveMs = Math.max(0, this.overdriveMs - ms);
@@ -195,9 +195,10 @@ export const DIAMOND_VAULT_CLUSTERS = defineTickGame<TickConfigBase, DiamondVaul
     width: DVC3D_W,
     height: DVC3D_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [5200, 8200, 12400, 16800],
+    targetScoreByFee: [85870, 87536, 91806, 96038],
     params: {},
   },
   create: (seed, cfg) => new DiamondVaultClustersSim(seed, cfg),

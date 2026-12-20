@@ -130,7 +130,7 @@ export class JewelClusterGallerySim extends TickSimBase {
   }
 
   protected override update(ms: number): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.dropCdMs -= ms;
     if (this.dropCdMs <= 0) {
       this.dropCdMs = Math.max(240, 560 - diff * 280);
@@ -175,9 +175,10 @@ export const JEWEL_CLUSTER_GALLERY = defineTickGame<TickConfigBase, JewelCluster
     width: JCG_W,
     height: JCG_H,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 16,
-    targetScoreByFee: [1800, 2800, 4200, 5600],
+    targetScoreByFee: [10136, 12385, 13493, 15020],
     params: {},
   },
   create: (seed, cfg) => new JewelClusterGallerySim(seed, cfg),

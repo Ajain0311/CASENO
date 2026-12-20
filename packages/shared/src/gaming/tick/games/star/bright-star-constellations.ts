@@ -85,7 +85,7 @@ export class BrightStarConstellationsSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.ionCdMs > 0) this.ionCdMs = Math.max(0, this.ionCdMs - ms);
     if (this.ionFxMs > 0) this.ionFxMs = Math.max(0, this.ionFxMs - ms);
     if (this.overdriveMs > 0) this.overdriveMs = Math.max(0, this.overdriveMs - ms);
@@ -163,9 +163,11 @@ export const BRIGHT_STAR_CONSTELLATIONS = defineTickGame<TickConfigBase, BrightS
     width: BRIGHT_W,
     height: BRIGHT_H,
     inputBounds: { aMax: 1, xMax: 200, yMax: 200 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [43500, 45800, 47000, 49500],
+    scorePercent: 65,
+    targetScoreByFee: [91134, 93711, 95880, 98157],
     params: {},
   },
   create: (seed, cfg) => new BrightStarConstellationsSim(seed, cfg),

@@ -361,8 +361,8 @@ export const FOUR_IN_A_ROW = defineTickGame<FourInARowConfig, FourInARowSim>({
     width: 480,
     height: 640,
     inputBounds: { aMax: 0, xMax: FOUR_ROW_COLS - 1, yMax: 0 },
-    session: { def: 300, min: 120, max: 600 },
-    targetScoreByFee: [1000, 1800, 3000, 3900],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [690, 1362, 1566, 2539],
     params: {
       aiDepth: { kind: 'int', min: 1, max: 6, def: 4, label: 'House opponent search depth (plies)' },
       aiNodeCap: { kind: 'int', min: 200, max: 6000, def: 2500, label: 'House opponent node budget per move' },

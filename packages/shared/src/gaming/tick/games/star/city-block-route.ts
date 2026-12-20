@@ -73,7 +73,7 @@ export class CityBlockRouteSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.fireCdMs > 0) this.fireCdMs = Math.max(0, this.fireCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
 
@@ -140,9 +140,11 @@ export const CITY_BLOCK_ROUTE = defineTickGame<TickConfigBase, CityBlockRouteSim
     width: CITY_W,
     height: CITY_H,
     inputBounds: { aMax: 2, xMax: CITY_W, yMax: CITY_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [14500, 18500, 23500, 28200],
+    scorePercent: 77,
+    targetScoreByFee: [94456, 97297, 97512, 98903],
     params: {},
   },
   create: (seed, cfg) => new CityBlockRouteSim(seed, cfg),

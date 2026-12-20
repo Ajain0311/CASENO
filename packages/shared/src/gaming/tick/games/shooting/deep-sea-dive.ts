@@ -183,8 +183,8 @@ export const DEEP_SEA_DIVE = defineTickGame<DeepSeaDiveConfig, DeepSeaDiveSim>({
     height: DEEP_SEA_DIVE_H,
     inputBounds: { aMax: 1, xMax: DEEP_SEA_DIVE_W, yMax: DEEP_SEA_DIVE_H },
     maxInputsPerSecond: DEEP_SEA_DIVE_INPUT_CAP,
-    session: { def: 100, min: 60, max: 200 },
-    targetScoreByFee: [1550, 1750, 1920, 2060],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2770, 3200, 3296, 3570],
     params: {
       airSeconds: { kind: 'int', min: 14, max: 35, def: 20, label: 'Air supply at surface pressure (seconds)' },
       swimSpeed: { kind: 'int', min: 95, max: 200, def: 144, label: 'Submersible speed (px/s)' },

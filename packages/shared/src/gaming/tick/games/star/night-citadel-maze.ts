@@ -40,7 +40,7 @@ export class NightCitadelMazeSim extends TickSimBase {
   }
 
   private spawnMob(force?: 'wraith' | 'sentinel' | 'brazier'): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (force === 'brazier' || (!force && this.rng() < 0.22)) {
       this.wraiths.push({ id: this.nextId++, kind: 'brazier', x: 90 + this.rng() * (NC_W - 180), y: 80 + this.rng() * (NC_H - 160), hp: 2, maxHp: 2, radius: 20, solidified: false });
       return;
@@ -76,7 +76,7 @@ export class NightCitadelMazeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.wardCdMs > 0) this.wardCdMs = Math.max(0, this.wardCdMs - ms);
     if (this.wardFxMs > 0) this.wardFxMs = Math.max(0, this.wardFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -200,9 +200,11 @@ export const NIGHT_CITADEL_MAZE = defineTickGame<TickConfigBase, NightCitadelMaz
     width: NC_W,
     height: NC_H,
     inputBounds: { aMax: 3, xMax: NC_W, yMax: NC_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [15000, 24500, 30500, 35500],
+    scorePercent: 79,
+    targetScoreByFee: [88875, 90818, 93914, 98110],
     params: {},
   },
   create: (seed, cfg) => new NightCitadelMazeSim(seed, cfg),

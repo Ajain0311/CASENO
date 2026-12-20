@@ -85,7 +85,7 @@ export class LanternFestivalTilesSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.wakeCdMs > 0) this.wakeCdMs = Math.max(0, this.wakeCdMs - ms);
     if (this.wakeFxMs > 0) this.wakeFxMs = Math.max(0, this.wakeFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -172,9 +172,11 @@ export const LANTERN_FESTIVAL_TILES = defineTickGame<TickConfigBase, LanternFest
     width: LANTERN_W,
     height: LANTERN_H,
     inputBounds: { aMax: 2, xMax: LANTERN_W, yMax: LANTERN_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [28500, 30500, 32800, 35800],
+    scorePercent: 86,
+    targetScoreByFee: [87372, 90782, 92928, 98496],
     params: {},
   },
   create: (seed, cfg) => new LanternFestivalTilesSim(seed, cfg),

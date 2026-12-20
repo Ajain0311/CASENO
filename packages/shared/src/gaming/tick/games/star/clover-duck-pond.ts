@@ -82,7 +82,7 @@ export class CloverDuckPondSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.splashCdMs > 0) this.splashCdMs = Math.max(0, this.splashCdMs - ms);
     if (this.splashFxMs > 0) this.splashFxMs = Math.max(0, this.splashFxMs - ms);
     if (this.rainbowMs > 0) this.rainbowMs = Math.max(0, this.rainbowMs - ms);
@@ -167,9 +167,11 @@ export const CLOVER_DUCK_POND = defineTickGame<TickConfigBase, CloverDuckPondSim
     width: CLOVER_W,
     height: CLOVER_H,
     inputBounds: { aMax: 2, xMax: CLOVER_W, yMax: CLOVER_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [47800, 49400, 50600, 51600],
+    scorePercent: 65,
+    targetScoreByFee: [93944, 95700, 96378, 97679],
     params: {},
   },
   create: (seed, cfg) => new CloverDuckPondSim(seed, cfg),

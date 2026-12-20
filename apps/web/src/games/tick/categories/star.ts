@@ -1,4 +1,4 @@
-import { STAR_EXPANSION, STAR_RULES } from '@caseno/shared/gaming';
+import { STAR_EXPANSION, STAR_GAMES } from '@caseno/shared/gaming';
 import type { TickClientEntry } from '../client-types';
 
 const UPGRADED_TIER1 = new Set<string>([
@@ -116,7 +116,8 @@ const expansion: Record<string, TickClientEntry> = Object.fromEntries(
         return { default: production(entry.id, art, track) };
       },
       orientation: 'portrait',
-      howTo: [...STAR_RULES[entry.kind].howTo],
+      howTo: [STAR_GAMES.find(d=>d.meta.id===entry.id)!.meta.instructions, 'Keep a streak for a bonus. Beat the timer below the board.'],
+      preview: '/games/'+entry.id+'/preview.webp',
       art: '/artwork/' + entry.id + '-banner.png',
     },
   ]),

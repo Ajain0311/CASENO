@@ -70,7 +70,7 @@ export class SerpentTempleTrialSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.dashMs > 0) this.dashMs = Math.max(0, this.dashMs - ms);
     if (this.dashCdMs > 0) this.dashCdMs = Math.max(0, this.dashCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -159,9 +159,11 @@ export const SERPENT_TEMPLE_TRIAL = defineTickGame<TickConfigBase, SerpentTemple
     width: SERPENT_W,
     height: SERPENT_H,
     inputBounds: { aMax: 2, xMax: SERPENT_W, yMax: SERPENT_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [21000, 28000, 33500, 37500],
+    scorePercent: 65,
+    targetScoreByFee: [85329, 86830, 91789, 97760],
     params: {},
   },
   create: (seed, cfg) => new SerpentTempleTrialSim(seed, cfg),

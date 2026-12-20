@@ -363,8 +363,8 @@ export const SHARK_HUNTER = defineTickGame<SharkHunterConfig, SharkHunterSim>({
     width: SH_W,
     height: SH_H,
     inputBounds: { aMax: 0, xMax: SH_W, yMax: SH_H },
-    session: { def: 120, min: 60, max: 180 },
-    targetScoreByFee: [5400, 6500, 7650, 9600],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [8340, 9464, 10059, 11349],
     params: {
       harpoonSpeed: { kind: 'int', min: 300, max: 900, def: 560, label: 'Harpoon speed (px/s)' },
       harpoonRange: { kind: 'int', min: 250, max: 700, def: 470, label: 'Line length (px)' },

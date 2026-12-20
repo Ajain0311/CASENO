@@ -141,8 +141,8 @@ export const STACK_TOWER = defineTickGame<StackTowerConfig, StackTowerSim>({
     width: STACK_TOWER_W,
     height: STACK_TOWER_H,
     inputBounds: { aMax: 0, xMax: 0, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
-    targetScoreByFee: [290, 345, 395, 450],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2495, 2635, 2686, 2770],
     params: {
       startWidth: { kind: 'int', min: 120, max: 260, def: 200, label: 'Starting block width (px)' },
       startSpeed: { kind: 'int', min: 100, max: 300, def: 160, label: 'Starting slide speed (px/s)' },

@@ -90,7 +90,7 @@ export class MarbleLegionRouteSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.aegisMs > 0) {
       this.aegisMs = Math.max(0, this.aegisMs - ms);
@@ -207,9 +207,10 @@ export const MARBLE_LEGION_ROUTE = defineTickGame<TickConfigBase, MarbleLegionRo
     width: MARBLE_W,
     height: MARBLE_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [5000, 8200, 10800, 14800],
+    targetScoreByFee: [80769, 89167, 93797, 96363],
     params: {},
   },
   create: (seed, cfg) => new MarbleLegionRouteSim(seed, cfg),

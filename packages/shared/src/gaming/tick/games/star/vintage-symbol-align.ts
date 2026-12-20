@@ -103,7 +103,7 @@ export class VintageSymbolAlignSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
 
     if (this.attachedId !== null) {
@@ -179,9 +179,10 @@ export const VINTAGE_SYMBOL_ALIGN = defineTickGame<TickConfigBase, VintageSymbol
     width: VSA_W,
     height: VSA_H,
     inputBounds: { aMax: 1, xMax: 0, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 14,
-    targetScoreByFee: [5500, 6500, 8200, 10800],
+    targetScoreByFee: [26226, 28591, 32632, 37808],
     params: {},
   },
   create: (seed, cfg) => new VintageSymbolAlignSim(seed, cfg),

@@ -266,8 +266,8 @@ export const BIKE_RUSH = defineTickGame<BikeRushConfig, BikeRushSim>({
     width: 640,
     height: 360,
     inputBounds: { aMax: 2, xMax: BIKE_RUSH_TARGET_STEPS, yMax: 0 },
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [3000, 3900, 4580, 4800],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [10854, 11214, 11382, 11726],
     params: {
       startSpeed: { kind: 'int', min: 700, max: 1400, def: 1000, label: 'Start speed' },
       maxSpeed: { kind: 'int', min: 1400, max: 2600, def: 2000, label: 'Top speed' },

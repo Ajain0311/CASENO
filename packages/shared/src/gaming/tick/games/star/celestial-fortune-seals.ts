@@ -40,7 +40,7 @@ export class CelestialFortuneSealsSim extends TickSimBase {
   }
 
   private spawnFoe(force?: 'wisp' | 'golem' | 'urn'): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (force === 'urn' || (!force && this.rng() < 0.22)) {
       this.foes.push({ id: this.nextId++, kind: 'urn', x: 90 + this.rng() * (CEL_W - 180), y: 80 + this.rng() * (CEL_H - 160), hp: 2, maxHp: 2, radius: 20, solidified: false });
       return;
@@ -76,7 +76,7 @@ export class CelestialFortuneSealsSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.novaCdMs > 0) this.novaCdMs = Math.max(0, this.novaCdMs - ms);
     if (this.novaFxMs > 0) this.novaFxMs = Math.max(0, this.novaFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -198,9 +198,11 @@ export const CELESTIAL_FORTUNE_SEALS = defineTickGame<TickConfigBase, CelestialF
     width: CEL_W,
     height: CEL_H,
     inputBounds: { aMax: 3, xMax: CEL_W, yMax: CEL_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [14500, 19800, 24500, 29500],
+    scorePercent: 78,
+    targetScoreByFee: [87064, 92563, 95193, 98249],
     params: {},
   },
   create: (seed, cfg) => new CelestialFortuneSealsSim(seed, cfg),

@@ -92,7 +92,7 @@ export class CrownJewelCacheSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.feverMs > 0) {
       this.feverMs = Math.max(0, this.feverMs - ms);
@@ -195,9 +195,10 @@ export const CROWN_JEWEL_CACHE = defineTickGame<TickConfigBase, CrownJewelCacheS
     width: CROWN_W,
     height: CROWN_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [5400, 8600, 12400, 16800],
+    targetScoreByFee: [81047, 87055, 89665, 93922],
     params: {},
   },
   create: (seed, cfg) => new CrownJewelCacheSim(seed, cfg),

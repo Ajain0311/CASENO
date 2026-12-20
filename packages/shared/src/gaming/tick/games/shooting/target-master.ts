@@ -287,8 +287,8 @@ export const TARGET_MASTER = defineTickGame<TargetMasterConfig, TargetMasterSim>
     width: TM_W,
     height: TM_H,
     inputBounds: { aMax: 1, xMax: TM_W, yMax: TM_H },
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [13000, 15000, 16500, 18000],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [25871, 26973, 27793, 28622],
     params: {
       magazine: { kind: 'int', min: 3, max: 12, def: 6, label: 'Magazine size' },
       reloadMs: { kind: 'int', min: 400, max: 3000, def: 1200, label: 'Reload time (ms)' },

@@ -410,8 +410,8 @@ export const ASTEROID_BLAST = defineTickGame<AsteroidBlastConfig, AsteroidBlastS
     width: AB_W,
     height: AB_H,
     inputBounds: { aMax: 3, xMax: AB_W, yMax: AB_H },
-    session: { def: 120, min: 60, max: 180 },
-    targetScoreByFee: [13000, 15200, 17200, 19000],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [24070, 25460, 26828, 28100],
     params: {
       startLives: { kind: 'int', min: 1, max: 5, def: 3, label: 'Ships' },
       turnRate: { kind: 'int', min: 1, max: 6, def: 3, label: 'Turn rate (heading steps per tick)' },

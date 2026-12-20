@@ -456,8 +456,8 @@ export const MINI_GOLF = defineTickGame<MiniGolfConfig, MiniGolfSim>({
     width: GOLF_W,
     height: GOLF_H,
     inputBounds: { aMax: 1, xMax: 600, yMax: 600 },
-    session: { def: 240, min: 90, max: 420 },
-    targetScoreByFee: [630, 700, 840, 990],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2790, 3165, 3300, 3465],
     params: {
       holes: { kind: 'int', min: 3, max: 6, def: 6, label: 'Holes' },
       maxPower: { kind: 'int', min: 400, max: 1100, def: 780, label: 'Full-power putt speed (px/s)' },

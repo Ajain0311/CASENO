@@ -1,3 +1,4 @@
+import { timedRound } from './timed-round.js';
 /**
  * Shared deterministic "tick" game framework.
  *
@@ -84,6 +85,10 @@ export interface TickGameMeta {
   /** Inclusive integer bounds for logged inputs. */
   inputBounds: { aMax: number; xMax: number; yMax: number };
   session: { def: number; min: number; max: number };
+  /** Optional inactivity timeout for simulations with autonomous scoring. */
+  activityWindowMs?: number;
+  /** Convert the internal point units to the catalog's 100,000 target range. */
+  scorePercent?: number;
   targetScoreByFee: FeeQuad;
   params: Record<string, TickParamDef>;
   /**
@@ -410,5 +415,8 @@ export function buildTickEngine<C extends TickConfigBase>(def: TickGameDefinitio
 export type TickEngine = ReturnType<typeof buildTickEngine>;
 
 export function defineTickGame<C extends TickConfigBase, S extends TickSim>(def: TickGameDefinition<C, S>): TickGameDefinition<C, S> {
-  return def;
+  return {
+    ...def,
+    create: (seed, config) => timedRound(def.create, seed, config, def.meta.scorePercent ?? 100, def.meta.activityWindowMs ?? Infinity),
+  };
 }

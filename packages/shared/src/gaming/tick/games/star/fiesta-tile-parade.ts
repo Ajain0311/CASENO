@@ -176,7 +176,7 @@ export class FiestaTileParadeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.pressure += (2.8 + diff * 3.4) * dt;
     if (this.pressure >= 100) {
       this.pressure = 100;
@@ -225,9 +225,11 @@ export const FIESTA_TILE_PARADE = defineTickGame<TickConfigBase, FiestaTileParad
     width: FIESTA_W,
     height: FIESTA_H,
     inputBounds: { aMax: 48, xMax: 4, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 14,
-    targetScoreByFee: [27000, 32000, 35500, 37200],
+    scorePercent: 88,
+    targetScoreByFee: [79439, 87080, 89077, 98551],
     params: {},
   },
   create: (seed, cfg) => new FiestaTileParadeSim(seed, cfg),

@@ -80,7 +80,7 @@ export class WildlifeTrackerChallengeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.netCdMs > 0) this.netCdMs = Math.max(0, this.netCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.boostMs > 0) this.boostMs = Math.max(0, this.boostMs - ms);
@@ -189,9 +189,11 @@ export const WILDLIFE_TRACKER_CHALLENGE = defineTickGame<TickConfigBase, Wildlif
     width: TRACKER_W,
     height: TRACKER_H,
     inputBounds: { aMax: 2, xMax: TRACKER_W, yMax: TRACKER_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [35800, 37500, 39200, 40800],
+    scorePercent: 83,
+    targetScoreByFee: [92014, 95110, 96151, 98106],
     params: {},
   },
   create: (seed, cfg) => new WildlifeTrackerChallengeSim(seed, cfg),

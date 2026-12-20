@@ -311,8 +311,8 @@ export const TRAFFIC_ESCAPE = defineTickGame<TrafficEscapeConfig, TrafficEscapeS
     width: 420,
     height: 620,
     inputBounds: { aMax: TRAFFIC_ESCAPE_ACTIONS.toggleLane, xMax: V.w, yMax: V.h },
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [900, 1270, 1540, 1800],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2857, 2981, 3118, 3282],
     params: {
       startIntervalMs: { kind: 'int', min: 2000, max: 6000, def: 3800, label: 'Gap between cars at start (ms)' },
       minIntervalMs: { kind: 'int', min: 900, max: 3000, def: 1500, label: 'Gap between cars at peak (ms)' },

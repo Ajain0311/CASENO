@@ -294,8 +294,8 @@ export const PENALTY_KICK = defineTickGame<PenaltyKickConfig, PenaltyKickSim>({
     width: PEN_W,
     height: PEN_H,
     inputBounds: { aMax: 3, xMax: PEN_W, yMax: PEN_H },
-    session: { def: 120, min: 60, max: 240 },
-    targetScoreByFee: [720, 860, 1050, 1140],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [4020, 4810, 4876, 5010],
     params: {
       kicksEach: { kind: 'int', min: 3, max: 10, def: 6, label: 'Kicks each (shots and saves)' },
       keeperSpeed: { kind: 'int', min: 250, max: 700, def: 360, label: 'AI keeper dive speed (px/s)' },

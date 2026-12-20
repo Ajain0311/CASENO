@@ -60,6 +60,8 @@ Each upgraded Tier 1–9 game ships its local runtime assets under `apps/web/pub
 
 The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined and 640 KiB for the separate lobby PNG. Audio is synthesized. To reproduce posters, start the web Vite server on localhost port 5173, install playwright-core in a directory on NODE_PATH, and run `node scripts/render-posters.cjs <slug> ...` from the repository root with Chromium installed. Each poster combines a live sandbox frame with its scene art and title.
 
+Tier 10 reuses the credited Star scene cutouts. Sports, shooting and arcade add original AI-generated hero and prop cutouts prepared as WebP sprites. These original cutouts carry no third-party CC0 claim. The linked Poly Haven panoramas are [CC0](https://polyhaven.com/license). These 36 titles use local scenes in `apps/web/public/scenes/<slug>/` and headless canvas captures for the posters and preview animations. Recreate the latter with `node scripts/game-previews.cjs <slug> ...` using Vite, playwright-core, Chromium and ffmpeg. The separate 320×200 preview budget is 160 KiB per title.
+
 | Game | Poly Haven environment |
 |---|---|
 | leopard-relic-hunt | [bellapais_abbey_ruins](https://polyhaven.com/a/bellapais_abbey_ruins) |
@@ -191,3 +193,29 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | mahjong-tiles | [wooden_studio_15](https://polyhaven.com/a/wooden_studio_15) |
 | ludo-race | [dancing_hall](https://polyhaven.com/a/dancing_hall) |
 | chess-duel | [sepulchral_chapel_rotunda](https://polyhaven.com/a/sepulchral_chapel_rotunda) |
+| hoop-shot | [netball_court](https://polyhaven.com/a/netball_court) |
+| darts-pro | [wooden_studio_07](https://polyhaven.com/a/wooden_studio_07) |
+| archery-pro | [alps_field](https://polyhaven.com/a/alps_field) |
+| penalty-kick | [stadium_01](https://polyhaven.com/a/stadium_01) |
+| bowling-strike | [cinema_hall](https://polyhaven.com/a/cinema_hall) |
+| mini-golf | [limpopo_golf_course](https://polyhaven.com/a/limpopo_golf_course) |
+| cricket-hit | [suburban_soccer_park](https://polyhaven.com/a/suburban_soccer_park) |
+| air-hockey | [squash_court](https://polyhaven.com/a/squash_court) |
+| table-tennis | [school_hall](https://polyhaven.com/a/school_hall) |
+| pool-shot | [billiard_hall](https://polyhaven.com/a/billiard_hall) |
+| galaxy-defender | [qwantani_moonrise](https://polyhaven.com/a/qwantani_moonrise) |
+| alien-attack | [minedump_flats](https://polyhaven.com/a/minedump_flats) |
+| bubble-burst | [river_alcove](https://polyhaven.com/a/river_alcove) |
+| asteroid-blast | [rogland_moonlit_night](https://polyhaven.com/a/rogland_moonlit_night) |
+| shark-hunter | [aristea_wreck](https://polyhaven.com/a/aristea_wreck) |
+| target-master | [circus_arena](https://polyhaven.com/a/circus_arena) |
+| submarine-battle | [small_harbour_morning](https://polyhaven.com/a/small_harbour_morning) |
+| deep-sea-dive | [golden_bay](https://polyhaven.com/a/golden_bay) |
+| snake-rush | [chinese_garden](https://polyhaven.com/a/chinese_garden) |
+| sky-hopper | [citrus_orchard_puresky](https://polyhaven.com/a/citrus_orchard_puresky) |
+| stack-tower | [brick_factory_02](https://polyhaven.com/a/brick_factory_02) |
+| ball-bounce | [brown_photostudio_04](https://polyhaven.com/a/brown_photostudio_04) |
+| neon-runner | [industrial_sunset_02](https://polyhaven.com/a/industrial_sunset_02) |
+| coin-collector | [the_lost_city](https://polyhaven.com/a/the_lost_city) |
+| jump-master | [drakensberg_solitary_mountain](https://polyhaven.com/a/drakensberg_solitary_mountain) |
+| endless-road | [autumn_road](https://polyhaven.com/a/autumn_road) |

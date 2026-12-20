@@ -92,7 +92,7 @@ export class QuantumSymbolCircuitSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.hyperMs > 0) {
       this.hyperMs = Math.max(0, this.hyperMs - ms);
@@ -191,9 +191,10 @@ export const QUANTUM_SYMBOL_CIRCUIT = defineTickGame<TickConfigBase, QuantumSymb
     width: QSC_W,
     height: QSC_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [5400, 8600, 12400, 16800],
+    targetScoreByFee: [75741, 79512, 81171, 87357],
     params: {},
   },
   create: (seed, cfg) => new QuantumSymbolCircuitSim(seed, cfg),

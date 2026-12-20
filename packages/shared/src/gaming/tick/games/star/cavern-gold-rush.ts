@@ -42,7 +42,7 @@ export class CavernGoldRushSim extends TickSimBase {
   }
 
   private spawnRock(): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.rocks.push({
       id: this.nextId++,
       x: 60 + this.rng() * (CAVERN_W - 120),
@@ -74,7 +74,7 @@ export class CavernGoldRushSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.fireCdMs > 0) this.fireCdMs = Math.max(0, this.fireCdMs - ms);
     if (this.drillCdMs > 0) this.drillCdMs = Math.max(0, this.drillCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -154,9 +154,11 @@ export const CAVERN_GOLD_RUSH = defineTickGame<TickConfigBase, CavernGoldRushSim
     width: CAVERN_W,
     height: CAVERN_H,
     inputBounds: { aMax: 3, xMax: CAVERN_W, yMax: CAVERN_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [28500, 41500, 49500, 59500],
+    scorePercent: 82,
+    targetScoreByFee: [58499, 70815, 77300, 98138],
     params: {},
   },
   create: (seed, cfg) => new CavernGoldRushSim(seed, cfg),

@@ -280,8 +280,8 @@ export const ARCHERY_PRO = defineTickGame<ArcheryProConfig, ArcheryProSim>({
     width: ARCH_W,
     height: ARCH_H,
     inputBounds: { aMax: 1, xMax: 600, yMax: 600 },
-    session: { def: 150, min: 60, max: 300 },
-    targetScoreByFee: [2530, 2600, 2660, 2790],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [8905, 9094, 9147, 9288],
     params: {
       ends: { kind: 'int', min: 4, max: 12, def: 8, label: 'Ends (3 arrows each)' },
       maxWind: { kind: 'int', min: 0, max: 160, def: 110, label: 'Maximum wind (px/s²)' },

@@ -305,8 +305,8 @@ export const DRIFT_MASTER = defineTickGame<DriftMasterConfig, DriftMasterSim>({
     width: 640,
     height: 360,
     inputBounds: { aMax: 1, xMax: 2, yMax: 0 },
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [3500, 4200, 4750, 5200],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [8743, 9048, 10077, 10563],
     params: {
       topSpeed: { kind: 'int', min: 220, max: 480, def: 340, label: 'Top speed (px/s)' },
       acceleration: { kind: 'int', min: 120, max: 500, def: 260, label: 'Acceleration' },

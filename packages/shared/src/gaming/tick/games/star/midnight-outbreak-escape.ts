@@ -61,7 +61,7 @@ export class MidnightOutbreakEscapeSim extends TickSimBase {
   }
 
   private spawnMob(force?: ZombieMob['kind']): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const side = Math.floor(this.rng() * 4);
     const x = side === 0 ? -24 : side === 1 ? OUTBREAK_W + 24 : 40 + this.rng() * (OUTBREAK_W - 80);
     const y = side === 2 ? -24 : side === 3 ? OUTBREAK_H + 24 : 40 + this.rng() * (OUTBREAK_H - 80);
@@ -112,7 +112,7 @@ export class MidnightOutbreakEscapeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.flashCdMs > 0) this.flashCdMs = Math.max(0, this.flashCdMs - ms);
     if (this.flashFxMs > 0) this.flashFxMs = Math.max(0, this.flashFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -254,9 +254,10 @@ export const MIDNIGHT_OUTBREAK_ESCAPE = defineTickGame<TickConfigBase, MidnightO
     width: OUTBREAK_W,
     height: OUTBREAK_H,
     inputBounds: { aMax: 3, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [26500, 27600, 28400, 29600],
+    targetScoreByFee: [80360, 81380, 82856, 84500],
     params: {},
   },
   create: (seed, cfg) => new MidnightOutbreakEscapeSim(seed, cfg),

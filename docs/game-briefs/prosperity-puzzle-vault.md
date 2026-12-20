@@ -4,30 +4,20 @@
 
 **Saff the mint auditor** in a coin press beneath a clock tower.
 
-Choose exactly the requested number of coins to balance the posted value.
+Choose two masses that multiply to the stamped vault code.
 
-## Round progression and obstacles
+## Three-minute progression
 
-1. **Opening** — Inspect the largest coin.
-2. **Pressure** — Split a denomination across two pans.
-3. **Payoff** — Close the ledger at equilibrium.
+Start with the code. Eliminate non-factors and find the matching stamp. Two distinct stamps are required.
 
-**Power-ups and assists** — A counterweight displays the outstanding difference.
+Speed and consecutive successes increase the award. A miss costs ten points and breaks the streak. The time strip tracks the current challenge. The session clock continues through misses.
 
-## Camera and materials
+## Camera and sound
 
 Overhead weighing pans with die-stamped denominations. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
 
-## Sound
-
-Scale chain and mint press. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A mathematically correct sum may still use too many coins. The two-pan view makes the missing denomination apparent.
+The score cue uses a synthesized phrase for this game. The existing hero and prop remain visible in the portrait composition.
 
 ## Design research
 
 [Gameplay reference](https://en.wikipedia.org/wiki/Blackjack) · [Secondary reference](https://en.wikipedia.org/wiki/Threes). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing cards slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.

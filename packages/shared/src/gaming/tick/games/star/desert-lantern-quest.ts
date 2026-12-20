@@ -40,7 +40,7 @@ export class DesertLanternQuestSim extends TickSimBase {
   }
 
   private spawnFoe(force?: 'djinn' | 'golem' | 'shrine'): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (force === 'shrine' || (!force && this.rng() < 0.22)) {
       this.foes.push({ id: this.nextId++, kind: 'shrine', x: 90 + this.rng() * (DESERT_W - 180), y: 80 + this.rng() * (DESERT_H - 160), hp: 2, maxHp: 2, radius: 20 });
       return;
@@ -74,7 +74,7 @@ export class DesertLanternQuestSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.stormCdMs > 0) this.stormCdMs = Math.max(0, this.stormCdMs - ms);
     if (this.stormFxMs > 0) this.stormFxMs = Math.max(0, this.stormFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -185,9 +185,10 @@ export const DESERT_LANTERN_QUEST = defineTickGame<TickConfigBase, DesertLantern
     width: DESERT_W,
     height: DESERT_H,
     inputBounds: { aMax: 3, xMax: DESERT_W, yMax: DESERT_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [12500, 17500, 21200, 27500],
+    targetScoreByFee: [83450, 88460, 91169, 96850],
     params: {},
   },
   create: (seed, cfg) => new DesertLanternQuestSim(seed, cfg),

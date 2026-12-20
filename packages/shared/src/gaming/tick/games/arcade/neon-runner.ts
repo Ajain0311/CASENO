@@ -306,8 +306,8 @@ export const NEON_RUNNER = defineTickGame<NeonRunnerConfig, NeonRunnerSim>({
     width: NEON_RUNNER_W,
     height: NEON_RUNNER_H,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
-    targetScoreByFee: [1800, 2400, 3100, 3900],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [6721, 6866, 6944, 7070],
     params: {
       startSpeed: { kind: 'int', min: 220, max: 420, def: 300, label: 'Starting speed (units/s)' },
       maxSpeed: { kind: 'int', min: 400, max: 800, def: 620, label: 'Top speed (units/s)' },

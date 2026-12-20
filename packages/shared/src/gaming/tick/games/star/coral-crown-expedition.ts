@@ -84,7 +84,7 @@ export class CoralCrownExpeditionSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.sonarCdMs > 0) this.sonarCdMs = Math.max(0, this.sonarCdMs - ms);
     if (this.sonarFxMs > 0) this.sonarFxMs = Math.max(0, this.sonarFxMs - ms);
     if (this.turboMs > 0) this.turboMs = Math.max(0, this.turboMs - ms);
@@ -165,9 +165,11 @@ export const CORAL_CROWN_EXPEDITION = defineTickGame<TickConfigBase, CoralCrownE
     width: CORAL_W,
     height: CORAL_H,
     inputBounds: { aMax: 1, xMax: 200, yMax: 200 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [31500, 33500, 37800, 41800],
+    scorePercent: 82,
+    targetScoreByFee: [87528, 92860, 95102, 98661],
     params: {},
   },
   create: (seed, cfg) => new CoralCrownExpeditionSim(seed, cfg),

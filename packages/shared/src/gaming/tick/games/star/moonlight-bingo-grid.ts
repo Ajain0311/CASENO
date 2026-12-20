@@ -164,7 +164,7 @@ export class MoonlightBingoGridSim extends TickSimBase {
   }
 
   protected override update(ms: number): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.dropCdMs -= ms;
     if (this.dropCdMs <= 0) {
       this.dropCdMs = Math.max(240, 560 - diff * 280);
@@ -222,9 +222,10 @@ export const MOONLIGHT_BINGO_GRID = defineTickGame<TickConfigBase, MoonlightBing
     width: MB_W,
     height: MB_H,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [1700, 2225, 2750, 3350],
+    targetScoreByFee: [9323, 11469, 12341, 17579],
     params: {},
   },
   create: (seed, cfg) => new MoonlightBingoGridSim(seed, cfg),

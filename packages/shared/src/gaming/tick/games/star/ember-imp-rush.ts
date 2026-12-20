@@ -79,7 +79,7 @@ export class EmberImpRushSim extends TickSimBase {
   }
 
   private spawnWaveEnemy(forceKind?: ImpEnemyKind): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const side = Math.floor(this.rng() * 4);
     let x = 0;
     let y = 0;
@@ -153,7 +153,7 @@ export class EmberImpRushSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.wave = 1 + Math.floor(this.elapsedMs / 15000);
 
     if (this.dashMs > 0) this.dashMs = Math.max(0, this.dashMs - ms);
@@ -364,9 +364,11 @@ export const EMBER_IMP_RUSH = defineTickGame<TickConfigBase, EmberImpRushSim>({
     width: IMP_W,
     height: IMP_H,
     inputBounds: { aMax: 3, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [35500, 37200, 38200, 38800],
+    scorePercent: 87,
+    targetScoreByFee: [94713, 96444, 96580, 97923],
     params: {},
   },
   create: (seed, cfg) => new EmberImpRushSim(seed, cfg),

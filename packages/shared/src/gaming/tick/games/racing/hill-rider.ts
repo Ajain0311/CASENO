@@ -168,8 +168,8 @@ export const HILL_RIDER = defineTickGame<HillRiderConfig, HillRiderSim>({
     width: V.w,
     height: V.h,
     inputBounds: { aMax: 1, xMax: 15, yMax: 0 },
-    session: { def: 65, min: 45, max: 180 },
-    targetScoreByFee: [1655, 1673, 1698, 1708],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [6668, 6743, 6782, 6854],
     params: {
       topSpeed: { kind: 'int', min: 150, max: 300, def: 224, label: 'Top speed' },
       courseLength: { kind: 'int', min: 6500, max: 16000, def: 10100, label: 'Course distance' },

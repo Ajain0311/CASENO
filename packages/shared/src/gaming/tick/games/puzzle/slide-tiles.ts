@@ -127,8 +127,8 @@ export const SLIDE_TILES = defineTickGame<SlideTilesConfig, SlideTilesSim>({
     height: 540,
     inputBounds: { aMax: 0, xMax: 15, yMax: 0 },
     maxInputsPerSecond: SLIDE_TILES_INPUT_CAP,
-    session: { def: 120, min: 60, max: 240 },
-    targetScoreByFee: [1050, 1300, 1650, 1980],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [1864, 1900, 2376, 2380],
     params: {
       shuffleMoves: { kind: 'int', min: 8, max: 24, def: 15, label: 'Initial shuffle moves' },
       boardPoints: { kind: 'int', min: 60, max: 500, def: 200, label: 'Base points per 3×3 solve' },

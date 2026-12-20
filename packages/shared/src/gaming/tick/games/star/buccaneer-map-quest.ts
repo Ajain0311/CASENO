@@ -40,7 +40,7 @@ export class BuccaneerMapQuestSim extends TickSimBase {
   }
 
   private spawnGhost(force?: 'sloop' | 'galleon'): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const side = Math.floor(this.rng() * 4);
     const x = side === 0 ? -24 : side === 1 ? BUC_W + 24 : 40 + this.rng() * (BUC_W - 80);
     const y = side === 2 ? -24 : side === 3 ? BUC_H + 24 : 40 + this.rng() * (BUC_H - 80);
@@ -70,7 +70,7 @@ export class BuccaneerMapQuestSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.ringCdMs > 0) this.ringCdMs = Math.max(0, this.ringCdMs - ms);
     if (this.ringFxMs > 0) this.ringFxMs = Math.max(0, this.ringFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -177,9 +177,10 @@ export const BUCCANEER_MAP_QUEST = defineTickGame<TickConfigBase, BuccaneerMapQu
     width: BUC_W,
     height: BUC_H,
     inputBounds: { aMax: 3, xMax: BUC_W, yMax: BUC_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [12000, 20000, 24200, 26000],
+    targetScoreByFee: [82395, 87410, 90449, 95955],
     params: {},
   },
   create: (seed, cfg) => new BuccaneerMapQuestSim(seed, cfg),

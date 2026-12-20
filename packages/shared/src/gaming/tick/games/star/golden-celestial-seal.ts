@@ -92,7 +92,7 @@ export class GoldenCelestialSealSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.haloMs > 0) {
       this.haloMs = Math.max(0, this.haloMs - ms);
@@ -191,9 +191,10 @@ export const GOLDEN_CELESTIAL_SEAL = defineTickGame<TickConfigBase, GoldenCelest
     width: GCS_W,
     height: GCS_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [3800, 5600, 7400, 10200],
+    targetScoreByFee: [70441, 76123, 82390, 86071],
     params: {},
   },
   create: (seed, cfg) => new GoldenCelestialSealSim(seed, cfg),

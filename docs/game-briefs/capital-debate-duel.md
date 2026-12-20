@@ -4,30 +4,20 @@
 
 **Noor the debate moderator** in a civic radio studio.
 
-Choose a set of speaker cards whose seconds match the remaining airtime.
+Balance two speeches. Pick a longer time then a shorter time for the exact gap.
 
-## Round progression and obstacles
+## Three-minute progression
 
-1. **Opening** — Open with a short statement.
-2. **Pressure** — Reserve time for a reply.
-3. **Payoff** — Close exactly on the broadcast light.
+Read the gap, lock a lead speaker and use the remaining seconds to find a reply. Change the lead if the reply is missing.
 
-**Power-ups and assists** — A cue lamp previews the combined time.
+Speed and consecutive successes increase the award. A miss costs ten points and breaks the streak. The time strip tracks the current challenge. The session clock continues through misses.
 
-## Camera and materials
+## Camera and sound
 
 Desk camera with illuminated microphones and physical cue cards. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
 
-## Sound
-
-Studio clicks and a short broadcast sting. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A short reply slot changes the opening choice. Fitting three voices matters more than using the longest speech.
+The score cue uses a synthesized phrase for this game. The existing hero and prop remain visible in the portrait composition.
 
 ## Design research
 
 [Gameplay reference](https://en.wikipedia.org/wiki/Blackjack) · [Secondary reference](https://en.wikipedia.org/wiki/Reigns_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing cards slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.

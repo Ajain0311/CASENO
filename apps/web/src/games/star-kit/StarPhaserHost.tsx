@@ -282,7 +282,7 @@ export function StarPhaserHost<C extends TickConfigBase, S extends TickSim, A>(
 
     const { aMax, xMax, yMax } = meta.inputBounds;
     const clampInt = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
-    const maxRate = Math.max(1, Math.min(50, meta.maxInputsPerSecond ?? 18));
+    const maxRate = Math.max(1, Math.min(11, meta.maxInputsPerSecond ?? 18));
     const recentInputTimes: number[] = [];
 
     const getCombo = (): StarComboInfo =>
@@ -365,6 +365,11 @@ export function StarPhaserHost<C extends TickConfigBase, S extends TickSim, A>(
       const list = sim.fx.splice(0, sim.fx.length);
       const vol = volume();
       for (const f of list) {
+        if (f.kind === "stage" && phaserSceneRef) {
+          const scene = phaserSceneRef;
+          const text = scene.add.text(scene.scale.width/2, scene.scale.height*.38, "Next stage · score saved", { color: "#b0ffdd", backgroundColor: "#102e36", fontSize: "18px" }).setOrigin(.5).setDepth(999);
+          scene.time.delayedCall(850,()=>text.destroy());
+        }
         if (f.kind === 'hit') hapticEngine.trigger('game.ballImpact');
         else if (f.kind === 'miss' || f.kind === 'bad') hapticEngine.trigger('game.collision');
         else if (f.kind === 'milestone' || f.kind === 'clear') hapticEngine.trigger('game.levelComplete');

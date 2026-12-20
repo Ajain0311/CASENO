@@ -198,8 +198,8 @@ export const WORD_HUNT = defineTickGame<WordHuntConfig, WordHuntSim>({
     width: 480,
     height: 640,
     inputBounds: { aMax: 0, xMax: WORD_HUNT_N * WORD_HUNT_N - 1, yMax: WORD_HUNT_N * WORD_HUNT_N - 1 },
-    session: { def: 180, min: 60, max: 600 },
-    targetScoreByFee: [1550, 1950, 2200, 2400],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [1904, 2012, 2180, 2316],
     params: {
       letterPoints: { kind: 'int', min: 1, max: 100, def: 10, label: 'Points per letter of a found word' },
       longWordBonus: { kind: 'int', min: 0, max: 200, def: 20, label: 'Bonus for words of 6+ letters' },

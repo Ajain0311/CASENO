@@ -53,7 +53,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
               className="h-36 w-full rounded-[var(--radius-lg)] border border-white/10 object-cover shadow-lg"
             />
             <img
-              src="/artwork/cricket-hit-banner.svg"
+              src="/artwork/cricket-hit-banner.png"
               alt="Cricket Hit"
               className="h-36 w-full rounded-[var(--radius-lg)] border border-white/10 object-cover shadow-lg"
             />

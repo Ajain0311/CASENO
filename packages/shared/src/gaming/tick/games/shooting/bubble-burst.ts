@@ -418,8 +418,8 @@ export const BUBBLE_BURST = defineTickGame<BubbleBurstConfig, BubbleBurstSim>({
     width: BB_W,
     height: BB_H,
     inputBounds: { aMax: 1, xMax: BB_W, yMax: BB_H },
-    session: { def: 120, min: 60, max: 180 },
-    targetScoreByFee: [7000, 9000, 11600, 14500],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [13947, 18566, 20948, 25454],
     params: {
       colorCount: { kind: 'int', min: 3, max: 6, def: 5, label: 'Bubble colours' },
       startRows: { kind: 'int', min: 3, max: 9, def: 6, label: 'Starting rows' },

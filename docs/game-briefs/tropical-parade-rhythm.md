@@ -4,30 +4,20 @@
 
 **Kiki the parade marshal** in a palm-lined seafront procession.
 
-Tap the requested section as its footfalls hit the parade stripe.
+Follow the parade cadence. Hit a long beat followed by two quick steps on the stripe.
 
-## Round progression and obstacles
+## Three-minute progression
 
-1. **Opening** — Cue the dancers.
-2. **Pressure** — Answer the brass line.
-3. **Payoff** — Bring the drum corps through the arch.
+Read the leading flower, hit the stripe and anticipate the next two lanes. The cadence repeats with a new opening lane.
 
-**Power-ups and assists** — A banner lift reveals the next section early.
+Speed and consecutive successes increase the award. A miss costs ten points and breaks the streak. The time strip tracks the current challenge. The session clock continues through misses.
 
-## Camera and materials
+## Camera and sound
 
 Front stage view with feathered costumes and drifting confetti. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
 
-## Sound
-
-Shakers and hand drums. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A dancer’s step and a horn accent are slightly separated. Following feet during a drum break sets up the final entrance.
+The score cue uses a synthesized phrase for this game. The existing hero and prop remain visible in the portrait composition.
 
 ## Design research
 
 [Gameplay reference](https://en.wikipedia.org/wiki/Samba_de_Amigo). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing rhythm slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.

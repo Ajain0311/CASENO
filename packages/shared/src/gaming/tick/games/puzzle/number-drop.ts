@@ -133,8 +133,8 @@ export const NUMBER_DROP = defineTickGame<NumberDropConfig, NumberDropSim>({
     height: 576,
     inputBounds: { aMax: 0, xMax: NUMBER_DROP_COLS - 1, yMax: 0 },
     maxInputsPerSecond: NUMBER_DROP_INPUT_CAP,
-    session: { def: 100, min: 45, max: 180 },
-    targetScoreByFee: [3400, 3900, 4300, 5100],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [7716, 8972, 9790, 11184],
     params: {
       mergePoints: { kind: 'int', min: 1, max: 2, def: 1, label: 'Merge-points multiplier' },
     },

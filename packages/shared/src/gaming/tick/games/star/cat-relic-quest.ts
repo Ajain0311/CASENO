@@ -40,7 +40,7 @@ export class CatRelicQuestSim extends TickSimBase {
   }
 
   private spawnFoe(force?: 'scarab' | 'anubis' | 'shrine'): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (force === 'shrine' || (!force && this.rng() < 0.22)) {
       this.foes.push({ id: this.nextId++, kind: 'shrine', x: 90 + this.rng() * (CAT_W - 180), y: 80 + this.rng() * (CAT_H - 160), hp: 2, maxHp: 2, radius: 20, solidified: false });
       return;
@@ -76,7 +76,7 @@ export class CatRelicQuestSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.clawCdMs > 0) this.clawCdMs = Math.max(0, this.clawCdMs - ms);
     if (this.clawFxMs > 0) this.clawFxMs = Math.max(0, this.clawFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -198,9 +198,11 @@ export const CAT_RELIC_QUEST = defineTickGame<TickConfigBase, CatRelicQuestSim>(
     width: CAT_W,
     height: CAT_H,
     inputBounds: { aMax: 3, xMax: CAT_W, yMax: CAT_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [14500, 19800, 24500, 29500],
+    scorePercent: 79,
+    targetScoreByFee: [88448, 91853, 93972, 98450],
     params: {},
   },
   create: (seed, cfg) => new CatRelicQuestSim(seed, cfg),

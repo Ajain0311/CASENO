@@ -95,7 +95,7 @@ export class DuckyPondRescueSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.waveCdMs > 0) this.waveCdMs = Math.max(0, this.waveCdMs - ms);
     if (this.waveFxMs > 0) this.waveFxMs = Math.max(0, this.waveFxMs - ms);
 
@@ -194,9 +194,11 @@ export const DUCKY_POND_RESCUE = defineTickGame<TickConfigBase, DuckyPondRescueS
     width: DUCKY_W,
     height: DUCKY_H,
     inputBounds: { aMax: 2, xMax: DUCKY_W, yMax: DUCKY_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [21500, 24800, 26800, 28600],
+    scorePercent: 99,
+    targetScoreByFee: [91491, 94887, 96366, 98950],
     params: {},
   },
   create: (seed, cfg) => new DuckyPondRescueSim(seed, cfg),

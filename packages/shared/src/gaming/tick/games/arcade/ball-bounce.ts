@@ -304,8 +304,8 @@ export const BALL_BOUNCE = defineTickGame<BallBounceConfig, BallBounceSim>({
     height: BALL_BOUNCE_H,
     inputBounds: { aMax: 1, xMax: BALL_BOUNCE_W, yMax: 0 },
     // max 240 s: drag-steered inputs carry x, so this keeps the worst-case payload under the API budget
-    session: { def: 120, min: 60, max: 240 },
-    targetScoreByFee: [700, 950, 1300, 1800],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [3179, 3222, 3300, 3467],
     params: {
       startSpeed: { kind: 'int', min: 80, max: 240, def: 130, label: 'Starting scroll speed (px/s)' },
       maxSpeed: { kind: 'int', min: 150, max: 400, def: 270, label: 'Top scroll speed (px/s)' },

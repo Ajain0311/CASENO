@@ -300,8 +300,8 @@ export const POOL_SHOT = defineTickGame<PoolShotConfig, PoolShotSim>({
     width: POOL_W,
     height: POOL_H,
     inputBounds: { aMax: 1, xMax: 600, yMax: 600 },
-    session: { def: 180, min: 90, max: 360 },
-    targetScoreByFee: [1575, 1700, 2025, 2400],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [1400, 1625, 1850, 2190],
     params: {
       extraShots: { kind: 'int', min: 0, max: 10, def: 4, label: 'Spare shots per rack (beyond one per ball)' },
       maxPower: { kind: 'int', min: 600, max: 2000, def: 1350, label: 'Full-power cue speed (px/s)' },

@@ -161,7 +161,7 @@ export class DeepTentacleEscapeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.dashMs > 0) this.dashMs = Math.max(0, this.dashMs - ms);
     if (this.dashCooldownMs > 0) this.dashCooldownMs = Math.max(0, this.dashCooldownMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -384,9 +384,11 @@ export const DEEP_TENTACLE_ESCAPE = defineTickGame<TickConfigBase, DeepTentacleE
     width: TENTACLE_W,
     height: TENTACLE_H,
     inputBounds: { aMax: 3, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [45500, 48200, 49800, 51000],
+    scorePercent: 63,
+    targetScoreByFee: [95943, 96869, 97080, 98223],
     params: {},
   },
   create: (seed, cfg) => new DeepTentacleEscapeSim(seed, cfg),

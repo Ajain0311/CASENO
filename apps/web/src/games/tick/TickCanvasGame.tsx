@@ -196,6 +196,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (sim.fx.length === 0) return;
       const list = sim.fx.splice(0, sim.fx.length);
       for (const f of list) {
+        if (f.kind === "stage") api.pop(W/2,H*.38,"Next stage · score saved","#b0ffdd",17);
         if (f.kind === 'hit') hapticEngine.trigger('game.ballImpact');
         else if (f.kind === 'miss' || f.kind === 'bad') hapticEngine.trigger('game.collision');
         else if (f.kind === 'milestone' || f.kind === 'clear') hapticEngine.trigger('game.levelComplete');
@@ -205,10 +206,15 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     };
 
     /** Apply + log inputs exactly as the server replay will: at the current sim time, before the next step. */
+    const recentInputs: number[] = [];
+    const inputLimit = Math.min(meta.maxInputsPerSecond ?? 12, 11);
     const apply = (e: TickEmit) => {
       if (done || pausedRef.current) return;
       for (const t of toList(e)) {
         if (done || sim.over) break;
+        while (recentInputs.length && recentInputs[0]! <= sim.elapsedMs - 1000) recentInputs.shift();
+        if (recentInputs.length >= inputLimit) break;
+        recentInputs.push(sim.elapsedMs);
         const a = clampInt(t[0], aMax);
         const x = t[1] === undefined ? undefined : clampInt(t[1], xMax);
         const y = t[2] === undefined ? undefined : clampInt(t[2], yMax);

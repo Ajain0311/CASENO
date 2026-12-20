@@ -234,8 +234,8 @@ export const DARTS_PRO = defineTickGame<DartsProConfig, DartsProSim>({
     width: DARTS_W,
     height: DARTS_H,
     inputBounds: { aMax: 2, xMax: DARTS_W, yMax: DARTS_H },
-    session: { def: 150, min: 60, max: 300 },
-    targetScoreByFee: [620, 670, 770, 930],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [3451, 3670, 3881, 4196],
     params: {
       rounds: { kind: 'int', min: 4, max: 12, def: 8, label: 'Rounds (3 darts each)' },
       baseSway: { kind: 'int', min: 6, max: 40, def: 18, label: 'Base sway (px)' },

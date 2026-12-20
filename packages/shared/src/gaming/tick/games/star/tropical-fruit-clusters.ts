@@ -77,7 +77,7 @@ export class TropicalFruitClustersSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.pulseCdMs > 0) this.pulseCdMs = Math.max(0, this.pulseCdMs - ms);
     if (this.pulseFxMs > 0) this.pulseFxMs = Math.max(0, this.pulseFxMs - ms);
     if (this.magnetMs > 0) this.magnetMs = Math.max(0, this.magnetMs - ms);
@@ -145,9 +145,11 @@ export const TROPICAL_FRUIT_CLUSTERS = defineTickGame<TickConfigBase, TropicalFr
     width: TROP_W,
     height: TROP_H,
     inputBounds: { aMax: 2, xMax: TROP_W, yMax: TROP_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [24500, 45000, 55000, 65000],
+    scorePercent: 42,
+    targetScoreByFee: [92513, 95399, 96296, 97944],
     params: {},
   },
   create: (seed, cfg) => new TropicalFruitClustersSim(seed, cfg),

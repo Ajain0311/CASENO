@@ -229,8 +229,8 @@ export const BLOCK_FIT = defineTickGame<BlockFitConfig, BlockFitSim>({
     width: 480,
     height: 640,
     inputBounds: { aMax: 2, xMax: BLOCK_FIT_N - 1, yMax: BLOCK_FIT_N - 1 },
-    session: { def: 240, min: 60, max: 600 },
-    targetScoreByFee: [700, 950, 1200, 1450],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [685, 773, 843, 969],
     params: {
       lineBonus: { kind: 'int', min: 1, max: 100, def: 10, label: 'Points per cleared line (scaled by lines at once)' },
       comboGrace: { kind: 'int', min: 1, max: 6, def: 3, label: 'Placements a combo survives without a clear' },

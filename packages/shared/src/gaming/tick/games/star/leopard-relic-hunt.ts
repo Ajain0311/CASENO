@@ -289,7 +289,7 @@ export class LeopardRelicHuntSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.feverMs > 0) this.feverMs = Math.max(0, this.feverMs - ms);
     const floodRate = 2.1 + diff * 2.5;
     this.floodLevel = Math.min(100, this.floodLevel + floodRate * dt);
@@ -336,9 +336,11 @@ export const LEOPARD_RELIC_HUNT = defineTickGame<TickConfigBase, LeopardRelicHun
     width: LEOPARD_W,
     height: LEOPARD_H,
     inputBounds: { aMax: 48, xMax: 3, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 10,
-    targetScoreByFee: [76000, 88000, 97500, 106000],
+    scorePercent: 28,
+    targetScoreByFee: [74488, 82753, 86818, 95616],
     params: {},
   },
   create: (seed, cfg) => new LeopardRelicHuntSim(seed, cfg),

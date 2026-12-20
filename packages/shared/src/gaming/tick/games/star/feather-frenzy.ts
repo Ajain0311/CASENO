@@ -70,7 +70,7 @@ export class FeatherFrenzySim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.swoopMs > 0) this.swoopMs = Math.max(0, this.swoopMs - ms);
     if (this.swoopCdMs > 0) this.swoopCdMs = Math.max(0, this.swoopCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -154,9 +154,11 @@ export const FEATHER_FRENZY = defineTickGame<TickConfigBase, FeatherFrenzySim>({
     width: FEATHER_W,
     height: FEATHER_H,
     inputBounds: { aMax: 1, xMax: 200, yMax: 200 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [85500, 87200, 89800, 94000],
+    scorePercent: 35,
+    targetScoreByFee: [92839, 94832, 96664, 98026],
     params: {},
   },
   create: (seed, cfg) => new FeatherFrenzySim(seed, cfg),

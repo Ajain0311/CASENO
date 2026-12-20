@@ -96,7 +96,7 @@ export class SavannaTrailRideSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
 
     if (this.boosting) {
@@ -207,9 +207,10 @@ export const SAVANNA_TRAIL_RIDE = defineTickGame<TickConfigBase, SavannaTrailRid
     width: SAVANNA_W,
     height: SAVANNA_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [1500, 2400, 3400, 4800],
+    targetScoreByFee: [48519, 52245, 53657, 56291],
     params: {},
   },
   create: (seed, cfg) => new SavannaTrailRideSim(seed, cfg),

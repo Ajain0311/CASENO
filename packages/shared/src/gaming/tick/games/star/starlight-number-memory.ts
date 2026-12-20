@@ -84,7 +84,7 @@ export class StarlightNumberMemorySim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.frenzyMs > 0) this.frenzyMs = Math.max(0, this.frenzyMs - ms);
 
     this.spawnCdMs -= ms;
@@ -128,9 +128,11 @@ export const STARLIGHT_NUMBER_MEMORY = defineTickGame<TickConfigBase, StarlightN
     width: STARLIGHT_W,
     height: STARLIGHT_H,
     inputBounds: { aMax: 1, xMax: STARLIGHT_W, yMax: STARLIGHT_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [6000, 8600, 10400, 13800],
+    scorePercent: 30,
+    targetScoreByFee: [85074, 90408, 93508, 98666],
     params: {},
   },
   create: (seed, cfg) => new StarlightNumberMemorySim(seed, cfg),

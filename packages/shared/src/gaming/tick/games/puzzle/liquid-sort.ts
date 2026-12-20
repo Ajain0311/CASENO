@@ -294,8 +294,8 @@ export const LIQUID_SORT = defineTickGame<LiquidSortConfig, LiquidSortSim>({
     width: 480,
     height: 640,
     inputBounds: { aMax: 2, xMax: LIQUID_SORT_MAX_TUBES - 1, yMax: LIQUID_SORT_MAX_TUBES - 1 },
-    session: { def: 240, min: 60, max: 600 },
-    targetScoreByFee: [1250, 1600, 1900, 2500],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [1126, 1294, 1732, 1871],
     params: {
       startColors: { kind: 'int', min: 2, max: 6, def: 3, label: 'Colours on the first level' },
       maxColors: { kind: 'int', min: 4, max: 10, def: 10, label: 'Most colours on later levels' },

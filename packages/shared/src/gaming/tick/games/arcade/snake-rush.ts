@@ -336,8 +336,8 @@ export const SNAKE_RUSH = defineTickGame<SnakeRushConfig, SnakeRushSim>({
     width: SNAKE_RUSH_COLS * SNAKE_RUSH_CELL,
     height: SNAKE_RUSH_ROWS * SNAKE_RUSH_CELL,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
-    targetScoreByFee: [1000, 1600, 2200, 3200],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2825, 3725, 4415, 5525],
     params: {
       startStepMs: { kind: 'int', min: 100, max: 220, def: 160, label: 'Starting move interval (ms)' },
       minStepMs: { kind: 'int', min: 50, max: 120, def: 70, label: 'Fastest move interval (ms)' },

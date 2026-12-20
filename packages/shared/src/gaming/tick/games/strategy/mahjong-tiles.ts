@@ -300,8 +300,8 @@ export const MAHJONG_TILES = defineTickGame<MahjongTilesConfig, MahjongTilesSim>
     width: 480,
     height: 680,
     inputBounds: { aMax: 3, xMax: T - 1, yMax: T - 1 },
-    session: { def: 300, min: 120, max: 900 },
-    targetScoreByFee: [1500, 1950, 2290, 2600],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [875, 995, 1293, 1583],
     params: {
       hintPenalty: { kind: 'int', min: 0, max: 200, def: 30, label: 'Hint penalty (points)' },
       shufflePenalty: { kind: 'int', min: 0, max: 300, def: 60, label: 'Shuffle penalty (points)' },

@@ -60,7 +60,7 @@ export class CrimsonBullChargeSim extends TickSimBase {
   private spawnFormation(z: number): void {
     const idBase = this.nextObjId;
     const pattern = Math.floor(this.rng() * 5);
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
 
     if (pattern === 0) {
       // Timber barricade wall with a jump ramp beside it
@@ -137,7 +137,7 @@ export class CrimsonBullChargeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.wave = 1 + Math.floor(this.elapsedMs / 15000);
 
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -299,9 +299,10 @@ export const CRIMSON_BULL_CHARGE = defineTickGame<TickConfigBase, CrimsonBullCha
     width: BULL_W,
     height: BULL_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [750, 1250, 1850, 3400],
+    targetScoreByFee: [59039, 64743, 71365, 79650],
     params: {},
   },
   create: (seed, cfg) => new CrimsonBullChargeSim(seed, cfg),

@@ -530,8 +530,8 @@ export const GALAXY_DEFENDER = defineTickGame<GalaxyDefenderConfig, GalaxyDefend
     width: GD_W,
     height: GD_H,
     inputBounds: { aMax: 3, xMax: GD_W, yMax: GD_H },
-    session: { def: 120, min: 60, max: 180 },
-    targetScoreByFee: [8800, 10600, 12300, 14800],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [15070, 16470, 18540, 20067],
     params: {
       fireIntervalMs: { kind: 'int', min: 70, max: 250, def: 110, label: 'Fire interval (ms)' },
       bulletSpeed: { kind: 'int', min: 300, max: 900, def: 560, label: 'Bullet speed (px/s)' },

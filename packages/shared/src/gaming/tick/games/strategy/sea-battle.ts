@@ -312,8 +312,8 @@ export const SEA_BATTLE = defineTickGame<SeaBattleConfig, SeaBattleSim>({
     width: 480,
     height: 720,
     inputBounds: { aMax: 2, xMax: CELLS - 1, yMax: 0 },
-    session: { def: 300, min: 120, max: 900 },
-    targetScoreByFee: [1800, 2800, 3300, 4400],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [905, 1020, 1083, 2375],
     params: {
       aiParity: { kind: 'bool', def: true, label: 'House hunts on a checkerboard pattern' },
       aiThinkMs: { kind: 'int', min: 200, max: 1500, def: 650, label: 'House aiming pause (ms)' },

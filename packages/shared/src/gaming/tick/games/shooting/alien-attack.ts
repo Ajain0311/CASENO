@@ -521,8 +521,8 @@ export const ALIEN_ATTACK = defineTickGame<AlienAttackConfig, AlienAttackSim>({
     width: AA_W,
     height: AA_H,
     inputBounds: { aMax: 2, xMax: AA_W, yMax: 0 },
-    session: { def: 120, min: 60, max: 180 },
-    targetScoreByFee: [2100, 2700, 3250, 4200],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [4729, 5157, 5528, 6124],
     params: {
       startLives: { kind: 'int', min: 1, max: 5, def: 3, label: 'Lives' },
       cannonSpeed: { kind: 'int', min: 150, max: 450, def: 280, label: 'Cannon speed (px/s)' },

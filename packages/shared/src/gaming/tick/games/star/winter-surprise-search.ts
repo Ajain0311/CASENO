@@ -41,7 +41,7 @@ export class WinterSurpriseSearchSim extends TickSimBase {
   }
 
   private spawnItem(forceBelt?: 0 | 1 | 2): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const belt = forceBelt ?? (Math.floor(this.rng() * 3) as 0 | 1 | 2);
     const dir = belt % 2 === 0 ? 1 : -1;
     const x = dir === 1 ? -30 : WINTER_W + 30;
@@ -66,7 +66,7 @@ export class WinterSurpriseSearchSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
 
     // Smooth crane gantry trolley
     if (this.clawState === 'idle') {
@@ -161,9 +161,10 @@ export const WINTER_SURPRISE_SEARCH = defineTickGame<TickConfigBase, WinterSurpr
     width: WINTER_W,
     height: WINTER_H,
     inputBounds: { aMax: 1, xMax: 960, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 14,
-    targetScoreByFee: [900, 1350, 1850, 2900],
+    targetScoreByFee: [14610, 16660, 17818, 19175],
     params: {},
   },
   create: (seed, cfg) => new WinterSurpriseSearchSim(seed, cfg),

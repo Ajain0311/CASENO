@@ -297,8 +297,8 @@ export const KLONDIKE_SOLITAIRE = defineTickGame<KlondikeSolitaireConfig, Klondi
     width: 480,
     height: 720,
     inputBounds: { aMax: 3, xMax: KLONDIKE_PILES * 32 - 1, yMax: KLONDIKE_PILES - 1 },
-    session: { def: 300, min: 120, max: 900 },
-    targetScoreByFee: [1300, 2000, 2700, 3400],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [670, 820, 1664, 2396],
     maxInputsPerSecond: 12,
     params: {
       stockRecycles: { kind: 'int', min: 0, max: 5, def: 2, label: 'Waste recycles per deal' },

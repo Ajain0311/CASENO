@@ -300,8 +300,8 @@ export const HOOP_SHOT = defineTickGame<HoopShotConfig, HoopShotSim>({
     width: HOOP_W,
     height: HOOP_H,
     inputBounds: { aMax: 1, xMax: 1000, yMax: 1000 },
-    session: { def: 90, min: 45, max: 180 },
-    targetScoreByFee: [500, 620, 760, 940],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [950, 1120, 1228, 1420],
     params: {
       ballsPerRack: { kind: 'int', min: 3, max: 8, def: 5, label: 'Balls per rack' },
       maxWind: { kind: 'int', min: 0, max: 140, def: 90, label: 'Maximum wind (px/s²)' },

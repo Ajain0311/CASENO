@@ -79,7 +79,7 @@ export class PolarCompassBoardSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.heatCdMs > 0) this.heatCdMs = Math.max(0, this.heatCdMs - ms);
     if (this.heatFxMs > 0) this.heatFxMs = Math.max(0, this.heatFxMs - ms);
     if (this.magnetMs > 0) this.magnetMs = Math.max(0, this.magnetMs - ms);
@@ -154,9 +154,11 @@ export const POLAR_COMPASS_BOARD = defineTickGame<TickConfigBase, PolarCompassBo
     width: POLAR_W,
     height: POLAR_H,
     inputBounds: { aMax: 2, xMax: POLAR_W, yMax: POLAR_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [56800, 58000, 59800, 61000],
+    scorePercent: 54,
+    targetScoreByFee: [94532, 95445, 96602, 97735],
     params: {},
   },
   create: (seed, cfg) => new PolarCompassBoardSim(seed, cfg),

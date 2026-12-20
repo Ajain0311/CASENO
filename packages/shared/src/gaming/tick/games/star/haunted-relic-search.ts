@@ -52,7 +52,7 @@ export class HauntedRelicSearchSim extends TickSimBase {
   }
 
   private spawnSpirit(force?: SpiritMob['kind']): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (force === 'casket' || (!force && this.rng() < 0.22)) {
       this.spirits.push({
         id: this.nextId++,
@@ -118,7 +118,7 @@ export class HauntedRelicSearchSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.chimeCdMs > 0) this.chimeCdMs = Math.max(0, this.chimeCdMs - ms);
     if (this.chimeFxMs > 0) this.chimeFxMs = Math.max(0, this.chimeFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -267,9 +267,10 @@ export const HAUNTED_RELIC_SEARCH = defineTickGame<TickConfigBase, HauntedRelicS
     width: HAUNTED_W,
     height: HAUNTED_H,
     inputBounds: { aMax: 3, xMax: HAUNTED_W, yMax: HAUNTED_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [10500, 14500, 17500, 20000],
+    targetScoreByFee: [75250, 80545, 84004, 88730],
     params: {},
   },
   create: (seed, cfg) => new HauntedRelicSearchSim(seed, cfg),

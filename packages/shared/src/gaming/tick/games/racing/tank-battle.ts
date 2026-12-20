@@ -225,8 +225,8 @@ export const TANK_BATTLE = defineTickGame<TankBattleConfig, TankBattleSim>({
     height: V.h,
     inputBounds: { aMax: 1, xMax: V.w, yMax: V.h },
     maxInputsPerSecond: 9,
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [1150, 1400, 1750, 2450],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [6215, 6980, 7187, 7640],
     params: {
       driveSpeed: { kind: 'int', min: 120, max: 220, def: 168, label: 'Player drive speed' },
       rivalSpeed: { kind: 'int', min: 55, max: 150, def: 97, label: 'Rival drive speed' },

@@ -259,8 +259,8 @@ export const SUDOKU_SPRINT = defineTickGame<SudokuSprintConfig, SudokuSprintSim>
     width: 480,
     height: 640,
     inputBounds: { aMax: 9, xMax: 80, yMax: 0 },
-    session: { def: 300, min: 120, max: 900 },
-    targetScoreByFee: [1700, 2100, 2450, 2750],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [1005, 1460, 1496, 1590],
     params: {
       startClues: { kind: 'int', min: 30, max: 50, def: 42, label: 'Clues on the first board' },
       minClues: { kind: 'int', min: 24, max: 40, def: 30, label: 'Fewest clues on later boards' },

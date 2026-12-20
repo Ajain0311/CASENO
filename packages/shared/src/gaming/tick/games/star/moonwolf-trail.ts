@@ -186,7 +186,7 @@ export class MoonwolfTrailSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.rushMs > 0) this.rushMs = Math.max(0, this.rushMs - ms);
     if (this.rushCooldownMs > 0) this.rushCooldownMs = Math.max(0, this.rushCooldownMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -319,9 +319,10 @@ export const MOONWOLF_TRAIL = defineTickGame<TickConfigBase, MoonwolfTrailSim>({
     width: WOLF_W,
     height: WOLF_H,
     inputBounds: { aMax: 2, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [350, 620, 1050, 1950],
+    targetScoreByFee: [3063, 3496, 4279, 6753],
     params: {},
   },
   create: (seed, cfg) => new MoonwolfTrailSim(seed, cfg),

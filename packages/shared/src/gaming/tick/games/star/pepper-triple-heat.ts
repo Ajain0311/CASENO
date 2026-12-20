@@ -77,7 +77,7 @@ export class PepperTripleHeatSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.blastCdMs > 0) this.blastCdMs = Math.max(0, this.blastCdMs - ms);
     if (this.blastFxMs > 0) this.blastFxMs = Math.max(0, this.blastFxMs - ms);
     if (this.magnetMs > 0) this.magnetMs = Math.max(0, this.magnetMs - ms);
@@ -145,9 +145,11 @@ export const PEPPER_TRIPLE_HEAT = defineTickGame<TickConfigBase, PepperTripleHea
     width: PEPPER_W,
     height: PEPPER_H,
     inputBounds: { aMax: 2, xMax: PEPPER_W, yMax: PEPPER_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [32000, 40500, 48500, 60000],
+    scorePercent: 42,
+    targetScoreByFee: [92904, 95214, 96653, 98347],
     params: {},
   },
   create: (seed, cfg) => new PepperTripleHeatSim(seed, cfg),

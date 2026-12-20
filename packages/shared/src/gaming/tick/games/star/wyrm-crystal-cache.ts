@@ -40,7 +40,7 @@ export class WyrmCrystalCacheSim extends TickSimBase {
   }
 
   private spawnFoe(force?: 'sapper' | 'golem'): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const side = Math.floor(this.rng() * 4);
     const x = side === 0 ? -24 : side === 1 ? WYRM2D_W + 24 : 40 + this.rng() * (WYRM2D_W - 80);
     const y = side === 2 ? -24 : side === 3 ? WYRM2D_H + 24 : 40 + this.rng() * (WYRM2D_H - 80);
@@ -72,7 +72,7 @@ export class WyrmCrystalCacheSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.novaCdMs > 0) this.novaCdMs = Math.max(0, this.novaCdMs - ms);
     if (this.novaFxMs > 0) this.novaFxMs = Math.max(0, this.novaFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -177,9 +177,11 @@ export const WYRM_CRYSTAL_CACHE = defineTickGame<TickConfigBase, WyrmCrystalCach
     width: WYRM2D_W,
     height: WYRM2D_H,
     inputBounds: { aMax: 3, xMax: WYRM2D_W, yMax: WYRM2D_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [12000, 16500, 19800, 26500],
+    scorePercent: 68,
+    targetScoreByFee: [84827, 89661, 91367, 97866],
     params: {},
   },
   create: (seed, cfg) => new WyrmCrystalCacheSim(seed, cfg),

@@ -130,7 +130,7 @@ export class FestivalBeatPartySim extends TickSimBase {
   }
 
   protected override update(ms: number): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.dropCdMs -= ms;
     if (this.dropCdMs <= 0) {
       this.dropCdMs = Math.max(240, 560 - diff * 280);
@@ -175,9 +175,10 @@ export const FESTIVAL_BEAT_PARTY = defineTickGame<TickConfigBase, FestivalBeatPa
     width: FBP_W,
     height: FBP_H,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 16,
-    targetScoreByFee: [1650, 2550, 3450, 4650],
+    targetScoreByFee: [12592, 13257, 14092, 17265],
     params: {},
   },
   create: (seed, cfg) => new FestivalBeatPartySim(seed, cfg),

@@ -92,7 +92,7 @@ export class SunstoneVaultSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.flareMs > 0) {
       this.flareMs = Math.max(0, this.flareMs - ms);
@@ -191,9 +191,10 @@ export const SUNSTONE_VAULT = defineTickGame<TickConfigBase, SunstoneVaultSim>({
     width: SUN_W,
     height: SUN_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [3800, 5600, 7400, 10200],
+    targetScoreByFee: [75148, 79244, 81792, 85924],
     params: {},
   },
   create: (seed, cfg) => new SunstoneVaultSim(seed, cfg),

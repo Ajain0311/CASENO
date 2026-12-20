@@ -57,5 +57,6 @@ export interface TickClientEntry {
   /** 2–4 short lines shown on the pre-play screen. */
   howTo: string[];
   /** Banner artwork under /public/artwork. */
+  preview?: string;
   art: string;
 }

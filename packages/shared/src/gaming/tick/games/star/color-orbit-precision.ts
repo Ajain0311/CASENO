@@ -76,7 +76,7 @@ export class ColorOrbitPrecisionSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.flipCdMs > 0) this.flipCdMs = Math.max(0, this.flipCdMs - ms);
     if (this.novaFxMs > 0) this.novaFxMs = Math.max(0, this.novaFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -151,9 +151,11 @@ export const COLOR_ORBIT_PRECISION = defineTickGame<TickConfigBase, ColorOrbitPr
     width: CHROMA_W,
     height: CHROMA_H,
     inputBounds: { aMax: 2, xMax: CHROMA_W, yMax: CHROMA_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [4500, 7200, 11200, 16500],
+    scorePercent: 85,
+    targetScoreByFee: [85761, 88447, 91981, 97890],
     params: {},
   },
   create: (seed, cfg) => new ColorOrbitPrecisionSim(seed, cfg),

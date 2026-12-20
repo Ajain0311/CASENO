@@ -184,8 +184,8 @@ export const PAIR_FLIP = defineTickGame<PairFlipConfig, PairFlipSim>({
     width: 480,
     height: 640,
     inputBounds: { aMax: 0, xMax: 29, yMax: 0 },
-    session: { def: 180, min: 60, max: 600 },
-    targetScoreByFee: [2250, 2600, 2900, 3150],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2420, 2565, 2679, 2925],
     params: {
       matchPoints: { kind: 'int', min: 1, max: 200, def: 20, label: 'Points per match (before streak)' },
       maxStreak: { kind: 'int', min: 1, max: 10, def: 5, label: 'Highest streak multiplier' },

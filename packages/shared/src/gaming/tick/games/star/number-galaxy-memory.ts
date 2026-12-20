@@ -81,7 +81,7 @@ export class NumberGalaxyMemorySim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.echoCdMs > 0) this.echoCdMs = Math.max(0, this.echoCdMs - ms);
     if (this.echoFxMs > 0) this.echoFxMs = Math.max(0, this.echoFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -163,9 +163,11 @@ export const NUMBER_GALAXY_MEMORY = defineTickGame<TickConfigBase, NumberGalaxyM
     width: GALAXY_W,
     height: GALAXY_H,
     inputBounds: { aMax: 2, xMax: GALAXY_W, yMax: GALAXY_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [42000, 49200, 53000, 58800],
+    scorePercent: 55,
+    targetScoreByFee: [87546, 91404, 93607, 97850],
     params: {},
   },
   create: (seed, cfg) => new NumberGalaxyMemorySim(seed, cfg),

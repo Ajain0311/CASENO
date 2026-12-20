@@ -92,7 +92,7 @@ export class SerpentTempleExpeditionSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.solarMs > 0) {
       this.solarMs = Math.max(0, this.solarMs - ms);
@@ -195,9 +195,10 @@ export const SERPENT_TEMPLE_EXPEDITION = defineTickGame<TickConfigBase, SerpentT
     width: SERP3D_W,
     height: SERP3D_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [5200, 8200, 12400, 16800],
+    targetScoreByFee: [77205, 84038, 87199, 91759],
     params: {},
   },
   create: (seed, cfg) => new SerpentTempleExpeditionSim(seed, cfg),

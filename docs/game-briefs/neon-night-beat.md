@@ -4,30 +4,20 @@
 
 **Echo the night courier** in an elevated transit line under neon signs.
 
-Tap the illuminated rail when its pulse reaches the front wheel.
+Tap the horizontal track as the pulse reaches the wheel. The train accelerates after each station.
 
-## Round progression and obstacles
+## Three-minute progression
 
-1. **Opening** — Catch a straight bass line.
-2. **Pressure** — Switch across an offbeat junction.
-3. **Payoff** — Coast through the final tunnel drop.
+Read the new rail, wait for wheel alignment and tap in the lit window. The train accelerates with successful deliveries.
 
-**Power-ups and assists** — A charged rail traces the following beat.
+Speed and consecutive successes increase the award. A miss costs ten points and breaks the streak. The time strip tracks the current challenge. The session clock continues through misses.
 
-## Camera and materials
+## Camera and sound
 
 Forward camera down three reflective rail beds. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
 
-## Sound
-
-Sub bass and wheel clatter. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The beat continues through a dark tunnel. A player who keeps time can catch the exit without waiting for the rail to light again.
+The score cue uses a synthesized phrase for this game. The existing hero and prop remain visible in the portrait composition.
 
 ## Design research
 
 [Gameplay reference](https://en.wikipedia.org/wiki/Thumper_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing rhythm slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.

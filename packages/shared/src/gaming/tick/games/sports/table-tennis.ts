@@ -262,8 +262,8 @@ export const TABLE_TENNIS = defineTickGame<TableTennisConfig, TableTennisSim>({
     // Continuous paddle steering: the client logs a new target at most every 80 ms and only on
     // an 8 px change (≤ 13 per second); sessions are capped at 180 s to bound the payload.
     maxInputsPerSecond: 15,
-    session: { def: 150, min: 60, max: 180 },
-    targetScoreByFee: [340, 365, 410, 600],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [404, 480, 505, 676],
     params: {
       pointsPerGame: { kind: 'int', min: 5, max: 21, def: 11, label: 'Points per game' },
       aiSpeed: { kind: 'int', min: 200, max: 900, def: 250, label: 'AI paddle top speed (px/s)' },

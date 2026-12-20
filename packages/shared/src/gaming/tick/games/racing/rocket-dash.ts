@@ -324,8 +324,8 @@ export const ROCKET_DASH = defineTickGame<RocketDashConfig, RocketDashSim>({
     width: 640,
     height: 360,
     inputBounds: { aMax: 2, xMax: 0, yMax: 0 },
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [3000, 4800, 6800, 7700],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [14898, 15647, 15821, 16117],
     params: {
       startScroll: { kind: 'int', min: 140, max: 300, def: 190, label: 'Start speed (px/s)' },
       maxScroll: { kind: 'int', min: 260, max: 520, def: 380, label: 'Top speed (px/s)' },

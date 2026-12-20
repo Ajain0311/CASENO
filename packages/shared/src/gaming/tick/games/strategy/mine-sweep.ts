@@ -283,8 +283,8 @@ export const MINE_SWEEP = defineTickGame<MineSweepConfig, MineSweepSim>({
     width: 480,
     height: 680,
     inputBounds: { aMax: 2, xMax: MINE_SWEEP_MAX_COLS - 1, yMax: MINE_SWEEP_MAX_ROWS - 1 },
-    session: { def: 240, min: 90, max: 600 },
-    targetScoreByFee: [2800, 4200, 5200, 6200],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [3992, 4498, 5220, 5962],
     params: {
       mineDensityPct: { kind: 'int', min: 70, max: 140, def: 100, label: 'Mine density (% of standard)' },
       maxLevel: { kind: 'int', min: 1, max: MINE_SWEEP_LEVELS.length, def: MINE_SWEEP_LEVELS.length, label: 'Largest field level' },

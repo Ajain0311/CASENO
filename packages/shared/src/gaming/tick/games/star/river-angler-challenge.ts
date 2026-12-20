@@ -110,7 +110,7 @@ export class RiverAnglerChallengeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.castCdMs > 0) this.castCdMs = Math.max(0, this.castCdMs - ms);
     if (this.castFxMs > 0) this.castFxMs = Math.max(0, this.castFxMs - ms);
     if (this.frenzyMs > 0) this.frenzyMs = Math.max(0, this.frenzyMs - ms);
@@ -220,9 +220,11 @@ export const RIVER_ANGLER_CHALLENGE = defineTickGame<TickConfigBase, RiverAngler
     width: RIVER_W,
     height: RIVER_H,
     inputBounds: { aMax: 2, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [37000, 44500, 49200, 51400],
+    scorePercent: 66,
+    targetScoreByFee: [91724, 94349, 96062, 98847],
     params: {},
   },
   create: (seed, cfg) => new RiverAnglerChallengeSim(seed, cfg),

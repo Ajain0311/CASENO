@@ -106,7 +106,7 @@ export class SandstonePrinceQuestSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
 
     if (this.attachedId !== null) {
@@ -183,9 +183,10 @@ export const SANDSTONE_PRINCE_QUEST = defineTickGame<TickConfigBase, SandstonePr
     width: SAND_W,
     height: SAND_H,
     inputBounds: { aMax: 1, xMax: 0, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 14,
-    targetScoreByFee: [5500, 8200, 10800, 13000],
+    targetScoreByFee: [50502, 60948, 62689, 69736],
     params: {},
   },
   create: (seed, cfg) => new SandstonePrinceQuestSim(seed, cfg),

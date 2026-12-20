@@ -123,8 +123,8 @@ export const MERGE_TILES = defineTickGame<MergeTilesConfig, MergeTilesSim>({
     width: 480,
     height: 560,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 180, min: 60, max: 600 },
-    targetScoreByFee: [1600, 2400, 3400, 4100],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [6220, 6536, 6661, 7312],
     params: {
       boardSize: { kind: 'int', min: 4, max: 5, def: 4, label: 'Board size' },
       fourChancePct: { kind: 'int', min: 0, max: 40, def: 10, label: 'Chance a new tile is 4 (%)' },

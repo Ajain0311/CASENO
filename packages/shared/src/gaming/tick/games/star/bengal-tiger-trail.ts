@@ -85,7 +85,7 @@ export class BengalTigerTrailSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.pounceMs > 0) this.pounceMs = Math.max(0, this.pounceMs - ms);
     if (this.pounceCdMs > 0) this.pounceCdMs = Math.max(0, this.pounceCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -176,9 +176,11 @@ export const BENGAL_TIGER_TRAIL = defineTickGame<TickConfigBase, BengalTigerTrai
     width: TIGER_W,
     height: TIGER_H,
     inputBounds: { aMax: 2, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 16,
-    targetScoreByFee: [36000, 39800, 42200, 43800],
+    scorePercent: 75,
+    targetScoreByFee: [86618, 90311, 92860, 97950],
     params: {},
   },
   create: (seed, cfg) => new BengalTigerTrailSim(seed, cfg),

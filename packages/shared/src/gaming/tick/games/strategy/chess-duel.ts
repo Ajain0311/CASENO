@@ -602,6 +602,7 @@ export class ChessDuelSim extends TickSimBase {
     if (captured) {
       const units = VALUE[Math.abs(captured)]! / 100;
       const pts = Math.round(units * CHESS_POINTS.perPawnUnit) * (mover === WHITE ? 1 : -1);
+      if (mover === WHITE) this.banked += Math.round(units * 45);
       this.addGamePoints(pts);
       this.emit(mover === WHITE ? 'capture' : 'lost', capSq, 0, Math.abs(pts));
     }
@@ -699,7 +700,7 @@ export const CHESS_DUEL = defineTickGame<ChessDuelConfig, ChessDuelSim>({
     description:
       'Play timed chess against a computer opponent. Build a material advantage, deliver checkmate, and play again until the session clock runs out.',
     instructions:
-      'You play White. Tap a piece, then a highlighted square. Castling, en passant and promotion are supported. Draws are automatic on stalemate, insufficient material, a third repetition, 50 moves per side without a capture or pawn move, or 120 moves per side. Material gained and lost counts for about 15 points per pawn of value, floored at zero for each game. Checkmate adds 1,000 points for White and a draw adds 300. The next game starts automatically.',
+      'You play White. Tap a piece, then a highlighted square. Castling, en passant and promotion are supported. Draws are automatic on stalemate, insufficient material, a third repetition, 50 moves per side without a capture or pawn move, or 120 moves per side. White banks 45 points per pawn of captured material. Material gained and lost counts for about 15 points per pawn of value, floored at zero for each game. Checkmate adds 1,000 points for White and a draw adds 300. The next game starts automatically.',
     controls: 'Tap/click a piece, then a target square. Keyboard: arrows move the cursor, Space/Enter selects, Esc cancels.',
     displayOrder: 58,
     engineVersion: '1.0.0',
@@ -707,9 +708,9 @@ export const CHESS_DUEL = defineTickGame<ChessDuelConfig, ChessDuelSim>({
     height: 660,
     inputBounds: { aMax: 3, xMax: 63, yMax: 63 },
     // Bound whole-round search work and replay payload size, even at the fastest legal cadence.
-    session: { def: 480, min: 240, max: 540 },
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 2,
-    targetScoreByFee: [100, 200, 300, 1100],
+    targetScoreByFee: [549, 824, 964, 1157],
     params: {
       aiDepth: { kind: 'int', min: 1, max: 4, def: 2, label: 'House max search depth (plies, plus captures)' },
       aiNodeCap: { kind: 'int', min: 200, max: 500, def: 500, label: 'House node budget per move' },

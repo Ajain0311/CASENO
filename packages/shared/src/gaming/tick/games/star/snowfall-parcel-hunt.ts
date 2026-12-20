@@ -72,7 +72,7 @@ export class SnowfallParcelHuntSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.dropCdMs > 0) this.dropCdMs = Math.max(0, this.dropCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
 
@@ -183,9 +183,10 @@ export const SNOWFALL_PARCEL_HUNT = defineTickGame<TickConfigBase, SnowfallParce
     width: SNOWFALL_W,
     height: SNOWFALL_H,
     inputBounds: { aMax: 2, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 16,
-    targetScoreByFee: [4000, 4600, 5100, 5700],
+    targetScoreByFee: [15860, 16800, 17860, 20140],
     params: {},
   },
   create: (seed, cfg) => new SnowfallParcelHuntSim(seed, cfg),

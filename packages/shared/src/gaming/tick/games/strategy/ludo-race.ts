@@ -349,8 +349,8 @@ export const LUDO_RACE = defineTickGame<LudoRaceConfig, LudoRaceSim>({
     width: 480,
     height: 660,
     inputBounds: { aMax: 1, xMax: 3, yMax: 0 },
-    session: { def: 300, min: 120, max: 900 },
-    targetScoreByFee: [350, 550, 720, 1100],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [266, 406, 702, 1014],
     params: {
       tokensPerPlayer: { kind: 'int', min: 2, max: 4, def: 2, label: 'Tokens per player' },
       enterOnOne: { kind: 'bool', def: true, label: 'A roll of 1 also brings a token out' },

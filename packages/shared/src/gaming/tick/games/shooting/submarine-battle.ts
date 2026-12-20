@@ -375,8 +375,8 @@ export const SUBMARINE_BATTLE = defineTickGame<SubmarineBattleConfig, SubmarineB
     width: SB_W,
     height: SB_H,
     inputBounds: { aMax: 1, xMax: SB_W, yMax: SB_H },
-    session: { def: 120, min: 60, max: 180 },
-    targetScoreByFee: [11000, 14000, 17700, 20000],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [28328, 30940, 31522, 32274],
     params: {
       hull: { kind: 'int', min: 1, max: 10, def: 5, label: 'Hull strength' },
       shipSpeed: { kind: 'int', min: 60, max: 300, def: 150, label: 'Ship speed (px/s)' },

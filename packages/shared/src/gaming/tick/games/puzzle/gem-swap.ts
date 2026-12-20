@@ -331,8 +331,8 @@ export const GEM_SWAP = defineTickGame<GemSwapConfig, GemSwapSim>({
     width: 480,
     height: 600,
     inputBounds: { aMax: 3, xMax: GEM_SWAP_N * GEM_SWAP_N - 1, yMax: 0 },
-    session: { def: 150, min: 60, max: 600 },
-    targetScoreByFee: [3800, 4600, 5500, 6600],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [5620, 6390, 6816, 8340],
     params: {
       colors: { kind: 'int', min: 5, max: 7, def: 6, label: 'Gem colours' },
       gemPoints: { kind: 'int', min: 1, max: 100, def: 10, label: 'Points per gem (× cascade level)' },

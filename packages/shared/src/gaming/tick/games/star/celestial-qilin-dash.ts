@@ -62,7 +62,7 @@ export class CelestialQilinDashSim extends TickSimBase {
 
   private spawnSegment(z: number, safe = false): void {
     const id = this.nextSegId++;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     let kind: QilinSegmentKind = 'full';
     if (!safe) {
       const r = this.rng();
@@ -132,7 +132,7 @@ export class CelestialQilinDashSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.airDashMs > 0) this.airDashMs = Math.max(0, this.airDashMs - ms);
     if (this.dashCooldownMs > 0) this.dashCooldownMs = Math.max(0, this.dashCooldownMs - ms);
     if (this.mantleMs > 0) this.mantleMs = Math.max(0, this.mantleMs - ms);
@@ -267,9 +267,10 @@ export const CELESTIAL_QILIN_DASH = defineTickGame<TickConfigBase, CelestialQili
     width: QILIN_W,
     height: QILIN_H,
     inputBounds: { aMax: 2, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [2300, 3500, 4600, 6200],
+    targetScoreByFee: [83818, 86169, 88687, 92886],
     params: {},
   },
   create: (seed, cfg) => new CelestialQilinDashSim(seed, cfg),

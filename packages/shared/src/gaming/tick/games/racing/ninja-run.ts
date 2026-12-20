@@ -327,8 +327,8 @@ export const NINJA_RUN = defineTickGame<NinjaRunConfig, NinjaRunSim>({
     width: 640,
     height: 360,
     inputBounds: { aMax: 2, xMax: 0, yMax: 0 },
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [1600, 2300, 3100, 3800],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [11815, 12030, 12169, 12535],
     params: {
       startSpeed: { kind: 'int', min: 180, max: 340, def: 250, label: 'Start speed (px/s)' },
       maxSpeed: { kind: 'int', min: 320, max: 600, def: 470, label: 'Top speed (px/s)' },

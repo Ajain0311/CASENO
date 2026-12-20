@@ -93,7 +93,7 @@ export class TripleOrbitChallengeSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.timelockMs > 0) {
       this.timelockMs = Math.max(0, this.timelockMs - ms);
@@ -218,9 +218,10 @@ export const TRIPLE_ORBIT_CHALLENGE = defineTickGame<TickConfigBase, TripleOrbit
     width: ASTRO_W,
     height: ASTRO_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [6000, 8200, 10800, 13200],
+    targetScoreByFee: [79923, 87328, 91953, 93421],
     params: {},
   },
   create: (seed, cfg) => new TripleOrbitChallengeSim(seed, cfg),

@@ -42,7 +42,7 @@ export class BisonTripleStampSim extends TickSimBase {
   }
 
   private spawnKeg(): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.kegs.push({
       id: this.nextId++,
       x: 60 + this.rng() * (BTS_W - 120),
@@ -74,7 +74,7 @@ export class BisonTripleStampSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.fireCdMs > 0) this.fireCdMs = Math.max(0, this.fireCdMs - ms);
     if (this.salvoCdMs > 0) this.salvoCdMs = Math.max(0, this.salvoCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -154,9 +154,11 @@ export const BISON_TRIPLE_STAMP = defineTickGame<TickConfigBase, BisonTripleStam
     width: BTS_W,
     height: BTS_H,
     inputBounds: { aMax: 3, xMax: BTS_W, yMax: BTS_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [22000, 30500, 38500, 47500],
+    scorePercent: 79,
+    targetScoreByFee: [47558, 63990, 73944, 97802],
     params: {},
   },
   create: (seed, cfg) => new BisonTripleStampSim(seed, cfg),

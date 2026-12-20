@@ -191,8 +191,8 @@ export const ZOMBIE_ESCAPE = defineTickGame<ZombieEscapeConfig, ZombieEscapeSim>
     height: V.h,
     inputBounds: { aMax: 9, xMax: 0, yMax: 0 },
     maxInputsPerSecond: 9,
-    session: { def: 90, min: 60, max: 180 },
-    targetScoreByFee: [650, 950, 1300, 1700],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [1515, 2960, 3923, 5200],
     params: {
       runnerSpeed: { kind: 'int', min: 125, max: 230, def: 169, label: 'Runner speed' },
       walkerSpeed: { kind: 'int', min: 55, max: 130, def: 91, label: 'Walker speed' },

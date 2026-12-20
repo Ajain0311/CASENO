@@ -215,8 +215,8 @@ export const CRICKET_HIT = defineTickGame<CricketHitConfig, CricketHitSim>({
     width: CRICKET_W,
     height: CRICKET_H,
     inputBounds: { aMax: 2, xMax: 0, yMax: 0 },
-    session: { def: 150, min: 60, max: 300 },
-    targetScoreByFee: [500, 670, 870, 1080],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [1610, 1710, 1794, 2110],
     params: {
       overs: { kind: 'int', min: 2, max: 10, def: 5, label: 'Overs (6 balls each)' },
       wickets: { kind: 'int', min: 1, max: 5, def: 3, label: 'Wickets' },

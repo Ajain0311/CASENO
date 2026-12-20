@@ -59,7 +59,7 @@ export class LastLightOutpostSim extends TickSimBase {
   }
 
   private spawnDrone(force?: 'scout' | 'tank'): void {
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     const angle = this.rng() * Math.PI * 2;
     const dist = 520;
     const x = CORE_X + Math.cos(angle) * dist;
@@ -134,7 +134,7 @@ export class LastLightOutpostSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 55000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.fireCdMs > 0) this.fireCdMs = Math.max(0, this.fireCdMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     this.empCharge = Math.min(100, this.empCharge + dt * 5.5);
@@ -210,9 +210,10 @@ export const LAST_LIGHT_OUTPOST = defineTickGame<TickConfigBase, LastLightOutpos
     width: OUTPOST_W,
     height: OUTPOST_H,
     inputBounds: { aMax: 3, xMax: 960, yMax: 560 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 16,
-    targetScoreByFee: [6600, 8600, 10400, 13800],
+    targetScoreByFee: [33830, 45005, 49355, 55510],
     params: {},
   },
   create: (seed, cfg) => new LastLightOutpostSim(seed, cfg),

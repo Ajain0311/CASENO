@@ -292,8 +292,8 @@ export const JUMP_MASTER = defineTickGame<JumpMasterConfig, JumpMasterSim>({
     height: JUMP_MASTER_H,
     inputBounds: { aMax: 1, xMax: JUMP_MASTER_W, yMax: 0 },
     // max 240 s: drag-steered inputs carry x, so this keeps the worst-case payload under the API budget
-    session: { def: 120, min: 60, max: 240 },
-    targetScoreByFee: [550, 750, 1000, 1300],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2347, 3516, 3665, 3896],
     params: {
       jumpVelocity: { kind: 'int', min: 620, max: 820, def: 720, label: 'Jump strength (px/s)' },
       springVelocity: { kind: 'int', min: 900, max: 1400, def: 1150, label: 'Spring strength (px/s)' },

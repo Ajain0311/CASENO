@@ -368,8 +368,8 @@ export const BOWLING_STRIKE = defineTickGame<BowlingStrikeConfig, BowlingStrikeS
     width: BOWL_W,
     height: BOWL_H,
     inputBounds: { aMax: 2, xMax: BOWL_W, yMax: 200 },
-    session: { def: 210, min: 120, max: 360 },
-    targetScoreByFee: [145, 155, 163, 178],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [322, 343, 356, 384],
     params: {
       ballSpeed: { kind: 'int', min: 380, max: 800, def: 560, label: 'Ball speed (px/s)' },
       hookStrength: { kind: 'int', min: 0, max: 900, def: 520, label: 'Hook strength on the dry back end' },

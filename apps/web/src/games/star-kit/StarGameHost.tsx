@@ -443,6 +443,7 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
       const list = sim.fx.splice(0, sim.fx.length);
       const vol = volume();
       for (const f of list) {
+        if (f.kind === "stage") fxEngine.pop(meta.width/2,meta.height*.38,"Next stage · score saved","#b0ffdd",20);
         if (f.kind === 'hit') hapticEngine.trigger('game.ballImpact');
         else if (f.kind === 'miss' || f.kind === 'bad') hapticEngine.trigger('game.collision');
         else if (f.kind === 'milestone' || f.kind === 'clear') hapticEngine.trigger('game.levelComplete');
@@ -453,7 +454,7 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
 
     const { aMax, xMax, yMax } = meta.inputBounds;
     const clampInt = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
-    const maxRate = Math.max(1, Math.min(50, meta.maxInputsPerSecond ?? 12));
+    const maxRate = Math.max(1, Math.min(11, meta.maxInputsPerSecond ?? 12));
     const recentInputTimes: number[] = [];
 
     const apply = (e: TickEmit) => {

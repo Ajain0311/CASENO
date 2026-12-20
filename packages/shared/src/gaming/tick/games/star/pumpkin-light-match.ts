@@ -40,7 +40,7 @@ export class PumpkinLightMatchSim extends TickSimBase {
   }
 
   private spawnFoe(force?: 'crow' | 'golem' | 'lantern'): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (force === 'lantern' || (!force && this.rng() < 0.22)) {
       this.foes.push({ id: this.nextId++, kind: 'lantern', x: 90 + this.rng() * (PUMPKIN_W - 180), y: 80 + this.rng() * (PUMPKIN_H - 160), hp: 2, maxHp: 2, radius: 20, solidified: false });
       return;
@@ -76,7 +76,7 @@ export class PumpkinLightMatchSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.flareCdMs > 0) this.flareCdMs = Math.max(0, this.flareCdMs - ms);
     if (this.flareFxMs > 0) this.flareFxMs = Math.max(0, this.flareFxMs - ms);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
@@ -198,9 +198,11 @@ export const PUMPKIN_LIGHT_MATCH = defineTickGame<TickConfigBase, PumpkinLightMa
     width: PUMPKIN_W,
     height: PUMPKIN_H,
     inputBounds: { aMax: 3, xMax: PUMPKIN_W, yMax: PUMPKIN_H },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 20,
-    targetScoreByFee: [16800, 21200, 25500, 30800],
+    scorePercent: 78,
+    targetScoreByFee: [87173, 91517, 93446, 98140],
     params: {},
   },
   create: (seed, cfg) => new PumpkinLightMatchSim(seed, cfg),

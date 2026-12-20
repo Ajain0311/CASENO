@@ -322,8 +322,8 @@ export const ENDLESS_ROAD = defineTickGame<EndlessRoadConfig, EndlessRoadSim>({
     width: ENDLESS_ROAD_W,
     height: ENDLESS_ROAD_H,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 120, min: 60, max: 300 },
-    targetScoreByFee: [300, 460, 620, 780],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [2590, 2810, 2894, 3010],
     params: {
       baseCarSpeed: { kind: 'int', min: 50, max: 160, def: 80, label: 'Base vehicle speed (px/s)' },
       carSpeedPerRow: { kind: 'num', min: 0, max: 2, def: 0.8, label: 'Vehicle speed gain per row' },

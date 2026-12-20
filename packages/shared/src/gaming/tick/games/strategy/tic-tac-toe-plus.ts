@@ -383,8 +383,8 @@ export const TIC_TAC_TOE_PLUS = defineTickGame<TicTacToePlusConfig, TicTacToePlu
     width: 480,
     height: 640,
     inputBounds: { aMax: 0, xMax: 80, yMax: 0 },
-    session: { def: 300, min: 120, max: 600 },
-    targetScoreByFee: [700, 1100, 1600, 2300],
+    session: { def: 180, min: 180, max: 180 },
+    targetScoreByFee: [480, 481, 552, 720],
     params: {
       aiDepth: { kind: 'int', min: 1, max: 5, def: 3, label: 'House opponent max search depth (plies)' },
       aiNodeCap: { kind: 'int', min: 200, max: 4000, def: 800, label: 'House opponent node budget per move' },

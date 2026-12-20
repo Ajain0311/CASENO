@@ -130,7 +130,7 @@ export class GildedTripleAlignSim extends TickSimBase {
   }
 
   protected override update(ms: number): void {
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     this.dropCdMs -= ms;
     if (this.dropCdMs <= 0) {
       this.dropCdMs = Math.max(240, 560 - diff * 280);
@@ -175,9 +175,10 @@ export const GILDED_TRIPLE_ALIGN = defineTickGame<TickConfigBase, GildedTripleAl
     width: GTA_W,
     height: GTA_H,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 16,
-    targetScoreByFee: [1650, 2550, 3450, 4650],
+    targetScoreByFee: [10592, 13704, 15424, 18425],
     params: {},
   },
   create: (seed, cfg) => new GildedTripleAlignSim(seed, cfg),

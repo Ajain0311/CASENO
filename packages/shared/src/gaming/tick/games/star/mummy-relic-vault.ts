@@ -92,7 +92,7 @@ export class MummyRelicVaultSim extends TickSimBase {
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 60000);
+    const diff = Math.min(1, this.elapsedMs / this.limitMs);
     if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.solarMs > 0) {
       this.solarMs = Math.max(0, this.solarMs - ms);
@@ -195,9 +195,11 @@ export const MUMMY_RELIC_VAULT = defineTickGame<TickConfigBase, MummyRelicVaultS
     width: MUMMY_W,
     height: MUMMY_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 60, min: 30, max: 90 },
+    activityWindowMs: 10000,
+    session: { def: 180, min: 180, max: 180 },
     maxInputsPerSecond: 18,
-    targetScoreByFee: [5400, 8600, 12400, 16800],
+    scorePercent: 99,
+    targetScoreByFee: [82773, 86564, 91398, 98070],
     params: {},
   },
   create: (seed, cfg) => new MummyRelicVaultSim(seed, cfg),
