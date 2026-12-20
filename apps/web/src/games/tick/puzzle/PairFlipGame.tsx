@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, constellation as artConstellation, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+
 import {
   PAIR_FLIP,
   PAIR_FLIP_BREAK_MS,
@@ -17,15 +18,6 @@ const W = 480;
 const H = 640;
 const AREA = { x: 20, y: 64, w: 440, h: 548 };
 
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#203e4d','#121438','#16282f');
-  artConstellation(g,w,h,180,'#94ffec77');
-  for(let j=0;j<10;j++){
-    artPath(g,'M0 0Q20 -57 51 -40Q43 -6 0 0Z','#98ffe117',j*56,h);
-  }
-
-};
 
 interface Ui {
   face: number[];
@@ -211,174 +203,167 @@ const KEY_MOVE: Record<string, [number, number]> = {
   ArrowRight: [1, 0], d: [1, 0], D: [1, 0],
 };
 
-const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
-  def: PAIR_FLIP,
-  backdrop: '#0a1020',
-  initUi: () => ({ face: [], matchedAt: new Map(), missAt: new Map(), dealAt: now(), cur: 0, showCur: false, last: now(), stamps: [] }),
-  pointerDown: (sim, p, ui) => {
-    ui.showCur = false;
-    const i = cardAt(sim, p.x, p.y);
-    if (i < 0) return null;
-    ui.cur = i;
-    return sim.state[i] === PAIR_FLIP_HIDDEN && puzzleInputAllowed(ui.stamps, sim.elapsedMs) ? [0, i] : null;
-  },
-  keyDown: (sim, key, ui) => {
-    const mv = KEY_MOVE[key];
-    const n = sim.cards.length;
-    if (mv) {
-      ui.showCur = true;
-      const c = ui.cur % sim.cols;
-      const r = Math.floor(ui.cur / sim.cols);
-      ui.cur = ((r + mv[1] + sim.rows) % sim.rows) * sim.cols + ((c + mv[0] + sim.cols) % sim.cols);
+export function create(art:Art){
+  const client: TickClientGame<PairFlipConfig, PairFlipSim, Ui> = {
+    environment: art.world.src,
+    cue: note('sine',[698,1046,1396],.186,.051,3050),
+    def: PAIR_FLIP,
+    backdrop: '#0a1020',
+    initUi: () => ({ face: [], matchedAt: new Map(), missAt: new Map(), dealAt: now(), cur: 0, showCur: false, last: now(), stamps: [] }),
+    pointerDown: (sim, p, ui) => {
+      ui.showCur = false;
+      const i = cardAt(sim, p.x, p.y);
+      if (i < 0) return null;
+      ui.cur = i;
+      return sim.state[i] === PAIR_FLIP_HIDDEN && puzzleInputAllowed(ui.stamps, sim.elapsedMs) ? [0, i] : null;
+    },
+    keyDown: (sim, key, ui) => {
+      const mv = KEY_MOVE[key];
+      const n = sim.cards.length;
+      if (mv) {
+        ui.showCur = true;
+        const c = ui.cur % sim.cols;
+        const r = Math.floor(ui.cur / sim.cols);
+        ui.cur = ((r + mv[1] + sim.rows) % sim.rows) * sim.cols + ((c + mv[0] + sim.cols) % sim.cols);
+        return null;
+      }
+      if ((key === 'Enter' || key === ' ') && ui.cur < n) {
+        ui.showCur = true;
+        return sim.state[ui.cur] === PAIR_FLIP_HIDDEN && puzzleInputAllowed(ui.stamps, sim.elapsedMs) ? [0, ui.cur] : null;
+      }
       return null;
-    }
-    if ((key === 'Enter' || key === ' ') && ui.cur < n) {
-      ui.showCur = true;
-      return sim.state[ui.cur] === PAIR_FLIP_HIDDEN && puzzleInputAllowed(ui.stamps, sim.elapsedMs) ? [0, ui.cur] : null;
-    }
-    return null;
-  },
-  captureKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'],
-  hud: (sim) => [
-    { label: 'Level', value: sim.level, tone: 'accent' },
-    { label: 'Streak', value: sim.streak > 0 ? `x${Math.min(sim.streak, 99)}` : '–', tone: sim.streak >= 2 ? 'good' : undefined },
-    { label: 'Pairs', value: sim.pairsLeft },
-  ],
-  onFx: (fx, api, sim, ui) => {
-    const t = now();
-    if (fx.kind === 'flip') api.gameSfx?.('cardFlip');
-    else if (fx.kind === 'match' && fx.x !== undefined && fx.y !== undefined) {
-      for (const i of [fx.x, fx.y]) {
-        ui.matchedAt.set(i, t);
+    },
+    captureKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'],
+    hud: (sim) => [
+      { label: 'Level', value: sim.level, tone: 'accent' },
+      { label: 'Streak', value: sim.streak > 0 ? `x${Math.min(sim.streak, 99)}` : '–', tone: sim.streak >= 2 ? 'good' : undefined },
+      { label: 'Pairs', value: sim.pairsLeft },
+    ],
+    onFx: (fx, api, sim, ui) => {
+      const t = now();
+      if (fx.kind === 'flip') api.gameSfx?.('cardFlip');
+      else if (fx.kind === 'match' && fx.x !== undefined && fx.y !== undefined) {
+        for (const i of [fx.x, fx.y]) {
+          ui.matchedAt.set(i, t);
+          const c = cardCenter(sim, i);
+          api.burst(c.x, c.y, '#fde68a', 12, 150);
+        }
+        const c = cardCenter(sim, fx.y);
+        api.pop(c.x, c.y - c.h / 2 - 6, `+${fx.v} ${fx.text ?? ''}`, '#fde68a', 18);
+        api.gameSfx?.(sim.streak >= 3 ? 'streakMatch' : 'pairMatch', { pan: (c.x / W) * 2 - 1, step: Math.min(6, sim.streak) });
+      } else if (fx.kind === 'miss' && fx.x !== undefined && fx.y !== undefined) {
+        ui.missAt.set(fx.x, t);
+        ui.missAt.set(fx.y, t);
+        api.gameSfx?.('pairMismatch');
+      } else if (fx.kind === 'clear') {
+        api.pop(W / 2, H / 2 - 30, fx.text === 'perfect' ? 'PERFECT GRID!' : 'GRID CLEARED!', '#86efac', 30);
+        api.burst(W / 2, H / 2, '#86efac', 36, 240);
+        api.gameSfx?.('streakMatch');
+      } else if (fx.kind === 'deal') {
+        ui.dealAt = t;
+        ui.face = [];
+        ui.matchedAt.clear();
+        ui.missAt.clear();
+        ui.cur = Math.min(ui.cur, sim.cards.length - 1);
+        if (sim.level > 1) api.gameSfx?.('cardFlip');
+      }
+    },
+    draw: (g, sim, ui, t, _cfg, still, low) => {
+      const dt = Math.min(64, Math.max(0, t - ui.last));
+      ui.last = t;
+      const seconds=still?0:sim.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:W,height:H,low,still},'#3c083888','#200416cc');
+      sprite(g,art.hero,54,32,82,63,.04*Math.sin(seconds*2));
+      // soft lattice backdrop
+      g.strokeStyle = 'rgba(56,189,248,0.05)';
+      g.lineWidth = 1;
+      for (let k = -H; k < W; k += 36) {
+        g.beginPath();
+        g.moveTo(k, 0);
+        g.lineTo(k + H, H);
+        g.stroke();
+      }
+      label(g, 'PAIR FLIP', 105, 32, 22, '#5eead4', 'left', 900);
+      label(g, `Level ${sim.level} · ${sim.cols}×${sim.rows}`, 236, 33, 14, 'rgba(204,251,241,0.7)', 'left', 700);
+      if (sim.streak >= 2) {
+        const pulse = 1 + 0.06 * Math.sin(t / 120);
+        rrect(g, W - 112, 18, 92, 30, 15, 'rgba(245,158,11,0.18)', '#f59e0b', 1.5);
+        label(g, `STREAK x${Math.min(sim.streak, 99)}`, W - 66, 33, 13 * pulse, '#fcd34d', 'center', 900);
+      }
+      const n = sim.cards.length;
+      if (ui.face.length !== n) ui.face = new Array<number>(n).fill(0);
+      for (let i = 0; i < n; i += 1) {
+        const target = sim.state[i] === PAIR_FLIP_HIDDEN ? 0 : 1;
+        const f = ui.face[i] ?? 0;
+        ui.face[i] = target > f ? Math.min(1, f + dt / 170) : Math.max(0, f - dt / 170);
+      }
+      for (let i = 0; i < n; i += 1) {
         const c = cardCenter(sim, i);
-        api.burst(c.x, c.y, '#fde68a', 12, 150);
-      }
-      const c = cardCenter(sim, fx.y);
-      api.pop(c.x, c.y - c.h / 2 - 6, `+${fx.v} ${fx.text ?? ''}`, '#fde68a', 18);
-      api.gameSfx?.(sim.streak >= 3 ? 'streakMatch' : 'pairMatch', { pan: (c.x / W) * 2 - 1, step: Math.min(6, sim.streak) });
-    } else if (fx.kind === 'miss' && fx.x !== undefined && fx.y !== undefined) {
-      ui.missAt.set(fx.x, t);
-      ui.missAt.set(fx.y, t);
-      api.gameSfx?.('pairMismatch');
-    } else if (fx.kind === 'clear') {
-      api.pop(W / 2, H / 2 - 30, fx.text === 'perfect' ? 'PERFECT GRID!' : 'GRID CLEARED!', '#86efac', 30);
-      api.burst(W / 2, H / 2, '#86efac', 36, 240);
-      api.gameSfx?.('streakMatch');
-    } else if (fx.kind === 'deal') {
-      ui.dealAt = t;
-      ui.face = [];
-      ui.matchedAt.clear();
-      ui.missAt.clear();
-      ui.cur = Math.min(ui.cur, sim.cards.length - 1);
-      if (sim.level > 1) api.gameSfx?.('cardFlip');
-    }
-  },
-  draw: (g, sim, ui, t) => {
-    const dt = Math.min(64, Math.max(0, t - ui.last));
-    ui.last = t;
-    artPlate(g,W,H,scenery);
-    // soft lattice backdrop
-    g.strokeStyle = 'rgba(56,189,248,0.05)';
-    g.lineWidth = 1;
-    for (let k = -H; k < W; k += 36) {
-      g.beginPath();
-      g.moveTo(k, 0);
-      g.lineTo(k + H, H);
-      g.stroke();
-    }
-    label(g, 'PAIR FLIP', 22, 32, 22, '#5eead4', 'left', 900);
-    label(g, `Level ${sim.level} · ${sim.cols}×${sim.rows}`, 150, 33, 14, 'rgba(204,251,241,0.7)', 'left', 700);
-    if (sim.streak >= 2) {
-      const pulse = 1 + 0.06 * Math.sin(t / 120);
-      rrect(g, W - 112, 18, 92, 30, 15, 'rgba(245,158,11,0.18)', '#f59e0b', 1.5);
-      label(g, `STREAK x${Math.min(sim.streak, 99)}`, W - 66, 33, 13 * pulse, '#fcd34d', 'center', 900);
-    }
-    const n = sim.cards.length;
-    if (ui.face.length !== n) ui.face = new Array<number>(n).fill(0);
-    for (let i = 0; i < n; i += 1) {
-      const target = sim.state[i] === PAIR_FLIP_HIDDEN ? 0 : 1;
-      const f = ui.face[i] ?? 0;
-      ui.face[i] = target > f ? Math.min(1, f + dt / 170) : Math.max(0, f - dt / 170);
-    }
-    for (let i = 0; i < n; i += 1) {
-      const c = cardCenter(sim, i);
-      const deal = Math.min(1, Math.max(0, (t - ui.dealAt - i * 28) / 260));
-      if (deal <= 0) continue;
-      const ease = 1 - (1 - deal) * (1 - deal);
-      const p = ui.face[i] ?? 0;
-      const sx = Math.max(0.04, Math.abs(Math.cos(p * Math.PI)));
-      const miss = ui.missAt.get(i);
-      const shake = miss !== undefined && t - miss < 320 ? Math.sin((t - miss) / 18) * 4 * (1 - (t - miss) / 320) : 0;
-      const matched = sim.state[i] === PAIR_FLIP_MATCHED;
-      const ma = ui.matchedAt.get(i);
-      const glow = ma !== undefined ? Math.max(0, 1 - (t - ma) / 600) : 0;
-      const cw = c.w * sx * ease;
-      const chh = c.h * ease;
-      const lift = Math.sin(p * Math.PI) * 7;
-      const x = c.x - cw / 2 + shake;
-      const y = c.y - chh / 2 + (1 - ease) * 30 - lift;
-      // Soft contact shadow
-      g.fillStyle = `rgba(0,0,0,${0.32 * ease})`;
-      g.beginPath();
-      g.roundRect(x + 2, y + 4 + lift * 0.6, cw, chh, 10);
-      g.fill();
-      g.save();
-      g.globalAlpha = ease * (matched && glow === 0 ? 0.55 : 1);
-      if (glow > 0) {
-        g.shadowColor = '#fde68a';
-        g.shadowBlur = 24 * glow;
-      }
-      if (p < 0.5) {
-        const grd = g.createLinearGradient(x, y, x + cw, y + chh);
-        grd.addColorStop(0, '#0f766e');
-        grd.addColorStop(1, '#1e3a8a');
-        rrect(g, x, y, cw, chh, 10, grd, 'rgba(94,234,212,0.65)', 2);
-        g.shadowBlur = 0;
-        // Metallic inner frame & corner pips
-        if (cw > 18) {
-          rrect(g, x + 5 * sx, y + 5, Math.max(2, cw - 10 * sx), chh - 10, 6, undefined, 'rgba(253,230,138,0.28)', 1);
-        }
-
+        const deal = Math.min(1, Math.max(0, (t - ui.dealAt - i * 28) / 260));
+        if (deal <= 0) continue;
+        const ease = 1 - (1 - deal) * (1 - deal);
+        const p = ui.face[i] ?? 0;
+        const sx = Math.max(0.04, Math.abs(Math.cos(p * Math.PI)));
+        const miss = ui.missAt.get(i);
+        const shake = miss !== undefined && t - miss < 320 ? Math.sin((t - miss) / 18) * 4 * (1 - (t - miss) / 320) : 0;
+        const matched = sim.state[i] === PAIR_FLIP_MATCHED;
+        const ma = ui.matchedAt.get(i);
+        const glow = ma !== undefined ? Math.max(0, 1 - (t - ma) / 600) : 0;
+        const cw = c.w * sx * ease;
+        const chh = c.h * ease;
+        const lift = Math.sin(p * Math.PI) * 7;
+        const x = c.x - cw / 2 + shake;
+        const y = c.y - chh / 2 + (1 - ease) * 30 - lift;
+        // Soft contact shadow
+        g.fillStyle = `rgba(0,0,0,${0.32 * ease})`;
+        g.beginPath();
+        g.roundRect(x + 2, y + 4 + lift * 0.6, cw, chh, 10);
+        g.fill();
         g.save();
-        g.translate(c.x+shake,c.y);
-        g.scale(cw/82,chh/96);
-        for(let n=0;n<8;n++){
-          g.rotate(Math.PI/4);
-          artPath(g,'M0 -32 8 -14 0 -4 -8 -14Z M0 -25 4 -14 0 -9 -4 -14Z','#fbd99f');
+        g.globalAlpha = ease * (matched && glow === 0 ? 0.55 : 1);
+        if (glow > 0) {
+          g.shadowColor = '#fde68a';
+          g.shadowBlur = 24 * glow;
         }
-        artMoon(g,0,0,8,'#fffbd4','#db9143');
+        if (p < 0.5) {
+          const grd = g.createLinearGradient(x, y, x + cw, y + chh);
+          grd.addColorStop(0, '#0f766e');
+          grd.addColorStop(1, '#1e3a8a');
+          rrect(g, x, y, cw, chh, 10, grd, 'rgba(94,234,212,0.65)', 2);
+          g.shadowBlur = 0;
+          g.drawImage(art.prop,x,y,cw,chh);
+        } else {
+          const grd = g.createLinearGradient(x, y, x, y + chh);
+          grd.addColorStop(0, matched ? '#fefce8' : '#f8fafc');
+          grd.addColorStop(1, matched ? '#fde68a' : '#cbd5e1');
+          rrect(g, x, y, cw, chh, 10, grd, matched ? '#f59e0b' : 'rgba(148,163,184,0.8)', 2);
+          g.shadowBlur = 0;
+          g.save();
+          g.translate(c.x + shake, c.y);
+          g.scale(sx, 1);
+          drawSymbol(g, sim.cards[i]!, 0, 0, Math.min(c.w, c.h) * 0.36);
+          g.restore();
+          if (matched) label(g, '✓', x + cw - 12, y + 13, 13, '#b45309', 'center', 900);
+        }
         g.restore();
-      } else {
-        const grd = g.createLinearGradient(x, y, x, y + chh);
-        grd.addColorStop(0, matched ? '#fefce8' : '#f8fafc');
-        grd.addColorStop(1, matched ? '#fde68a' : '#cbd5e1');
-        rrect(g, x, y, cw, chh, 10, grd, matched ? '#f59e0b' : 'rgba(148,163,184,0.8)', 2);
-        g.shadowBlur = 0;
-        g.save();
-        g.translate(c.x + shake, c.y);
-        g.scale(sx, 1);
-        drawSymbol(g, sim.cards[i]!, 0, 0, Math.min(c.w, c.h) * 0.36);
-        g.restore();
-        if (matched) label(g, '✓', x + cw - 12, y + 13, 13, '#b45309', 'center', 900);
+        if (ui.showCur && i === ui.cur) rrect(g, c.x - c.w / 2 - 4, c.y - c.h / 2 - 4, c.w + 8, c.h + 8, 13, undefined, '#fbbf24', 3);
       }
-      g.restore();
-      if (ui.showCur && i === ui.cur) rrect(g, c.x - c.w / 2 - 4, c.y - c.h / 2 - 4, c.w + 8, c.h + 8, 13, undefined, '#fbbf24', 3);
-    }
-    label(g, 'Find every matching pair · streaks multiply points', W / 2, H - 14, 12, 'rgba(203,213,225,0.6)');
+      label(g, 'Find every matching pair · streaks multiply points', W / 2, H - 14, 12, 'rgba(203,213,225,0.6)');
 
-    if (sim.breakMs > 0) {
-      const a = Math.min(1, (PAIR_FLIP_BREAK_MS - sim.breakMs) / 250);
-      g.globalAlpha = a;
-      g.fillStyle = 'rgba(5,10,20,0.6)';
-      g.fillRect(0, AREA.y, W, AREA.h);
-      rrect(g, W / 2 - 150, H / 2 - 50, 300, 100, 18, '#134e4a', '#5eead4', 2);
-      label(g, `LEVEL ${sim.level} CLEAR`, W / 2, H / 2 - 16, 24, '#f0fdfa', 'center', 900);
-      label(g, `Bonus +${sim.lastLevelBonus} · bigger grid next`, W / 2, H / 2 + 18, 14, '#99f6e4', 'center', 700);
-      g.globalAlpha = 1;
-    }
-  },
-};
+      if (sim.breakMs > 0) {
+        const a = Math.min(1, (PAIR_FLIP_BREAK_MS - sim.breakMs) / 250);
+        g.globalAlpha = a;
+        g.fillStyle = 'rgba(5,10,20,0.6)';
+        g.fillRect(0, AREA.y, W, AREA.h);
+        rrect(g, W / 2 - 150, H / 2 - 50, 300, 100, 18, '#134e4a', '#5eead4', 2);
+        label(g, `LEVEL ${sim.level} CLEAR`, W / 2, H / 2 - 16, 24, '#f0fdfa', 'center', 900);
+        label(g, `Bonus +${sim.lastLevelBonus} · bigger grid next`, W / 2, H / 2 + 18, 14, '#99f6e4', 'center', 700);
+        g.globalAlpha = 1;
+      }
+    },
+  };
 
-export default function PairFlipGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
+  return function PairFlipGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
+  }
 }

@@ -54,9 +54,9 @@ strategy · Original CASENO procedural board inlays, crown counters, card table,
 
 sports · Original CASENO procedural field scenery, crowd and lighting, court and table finishes, paddle and mallet silhouettes, dart flights, pins, archery, cricket and goalkeeper artwork in tick/sports use kit/scenery.ts under project source terms. Existing audio retained.
 
-## Star scenes
+## Individual game scenes
 
-Each scene ships three WebP files under `apps/web/public/scenes/<slug>/`. The hero and prop are original AI-generated illustrations made for this project with OpenAI image generation, packaged from two atlases. Only the photographic environments below are [CC0](https://polyhaven.com/license). Each world uses a resized crop from the linked Poly Haven panorama. Each cue uses an original Web Audio sequence without samples.
+Each scene ships three WebP files under `apps/web/public/scenes/<slug>/`. The hero and prop are original AI-generated illustrations made for this project with OpenAI image generation, packaged from separate hero and prop atlases per tier. Only the photographic environments below are [CC0](https://polyhaven.com/license). Each world uses a resized crop from the linked Poly Haven panorama. Each cue uses an original Web Audio sequence without samples.
 
 The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined and 640 KiB for the separate lobby PNG. Audio is synthesized. To reproduce posters, start the web Vite server on localhost port 5173, install playwright-core in a directory on NODE_PATH, and run `node scripts/render-posters.cjs <slug> ...` from the repository root with Chromium installed. Each poster combines a live sandbox frame with its scene art and title.
 
@@ -162,3 +162,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | golden-celestial-seal | [rocky_ridge](https://polyhaven.com/a/rocky_ridge) |
 | clover-duck-pond | [near_the_river_01](https://polyhaven.com/a/near_the_river_01) |
 | capitol-strategy-cards | [church_meeting_room](https://polyhaven.com/a/church_meeting_room) |
+| merge-tiles | [art_studio](https://polyhaven.com/a/art_studio) |
+| sudoku-sprint | [church_museum_table](https://polyhaven.com/a/church_museum_table) |
+| pair-flip | [brown_photostudio_03](https://polyhaven.com/a/brown_photostudio_03) |
+| block-fit | [industrial_workshop_foundry](https://polyhaven.com/a/industrial_workshop_foundry) |
+| gem-swap | [evening_museum_courtyard](https://polyhaven.com/a/evening_museum_courtyard) |
+| liquid-sort | [abandoned_tiled_room](https://polyhaven.com/a/abandoned_tiled_room) |
+| maze-escape | [mosaic_tunnel](https://polyhaven.com/a/mosaic_tunnel) |
+| word-hunt | [garden_nook](https://polyhaven.com/a/garden_nook) |
+| slide-tiles | [outdoor_workshop](https://polyhaven.com/a/outdoor_workshop) |
+| number-drop | [empty_warehouse_01](https://polyhaven.com/a/empty_warehouse_01) |

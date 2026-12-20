@@ -24,11 +24,13 @@ async function main(){
         out.width=640;out.height=400;
         const g=out.getContext('2d');
         g.imageSmoothingQuality='high';
-        g.drawImage(world,0,0,360,400);
+        g.drawImage(world,0,0,640,400);
         const shade=g.createLinearGradient(0,120,0,400);
         shade.addColorStop(0,'#0412214a');shade.addColorStop(1,'#030812');
         g.fillStyle=shade;g.fillRect(0,0,360,400);
-        g.drawImage(canvas,340,0,300,400);
+        const w=Math.min(300,400*canvas.width/canvas.height);
+        const h=w*canvas.height/canvas.width;
+        g.drawImage(canvas,490-w/2,200-h/2,w,h);
         g.shadowColor='#000b';g.shadowBlur=15;
         const scale=Math.min(320/hero.width,247/hero.height);
         g.drawImage(hero,170-hero.width*scale/2,134-hero.height*scale/2,hero.width*scale,hero.height*scale);

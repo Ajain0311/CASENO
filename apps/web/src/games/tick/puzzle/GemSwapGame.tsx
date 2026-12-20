@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, horizon as artHorizon, constellation as artConstellation, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+import { path as artPath } from '../../kit/scenery';
 import {
   GEM_SWAP,
   GEM_SWAP_COL,
@@ -36,13 +37,6 @@ const GEM: [string, string, string][] = [
   ['#a5f3fc', '#0891b2', '#164e63'],
 ];
 
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#301232','#0b1529','#211333');
-  artHorizon(g,w,h,'M0 0 20 -63 33 -22 56 -78 80 -38 101 -51V0Z','#5b3077',86,4);
-  artConstellation(g,w,h,86,'#ffc29788');
-
-};
 
 interface Ui {
   pos: Map<number, { x: number; y: number; vy: number }>;
@@ -227,209 +221,216 @@ function trySwap(sim: GemSwapSim, ui: Ui, a: number, dir: number): [number, numb
 
 const KEY_DIR: Record<string, number> = { ArrowUp: 0, w: 0, ArrowRight: 1, d: 1, ArrowDown: 2, s: 2, ArrowLeft: 3, a: 3 };
 
-const client: TickClientGame<GemSwapConfig, GemSwapSim, Ui> = {
-  def: GEM_SWAP,
-  backdrop: '#07101f',
-  initUi: () => ({
-    pos: new Map(),
-    moveNo: 0,
-    queue: [],
-    fi: 0,
-    phaseAt: 0,
-    clearing: false,
-    disp: null,
-    gains: [],
-    sel: -1,
-    drag: null,
-    cur: 27,
-    grab: false,
-    kb: false,
-    invalid: null,
-    beams: [],
-    banner: null,
-    api: null,
-    last: now(),
-    stamps: [],
-  }),
-  pointerDown: (sim, p, ui) => {
-    ui.kb = false;
-    const c = cellAt(p.x, p.y);
-    if (c < 0) return null;
-    if (ui.sel >= 0 && ui.sel !== c) {
-      const d = dirBetween(ui.sel, c);
-      if (d >= 0) return trySwap(sim, ui, ui.sel, d);
-    }
-    ui.sel = ui.sel === c ? -1 : c;
-    ui.drag = { cell: c, x: p.x, y: p.y };
-    return null;
-  },
-  pointerMove: (sim, p, ui) => {
-    const d = ui.drag;
-    if (!d) return null;
-    const dx = p.x - d.x;
-    const dy = p.y - d.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < CELL * 0.4) return null;
-    ui.drag = null;
-    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0;
-    return trySwap(sim, ui, d.cell, dir);
-  },
-  pointerUp: (_s, _p, ui) => {
-    ui.drag = null;
-    return null;
-  },
-  keyDown: (sim, key, ui) => {
-    ui.kb = true;
-    const d = KEY_DIR[key] ?? KEY_DIR[key.toLowerCase()];
-    if (d !== undefined) {
-      if (ui.grab) {
-        ui.grab = false;
-        return trySwap(sim, ui, ui.cur, d);
+export function create(art:Art){
+  const client: TickClientGame<GemSwapConfig, GemSwapSim, Ui> = {
+    environment: art.world.src,
+    cue: note('sine',[880,1175,1760],.21,.054,5050),
+    def: GEM_SWAP,
+    backdrop: '#07101f',
+    initUi: () => ({
+      pos: new Map(),
+      moveNo: 0,
+      queue: [],
+      fi: 0,
+      phaseAt: 0,
+      clearing: false,
+      disp: null,
+      gains: [],
+      sel: -1,
+      drag: null,
+      cur: 27,
+      grab: false,
+      kb: false,
+      invalid: null,
+      beams: [],
+      banner: null,
+      api: null,
+      last: now(),
+      stamps: [],
+    }),
+    pointerDown: (sim, p, ui) => {
+      ui.kb = false;
+      const c = cellAt(p.x, p.y);
+      if (c < 0) return null;
+      if (ui.sel >= 0 && ui.sel !== c) {
+        const d = dirBetween(ui.sel, c);
+        if (d >= 0) return trySwap(sim, ui, ui.sel, d);
       }
-      const x = ui.cur % N;
-      const y = Math.floor(ui.cur / N);
-      const nx = Math.max(0, Math.min(N - 1, x + (d === 1 ? 1 : d === 3 ? -1 : 0)));
-      const ny = Math.max(0, Math.min(N - 1, y + (d === 2 ? 1 : d === 0 ? -1 : 0)));
-      ui.cur = ny * N + nx;
+      ui.sel = ui.sel === c ? -1 : c;
+      ui.drag = { cell: c, x: p.x, y: p.y };
       return null;
-    }
-    if (key === ' ' || key === 'Enter') ui.grab = !ui.grab;
-    if (key === 'Escape') ui.grab = false;
-    return null;
-  },
-  captureKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'],
-  hud: (sim) => [
-    { label: 'Moves', value: sim.moves },
-    { label: 'Best chain', value: sim.bestCascade, tone: sim.bestCascade >= 3 ? 'good' : undefined },
-  ],
-  onFx: (fx, api, _sim, ui) => {
-    ui.api = api;
-    const t = now();
-    if (fx.kind === 'invalid' && fx.x !== undefined && fx.y !== undefined) {
-      ui.invalid = { a: fx.x, b: fx.y, t };
-      api.gameSfx?.('gemSelect', { pitchShift: 0.6 });
-    } else if (fx.kind === 'swap') api.gameSfx?.('gemSwap');
-    else if (fx.kind === 'clear') {
-      ui.gains.push(fx.v ?? 0);
-      api.gameSfx?.('gemMatch');
-    } else if (fx.kind === 'special') api.gameSfx?.('cascadeCombo');
-    else if (fx.kind === 'cascade') {
-      ui.banner = { text: (fx.x ?? 0) >= 5 ? `MEGA CHAIN x${fx.x}` : `CHAIN x${fx.x}`, t: t + 400 };
-      api.gameSfx?.('cascadeCombo', { step: Math.min(8, fx.x ?? 1) });
-    } else if (fx.kind === 'shuffle') ui.banner = { text: 'NO MOVES · SHUFFLE', t: t + 500 };
-  },
-  draw: (g, sim, ui, t) => {
-    const dt = Math.min(50, Math.max(0, t - ui.last));
-    ui.last = t;
-    // advance the cascade player
-    if (sim.moveNo !== ui.moveNo) {
-      ui.moveNo = sim.moveNo;
-      ui.queue = sim.frames.slice();
-      ui.fi = 0;
-      if (ui.queue[0]) enterFrame(ui, ui.queue[0], t);
-    }
-    if (ui.queue.length > 0) {
-      const f = ui.queue[ui.fi]!;
-      if (!ui.clearing && t - ui.phaseAt >= FALL_MS) {
-        if (f.cleared.length > 0) startClear(ui, f, t);
-        else {
-          ui.queue = [];
-          ui.disp = null;
+    },
+    pointerMove: (sim, p, ui) => {
+      const d = ui.drag;
+      if (!d) return null;
+      const dx = p.x - d.x;
+      const dy = p.y - d.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < CELL * 0.4) return null;
+      ui.drag = null;
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0;
+      return trySwap(sim, ui, d.cell, dir);
+    },
+    pointerUp: (_s, _p, ui) => {
+      ui.drag = null;
+      return null;
+    },
+    keyDown: (sim, key, ui) => {
+      ui.kb = true;
+      const d = KEY_DIR[key] ?? KEY_DIR[key.toLowerCase()];
+      if (d !== undefined) {
+        if (ui.grab) {
+          ui.grab = false;
+          return trySwap(sim, ui, ui.cur, d);
         }
-      } else if (ui.clearing && t - ui.phaseAt >= CLEAR_MS) {
-        for (const i of f.cleared) ui.pos.delete(f.ids[i]!);
-        ui.fi += 1;
-        const nf = ui.queue[ui.fi];
-        if (nf) enterFrame(ui, nf, t);
-        else {
-          ui.queue = [];
-          ui.disp = null;
+        const x = ui.cur % N;
+        const y = Math.floor(ui.cur / N);
+        const nx = Math.max(0, Math.min(N - 1, x + (d === 1 ? 1 : d === 3 ? -1 : 0)));
+        const ny = Math.max(0, Math.min(N - 1, y + (d === 2 ? 1 : d === 0 ? -1 : 0)));
+        ui.cur = ny * N + nx;
+        return null;
+      }
+      if (key === ' ' || key === 'Enter') ui.grab = !ui.grab;
+      if (key === 'Escape') ui.grab = false;
+      return null;
+    },
+    captureKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'],
+    hud: (sim) => [
+      { label: 'Moves', value: sim.moves },
+      { label: 'Best chain', value: sim.bestCascade, tone: sim.bestCascade >= 3 ? 'good' : undefined },
+    ],
+    onFx: (fx, api, _sim, ui) => {
+      ui.api = api;
+      const t = now();
+      if (fx.kind === 'invalid' && fx.x !== undefined && fx.y !== undefined) {
+        ui.invalid = { a: fx.x, b: fx.y, t };
+        api.gameSfx?.('gemSelect', { pitchShift: 0.6 });
+      } else if (fx.kind === 'swap') api.gameSfx?.('gemSwap');
+      else if (fx.kind === 'clear') {
+        ui.gains.push(fx.v ?? 0);
+        api.gameSfx?.('gemMatch');
+      } else if (fx.kind === 'special') api.gameSfx?.('cascadeCombo');
+      else if (fx.kind === 'cascade') {
+        ui.banner = { text: (fx.x ?? 0) >= 5 ? `MEGA CHAIN x${fx.x}` : `CHAIN x${fx.x}`, t: t + 400 };
+        api.gameSfx?.('cascadeCombo', { step: Math.min(8, fx.x ?? 1) });
+      } else if (fx.kind === 'shuffle') ui.banner = { text: 'NO MOVES · SHUFFLE', t: t + 500 };
+    },
+    draw: (g, sim, ui, t, _cfg, still, low) => {
+      const dt = Math.min(50, Math.max(0, t - ui.last));
+      ui.last = t;
+      // advance the cascade player
+      if (sim.moveNo !== ui.moveNo) {
+        ui.moveNo = sim.moveNo;
+        ui.queue = sim.frames.slice();
+        ui.fi = 0;
+        if (ui.queue[0]) enterFrame(ui, ui.queue[0], t);
+      }
+      if (ui.queue.length > 0) {
+        const f = ui.queue[ui.fi]!;
+        if (!ui.clearing && t - ui.phaseAt >= FALL_MS) {
+          if (f.cleared.length > 0) startClear(ui, f, t);
+          else {
+            ui.queue = [];
+            ui.disp = null;
+          }
+        } else if (ui.clearing && t - ui.phaseAt >= CLEAR_MS) {
+          for (const i of f.cleared) ui.pos.delete(f.ids[i]!);
+          ui.fi += 1;
+          const nf = ui.queue[ui.fi];
+          if (nf) enterFrame(ui, nf, t);
+          else {
+            ui.queue = [];
+            ui.disp = null;
+          }
         }
       }
-    }
-    const view = ui.disp ?? { gems: sim.gems, special: sim.special, ids: sim.ids, cleared: [] };
-    if (!ui.disp && ui.pos.size === 0) enterFrame(ui, { ...view }, t);
-    ui.disp = ui.queue.length > 0 ? ui.disp : null;
+      const view = ui.disp ?? { gems: sim.gems, special: sim.special, ids: sim.ids, cleared: [] };
+      if (!ui.disp && ui.pos.size === 0) enterFrame(ui, { ...view }, t);
+      ui.disp = ui.queue.length > 0 ? ui.disp : null;
 
-    artPlate(g,W,H,scenery);
-    label(g, 'GEM SWAP', BX, 36, 24, '#93c5fd', 'left', 900);
-    label(g, 'match 3 · 4 = line gem · 5 = nova', W - BX, 38, 12, 'rgba(191,219,254,0.6)', 'right', 700);
-    rrect(g, BX - 8, BY - 8, BS + 16, BS + 16, 16, '#0b1530', 'rgba(251,191,36,0.45)', 2.5);
-    for (let i = 0; i < N * N; i += 1) {
-      const x = BX + (i % N) * CELL;
-      const y = BY + Math.floor(i / N) * CELL;
-      g.fillStyle = ((i % N) + Math.floor(i / N)) % 2 === 0 ? 'rgba(148,163,184,0.07)' : 'rgba(148,163,184,0.03)';
-      g.fillRect(x, y, CELL, CELL);
-    }
-    g.save();
-    g.beginPath();
-    g.rect(BX - 4, BY - 4, BS + 8, BS + 8);
-    g.clip();
-    const clearSet = ui.clearing && ui.queue[ui.fi] ? new Set(ui.queue[ui.fi]!.cleared) : null;
-    const live = new Set<number>();
-    for (let i = 0; i < N * N; i += 1) {
-      const id = view.ids[i]!;
-      live.add(id);
-      let p = ui.pos.get(id);
-      if (!p) {
-        p = { x: cellX(i), y: cellY(i) - CELL * 8, vy: 0 };
-        ui.pos.set(id, p);
+      const seconds=still?0:sim.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:W,height:H,low,still},'#28364166','#100924dd');
+      sprite(g,art.hero,42,34,79,66);
+      sprite(g,art.prop,248,34,46,46,seconds*.48);
+      label(g, 'GEM SWAP', 92, 36, 20, '#93c5fd', 'left', 900);
+      label(g, '4 = line · 5 = nova', W - BX, 38, 12, 'rgba(191,219,254,0.6)', 'right', 700);
+      rrect(g, BX - 8, BY - 8, BS + 16, BS + 16, 16, '#0b1530', 'rgba(251,191,36,0.45)', 2.5);
+      for (let i = 0; i < N * N; i += 1) {
+        const x = BX + (i % N) * CELL;
+        const y = BY + Math.floor(i / N) * CELL;
+        g.fillStyle = ((i % N) + Math.floor(i / N)) % 2 === 0 ? 'rgba(148,163,184,0.07)' : 'rgba(148,163,184,0.03)';
+        g.fillRect(x, y, CELL, CELL);
       }
-      const tx = cellX(i);
-      const ty = cellY(i);
-      p.x += (tx - p.x) * Math.min(1, dt / 70);
-      if (p.y < ty) {
-        p.vy += dt * 0.0045;
-        p.y = Math.min(ty, p.y + p.vy * dt);
-        if (p.y >= ty) p.vy = 0;
-      } else {
-        p.y += (ty - p.y) * Math.min(1, dt / 70);
-        p.vy = 0;
+      g.save();
+      g.beginPath();
+      g.rect(BX - 4, BY - 4, BS + 8, BS + 8);
+      g.clip();
+      const clearSet = ui.clearing && ui.queue[ui.fi] ? new Set(ui.queue[ui.fi]!.cleared) : null;
+      const live = new Set<number>();
+      for (let i = 0; i < N * N; i += 1) {
+        const id = view.ids[i]!;
+        live.add(id);
+        let p = ui.pos.get(id);
+        if (!p) {
+          p = { x: cellX(i), y: cellY(i) - CELL * 8, vy: 0 };
+          ui.pos.set(id, p);
+        }
+        const tx = cellX(i);
+        const ty = cellY(i);
+        p.x += (tx - p.x) * Math.min(1, dt / 70);
+        if (p.y < ty) {
+          p.vy += dt * 0.0045;
+          p.y = Math.min(ty, p.y + p.vy * dt);
+          if (p.y >= ty) p.vy = 0;
+        } else {
+          p.y += (ty - p.y) * Math.min(1, dt / 70);
+          p.vy = 0;
+        }
+        let ox = 0;
+        let oy = 0;
+        if (ui.invalid && (i === ui.invalid.a || i === ui.invalid.b) && t - ui.invalid.t < 260) {
+          const other = i === ui.invalid.a ? ui.invalid.b : ui.invalid.a;
+          const k = Math.sin(((t - ui.invalid.t) / 260) * Math.PI) * 0.35;
+          ox = (cellX(other) - tx) * k;
+          oy = (cellY(other) - ty) * k;
+        }
+        let scale = 1;
+        if (clearSet && clearSet.has(i)) {
+          const k = Math.min(1, (t - ui.phaseAt) / CLEAR_MS);
+          scale = 1 + 0.25 * Math.sin(k * Math.PI) - k;
+          if (scale <= 0.02) continue;
+          g.globalAlpha = Math.max(0, 1 - k * 0.6);
+        }
+        const selected = (!ui.kb && ui.sel === i) || (ui.kb && ui.cur === i);
+        if (selected) {
+          rrect(g, tx - CELL / 2 + 3, ty - CELL / 2 + 3, CELL - 6, CELL - 6, 10, ui.grab ? 'rgba(250,204,21,0.25)' : 'rgba(255,255,255,0.12)', ui.grab ? '#facc15' : 'rgba(255,255,255,0.7)', 2);
+        }
+        const bob = selected ? Math.sin(t / 140) * 2 : 0;
+        drawGem(g, view.gems[i]!, view.special[i]!, p.x + ox, p.y + oy + bob, (CELL / 2 - 4) * scale, t);
+        g.globalAlpha = 1;
       }
-      let ox = 0;
-      let oy = 0;
-      if (ui.invalid && (i === ui.invalid.a || i === ui.invalid.b) && t - ui.invalid.t < 260) {
-        const other = i === ui.invalid.a ? ui.invalid.b : ui.invalid.a;
-        const k = Math.sin(((t - ui.invalid.t) / 260) * Math.PI) * 0.35;
-        ox = (cellX(other) - tx) * k;
-        oy = (cellY(other) - ty) * k;
+      g.restore();
+      if (ui.pos.size > 160) for (const k of ui.pos.keys()) if (!live.has(k)) ui.pos.delete(k);
+      // line-gem beams
+      ui.beams = ui.beams.filter((b) => t - b.t < 380);
+      for (const b of ui.beams) {
+        const a = 1 - (t - b.t) / 380;
+        g.fillStyle = `rgba(255,255,255,${0.8 * a})`;
+        const w = CELL * (0.3 + 0.7 * a);
+        if (b.kind === 0) g.fillRect(BX, BY + b.idx * CELL + (CELL - w) / 2, BS, w);
+        else g.fillRect(BX + b.idx * CELL + (CELL - w) / 2, BY, w, BS);
       }
-      let scale = 1;
-      if (clearSet && clearSet.has(i)) {
-        const k = Math.min(1, (t - ui.phaseAt) / CLEAR_MS);
-        scale = 1 + 0.25 * Math.sin(k * Math.PI) - k;
-        if (scale <= 0.02) continue;
-        g.globalAlpha = Math.max(0, 1 - k * 0.6);
+      if (ui.banner && t > ui.banner.t - 400 && t - ui.banner.t < 900) {
+        const a = Math.min(1, (t - ui.banner.t + 400) / 200) * Math.min(1, (900 - (t - ui.banner.t)) / 300);
+        g.globalAlpha = Math.max(0, a);
+        rrect(g, W / 2 - 130, BY + BS / 2 - 26, 260, 52, 26, 'rgba(15,23,42,0.85)', '#fbbf24', 2);
+        label(g, ui.banner.text, W / 2, BY + BS / 2, 22, '#fde68a', 'center', 900);
+        g.globalAlpha = 1;
       }
-      const selected = (!ui.kb && ui.sel === i) || (ui.kb && ui.cur === i);
-      if (selected) {
-        rrect(g, tx - CELL / 2 + 3, ty - CELL / 2 + 3, CELL - 6, CELL - 6, 10, ui.grab ? 'rgba(250,204,21,0.25)' : 'rgba(255,255,255,0.12)', ui.grab ? '#facc15' : 'rgba(255,255,255,0.7)', 2);
-      }
-      const bob = selected ? Math.sin(t / 140) * 2 : 0;
-      drawGem(g, view.gems[i]!, view.special[i]!, p.x + ox, p.y + oy + bob, (CELL / 2 - 4) * scale, t);
-      g.globalAlpha = 1;
-    }
-    g.restore();
-    if (ui.pos.size > 160) for (const k of ui.pos.keys()) if (!live.has(k)) ui.pos.delete(k);
-    // line-gem beams
-    ui.beams = ui.beams.filter((b) => t - b.t < 380);
-    for (const b of ui.beams) {
-      const a = 1 - (t - b.t) / 380;
-      g.fillStyle = `rgba(255,255,255,${0.8 * a})`;
-      const w = CELL * (0.3 + 0.7 * a);
-      if (b.kind === 0) g.fillRect(BX, BY + b.idx * CELL + (CELL - w) / 2, BS, w);
-      else g.fillRect(BX + b.idx * CELL + (CELL - w) / 2, BY, w, BS);
-    }
-    if (ui.banner && t > ui.banner.t - 400 && t - ui.banner.t < 900) {
-      const a = Math.min(1, (t - ui.banner.t + 400) / 200) * Math.min(1, (900 - (t - ui.banner.t)) / 300);
-      g.globalAlpha = Math.max(0, a);
-      rrect(g, W / 2 - 130, BY + BS / 2 - 26, 260, 52, 26, 'rgba(15,23,42,0.85)', '#fbbf24', 2);
-      label(g, ui.banner.text, W / 2, BY + BS / 2, 22, '#fde68a', 'center', 900);
-      g.globalAlpha = 1;
-    }
-    label(g, ui.kb ? 'Arrows move · Space grabs · arrow swaps' : 'Drag a gem onto a neighbour, or tap two neighbours', W / 2, BY + BS + 34, 13, 'rgba(203,213,225,0.65)');
-  },
-};
+      label(g, ui.kb ? 'Arrows move · Space grabs · arrow swaps' : 'Drag a gem onto a neighbour, or tap two neighbours', W / 2, BY + BS + 34, 13, 'rgba(203,213,225,0.65)');
+    },
+  };
 
-export default function GemSwapGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
+  return function GemSwapGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
+  }
 }

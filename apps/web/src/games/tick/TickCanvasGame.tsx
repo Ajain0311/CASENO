@@ -132,6 +132,12 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     let last = performance.now();
     let hudTimer = 0;
     let lastScore = -1;
+    const publishScore = () => {
+      if (lastScore === sim.score) return;
+      if (game.cue && sim.score > Math.max(0,lastScore)) playRecipe(meta.id,game.cue,volume());
+      lastScore = sim.score;
+      onScoreRef.current?.(sim.score);
+    };
     let raf = 0;
     const { aMax, xMax, yMax } = meta.inputBounds;
 
@@ -155,9 +161,6 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (sim.fx.length === 0) return;
       const list = sim.fx.splice(0, sim.fx.length);
       for (const f of list) {
-        if (game.cue && (f.kind==='good' || f.kind==='score' || f.kind==='clear')) {
-          playRecipe(meta.id,game.cue,volume());
-        }
         if (f.kind === 'hit') hapticEngine.trigger('game.ballImpact');
         else if (f.kind === 'miss' || f.kind === 'bad') hapticEngine.trigger('game.collision');
         else if (f.kind === 'milestone' || f.kind === 'clear') hapticEngine.trigger('game.levelComplete');
@@ -181,10 +184,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
         inputs.push(rec);
       }
       drainFx();
-      if (sim.score !== lastScore) {
-        lastScore = sim.score;
-        onScoreRef.current?.(sim.score);
-      }
+      publishScore();
       if (sim.over) finish();
     };
 
@@ -294,10 +294,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (done) return;
       sim.step(TICK_STEP_MS);
       drainFx();
-      if (sim.score !== lastScore) {
-        lastScore = sim.score;
-        onScoreRef.current?.(sim.score);
-      }
+      publishScore();
       if (sim.over) finish();
     };
 
