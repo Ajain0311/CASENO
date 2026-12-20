@@ -1,6 +1,6 @@
 # Ocean Hunter — Server-Authoritative Result Validation
 
-- **Status**: Implemented (`walletSettlementEnabled = false` — feature-gated per `AGENTS.md` Section 4A Rule 10).
+- **Status**: Implemented (`walletSettlementEnabled` may be enabled per `AGENTS.md` Section 4A Rule 10).
 - **Engine**: `ocean-hunter` (`OceanHunterSim`, `OCEAN_HUNTER_ENGINE_VERSION = 1.0.0`).
 
 ## 1. Deterministic Replay Architecture

@@ -41,7 +41,7 @@ npx -y pnpm@12.26.0 build
 - **Phase 3C (F1 Settlement Integrity & Completion Recovery):**
   - Added in-transaction snapshot/ownership revalidation, lost completion response recovery, and non-rolled-back expiry refunds in `gaming.service.ts`.
   - Added bounded completion retries in `GameLaunchOverlay.tsx`.
-  - **F1 Status:** Partially mitigated technically; policy core remains **UNRESOLVED** (`walletSettlementEnabled` stays `false` per `AGENTS.md` §4A.5 and `docs/WALLET_SETTLEMENT_REVIEW.md`).
+  - **F1 Status:** Superseded by `AGENTS.md` §4A.10 owner authorization (`walletSettlementEnabled=true` permitted for `COMPETITIVE` virtual-coin games; technical integrity invariants remain mandatory).
 - **Phase 4 (Balancing & Calibration):**
   - Removed per-player cross-session `difficultySpeedMultiplier` mutation in `gaming.service.ts` (`AGENTS.md` §1 fairness).
   - Added `pnpm calibrate:games` (`apps/api/src/scripts/calibrate-games.ts`).
@@ -70,7 +70,7 @@ npx -y pnpm@12.26.0 build
 
 ## 3. Remaining Issues, Pending QA & Next Development Phases
 - **Preserved Outstanding Issues:**
-  - **F1 Settlement Integrity Blocker** (`docs/WALLET_SETTLEMENT_REVIEW.md`, `AGENTS.md` §4A.5 — `walletSettlementEnabled` stays `false`).
+  - **F1 Settlement Integrity Blocker** (`docs/WALLET_SETTLEMENT_REVIEW.md`, superseded by `AGENTS.md` §4A.10 owner authorization).
   - **PostgreSQL Transaction Integration Tests & Reservation Reconciliation Verification** (`docs/FINAL_QA_PENDING.md` §2).
   - **Authentication & Session Recovery Integration Tests** (`docs/FINAL_QA_PENDING.md` §1, §5).
   - **Registry Bundle Optimization** (`registry` chunk currently `136.33 KB` gzip — metadata vs. simulation split pending).

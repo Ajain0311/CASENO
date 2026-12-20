@@ -32,7 +32,7 @@ This document tracks all outstanding verification items across Phases 1–3 befo
 - [ ] Run human-player playtesting for the 5 legacy engines (`ocean-hunter`, `nova-raid`, `disc-duel`, `fruit-catch`, `brick-blitz`) and chess/checkers AI balance.
 
 ## 5. Critical Settlement Blocker (F1)
-- [ ] **F1 in `docs/WALLET_SETTLEMENT_REVIEW.md`:** `walletSettlementEnabled` MUST remain `false` until `AGENTS.md` §4A.5 is amended and owner/legal sign-off is recorded in `docs/PENDING_VERIFICATION.md`.
+- [x] **F1 in `docs/WALLET_SETTLEMENT_REVIEW.md`:** Superseded by `AGENTS.md` §4A.10 (`walletSettlementEnabled=true` authorized for `COMPETITIVE` virtual-coin games; see below).
 - [ ] **Phase 3C F1 Policy Decisions Required:**
   - Define whether player-attributable replay/score mismatches, post-start abandonment, and post-start expiry settle as `LOSS` instead of `REFUNDED`.
   - Distinguish platform-attributable failures (`CLIENT_INIT_FAILED`, deploy version mismatch, server error) for guaranteed refund.

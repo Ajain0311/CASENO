@@ -1,3 +1,5 @@
+ARCHIVED, outdated, do not follow
+
 # CASENO Development Handover
 
 The development branch is `feature/games-expansion`. The fetched GitHub refs initially contained only `main` (`8a5589c`). All seven expected agent branches were present locally, as were Claude's worktrees. Recovery merge `2a7e4dd` was pushed to GitHub on the development branch.

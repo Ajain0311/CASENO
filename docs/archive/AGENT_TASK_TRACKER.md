@@ -1,3 +1,5 @@
+ARCHIVED, outdated, do not follow
+
 # Agent Task Tracker
 
 Lead architect / integration owner: main Claude session (owns registry, SDK, API, shell, shared files, docs).

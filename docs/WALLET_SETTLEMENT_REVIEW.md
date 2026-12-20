@@ -43,7 +43,7 @@ AGENTS.md 4A.5 currently *mandates* a refund on "error, timeout, abandon or veri
 - Refund only *platform-attributable* failures: server error, engine/config version mismatch caused by a deploy, replay exception, and expiry with no player input.
 - Settle as LOSS any player-attributable failure: a replay/score mismatch, abandon after the first logged input, or expiry after the session became ACTIVE.
 - At minimum, track refund-after-start rate per player as a mandatory 4A.11 alert.
-- **`walletSettlementEnabled` must remain `false` for all games (legacy and tick) until this is resolved.** Record it in `docs/PENDING_VERIFICATION.md` and `docs/GAME_TRANSACTION_SECURITY_REVIEW.md`.
+- **Superseded by `AGENTS.md` §4A.10:** `walletSettlementEnabled=true` is authorized for `COMPETITIVE` virtual-coin games; technical integrity invariants remain mandatory.
 
 ### F2: HIGH [pre-existing design, amplified by the tick SDK]: public seed + deterministic RNG + no wall-clock upper bound allows offline optimal play and inhuman input rates
 
@@ -256,7 +256,7 @@ This is **not reachable today**:
 
 ## Gate recommendation
 
-Do **not** enable `walletSettlementEnabled` on any tick game (or any game) until:
+*(Historical checklist; superseded by `AGENTS.md` §4A.10 owner authorization below.)* Do **not** enable `walletSettlementEnabled` on any tick game (or any game) until:
 - F1 is resolved by an owner and compliance decision, with an AGENTS.md 4A amendment;
 - F2 (wall-clock bound, input-rate cap, cross-game monitoring) and F3 (reserved param names plus the CI assertion) are fixed;
 - F4 is closed so that settlement flags can only change through the versioned, audited configuration endpoint.

@@ -36,3 +36,4 @@ prisma/*.db-journal
 
 .vercel
 .env*
+SERVER_INFRA_CREDENTIALS.md

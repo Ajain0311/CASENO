@@ -97,4 +97,4 @@ All client audio runs through a single shared `AudioContext` in `apps/web/src/ga
 
 1. **Subjective Listening Review:** Headless Chrome and `OfflineAudioContext` checks verified Web Audio initialization, non-silent output, zero clipping, source limits, and zero console/page errors; subjective listening over physical speakers/headphones remains pending.
 2. **Mobile Device Autoplay & Bluetooth Routing:** Real iOS Safari / Android Chrome testing remains pending (`docs/FINAL_QA_PENDING.md` §12).
-3. **Preserved Unresolved Blockers:** F1 settlement integrity (`docs/WALLET_SETTLEMENT_REVIEW.md`, `walletSettlementEnabled` stays `false`) and isolated PostgreSQL integration tests (`docs/FINAL_QA_PENDING.md` §2, §5).
+3. **Preserved Unresolved Blockers:** isolated PostgreSQL integration tests (`docs/FINAL_QA_PENDING.md` §2, §5). (F1 `walletSettlementEnabled` gate superseded by `AGENTS.md` §4A.10.)
