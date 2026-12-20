@@ -11,8 +11,6 @@ const mountain='M-31 22 -20 -3 -10 -11 0 -28 12 -6 20 -13 31 22Z';
 const palm='M-7 24Q7 0 0 -12L-25 3Q-20 -16 -6 -16L-22 -23Q-7 -30 1 -20Q21 -28 25 -12L9 -15Q26 -4 22 4L5 -10 5 24Z';
 type Pack=[water:string,stone:string,light:string,token:string,wall:string,sides:number,sound:SfxName];
 const maps:Record<string,Pack>={
-  'fox-crystal-trail':['#073032','#498467','#ffad61',fox,palm,6,'pop'],
-  'desert-lantern-quest':['#432042','#ba6444','#ffdf79',lamp,palm,8,'coin'],
   'serpent-temple-trial':['#082734','#198072','#aaff98',snake,tower,4,'merge'],
   'marble-legion-route':['#203152','#927b82','#ffc569','M-18 15V-7Q-15 -27 6 -19L21 -4H8V18H1V-5H-8V12Z',tower,8,'hit'],
   'sandstone-prince-quest':['#481e24','#aa7541','#8afaff',lamp,mountain,6,'level'],

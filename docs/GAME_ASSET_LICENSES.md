@@ -54,7 +54,7 @@ strategy · Original CASENO procedural board inlays, crown counters, card table,
 
 sports · Original CASENO procedural field scenery, crowd and lighting, court and table finishes, paddle and mallet silhouettes, dart flights, pins, archery, cricket and goalkeeper artwork in tick/sports use kit/scenery.ts under project source terms. Existing audio retained.
 
-## Star scenes 01
+## Star scenes
 
 Each scene ships three WebP files under `apps/web/public/scenes/<slug>/`. The hero and prop are original AI-generated illustrations made for this project with OpenAI image generation, packaged from two atlases. Only the photographic environments below are [CC0](https://polyhaven.com/license). Each world uses a resized crop from the linked Poly Haven panorama. Each cue uses an original Web Audio sequence without samples.
 
@@ -72,3 +72,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | pepper-triple-heat | [roof_garden](https://polyhaven.com/a/roof_garden) |
 | velocity-breakpoint | [aerodynamics_workshop](https://polyhaven.com/a/aerodynamics_workshop) |
 | river-angler-challenge | [monbachtal_riverbank](https://polyhaven.com/a/monbachtal_riverbank) |
+| twin-orbit-timing | [horn-koppe_snow](https://polyhaven.com/a/horn-koppe_snow) |
+| cat-relic-quest | [pine_attic](https://polyhaven.com/a/pine_attic) |
+| ducky-pond-rescue | [pond](https://polyhaven.com/a/pond) |
+| fox-crystal-trail | [dark_autumn_forest](https://polyhaven.com/a/dark_autumn_forest) |
+| triple-orbit-challenge | [machine_shop_03](https://polyhaven.com/a/machine_shop_03) |
+| jade-palace-relics | [courtyard](https://polyhaven.com/a/courtyard) |
+| desert-lantern-quest | [courtyard_night](https://polyhaven.com/a/courtyard_night) |
+| cavern-gold-rush | [small_cave](https://polyhaven.com/a/small_cave) |
+| winter-gift-workshop | [christmas_photo_studio_04](https://polyhaven.com/a/christmas_photo_studio_04) |
+| sunstone-vault | [amphitheatre_zanzibar_fort](https://polyhaven.com/a/amphitheatre_zanzibar_fort) |

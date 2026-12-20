@@ -4,8 +4,6 @@ import { gridHit, keys, scene } from './scene';
 
 type Deck=[sky:string,foil:string,mask:string,spokes:number,sound:SfxName];
 const decks:Record<string,Deck>={
- 'cat-relic-quest':['#210e49','#f4bb60','M-20 -22 -6 -14H6L20 -22V6Q0 31 -20 6Z',6,'pop'],
- 'winter-gift-workshop':['#09294f','#87e3ff','M-20 19V-6H-23V-13H-5Q-18 -27 -6 -21L0 -15Q23 -34 10 -13H23V-6H20V19H3V-12H-3V19Z',8,'coin'],
  'spring-rabbit-match':['#411f3c','#ffc9d4','M-11 -5Q-23 -33 -10 -25L0 -8Q15 -42 16 -20L11 -5Q30 20 0 21Q-29 18 -11 -5Z',5,'bounce'],
  'emerald-clover-cache':['#082f2c','#98ef7f','M0 -7C-25 -39 -34 -2 -9 0C-35 8 -10 33 0 10C15 34 36 2 9 0C34 -6 18 -34 0 -7Z',4,'good'],
  'pumpkin-light-match':['#281032','#ff8e38','M-3 -16 -6 -24H3V-16Q27 -22 21 8Q15 24 0 18Q-20 24 -22 2Q-24 -19 -3 -16Z',9,'hit'],

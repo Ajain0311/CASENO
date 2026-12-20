@@ -9,7 +9,6 @@ const crown='M-22 15 -26 -15 -10 -4 0 -22 10 -4 26 -15 22 15Z';
 const jewel='M-23 -8 -12 -19H12L23 -8 0 21Z';
 type Mine=[sky:string,light:string,totem:string,cut:number,sound:SfxName];
 const mines:Record<string,Mine>={
- 'cavern-gold-rush':['#3b1926','#ffb93b',pick,6,'coin'],
  'golden-wyrm-quest':['#3c2632','#f9df54',dragon,8,'great'],
  'orchard-cluster-party':['#213727','#cdff61',leaf,16,'pop'],
  'wyrm-crystal-cache':['#092827','#1cfab3',dragon,5,'merge'],
