@@ -1,33 +1,10 @@
 # Jade Palace Relics
 
-## Core loop and controls
-
-**Mei the jade mason** in a palace lintel workshop.
-
-Stop three rotating roof sections to rebuild the missing pattern.
-
-## Round progression and obstacles
-
-1. **Opening** — Read a broken eave.
-2. **Pressure** — Align the ridge tiles by count.
-3. **Payoff** — Fit the capstone as scaffolding lifts.
-
-**Power-ups and assists** — A plumb line highlights the next vertical joint.
-
-## Camera and materials
-
-Frontal architectural cutaway with green stone translucence. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Jade chimes and wooden mallets. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Roof sections look similar at a glance. Reading the eave before the ridge makes the last fit feel earned.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/The_Room_(video_game)) · [Secondary reference](https://en.wikipedia.org/wiki/The_Witness_(2016_video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing reels slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Deflect radiant Jade Orbs with a spring-powered Imperial Tray to shatter stacked Ceramic & Emerald Relic Columns inside a Ming Gallery.
+- **60s Arc:** New relic walls advance down each wave across 60s; Space triggers Wide Dynasty Magnet catching extreme-angle rebounds.
+- **3 Unique Mechanics:**
+  1. Silky analog horizontal deflection rail (`0..960px`) controlling sharp rebound angles.
+  2. Corner speed boosts accelerate orb chain breaks behind upper rows.
+  3. Imperial Magnet (`Space`) stretches catcher width +50% on demand.
+- **Combo & Elimination:** Continuous multi-tile hits raise `streak` (`x1..x6`). 3 Jade Orbs; dropping below bottom pit loses an Orb (`0` ends trial).
+- **Art & Audio:** Serene jade pavilion backdrop, glowing emerald & amber ceramic blocks, resonant temple gong chimes.

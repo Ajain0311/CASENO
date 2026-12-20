@@ -120,6 +120,24 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [crystal-chain-crusher](game-briefs/crystal-chain-crusher.md) | 2D Full-Bleed Neon Prism Breaker | 4.99 (2.50) | Written | Defringed cutouts + Peppermint powerplant (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
 | [tropical-fruit-clusters](game-briefs/tropical-fruit-clusters.md) | Phaser 4 Lagoon Blender & Citrus Pulse | 7.85 (3.45) | Written | Defringed cutouts + Fish hoek beach (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
 
+### Tier 7 — Complete Redesign (3 Three.js 3D + 3 Phaser 4 Arenas + 4 Full-Bleed Widescreen Physics & Matrix Games)
+- **Architecture:** Remaining 1 `gem` game + all 6 `match` games + first 3 `reels` games rebuilt onto screen-aware hosts (`Star3DHost`, `StarPhaserHost`, `StarGameHost`) with 10 new dedicated simulations set to 1-minute (`60s`) default round duration, calibrated targets (`roster.ts` + `enable-competitive-settlement.sql` `CASENO_STAR_TIER7_V4`), defringed dark/light-checked cutouts, custom scene banners, 12fps animated `preview.webp`, and synthesized Web Audio cues.
+- **Checks run & passed:** `pnpm build`, `pnpm -r typecheck`, `pnpm verify:games` (all 10 Tier 7 sims), `pnpm verify:star`, plus visual dark/light cutout inspection and scene banners/previews.
+- **NOT verified yet:** Live browser interactive gameplay across mobile/desktop/large viewports and runtime audio/WebGL frame pacing (deferred to owner playtesting).
+
+| Tier 7 Game | Engine / Genre | Chunk kB (gzip) | Brief | Assets & License | Build & Sim Checks | Browser Test |
+|---|---|---|---|---|---|---|
+| [crown-jewel-cache](game-briefs/crown-jewel-cache.md) | Three.js 3D Sovereign Vault Runner | 8.89 (3.99) | Written | 3D PBR rig + Chapel day (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [cat-relic-quest](game-briefs/cat-relic-quest.md) | Phaser 4 360° Bastet Moonblade Arena | 8.82 (3.81) | Written | Defringed cutouts + Pine attic (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [winter-gift-workshop](game-briefs/winter-gift-workshop.md) | 2D Full-Bleed Toymaker Magnet Cart | 5.29 (2.64) | Written | Defringed cutouts + Christmas photo studio (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [spring-rabbit-match](game-briefs/spring-rabbit-match.md) | 2D Full-Bleed Meadow Blossom Ribbon Swing | 5.32 (2.62) | Written | Defringed cutouts + Abandoned greenhouse (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [emerald-clover-cache](game-briefs/emerald-clover-cache.md) | Three.js 3D Enchanted Glade Stag Runner | 9.10 (4.11) | Written | 3D PBR rig + Meadow (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [pumpkin-light-match](game-briefs/pumpkin-light-match.md) | Phaser 4 360° Hollow Harvester Arena | 8.90 (3.86) | Written | Defringed cutouts + Waterkloof farm (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [piglet-savings-match](game-briefs/piglet-savings-match.md) | 2D Full-Bleed 6×12 Treasury Vault Matrix | 5.57 (2.78) | Written | Defringed cutouts + Lythwood room (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [mummy-relic-vault](game-briefs/mummy-relic-vault.md) | Three.js 3D Pyramid Sepulchre Escape | 8.98 (4.06) | Written | 3D PBR rig + Roofless ruins (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [pepper-triple-heat](game-briefs/pepper-triple-heat.md) | Phaser 4 360° Volcanic Skillet Arena | 7.90 (3.50) | Written | Defringed cutouts + Roof garden (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [jade-palace-relics](game-briefs/jade-palace-relics.md) | 2D Full-Bleed Imperial Ming Relic Breaker | 4.94 (2.47) | Written | Defringed cutouts + Courtyard (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+
 ## Full Catalog Roster Status
 
 | Game and design brief | Assets | Build | Checks |
@@ -144,7 +162,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [capital-debate-duel](game-briefs/capital-debate-duel.md) | Original hero and prop, brown_photostudio_01, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [capitol-strategy-cards](game-briefs/capitol-strategy-cards.md) | Original hero and prop, church_meeting_room, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [carnival-wild-cards](game-briefs/carnival-wild-cards.md) | Original hero and prop, music_hall_02, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [cat-relic-quest](game-briefs/cat-relic-quest.md) | Original hero and prop, pine_attic, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [cat-relic-quest](game-briefs/cat-relic-quest.md) | Tier 7: defringed cutouts, pine_attic, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [cavern-gold-rush](game-briefs/cavern-gold-rush.md) | Tier 6: defringed cutouts, small_cave, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [celestial-fortune-seals](game-briefs/celestial-fortune-seals.md) | Original hero and prop, artist_workshop, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [celestial-qilin-dash](game-briefs/celestial-qilin-dash.md) | Tier 1: defringed cutouts, autumn_field_puresky, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
@@ -160,7 +178,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [cricket-hit](game-briefs/cricket-hit.md) | Pending | Pending | None |
 | [crimson-bull-charge](game-briefs/crimson-bull-charge.md) | Tier 1: defringed cutouts, valley_of_desolation, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [crown-combination-cards](game-briefs/crown-combination-cards.md) | Original hero and prop, ballroom, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [crown-jewel-cache](game-briefs/crown-jewel-cache.md) | Original hero and prop, chapel_day, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [crown-jewel-cache](game-briefs/crown-jewel-cache.md) | Tier 7: defringed cutouts, chapel_day, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [crystal-chain-crusher](game-briefs/crystal-chain-crusher.md) | Tier 6: defringed cutouts, peppermint_powerplant, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [darts-pro](game-briefs/darts-pro.md) | Pending | Pending | None |
 | [deep-sea-dive](game-briefs/deep-sea-dive.md) | Pending | Pending | None |
@@ -172,7 +190,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [eight-armed-reef-rescue](game-briefs/eight-armed-reef-rescue.md) | Tier 3: defringed cutouts, ushaka_sea_world_aquarium, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [ember-imp-rush](game-briefs/ember-imp-rush.md) | Tier 1: defringed cutouts, industrial_pipe_and_valve_01, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [emberwing-flight](game-briefs/emberwing-flight.md) | Tier 1: defringed cutouts, industrial_sunset, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
-| [emerald-clover-cache](game-briefs/emerald-clover-cache.md) | Original hero and prop, meadow, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [emerald-clover-cache](game-briefs/emerald-clover-cache.md) | Tier 7: defringed cutouts, meadow, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [endless-road](game-briefs/endless-road.md) | Pending | Pending | None |
 | [feather-frenzy](game-briefs/feather-frenzy.md) | Tier 2: defringed cutouts, bamboo_tunnel, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [festival-beat-party](game-briefs/festival-beat-party.md) | Original hero and prop, st_peters_square_night, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -191,7 +209,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [hill-rider](game-briefs/hill-rider.md) | Original hero and prop, bambanani_sunset, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [hoop-shot](game-briefs/hoop-shot.md) | Pending | Pending | None |
 | [island-compass-quest](game-briefs/island-compass-quest.md) | Tier 5: defringed cutouts, secluded_beach, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
-| [jade-palace-relics](game-briefs/jade-palace-relics.md) | Original hero and prop, courtyard, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [jade-palace-relics](game-briefs/jade-palace-relics.md) | Tier 7: defringed cutouts, courtyard, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [jade-toad-jump](game-briefs/jade-toad-jump.md) | Tier 1: defringed cutouts, lakeside, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [jazz-crown-cards](game-briefs/jazz-crown-cards.md) | Original hero and prop, warm_bar, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [jewel-cluster-gallery](game-briefs/jewel-cluster-gallery.md) | Tier 6: defringed cutouts, entrance_hall, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
@@ -214,7 +232,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [molten-triple-align](game-briefs/molten-triple-align.md) | Original hero and prop, boiler_room, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [moonlight-bingo-grid](game-briefs/moonlight-bingo-grid.md) | Tier 5: defringed cutouts, lake_pier, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [moonwolf-trail](game-briefs/moonwolf-trail.md) | Tier 1: defringed cutouts, misty_pines, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
-| [mummy-relic-vault](game-briefs/mummy-relic-vault.md) | Original hero and prop, roofless_ruins, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [mummy-relic-vault](game-briefs/mummy-relic-vault.md) | Tier 7: defringed cutouts, roofless_ruins, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [neon-night-beat](game-briefs/neon-night-beat.md) | Original hero and prop, cobblestone_street_night, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [neon-runner](game-briefs/neon-runner.md) | Pending | Pending | None |
 | [night-citadel-maze](game-briefs/night-citadel-maze.md) | Tier 6: defringed cutouts, neurathen_rock_castle, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
@@ -225,14 +243,14 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [orchard-cluster-party](game-briefs/orchard-cluster-party.md) | Tier 6: defringed cutouts, citrus_orchard, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [pair-flip](game-briefs/pair-flip.md) | Original hero and prop, brown_photostudio_03, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [penalty-kick](game-briefs/penalty-kick.md) | Pending | Pending | None |
-| [pepper-triple-heat](game-briefs/pepper-triple-heat.md) | Original hero and prop, roof_garden, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [pepper-triple-heat](game-briefs/pepper-triple-heat.md) | Tier 7: defringed cutouts, roof_garden, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [piggy-vault-puzzle](game-briefs/piggy-vault-puzzle.md) | Tier 1: defringed cutouts, bank_vault, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
-| [piglet-savings-match](game-briefs/piglet-savings-match.md) | Original hero and prop, lythwood_room, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [piglet-savings-match](game-briefs/piglet-savings-match.md) | Tier 7: defringed cutouts, lythwood_room, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [polar-compass-board](game-briefs/polar-compass-board.md) | Tier 5: defringed cutouts, winter_lake_01, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [pool-shot](game-briefs/pool-shot.md) | Pending | Pending | None |
 | [prairie-bison-run](game-briefs/prairie-bison-run.md) | Tier 1: defringed cutouts, grasslands_sunset, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [prosperity-puzzle-vault](game-briefs/prosperity-puzzle-vault.md) | Original hero and prop, machine_shop_02, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [pumpkin-light-match](game-briefs/pumpkin-light-match.md) | Original hero and prop, waterkloof_farm, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [pumpkin-light-match](game-briefs/pumpkin-light-match.md) | Tier 7: defringed cutouts, waterkloof_farm, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [quantum-symbol-circuit](game-briefs/quantum-symbol-circuit.md) | Original hero and prop, moon_lab, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [retro-triple-align](game-briefs/retro-triple-align.md) | Original hero and prop, neon_photostudio, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [river-angler-challenge](game-briefs/river-angler-challenge.md) | Tier 3: defringed cutouts, monbachtal_riverbank, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
@@ -249,7 +267,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [snake-rush](game-briefs/snake-rush.md) | Pending | Pending | None |
 | [snowfall-parcel-hunt](game-briefs/snowfall-parcel-hunt.md) | Tier 2: defringed cutouts, passendorf_snow, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [solar-firebird-realm](game-briefs/solar-firebird-realm.md) | Original hero and prop, blouberg_sunrise_1, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [spring-rabbit-match](game-briefs/spring-rabbit-match.md) | Original hero and prop, abandoned_greenhouse, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [spring-rabbit-match](game-briefs/spring-rabbit-match.md) | Tier 7: defringed cutouts, abandoned_greenhouse, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [stack-tower](game-briefs/stack-tower.md) | Pending | Pending | None |
 | [starlight-number-memory](game-briefs/starlight-number-memory.md) | Tier 4: defringed cutouts, abandoned_workshop_02, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [submarine-battle](game-briefs/submarine-battle.md) | Pending | Pending | None |
@@ -272,7 +290,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [velocity-breakpoint](game-briefs/velocity-breakpoint.md) | Tier 3: defringed cutouts, aerodynamics_workshop, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [vintage-symbol-align](game-briefs/vintage-symbol-align.md) | Original hero and prop, industrial_wooden_attic, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [wildlife-tracker-challenge](game-briefs/wildlife-tracker-challenge.md) | Tier 3: defringed cutouts, waterbuck_trail, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
-| [winter-gift-workshop](game-briefs/winter-gift-workshop.md) | Original hero and prop, christmas_photo_studio_04, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [winter-gift-workshop](game-briefs/winter-gift-workshop.md) | Tier 7: defringed cutouts, christmas_photo_studio_04, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [winter-surprise-search](game-briefs/winter-surprise-search.md) | Tier 2: defringed cutouts, winter_evening, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [word-hunt](game-briefs/word-hunt.md) | Original hero and prop, garden_nook, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [wyrm-crystal-cache](game-briefs/wyrm-crystal-cache.md) | Tier 6: defringed cutouts, blue_grotto, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
@@ -301,9 +319,9 @@ The initial 21 commits were subsequently pushed to main. No tests, screenshots, 
 
 Built, build-checked, NOT tested · star/Reels.tsx + star/reelSkins.ts (formerly star/StarExpansionGame.tsx)
 
-- mummy-relic-vault · desert/ankh v3 · 475/625/775/950
-- pepper-triple-heat · ember/pepper v1 · 475/625/775/925
-- jade-palace-relics · jade/palace v2 · 525/675/825/1025
+- mummy-relic-vault · desert/ankh v3 · 5400/8600/12400/16800 (Tier 7 rebuilt)
+- pepper-triple-heat · ember/pepper v1 · 32000/40500/48500/60000 (Tier 7 rebuilt)
+- jade-palace-relics · jade/palace v2 · 15500/17800/19500/23200 (Tier 7 rebuilt)
 - sunstone-vault · gold/sun v0 · 475/625/775/925
 - celestial-fortune-seals · gold/sun v2 · 475/625/775/950
 - bison-triple-stamp · desert/bull v0 · 500/650/800/975
@@ -376,7 +394,7 @@ Built, build-checked, NOT tested · star/Gem.ts (formerly star/StarExpansionGame
 - diamond-vault-clusters · royal/diamond v2 · 5200/8200/12400/16800 (Tier 6 rebuilt)
 - crystal-chain-crusher · neon/diamond v3 · 15500/17800/19500/23200 (Tier 6 rebuilt)
 - tropical-fruit-clusters · fiesta/fruit v1 · 24500/45000/55000/65000 (Tier 6 rebuilt)
-- crown-jewel-cache · royal/crown v1 · 1450/1900/2325/2825
+- crown-jewel-cache · royal/crown v1 · 5400/8600/12400/16800 (Tier 7 rebuilt)
 
 ## Star · hunt (8)
 
@@ -407,12 +425,12 @@ Built, build-checked, NOT tested · star/Fish.ts (formerly star/StarExpansionGam
 
 Built, build-checked, NOT tested · star/Match.ts (formerly star/StarExpansionGame.tsx)
 
-- cat-relic-quest · royal/cat v4 · 2275/2950/3650/4450
-- winter-gift-workshop · winter/gift v3 · 2225/2900/3600/4375
-- spring-rabbit-match · rose/rabbit v1 · 2275/2950/3650/4450
-- emerald-clover-cache · forest/clover v4 · 2225/2900/3575/4350
-- pumpkin-light-match · ember/pumpkin v3 · 2250/2925/3625/4400
-- piglet-savings-match · rose/pig v2 · 2150/2800/3475/4200
+- cat-relic-quest · royal/cat v4 · 14500/19800/24500/29500 (Tier 7 rebuilt)
+- winter-gift-workshop · winter/gift v3 · 22000/30500/38500/47500 (Tier 7 rebuilt)
+- spring-rabbit-match · rose/rabbit v1 · 5500/6500/8200/10800 (Tier 7 rebuilt)
+- emerald-clover-cache · forest/clover v4 · 5400/8600/12400/16800 (Tier 7 rebuilt)
+- pumpkin-light-match · ember/pumpkin v3 · 16800/21200/25500/30800 (Tier 7 rebuilt)
+- piglet-savings-match · rose/pig v2 · 1650/2550/3450/4650 (Tier 7 rebuilt)
 
 ## Star · cards (5)
 

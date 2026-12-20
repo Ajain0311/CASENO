@@ -59,6 +59,16 @@ import { JEWEL_CLUSTER_GALLERY } from './jewel-cluster-gallery.js';
 import { DIAMOND_VAULT_CLUSTERS } from './diamond-vault-clusters.js';
 import { CRYSTAL_CHAIN_CRUSHER } from './crystal-chain-crusher.js';
 import { TROPICAL_FRUIT_CLUSTERS } from './tropical-fruit-clusters.js';
+import { CROWN_JEWEL_CACHE } from './crown-jewel-cache.js';
+import { CAT_RELIC_QUEST } from './cat-relic-quest.js';
+import { WINTER_GIFT_WORKSHOP } from './winter-gift-workshop.js';
+import { SPRING_RABBIT_MATCH } from './spring-rabbit-match.js';
+import { EMERALD_CLOVER_CACHE } from './emerald-clover-cache.js';
+import { PUMPKIN_LIGHT_MATCH } from './pumpkin-light-match.js';
+import { PIGLET_SAVINGS_MATCH } from './piglet-savings-match.js';
+import { MUMMY_RELIC_VAULT } from './mummy-relic-vault.js';
+import { PEPPER_TRIPLE_HEAT } from './pepper-triple-heat.js';
+import { JADE_PALACE_RELICS } from './jade-palace-relics.js';
 
 export * from './expansion.js';
 export * from './leopard-relic-hunt.js';
@@ -121,6 +131,16 @@ export * from './jewel-cluster-gallery.js';
 export * from './diamond-vault-clusters.js';
 export * from './crystal-chain-crusher.js';
 export * from './tropical-fruit-clusters.js';
+export * from './crown-jewel-cache.js';
+export * from './cat-relic-quest.js';
+export * from './winter-gift-workshop.js';
+export * from './spring-rabbit-match.js';
+export * from './emerald-clover-cache.js';
+export * from './pumpkin-light-match.js';
+export * from './piglet-savings-match.js';
+export * from './mummy-relic-vault.js';
+export * from './pepper-triple-heat.js';
+export * from './jade-palace-relics.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
@@ -181,6 +201,16 @@ const DEDICATED_EXPANSION_GAMES = [
   DIAMOND_VAULT_CLUSTERS,
   CRYSTAL_CHAIN_CRUSHER,
   TROPICAL_FRUIT_CLUSTERS,
+  CROWN_JEWEL_CACHE,
+  CAT_RELIC_QUEST,
+  WINTER_GIFT_WORKSHOP,
+  SPRING_RABBIT_MATCH,
+  EMERALD_CLOVER_CACHE,
+  PUMPKIN_LIGHT_MATCH,
+  PIGLET_SAVINGS_MATCH,
+  MUMMY_RELIC_VAULT,
+  PEPPER_TRIPLE_HEAT,
+  JADE_PALACE_RELICS,
 ];
 
 const DEDICATED_STAR_IDS = new Set<string>(DEDICATED_EXPANSION_GAMES.map((g) => g.meta.id));

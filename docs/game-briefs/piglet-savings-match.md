@@ -1,33 +1,10 @@
 # Piglet Savings Match
 
-## Core loop and controls
-
-**Button the apprentice saver** in a miniature bedroom bank.
-
-Lift two piglets to find matching savings stamps.
-
-## Round progression and obstacles
-
-1. **Opening** — Peek at the first base.
-2. **Pressure** — Remember a stamp beside a book.
-3. **Payoff** — Complete the last pair to fill the bank.
-
-**Power-ups and assists** — A matching stamp leaves a chalk reminder under a neighbour.
-
-## Camera and materials
-
-Macro view of ceramic piglets on a shelf. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Ceramic taps and rattling pennies. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Matching a stamp marks a neighbour. The shelf becomes easier to read as the last few piglets are uncovered.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Concentration_(card_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing match slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Cascade falling 6×12 Golden Coin & Bank Pairs inside an opulent rose-gold Treasury to link 4+ identical Savings Tokens into chain jackpots.
+- **60s Arc:** Gravity cadence speeds up across 60s; multi-stage cascades from clearing bottom coin stacks multiply payouts up to `x6`.
+- **3 Unique Mechanics:**
+  1. Live horizontal steering (`A`/`D`/tap) & rotation (`W`/`Up`) of tumbling 2-token pairs.
+  2. Flood-fill 4+ adjacent token clear with recursive gravity cascades.
+  3. Vault Slam (`Space`) locks depth bonus & triggers rapid chains.
+- **Combo & Elimination:** Cascade chain depth ramps `streak` (`x1..x6`). Overflowing top vault row ends the session immediately.
+- **Art & Audio:** Velvet rose treasury interior, metallic Coin/Piggy/Gem emblems, crisp coin clink arpeggios.

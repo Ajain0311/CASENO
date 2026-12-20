@@ -936,6 +936,139 @@ const STAR_TIER6: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER7: Record<string, ClientGameInfo> = {
+  'crown-jewel-cache': {
+    load: () => import('../crown-jewel-cache/index'),
+    orientation: 'any',
+    howTo: [
+      'Glide smoothly along the 3D vaulted stone nave with pointer drag or A/D to claim Sovereign Gems.',
+      'Hold Space / Shift (or hold touch) for Sovereign Dash shattering Sealed Iron Gates cleanly!',
+      'Tap W / Up or LEAP over Obsidian Pendulums and molten Lava Pits.',
+    ],
+    art: '/artwork/crown-jewel-cache-banner.png',
+    preview: '/games/crown-jewel-cache/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #1e3a8a, #070b18 78%)', tagline: 'Opening Sovereign Crown Vault…' },
+    isTick: true,
+  },
+  'cat-relic-quest': {
+    load: () => import('../cat-relic-quest/index'),
+    orientation: 'any',
+    howTo: [
+      'Sweep your golden Moonbeam Cone in 360° with cursor or drag over Shadow Scarabs.',
+      'Light Sealed Sphinx Shrines to drop Relics unlocking Lv.3 Triple Moonbolts!',
+      'Press Space / Shift for Bastet Claw Nova slashing raiders within 225px!',
+    ],
+    art: '/artwork/cat-relic-quest-banner.png',
+    preview: '/games/cat-relic-quest/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#c084fc', bg: 'radial-gradient(circle at 50% 30%, #581c87, #0a0514 78%)', tagline: 'Waking Bastet Moonblade Arena…' },
+    isTick: true,
+  },
+  'winter-gift-workshop': {
+    load: () => import('../winter-gift-workshop/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer beneath elf conveyors with A/D (or drag) dodging falling Nutcrackers!',
+      'Click or tap floating Gift Crates to wrap them with Magnet Bolts (Gold Crates 2x!).',
+      'Press Space / Shift for Triple Ribbon Salvo clearing overhead bombs & crates fast!',
+    ],
+    art: '/artwork/winter-gift-workshop-banner.png',
+    preview: '/games/winter-gift-workshop/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #0c4a6e, #060d1a 78%)', tagline: 'Powering Toymaker Magnet Cart…' },
+    isTick: true,
+  },
+  'spring-rabbit-match': {
+    load: () => import('../spring-rabbit-match/index'),
+    orientation: 'any',
+    howTo: [
+      'Release on the rising forward arc (Tap / Space) to vault smoothly into hovering Blooms!',
+      'Tap or press Space near forward Blossom Rings to latch cleanly above Brambles.',
+      'Thread over bobbing Meadow Hornets to keep Golden Carrot & x6 chains flying!',
+    ],
+    art: '/artwork/spring-rabbit-match-banner.png',
+    preview: '/games/spring-rabbit-match/preview.webp',
+    loadingTheme: { accent: '#f472b6', accentSecondary: '#4ade80', bg: 'radial-gradient(circle at 50% 30%, #14532d, #06180e 78%)', tagline: 'Tying Meadow Blossom Ribbons…' },
+    isTick: true,
+  },
+  'emerald-clover-cache': {
+    load: () => import('../emerald-clover-cache/index'),
+    orientation: 'any',
+    howTo: [
+      'Weave smoothly through the enchanted 3D forest glade with pointer drag or A/D gathering Clovers.',
+      'Hold Space / Shift (or hold touch) for Stag Dash crashing straight through Bramble Gates!',
+      'Tap W / Up or LEAP over Spinning Roots and Emerald Chasm Gaps.',
+    ],
+    art: '/artwork/emerald-clover-cache-banner.png',
+    preview: '/games/emerald-clover-cache/preview.webp',
+    loadingTheme: { accent: '#4ade80', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #065f46, #02120b 78%)', tagline: 'Charging Enchanted Clover Glade…' },
+    isTick: true,
+  },
+  'pumpkin-light-match': {
+    load: () => import('../pumpkin-light-match/index'),
+    orientation: 'any',
+    howTo: [
+      'Sweep your amber Jack-o-Lantern Cone over Crows & Golems for 2x Ember damage!',
+      'Ignite sealed Pumpkin Shrines dropping Upgrade Candies toward Lv.3 Triple Embers.',
+      'Press Space / Shift when swarmed for Harvest Flare blasting raiders within 225px!',
+    ],
+    art: '/artwork/pumpkin-light-match-banner.png',
+    preview: '/games/pumpkin-light-match/preview.webp',
+    loadingTheme: { accent: '#f97316', accentSecondary: '#84cc16', bg: 'radial-gradient(circle at 50% 30%, #7c2d12, #0b0503 78%)', tagline: 'Kindling Hollow Harvester Lanterns…' },
+    isTick: true,
+  },
+  'piglet-savings-match': {
+    load: () => import('../piglet-savings-match/index'),
+    orientation: 'any',
+    howTo: [
+      'Slide falling Coin, Note, Bar & Crown pairs across the 6×12 Treasury Matrix with A/D.',
+      'Rotate pairs with W / Up (or tap center) to pre-align 4+ matching clusters cleanly.',
+      'Press Space / Down (or tap base) to slam & detonate multi-step gravity jackpots!',
+    ],
+    art: '/artwork/piglet-savings-match-banner.png',
+    preview: '/games/piglet-savings-match/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#f472b6', bg: 'radial-gradient(circle at 50% 30%, #831843, #12050e 78%)', tagline: 'Unlocking Treasury 6×12 Vault…' },
+    isTick: true,
+  },
+  'mummy-relic-vault': {
+    load: () => import('../mummy-relic-vault/index'),
+    orientation: 'any',
+    howTo: [
+      'Surf down the 3D sandstone sepulchre with pointer drag or A/D snagging Scarab Seals.',
+      'Hold Space / Shift (or hold touch) for Anubis Sprint smashing Ancient Stone Bars!',
+      'Tap W / Up or LEAP over Spinning Ankhs and Cursed Acid Channels.',
+    ],
+    art: '/artwork/mummy-relic-vault-banner.png',
+    preview: '/games/mummy-relic-vault/preview.webp',
+    loadingTheme: { accent: '#fbbf24', accentSecondary: '#a855f7', bg: 'radial-gradient(circle at 50% 30%, #78350f, #110903 78%)', tagline: 'Unsealing Pyramid Sepulchre…' },
+    isTick: true,
+  },
+  'pepper-triple-heat': {
+    load: () => import('../pepper-triple-heat/index'),
+    orientation: 'any',
+    howTo: [
+      'Surf 360° across the Volcanic Skillet with WASD / pointer drag collecting Searing Chilies.',
+      'Snag Golden Salsa Relics for a 245px Magnetic Vortex pulling chilies right to you!',
+      'Press Space / Shift when Cleavers close in for Triple Scoville Blast within 190px!',
+    ],
+    art: '/artwork/pepper-triple-heat-banner.png',
+    preview: '/games/pepper-triple-heat/preview.webp',
+    loadingTheme: { accent: '#ef4444', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #991b1b, #140404 78%)', tagline: 'Heating Volcanic Skillet Arena…' },
+    isTick: true,
+  },
+  'jade-palace-relics': {
+    load: () => import('../jade-palace-relics/index'),
+    orientation: 'any',
+    howTo: [
+      'Glide the Imperial Lacquer Tray smoothly with pointer drag or A/D catching the Jade Orb!',
+      'Bounce near tray edges to fire steep bank shots behind top Ming Ceramic rows.',
+      'Press Space to ignite Wide Dynasty Magnet expanding tray width +45%!',
+    ],
+    art: '/artwork/jade-palace-relics-banner.png',
+    preview: '/games/jade-palace-relics/preview.webp',
+    loadingTheme: { accent: '#10b981', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #064e3b, #03120e 78%)', tagline: 'Polishing Jade Palace Relics…' },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -958,6 +1091,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...STAR_TIER4,
   ...STAR_TIER5,
   ...STAR_TIER6,
+  ...STAR_TIER7,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {

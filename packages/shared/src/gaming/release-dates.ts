@@ -63,6 +63,17 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'diamond-vault-clusters': '2026-12-20',
   'crystal-chain-crusher': '2026-12-20',
   'tropical-fruit-clusters': '2026-12-20',
+  // Tier 7 (1 gem + 6 match + 3 reels)
+  'crown-jewel-cache': '2026-12-20',
+  'cat-relic-quest': '2026-12-20',
+  'winter-gift-workshop': '2026-12-20',
+  'spring-rabbit-match': '2026-12-20',
+  'emerald-clover-cache': '2026-12-20',
+  'pumpkin-light-match': '2026-12-20',
+  'piglet-savings-match': '2026-12-20',
+  'mummy-relic-vault': '2026-12-20',
+  'pepper-triple-heat': '2026-12-20',
+  'jade-palace-relics': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

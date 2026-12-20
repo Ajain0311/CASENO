@@ -1,33 +1,10 @@
 # Spring Rabbit Match
 
-## Core loop and controls
-
-**Pollen the garden rabbit** in a greenhouse after the thaw.
-
-Lift two plant labels to match seedlings.
-
-## Round progression and obstacles
-
-1. **Opening** — Inspect a shoot.
-2. **Pressure** — Remember the opposite planter.
-3. **Payoff** — Pair the final bulbs to bloom the row.
-
-**Power-ups and assists** — A sprinkler briefly reveals one unmatched sprout.
-
-## Camera and materials
-
-Tabletop planter boxes with damp soil and unfurling leaves. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Soil taps and spring birds. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The leaf shapes are easy to confuse until the first bloom. Remembering which pot opened beside it helps the next search.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Concentration_(card_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing match slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Launch a nimble Spring Hare across floating courtyard Rings, timing pendulum vaults to snatch Blossom Bouquets above Bramble Pits.
+- **60s Arc:** Breeze speed and spinning Meadow Hornets escalate over 60s; chaining seamless ring-to-ring vaults multiplies bouquet values cleanly.
+- **3 Unique Mechanics:**
+  1. Physics pendulum swing around overhanging Blossom Rings.
+  2. Crisp launch release (`Click`/`Space`) firing parabolas into Golden Carrots & Blooms.
+  3. Mid-air re-grapple (`Click`/`Space`) catching ahead Meadow Rings before hitting Bramble Spikes.
+- **Combo & Elimination:** Unbroken Blossom scoops climb `streak` (`x1..x6`). 3 Lives; thorn falls or Hornet collisions cost a life (`0` ends sprint).
+- **Art & Audio:** Rose-gold spring orchard backdrop, animated ribbon tether, bouncing hare rig, light marimba & wind SFX.

@@ -64,6 +64,17 @@ const UPGRADED_TIER1 = new Set<string>([
   'diamond-vault-clusters',
   'crystal-chain-crusher',
   'tropical-fruit-clusters',
+  // Tier 7 (1 gem + 6 match + 3 reels)
+  'crown-jewel-cache',
+  'cat-relic-quest',
+  'winter-gift-workshop',
+  'spring-rabbit-match',
+  'emerald-clover-cache',
+  'pumpkin-light-match',
+  'piglet-savings-match',
+  'mummy-relic-vault',
+  'pepper-triple-heat',
+  'jade-palace-relics',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');

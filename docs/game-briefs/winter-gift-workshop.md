@@ -1,33 +1,10 @@
 # Winter Gift Workshop
 
-## Core loop and controls
-
-**Ivo the clockwork wrapper** in a snowbound parcel workshop.
-
-Turn over parcels to pair matching delivery tags.
-
-## Round progression and obstacles
-
-1. **Opening** — Memorise the first conveyor row.
-2. **Pressure** — Recover two halves of a shipping label.
-3. **Payoff** — Close the last crate from memory.
-
-**Power-ups and assists** — A matched ribbon keeps a previously seen tag visible.
-
-## Camera and materials
-
-Overhead conveyor with fibrous paper, twine and soft window frost. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Paper folds and tiny bells. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Matching the obvious parcels immediately leaves the similar tags for last. Grouping them by destination changes how quickly the crate closes.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Memory_(game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing match slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Roll a steam-powered Toymaker Magnet Cart catching & blasting wrapping-ribbon Crates overhead while dodging tumbling Nutcracker Crates.
+- **60s Arc:** Toy deliveries speed up over 60s; Candy Cane Overdrive unleashes a 3-way Ribbon Cannon volley.
+- **3 Unique Mechanics:**
+  1. Fast horizontal workshop rail steering (`A`/`D` or drag) avoiding dropped Nutcracker Bombs.
+  2. Cursor-aimed Toy Magnet Bolts popping overhead Wrapped Gifts cleanly.
+  3. Triple Ribbon Cannon (`Space`) blasts three-wide sky bursts shattering falling hazards.
+- **Combo & Elimination:** Continuous gift pops maintain `streak` (`x1..x6`). 3 Workshop Bells; falling hazard hits ring & drop a Bell (`0` ends shift).
+- **Art & Audio:** Warm cozy workshop lights, festive gift crates, wooden toy car silhouette, jingle bells & snap SFX.
