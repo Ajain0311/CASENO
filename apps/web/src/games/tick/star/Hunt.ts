@@ -8,8 +8,6 @@ const snow='M-38 18Q-23 -11 1 7Q23 -15 38 15V29H-38Z';
 const brush='M-38 27V-5L-19 11 -13 -5 0 13 24 -8 20 11 38 -2V27Z';
 const rocks='M-38 27 -34 4 -18 -6 -6 11 12 -7 29 -1 38 27Z';
 const skins:Record<string,Habitat>={
- 'snowfall-parcel-hunt':['#0c214c','#acdeff','#fc5a7b',gift,snow,'coin'],
- 'last-light-outpost':['#121633','#585aa2','#5dfffc','M-3 -23H19L6 -5H19L-13 25 -6 4H-21Z',rocks,'select'],
  'bengal-tiger-trail':['#102c2d','#308b63','#ffab3e','M-23 -22 -6 -13 0 -4 6 -13 23 -22 19 10 0 20 -19 10Z',brush,'hit'],
  'wyrm-sentinel-trial':['#311333','#ae3833','#ffde52','M-25 -20 -9 -8 1 -26 9 -8 25 -20 15 7 0 22 -15 7Z',rocks,'great'],
  'winter-surprise-search':['#351c54','#cb93ea','#85ffed',gift,rocks,'pop'],

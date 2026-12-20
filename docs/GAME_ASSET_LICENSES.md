@@ -82,3 +82,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | cavern-gold-rush | [small_cave](https://polyhaven.com/a/small_cave) |
 | winter-gift-workshop | [christmas_photo_studio_04](https://polyhaven.com/a/christmas_photo_studio_04) |
 | sunstone-vault | [amphitheatre_zanzibar_fort](https://polyhaven.com/a/amphitheatre_zanzibar_fort) |
+| fiesta-tile-parade | [pretville_street](https://polyhaven.com/a/pretville_street) |
+| global-football-cup | [orlando_stadium](https://polyhaven.com/a/orlando_stadium) |
+| snowfall-parcel-hunt | [passendorf_snow](https://polyhaven.com/a/passendorf_snow) |
+| jade-toad-jump | [lakeside](https://polyhaven.com/a/lakeside) |
+| golden-wyrm-quest | [cave_wall](https://polyhaven.com/a/cave_wall) |
+| coral-crown-expedition | [simons_town_rocks](https://polyhaven.com/a/simons_town_rocks) |
+| celestial-qilin-dash | [autumn_field_puresky](https://polyhaven.com/a/autumn_field_puresky) |
+| deep-tentacle-escape | [aristea_wreck_puresky](https://polyhaven.com/a/aristea_wreck_puresky) |
+| solar-firebird-realm | [blouberg_sunrise_1](https://polyhaven.com/a/blouberg_sunrise_1) |
+| last-light-outpost | [frozen_lake](https://polyhaven.com/a/frozen_lake) |

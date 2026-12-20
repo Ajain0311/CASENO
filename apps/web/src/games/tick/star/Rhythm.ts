@@ -7,8 +7,6 @@ const bird='M-24 -17 -6 -7 0 -14 7 -7 24 -17 19 4 8 8 0 21 -8 8 -19 4Z';
 const bone='M-12 -6Q-26 -4 -21 -15Q-18 -26 -9 -21L-5 -13 12 4Q26 3 22 15Q18 26 9 21L5 13Z';
 const star='M0 -25 6 -7 24 -7 10 5 15 23 0 12 -15 23 -10 5 -24 -7 -6 -7Z';
 const stages: Record<string,Stage>={
- 'global-football-cup':['#052c32','#a7ff4b','#2bbdf8','M0 -22 22 -6 14 20H-14L-22 -6Z',6,'bounce'],
- 'solar-firebird-realm':['#460f24','#ffb932','#fe5344',bird,9,'great'],
  'tiger-guardian-trial':['#092622','#ff9939','#4aff9e','M-21 -20 -5 -12 0 0 5 -12 21 -20 15 9 0 21 -15 9Z',5,'hit'],
  'bone-beat-festival':['#20123e','#c0ff76','#bb67ef',bone,4,'pop'],
  'festival-beat-party':['#430e38','#ffde48','#ff519a',star,11,'coin'],

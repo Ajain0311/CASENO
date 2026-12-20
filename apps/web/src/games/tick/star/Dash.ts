@@ -9,9 +9,6 @@ const spire='M-35 0 -17 -53 -7 -36 7 -94 30 0Z';
 const fort='M-32 0V-70H-20V-56H-9V-70H9V-56H20V-70H32V0Z';
 const tree='M-5 0V-45H-32L-10 -75H-20L0 -118 20 -75H10L32 -45H5V0Z';
 const skins:Record<string,Pack>={
- 'jade-toad-jump':['#033237','#8cff80','M-21 -5Q-28 -26 -10 -17H10Q28 -26 21 -5Q29 18 0 18Q-29 18 -21 -5Z',tree,6,'bounce'],
- 'celestial-qilin-dash':['#221451','#ffe67f','M-25 -17 -8 -9 0 -30 8 -9 25 -17 17 8 0 21 -17 8Z',fort,12,'great'],
- 'deep-tentacle-escape':['#04214a','#4ffff5','M-20 0Q-19 -35 0 -27Q22 -26 20 0L28 16 13 7 8 21 0 8 -8 21 -13 7 -28 16Z',reef,7,'pop'],
  'emberwing-flight':['#421031','#ffd352','M-31 -20 -9 -10 0 -18 9 -10 31 -20 22 6 9 8 0 22 -9 8 -22 6Z',spire,10,'great'],
  'prairie-bison-run':['#442338','#ffbd6a',horns,reef,3,'hit'],
  'citadel-siege-run':['#141737','#899dff','M-20 -19H20V8L0 24 -20 8Z',fort,5,'merge'],
