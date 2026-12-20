@@ -26,7 +26,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [bubble-burst](game-briefs/bubble-burst.md) | Pending | Pending | None |
 | [buccaneer-map-quest](game-briefs/buccaneer-map-quest.md) | Original hero and prop, small_harbour_sunset, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [capital-debate-duel](game-briefs/capital-debate-duel.md) | Original hero and prop, brown_photostudio_01, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [capitol-strategy-cards](game-briefs/capitol-strategy-cards.md) | Pending | Pending | None |
+| [capitol-strategy-cards](game-briefs/capitol-strategy-cards.md) | Original hero and prop, church_meeting_room, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [carnival-wild-cards](game-briefs/carnival-wild-cards.md) | Original hero and prop, music_hall_02, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [cat-relic-quest](game-briefs/cat-relic-quest.md) | Original hero and prop, pine_attic, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [cavern-gold-rush](game-briefs/cavern-gold-rush.md) | Original hero and prop, small_cave, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -36,7 +36,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [chess-duel](game-briefs/chess-duel.md) | Pending | Pending | None |
 | [citadel-siege-run](game-briefs/citadel-siege-run.md) | Original hero and prop, monkstown_castle, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [city-block-route](game-briefs/city-block-route.md) | Original hero and prop, modern_evening_street, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [clover-duck-pond](game-briefs/clover-duck-pond.md) | Pending | Pending | None |
+| [clover-duck-pond](game-briefs/clover-duck-pond.md) | Original hero and prop, near_the_river_01, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [coin-collector](game-briefs/coin-collector.md) | Pending | Pending | None |
 | [color-orbit-precision](game-briefs/color-orbit-precision.md) | Original hero and prop, blocky_photo_studio, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [coral-circuit-trials](game-briefs/coral-circuit-trials.md) | Original hero and prop, blue_lagoon, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -44,7 +44,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [cricket-hit](game-briefs/cricket-hit.md) | Pending | Pending | None |
 | [crimson-bull-charge](game-briefs/crimson-bull-charge.md) | Original hero and prop, valley_of_desolation, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [crown-combination-cards](game-briefs/crown-combination-cards.md) | Original hero and prop, ballroom, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [crown-jewel-cache](game-briefs/crown-jewel-cache.md) | Pending | Pending | None |
+| [crown-jewel-cache](game-briefs/crown-jewel-cache.md) | Original hero and prop, chapel_day, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [crystal-chain-crusher](game-briefs/crystal-chain-crusher.md) | Original hero and prop, peppermint_powerplant, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [darts-pro](game-briefs/darts-pro.md) | Pending | Pending | None |
 | [deep-sea-dive](game-briefs/deep-sea-dive.md) | Pending | Pending | None |
@@ -67,7 +67,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [gem-swap](game-briefs/gem-swap.md) | Pending | Pending | None |
 | [gilded-triple-align](game-briefs/gilded-triple-align.md) | Original hero and prop, empty_workshop, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [global-football-cup](game-briefs/global-football-cup.md) | Original hero and prop, orlando_stadium, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [golden-celestial-seal](game-briefs/golden-celestial-seal.md) | Pending | Pending | None |
+| [golden-celestial-seal](game-briefs/golden-celestial-seal.md) | Original hero and prop, rocky_ridge, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [golden-wyrm-quest](game-briefs/golden-wyrm-quest.md) | Original hero and prop, cave_wall, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [gorilla-canopy-dash](game-briefs/gorilla-canopy-dash.md) | Original hero and prop, green_sanctuary, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [haunted-relic-search](game-briefs/haunted-relic-search.md) | Original hero and prop, church_museum, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -92,16 +92,16 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [maze-escape](game-briefs/maze-escape.md) | Pending | Pending | None |
 | [merge-tiles](game-briefs/merge-tiles.md) | Pending | Pending | None |
 | [midnight-outbreak-escape](game-briefs/midnight-outbreak-escape.md) | Original hero and prop, dresden_station_night, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [midnight-triple-align](game-briefs/midnight-triple-align.md) | Pending | Pending | None |
+| [midnight-triple-align](game-briefs/midnight-triple-align.md) | Original hero and prop, freight_station, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [mine-sweep](game-briefs/mine-sweep.md) | Pending | Pending | None |
 | [mini-golf](game-briefs/mini-golf.md) | Pending | Pending | None |
 | [molten-triple-align](game-briefs/molten-triple-align.md) | Original hero and prop, boiler_room, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [moonlight-bingo-grid](game-briefs/moonlight-bingo-grid.md) | Pending | Pending | None |
+| [moonlight-bingo-grid](game-briefs/moonlight-bingo-grid.md) | Original hero and prop, lake_pier, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [moonwolf-trail](game-briefs/moonwolf-trail.md) | Original hero and prop, misty_pines, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [mummy-relic-vault](game-briefs/mummy-relic-vault.md) | Original hero and prop, roofless_ruins, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [neon-night-beat](game-briefs/neon-night-beat.md) | Pending | Pending | None |
+| [neon-night-beat](game-briefs/neon-night-beat.md) | Original hero and prop, cobblestone_street_night, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [neon-runner](game-briefs/neon-runner.md) | Pending | Pending | None |
-| [night-citadel-maze](game-briefs/night-citadel-maze.md) | Pending | Pending | None |
+| [night-citadel-maze](game-briefs/night-citadel-maze.md) | Original hero and prop, neurathen_rock_castle, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [ninja-run](game-briefs/ninja-run.md) | Pending | Pending | None |
 | [number-constellation](game-briefs/number-constellation.md) | Original hero and prop, blue_lagoon_night, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [number-drop](game-briefs/number-drop.md) | Pending | Pending | None |
@@ -135,7 +135,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [solar-firebird-realm](game-briefs/solar-firebird-realm.md) | Original hero and prop, blouberg_sunrise_1, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [spring-rabbit-match](game-briefs/spring-rabbit-match.md) | Original hero and prop, abandoned_greenhouse, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [stack-tower](game-briefs/stack-tower.md) | Pending | Pending | None |
-| [starlight-number-memory](game-briefs/starlight-number-memory.md) | Pending | Pending | None |
+| [starlight-number-memory](game-briefs/starlight-number-memory.md) | Original hero and prop, abandoned_workshop_02, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [submarine-battle](game-briefs/submarine-battle.md) | Pending | Pending | None |
 | [sudoku-sprint](game-briefs/sudoku-sprint.md) | Pending | Pending | None |
 | [sunny-duck-pond](game-briefs/sunny-duck-pond.md) | Original hero and prop, hamburg_canal, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -149,7 +149,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [traffic-escape](game-briefs/traffic-escape.md) | Pending | Pending | None |
 | [triple-orbit-challenge](game-briefs/triple-orbit-challenge.md) | Original hero and prop, machine_shop_03, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [tropical-fruit-clusters](game-briefs/tropical-fruit-clusters.md) | Original hero and prop, fish_hoek_beach, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [tropical-parade-rhythm](game-briefs/tropical-parade-rhythm.md) | Pending | Pending | None |
+| [tropical-parade-rhythm](game-briefs/tropical-parade-rhythm.md) | Original hero and prop, illovo_beach_balcony, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [twenty-one-studio](game-briefs/twenty-one-studio.md) | Original hero and prop, blue_photo_studio, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [twin-crystal-alignment](game-briefs/twin-crystal-alignment.md) | Original hero and prop, hikers_cave, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [twin-orbit-timing](game-briefs/twin-orbit-timing.md) | Original hero and prop, horn-koppe_snow, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |

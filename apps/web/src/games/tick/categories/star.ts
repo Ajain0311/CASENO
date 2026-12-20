@@ -2,33 +2,15 @@ import { STAR_EXPANSION, STAR_RULES } from '@caseno/shared/gaming';
 import type { TickClientEntry } from '../client-types';
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');
-const families = {
-  reels: () => import('../star/Reels').then(m => m.reels),
-  rhythm: () => import('../star/Rhythm').then(m => m.rhythm),
-  dash: () => import('../star/Dash').then(m => m.dash),
-  board: () => import('../star/Board').then(m => m.board),
-  gem: () => import('../star/Gem').then(m => m.gem),
-  hunt: () => import('../star/Hunt').then(m => m.hunt),
-  fish: () => import('../star/Fish').then(m => m.fish),
-  match: () => import('../star/Match').then(m => m.match),
-  cards: () => import('../star/Cards').then(m => m.cards),
-  wheel: () => import('../star/Wheel').then(m => m.wheel),
-  bingo: () => import('../star/Bingo').then(m => m.bingo),
-  keno: () => import('../star/Keno').then(m => m.keno),
-  poker: () => import('../star/Poker').then(m => m.poker),
-};
 
 const expansion: Record<string, TickClientEntry> = Object.fromEntries(STAR_EXPANSION.map(entry => [entry.id, {
   load: async () => {
     const original=originals['../star/originals/'+entry.id+'.ts'];
-    if(original){
-      const [{default:track},{production},art]=await Promise.all([
-        original(),import('../star/scene'),import('../../kit/materials').then(m=>m.loadArt(entry.id))
-      ]);
-      return {default:production(entry.id,art,track)};
-    }
-    const create = await families[entry.kind]();
-    return { default: create(entry.id) };
+    if(!original) throw new Error('Missing scene for '+entry.id);
+    const [{default:track},{production},art]=await Promise.all([
+      original(),import('../star/scene'),import('../../kit/materials').then(m=>m.loadArt(entry.id))
+    ]);
+    return {default:production(entry.id,art,track)};
   },
   orientation: 'portrait',
   howTo: entry.id==='ember-imp-rush' ? ['Tap a shelf or use 1–3 to switch heights.', 'Avoid fire and collect gold sparks.'] : [...STAR_RULES[entry.kind].howTo],

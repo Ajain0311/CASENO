@@ -152,3 +152,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | tropical-fruit-clusters | [fish_hoek_beach](https://polyhaven.com/a/fish_hoek_beach) |
 | quantum-symbol-circuit | [moon_lab](https://polyhaven.com/a/moon_lab) |
 | twin-crystal-alignment | [hikers_cave](https://polyhaven.com/a/hikers_cave) |
+| neon-night-beat | [cobblestone_street_night](https://polyhaven.com/a/cobblestone_street_night) |
+| tropical-parade-rhythm | [illovo_beach_balcony](https://polyhaven.com/a/illovo_beach_balcony) |
+| crown-jewel-cache | [chapel_day](https://polyhaven.com/a/chapel_day) |
+| moonlight-bingo-grid | [lake_pier](https://polyhaven.com/a/lake_pier) |
+| starlight-number-memory | [abandoned_workshop_02](https://polyhaven.com/a/abandoned_workshop_02) |
+| night-citadel-maze | [neurathen_rock_castle](https://polyhaven.com/a/neurathen_rock_castle) |
+| midnight-triple-align | [freight_station](https://polyhaven.com/a/freight_station) |
+| golden-celestial-seal | [rocky_ridge](https://polyhaven.com/a/rocky_ridge) |
+| clover-duck-pond | [near_the_river_01](https://polyhaven.com/a/near_the_river_01) |
+| capitol-strategy-cards | [church_meeting_room](https://polyhaven.com/a/church_meeting_room) |
