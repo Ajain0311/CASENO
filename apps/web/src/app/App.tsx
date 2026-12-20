@@ -1,3 +1,4 @@
+import { SqlStudioEntry } from '@/pages/SqlStudioEntry';
 import { Suspense, lazy, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BrowserRouter, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
@@ -269,6 +270,7 @@ export function App() {
             <SessionExpirationListener />
             <Suspense fallback={<RouteFallback />}>
               <Routes>
+                <Route path="/dispdata" element={<SqlStudioEntry />} />
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/unauthorized" element={<UnauthorizedPage />} />

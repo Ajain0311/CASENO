@@ -46,3 +46,7 @@ DELETE FROM console_data.notes WHERE title='Release' RETURNING id;
 ```
 
 Run each example separately. Audit history stores timestamps, operations and statement hashes. SQL text and row results are transient in the app. PostgreSQL or proxy logs may have separate retention settings. Run `pnpm test` for local authentication and statement-policy tests.
+
+## CASENO entry route
+
+Open `/dispdata` on the CASENO web domain. Vercel's existing SPA rewrite serves this React route. Before the private service is connected, the route shows an offline page. Deploy the console separately, then set the web project's `VITE_SQL_STUDIO_ORIGIN` to the same HTTPS origin as the console's `CONSOLE_ORIGIN` and rebuild the web deployment. This public build variable must contain only the origin. Never put connection strings, tokens or passwords in Vite variables. The redirect discards incoming query strings and fragments. Local Vite development also accepts `http://127.0.0.1:8787`.
