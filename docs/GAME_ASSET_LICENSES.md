@@ -92,3 +92,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | deep-tentacle-escape | [aristea_wreck_puresky](https://polyhaven.com/a/aristea_wreck_puresky) |
 | solar-firebird-realm | [blouberg_sunrise_1](https://polyhaven.com/a/blouberg_sunrise_1) |
 | last-light-outpost | [frozen_lake](https://polyhaven.com/a/frozen_lake) |
+| bengal-tiger-trail | [epping_forest_01](https://polyhaven.com/a/epping_forest_01) |
+| emberwing-flight | [industrial_sunset](https://polyhaven.com/a/industrial_sunset) |
+| eight-armed-reef-rescue | [ushaka_sea_world_aquarium](https://polyhaven.com/a/ushaka_sea_world_aquarium) |
+| prairie-bison-run | [grasslands_sunset](https://polyhaven.com/a/grasslands_sunset) |
+| tiger-guardian-trial | [spooky_bamboo_morning](https://polyhaven.com/a/spooky_bamboo_morning) |
+| ancient-shark-chase | [forest_cave](https://polyhaven.com/a/forest_cave) |
+| bone-beat-festival | [clarens_night_01](https://polyhaven.com/a/clarens_night_01) |
+| citadel-siege-run | [monkstown_castle](https://polyhaven.com/a/monkstown_castle) |
+| wyrm-sentinel-trial | [castle_zavelstein_cellar](https://polyhaven.com/a/castle_zavelstein_cellar) |
+| serpent-temple-trial | [bellapais_abbey_cloister](https://polyhaven.com/a/bellapais_abbey_cloister) |
