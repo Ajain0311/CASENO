@@ -1,33 +1,14 @@
 # Gorilla Canopy Dash
 
-## Core loop and controls
+## One-sentence hook
+Swing Kong through a sunlit jungle canopy using true pendulum vine physics—latching onto overhead branches, releasing at peak arc velocity to rocket through fruit rings, and bouncing off springy canopy palms!
 
-**Boro the canopy guardian** in an emergent rainforest canopy.
+## 60–90 second arc
+- **0–15s (First Vines)**: Hold pointer/Space to shoot a taut glowing vine onto overhead canopy hooks, swing forward with real gravity momentum, and release cleanly to glide!
+- **15–35s (Slingshot Bounces & Wasp Swarms)**: Bounce off giant springy **Palm Fronds**, chain direct air-to-vine catches for **Tarzan Flow** multipliers, and dodge hovering **Jungle Wasps**.
+- **35–60s (Waterfall Abyss)**: Faster canopy winds, crumbling deadwood branches that snap after 1 swing, and high-altitude **Golden Pineapple Crowns**!
 
-Tap the next vine lane to keep a swing chain alive.
-
-## Round progression and obstacles
-
-1. **Opening** — Release at the apex.
-2. **Pressure** — Catch a short vine.
-3. **Payoff** — Cross the final gap on a flexible branch.
-
-**Power-ups and assists** — A ripe fig grants a longer grip.
-
-## Camera and materials
-
-Chase view through hanging orchids and swinging lianas. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Wood knocks and leaf crashes. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The highest release gives distance but can miss the next short vine. The lowest release carries more speed through a narrow gap.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Donkey_Kong_Jungle_Beat). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing dash slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## 3 unique mechanics
+1. **Real Pendulum Swing Physics**: Angular torque (`theta, omega`) pulls Kong smoothly under overhead branch pivots—releasing late launches high, releasing horizontal rockets forward!
+2. **Mid-Air Vine Latch & Bounce Leaves**: Re-grab any forward branch mid-flight to convert drop into instant arc swing, or bounce off trampolining Palm Leaves!
+3. **3 Canopy Lives**: Falling beneath the mist floor or slamming into stinging wasps costs 1 heart (`sim.over` at 0).

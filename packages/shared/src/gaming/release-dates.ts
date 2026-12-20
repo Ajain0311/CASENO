@@ -13,6 +13,16 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'deep-tentacle-escape': '2026-12-20',
   'emberwing-flight': '2026-12-20',
   'prairie-bison-run': '2026-12-20',
+  'citadel-siege-run': '2026-12-20',
+  'midnight-outbreak-escape': '2026-12-20',
+  'savanna-trail-ride': '2026-12-20',
+  'gorilla-canopy-dash': '2026-12-20',
+  'snowfall-parcel-hunt': '2026-12-20',
+  'last-light-outpost': '2026-12-20',
+  'bengal-tiger-trail': '2026-12-20',
+  'wyrm-sentinel-trial': '2026-12-20',
+  'winter-surprise-search': '2026-12-20',
+  'feather-frenzy': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

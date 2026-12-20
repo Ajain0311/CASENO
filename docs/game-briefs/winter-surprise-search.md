@@ -1,33 +1,14 @@
 # Winter Surprise Search
 
-## Core loop and controls
+## One-sentence hook
+Operate a swinging magnetic toy-workshop claw crane over 3 rushing holiday gift belts—snatching wrapped parcels into glowing Express Chutes while tossing ticking Snow-Bombs off the belt!
 
-**Beryl the toy inspector** in a miniature village under a snow globe.
+## 60–90 second arc
+- **0–15s (Factory Rhythm)**: Glide your overhead trolley (`A/D`/pointer) across the workshop rafters and drop the **Magnetic Claw** (`Click`/`Space`) to snag **Gold Gifts & Candy Crates** into the Elf Sled!
+- **15–35s (Ticking Snow-Bombs & Combo Sacks)**: Flashing **Red Fuse Snow-Bombs** rattle down the upper belts—grab and fling them cleanly to the **Discard Furnace** before they explode, while chaining consecutive intact gifts!
+- **35–60s (Holiday Overdrive)**: Faster triple belts, high-value **Golden Surprise Chests**, and **Magnet Magneto** powerups pulling nearby parcels onto your claw!
 
-Tap a moving toy visible in one window before the shutters close.
-
-## Round progression and obstacles
-
-1. **Opening** — Spot a winding key.
-2. **Pressure** — Distinguish a toy from its reflection.
-3. **Payoff** — Catch it in a moving cabin.
-
-**Power-ups and assists** — A key slows one shutter cycle.
-
-## Camera and materials
-
-Macro lens following illuminated windows around a circular base. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Music-box teeth and glass taps. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Reflections give away which window will open. The player who notices the tiny key can stop chasing every shutter.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Whac-A-Mole). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing hunt slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## 3 unique mechanics
+1. **Pendulum Claw Grab & Release**: Dropping the claw extends vertically (`shoot/retract`); grabbing a Gift loads it onto the sled, while grabbing a Bomb arms a quick toss (`Score Bonus`!) instead of exploding!
+2. **3-Belt Speed Lanes + Sled Combos**: Multi-tier belts move left & right at distinct speeds requiring real spatial timing!
+3. **3 Workshop Strikes**: Letting a Snow-Bomb detonate at the end of a belt costs 1 Workshop Strike (`sim.over` at 0).

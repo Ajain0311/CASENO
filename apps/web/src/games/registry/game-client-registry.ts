@@ -221,6 +221,189 @@ const STAR_TIER1: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER2: Record<string, ClientGameInfo> = {
+  'citadel-siege-run': {
+    load: () => import('../citadel-siege-run/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer continuously across the 3D stone drawbridge with pointer or A/D.',
+      'Hold Space / Shift (or hold on screen) to lower the Iron Ram and smash oak Castle Gates!',
+      'Tap W / Up or VAULT to leap spike trenches and steer clear of blazing fireball craters.',
+    ],
+    art: '/artwork/citadel-siege-run-banner.png',
+    preview: '/games/citadel-siege-run/preview.webp',
+    loadingTheme: {
+      accent: '#f59e0b',
+      accentSecondary: '#38bdf8',
+      bg: 'radial-gradient(circle at 50% 30%, #451a03, #090d16 78%)',
+      tagline: 'Rolling up the Ironclad Battering Ram…',
+    },
+    isTick: true,
+  },
+  'midnight-outbreak-escape': {
+    load: () => import('../midnight-outbreak-escape/index'),
+    orientation: 'any',
+    howTo: [
+      'Move freely in 360° across the blackout subway using WASD / Arrows or pointer drag.',
+      'Shine your dynamic flashlight toward threats—Silver Rounds fire automatically & upgrade via Crates.',
+      'Press Space / Shift when surrounded to unleash a 210px UV Flashbang Shockwave.',
+    ],
+    art: '/artwork/midnight-outbreak-escape-banner.png',
+    preview: '/games/midnight-outbreak-escape/preview.webp',
+    loadingTheme: {
+      accent: '#a855f7',
+      accentSecondary: '#fef08a',
+      bg: 'radial-gradient(circle at 50% 30%, #3b0764, #070510 78%)',
+      tagline: 'Charging flashlight & silver rounds…',
+    },
+    isTick: true,
+  },
+  'savanna-trail-ride': {
+    load: () => import('../savanna-trail-ride/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer the 3D Safari Buggy smoothly with pointer or A/D across terracotta trails.',
+      'Hit orange Dune Ramps or press W / Up to vault thorny barriers cleanly!',
+      'Hold Space / Shift for Nitro Surge through Golden Compass Checkpoints.',
+    ],
+    art: '/artwork/savanna-trail-ride-banner.png',
+    preview: '/games/savanna-trail-ride/preview.webp',
+    loadingTheme: {
+      accent: '#fb923c',
+      accentSecondary: '#38bdf8',
+      bg: 'radial-gradient(circle at 50% 30%, #78350f, #0c0a09 78%)',
+      tagline: 'Igniting Savanna Rally turbos…',
+    },
+    isTick: true,
+  },
+  'gorilla-canopy-dash': {
+    load: () => import('../gorilla-canopy-dash/index'),
+    orientation: 'any',
+    howTo: [
+      'Watch Kong swing along the pendulum vine and time your release with the dotted trajectory arc.',
+      'Click / Tap / Space to fling forward through high Banana arcs & Golden bunches!',
+      'Tap again mid-air near the next Canopy Vine to latch seamlessly without falling.',
+    ],
+    art: '/artwork/gorilla-canopy-dash-banner.png',
+    preview: '/games/gorilla-canopy-dash/preview.webp',
+    loadingTheme: {
+      accent: '#22c55e',
+      accentSecondary: '#facc15',
+      bg: 'radial-gradient(circle at 50% 30%, #064e3b, #04120c 78%)',
+      tagline: 'Braiding canopy vines aloft…',
+    },
+    isTick: true,
+  },
+  'snowfall-parcel-hunt': {
+    load: () => import('../snowfall-parcel-hunt/index'),
+    orientation: 'any',
+    howTo: [
+      'Pilot the winter Sleigh with WASD / Arrows or pointer drag high over chalet rooftops.',
+      'Lead your shots with the white ballistic arc—parcels inherit Sleigh forward speed!',
+      'Drop Parcels into Express Gold Chimneys for 2x bonus while dodging rising Fireworks.',
+    ],
+    art: '/artwork/snowfall-parcel-hunt-banner.png',
+    preview: '/games/snowfall-parcel-hunt/preview.webp',
+    loadingTheme: {
+      accent: '#38bdf8',
+      accentSecondary: '#fde047',
+      bg: 'radial-gradient(circle at 50% 30%, #0c4a6e, #050b18 78%)',
+      tagline: 'Packing winter parachute parcels…',
+    },
+    isTick: true,
+  },
+  'last-light-outpost': {
+    load: () => import('../last-light-outpost/index'),
+    orientation: 'any',
+    howTo: [
+      'Move around the central Outpost Core with WASD / Arrows—shield all 3 Core charges!',
+      'Click anywhere to fire a piercing Cyan Railgun Beam through aligned drone swarms.',
+      'When EMP reaches 100%, press Space / Shift to unleash a screen-clearing shockwave!',
+    ],
+    art: '/artwork/last-light-outpost-banner.png',
+    preview: '/games/last-light-outpost/preview.webp',
+    loadingTheme: {
+      accent: '#06b6d4',
+      accentSecondary: '#fef08a',
+      bg: 'radial-gradient(circle at 50% 30%, #083344, #040914 78%)',
+      tagline: 'Calibrating orbital railgun optics…',
+    },
+    isTick: true,
+  },
+  'bengal-tiger-trail': {
+    load: () => import('../bengal-tiger-trail/index'),
+    orientation: 'any',
+    howTo: [
+      'Creep between emerald Stealth Bushes with WASD to stay invisible to Ranger Spotlights!',
+      'Aim cursor toward Drones & Golden Relics—click or press Space to lunge at 680 px/s.',
+      'Ambush straight out of foliage cover for multiplied predator combo streaks.',
+    ],
+    art: '/artwork/bengal-tiger-trail-banner.png',
+    preview: '/games/bengal-tiger-trail/preview.webp',
+    loadingTheme: {
+      accent: '#f97316',
+      accentSecondary: '#22c55e',
+      bg: 'radial-gradient(circle at 50% 30%, #14532d, #06120b 78%)',
+      tagline: 'Stalking through mangrove shadows…',
+    },
+    isTick: true,
+  },
+  'wyrm-sentinel-trial': {
+    load: () => import('../wyrm-sentinel-trial/index'),
+    orientation: 'any',
+    howTo: [
+      'Orbit the Egg Altar with WASD / Arrows or pointer drag—protect all 3 Golden Gems!',
+      'Scoop green Wyrm Scales dropped by raiders to evolve Dragonfire into a Triple Cone!',
+      'Press Space / Shift for a blazing 230px Dragon Roar shockwave.',
+    ],
+    art: '/artwork/wyrm-sentinel-trial-banner.png',
+    preview: '/games/wyrm-sentinel-trial/preview.webp',
+    loadingTheme: {
+      accent: '#ef4444',
+      accentSecondary: '#34d399',
+      bg: 'radial-gradient(circle at 50% 30%, #7c2d12, #090403 78%)',
+      tagline: 'Stoking Emerald Wyrm embers…',
+    },
+    isTick: true,
+  },
+  'winter-surprise-search': {
+    load: () => import('../winter-surprise-search/index'),
+    orientation: 'any',
+    howTo: [
+      'Slide the overhead Magnetic Gantry Crane with pointer or A/D across all 3 conveyor belts.',
+      'Click / Space to drop the claw—snag festive Toys and radiant Gold Chests for combos.',
+      'Intercept ticking red Snow-Bombs before they roll off the belt edge!',
+    ],
+    art: '/artwork/winter-surprise-search-banner.png',
+    preview: '/games/winter-surprise-search/preview.webp',
+    loadingTheme: {
+      accent: '#60a5fa',
+      accentSecondary: '#fde047',
+      bg: 'radial-gradient(circle at 50% 30%, #1e3a8a, #060b19 78%)',
+      tagline: 'Powering magnetic gantry crane…',
+    },
+    isTick: true,
+  },
+  'feather-frenzy': {
+    load: () => import('../feather-frenzy/index'),
+    orientation: 'any',
+    howTo: [
+      'Fly freely across the 3D tropical canopy with pointer / drag or WASD / Arrows.',
+      'Strike golden Spark Balloons to pop whole party clusters in explosive combos!',
+      'Click / Space to perform an invulnerable Fiesta Swoop barrel-roll through Bamboo Windmills.',
+    ],
+    art: '/artwork/feather-frenzy-banner.png',
+    preview: '/games/feather-frenzy/preview.webp',
+    loadingTheme: {
+      accent: '#f43f5e',
+      accentSecondary: '#facc15',
+      bg: 'radial-gradient(circle at 50% 30%, #064e3b, #090d16 78%)',
+      tagline: 'Spreading Scarlet Macaw plumage…',
+    },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -238,6 +421,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...tick(SPORTS_CLIENT),
   ...tick(STAR_CLIENT),
   ...STAR_TIER1,
+  ...STAR_TIER2,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {

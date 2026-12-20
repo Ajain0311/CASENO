@@ -1,33 +1,17 @@
 # Citadel Siege Run
 
-## Core loop and controls
+## One-sentence hook
+Ram straight down a burning 3D stone drawbridge in Three.js third-person chase—dodging incoming trebuchet fireballs, vaulting spiked pit traps, and charging through armored Castle Portcullis Gates!
 
-**Toren the ram driver** in a mountain citadel under siege.
+## 60–90 second arc
+- **0–15s (Outer Drawbridge)**: Steer continuously across the cobbled 3D bridge, snatching Royal Crowns and holding **Siege Ram** (`Space`/hold) to smash timber gates cleanly.
+- **15–35s (Trebuchet Bombardment)**: Enemy catapults launch arcing fiery boulders onto marked glowing red target rings on the bridge—weave or leap (`W`/`Up`/Jump) before impact!
+- **35–60s (Inner Keep Breach)**: Reinforced Ironclad Portcullises, alternating spiked bridge trenches, and **Royal Valor Aegis** charges speed toward climax.
 
-Tap lanes to take the ram through weak sections of wall.
+## 3 unique mechanics
+1. **3D Trebuchet Bombardment & Crater Zones**: Falling boulders telegraph pulsing danger circles along the bridge before detonating into rock shards.
+2. **Armored Battering Ram Charge**: Holding Charge rockets forward with glowing gold shield aura—smashing wooden/fortified gates (`+90` + flying gate timber!) while costing heavier lateral turn grip.
+3. **3 Citadel Armor Hearts**: Direct boulder blasts, pit falls, or uncharged gate impacts crack 1 armor heart (`sim.over` at 0).
 
-## Round progression and obstacles
-
-1. **Opening** — Read falling rubble.
-2. **Pressure** — Pick the splintered gate.
-3. **Payoff** — Line up a final straight charge.
-
-**Power-ups and assists** — A reinforced canopy absorbs one falling stone.
-
-## Camera and materials
-
-Low chase view between crenellated towers. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Wood creaks and heavy gate impacts. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The weak gate and the safe approach do not always coincide. The player must set up the charge before the last bend.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Temple_Run) · [Secondary reference](https://en.wikipedia.org/wiki/Castle_Crashers). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing dash slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## Combo / streak system
+- Gate smashes, close-call boulder dodges, and Crown Gate clears climb **Siege Morale** (`x1` → `x6`).

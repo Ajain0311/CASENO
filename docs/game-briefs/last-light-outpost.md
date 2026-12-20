@@ -1,33 +1,14 @@
 # Last Light Outpost
 
-## Core loop and controls
+## One-sentence hook
+Hold the line inside a 360° neon cyber-outpost—aiming piercing Railgun Beams from a glowing Power Core against swarming EMP Drones & Shield Tanks, and detonating radial EMP Novas!
 
-**Oren the battery tender** in a failing polar communications array.
+## 60–90 second arc
+- **0–15s (Perimeter Calibration)**: Move your turret-runner freely around the glowing Neon Generator (`WASD`/drag) and click/auto-aim piercing Railgun Bolts along vector lines!
+- **15–35s (Multi-Pierce Lineups & EMP Crawlers)**: Line up 3–4 charging **Cyber Drones** on a single ray to trigger **Railgun Over-Pierce** combos; trigger **EMP Nova** (`Space`) when surrounded!
+- **35–60s (Siege Carrier Bosses)**: Heavy **Armored Core Breachers** slam toward the Generator—kite outside their laser arcs while picking up **Capacitor Cells**.
 
-Tap the relay flashing a distress pattern before it burns out.
-
-## Round progression and obstacles
-
-1. **Opening** — Locate the first breaker.
-2. **Pressure** — Track a short across pylons.
-3. **Payoff** — Restore the radio mast at blackout.
-
-**Power-ups and assists** — A charged capacitor leaves a visible fault trail.
-
-## Camera and materials
-
-Fixed watchtower view through sleet and searchlights. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Relay clicks and broken radio tones. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Restoring the nearest relay can hide a second failing circuit. Tracking the fault trail lets the player anticipate the blackout.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Missile_Command). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing hunt slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## 3 unique mechanics
+1. **Piercing Railgun Vector Beams**: Shots pass cleanly through whole rows of enemies, rewarding sharp spatial alignment (`x2, x3, x4` collateral pierce!).
+2. **Central Core + Personal Mobility**: You must guard BOTH yourself and the central Neon Generator Ring from incoming drones!
+3. **3 Core Shields & EMP Nova**: Taking hull hits cracks Core Shields (`sim.over` at 0); filling Charge unlocks a screen-clearing EMP Nova!

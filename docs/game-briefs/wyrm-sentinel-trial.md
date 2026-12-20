@@ -1,33 +1,14 @@
 # Wyrm Sentinel Trial
 
-## Core loop and controls
+## One-sentence hook
+Guard an ancient molten Wyrm Egg Altar across 360° volcanic skies—piloting a fierce Ember Drake firing scorching Fireball Volleys and unleashing Dragonfire Sweeps against swarming Gargoyles!
 
-**Vask the hatchery sentinel** in a smoky obsidian nesting bowl.
+## 60–90 second arc
+- **0–15s (First Watch)**: Orbit and dart around the glowing Altar while firing auto/aimed **Dragonfire Bolts** against descending **Ash Imps & Gargoyles**.
+- **15–35s (Egg Threat & Meteor Shards)**: Swooping **Obsidian Bomb-Bats** try to dive-bomb the central Egg Altar—intercept them cleanly in mid-air and collect **Wyrm Scales** (`Twin/Triple Flame`)!
+- **35–60s (Crimson Siege Wyvern)**: An armored **Siege Wyvern Boss** circles firing cinder volleys—unleash **Dragon Roar Sweep (`Space`)** to incinerate minions & melt boss scales!
 
-Tap the moving intruder before it reaches an egg.
-
-## Round progression and obstacles
-
-1. **Opening** — Distinguish claws from hissing vents.
-2. **Pressure** — Follow movement behind a wing.
-3. **Payoff** — Intercept a dive into the nest.
-
-**Power-ups and assists** — A flare leaves glowing footprints.
-
-## Camera and materials
-
-Watchtower view with hot cracks and scale highlights. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Wing leather and a warning growl. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Smoke makes a vent look alive until its movement repeats. Learning which motion to ignore creates time for the real threat.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Duck_Hunt). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing hunt slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## 3 unique mechanics
+1. **Sentinel + Altar Defense**: Protect the central Egg Altar AND dodge crossfire yourself using agile drake flight!
+2. **Wyrm Scale Flame Evolution**: Dropped red scales evolve single fireballs into roaring Triple-Flame Spread + faster cooldown!
+3. **3 Altar Gems**: Gargoyles colliding with the Altar or hits on your drake shatter 1 Altar Gem (`sim.over` at 0).

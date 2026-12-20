@@ -12,6 +12,16 @@ const UPGRADED_TIER1 = new Set<string>([
   'deep-tentacle-escape',
   'emberwing-flight',
   'prairie-bison-run',
+  'citadel-siege-run',
+  'midnight-outbreak-escape',
+  'savanna-trail-ride',
+  'gorilla-canopy-dash',
+  'snowfall-parcel-hunt',
+  'last-light-outpost',
+  'bengal-tiger-trail',
+  'wyrm-sentinel-trial',
+  'winter-surprise-search',
+  'feather-frenzy',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');

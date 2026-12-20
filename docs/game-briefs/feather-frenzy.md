@@ -1,33 +1,14 @@
 # Feather Frenzy
 
-## Core loop and controls
+## One-sentence hook
+Soar in full 3D through a tropical carnival canopy—popping floating clusters of Piñata Balloons in chain firework explosions, banking through Golden Hoops, and weaving spinning Fiesta Windmills!
 
-**Pico the aviary keeper** in a canopy of open bamboo cages.
+## 60–90 second arc
+- **0–15s (Carnival Flight)**: Bank & dive smoothly (`WASD`/pointer) across vibrant jungle sky arches bursting **Balloon Clusters** (`Click`/`Space` Swoop Burst) for cascading confetti explosions!
+- **15–35s (Windmill Gauntlets & Hoop Streaks)**: Huge **Spinning Bamboo Windmills** rotate across flight paths while threading **Carnival Ribbon Hoops** stacks speed & confetti multipliers!
+- **35–60s (Fiesta Piñata Finale)**: Golden Crown Piñatas float deep in tight sky canyons bursting 30+ bonus points & **Rainbow Feather Dash** bursts!
 
-Tap the bird carrying the featured feather before it changes perch.
-
-## Round progression and obstacles
-
-1. **Opening** — Spot a crest.
-2. **Pressure** — Follow a hop behind vines.
-3. **Payoff** — Catch a brief wing flash.
-
-**Power-ups and assists** — A seed whistle holds the next bird still.
-
-## Camera and materials
-
-Elevated hide with fluttering plumage and occluding leaves. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Chirps with distinct stereo positions. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Several birds move together but only one crest rises first. Watching that small lead is faster than following every wing.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Duck_Hunt). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing hunt slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## 3 unique mechanics
+1. **Full 3D Carnival Aerial Control**: Smooth pitch, yaw, and banking wing tilt inside a Three.js sunlit rainforest sky dome!
+2. **Balloon Chain-Burst + Swoop Burst**: Popping a marked **Spark Piñata** detonates every nearby balloon in its cluster cleanly (`Chain x6!`)!
+3. **3 Feather Armor**: Clipping spinning Windmill blades cracks 1 Feather Heart (`sim.over` at 0).
