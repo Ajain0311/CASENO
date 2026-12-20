@@ -207,7 +207,7 @@ export const FOX_CRYSTAL_TRAIL = defineTickGame<TickConfigBase, FoxCrystalTrailS
     width: FOX_W,
     height: FOX_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [5200, 8200, 12800, 17500],
     params: {},

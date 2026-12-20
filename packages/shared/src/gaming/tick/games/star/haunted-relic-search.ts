@@ -267,7 +267,7 @@ export const HAUNTED_RELIC_SEARCH = defineTickGame<TickConfigBase, HauntedRelicS
     width: HAUNTED_W,
     height: HAUNTED_H,
     inputBounds: { aMax: 3, xMax: HAUNTED_W, yMax: HAUNTED_H },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 20,
     targetScoreByFee: [10500, 14500, 17500, 20000],
     params: {},

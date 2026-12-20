@@ -250,7 +250,7 @@ export const PIGGY_VAULT_PUZZLE = defineTickGame<TickConfigBase, PiggyVaultPuzzl
     width: PIGGY_W,
     height: PIGGY_H,
     inputBounds: { aMax: 1, xMax: 360, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 14,
     targetScoreByFee: [3300, 4100, 5600, 7900],
     params: {},

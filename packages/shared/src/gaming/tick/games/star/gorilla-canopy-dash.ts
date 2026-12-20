@@ -235,7 +235,7 @@ export const GORILLA_CANOPY_DASH = defineTickGame<TickConfigBase, GorillaCanopyD
     width: GORILLA_W,
     height: GORILLA_H,
     inputBounds: { aMax: 1, xMax: 0, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 14,
     targetScoreByFee: [2700, 4300, 6800, 11500],
     params: {},

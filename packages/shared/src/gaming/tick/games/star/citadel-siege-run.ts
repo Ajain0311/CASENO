@@ -262,7 +262,7 @@ export const CITADEL_SIEGE_RUN = defineTickGame<TickConfigBase, CitadelSiegeRunS
     width: CITADEL_W,
     height: CITADEL_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [2300, 3200, 4200, 5600],
     params: {},

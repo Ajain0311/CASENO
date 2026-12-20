@@ -267,7 +267,7 @@ export const CELESTIAL_QILIN_DASH = defineTickGame<TickConfigBase, CelestialQili
     width: QILIN_W,
     height: QILIN_H,
     inputBounds: { aMax: 2, xMax: 200, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [2300, 3500, 4600, 6200],
     params: {},

@@ -207,7 +207,7 @@ export const SAVANNA_TRAIL_RIDE = defineTickGame<TickConfigBase, SavannaTrailRid
     width: SAVANNA_W,
     height: SAVANNA_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [1500, 2400, 3400, 4800],
     params: {},

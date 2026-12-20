@@ -161,7 +161,7 @@ export const WINTER_SURPRISE_SEARCH = defineTickGame<TickConfigBase, WinterSurpr
     width: WINTER_W,
     height: WINTER_H,
     inputBounds: { aMax: 1, xMax: 960, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 14,
     targetScoreByFee: [900, 1350, 1850, 2900],
     params: {},

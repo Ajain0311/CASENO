@@ -227,7 +227,7 @@ export const PRAIRIE_BISON_RUN = defineTickGame<TickConfigBase, PrairieBisonRunS
     width: BISON_W,
     height: BISON_H,
     inputBounds: { aMax: 1, xMax: 0, yMax: 560 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [12000, 34000, 42000, 48000],
     params: {},

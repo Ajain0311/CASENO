@@ -164,7 +164,7 @@ export const YULETIDE_TILE_LIGHTS = defineTickGame<TickConfigBase, YuletideTileL
     width: YULE_W,
     height: YULE_H,
     inputBounds: { aMax: 35, xMax: 1, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 14,
     targetScoreByFee: [7200, 8400, 10000, 11600],
     params: {},

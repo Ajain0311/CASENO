@@ -159,7 +159,7 @@ export const SERPENT_TEMPLE_TRIAL = defineTickGame<TickConfigBase, SerpentTemple
     width: SERPENT_W,
     height: SERPENT_H,
     inputBounds: { aMax: 2, xMax: SERPENT_W, yMax: SERPENT_H },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [21000, 28000, 33500, 37500],
     params: {},

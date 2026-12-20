@@ -185,7 +185,7 @@ export const SUNNY_DUCK_POND = defineTickGame<TickConfigBase, SunnyDuckPondSim>(
     width: SUNNY_W,
     height: SUNNY_H,
     inputBounds: { aMax: 1, xMax: 165, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 14,
     targetScoreByFee: [3500, 5600, 8800, 10400],
     params: {},

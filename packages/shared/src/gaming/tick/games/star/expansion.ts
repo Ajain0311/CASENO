@@ -340,7 +340,7 @@ export const STAR_EXPANSION_GAMES = STAR_EXPANSION.map(entry => defineTickGame<T
     description:STAR_RULES[entry.kind].objective, instructions:STAR_RULES[entry.kind].howTo.join(' ')+' Score rewards are shown on screen.',
     controls:'Touch or click a control. Keyboard: 1–9 and Q–U select numbered positions; Space activates timing controls.',
     displayOrder:100+entry.order, width:EXP_W,height:EXP_H,
-    inputBounds:{aMax:15,xMax:0,yMax:0}, session:{def:45,min:30,max:60}, maxInputsPerSecond:4,
+    inputBounds:{aMax:15,xMax:0,yMax:0}, session: { def: 60, min: 30, max: 90 }, maxInputsPerSecond:4,
     targetScoreByFee: [...entry.targets], params:{},
   },
   create:(seed,cfg)=>new StarExpansionSim(seed,cfg,entry),

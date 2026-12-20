@@ -228,7 +228,7 @@ export const ANCIENT_SHARK_CHASE = defineTickGame<TickConfigBase, AncientSharkCh
     width: SHARK_W,
     height: SHARK_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [8800, 12200, 16800, 20500],
     params: {},

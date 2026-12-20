@@ -222,7 +222,7 @@ export const MOONLIGHT_BINGO_GRID = defineTickGame<TickConfigBase, MoonlightBing
     width: MB_W,
     height: MB_H,
     inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [1700, 2225, 2750, 3350],
     params: {},

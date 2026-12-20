@@ -194,7 +194,7 @@ export const DUCKY_POND_RESCUE = defineTickGame<TickConfigBase, DuckyPondRescueS
     width: DUCKY_W,
     height: DUCKY_H,
     inputBounds: { aMax: 2, xMax: DUCKY_W, yMax: DUCKY_H },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [21500, 24800, 26800, 28600],
     params: {},

@@ -319,7 +319,7 @@ export const MOONWOLF_TRAIL = defineTickGame<TickConfigBase, MoonwolfTrailSim>({
     width: WOLF_W,
     height: WOLF_H,
     inputBounds: { aMax: 2, xMax: 960, yMax: 560 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [350, 620, 1050, 1950],
     params: {},

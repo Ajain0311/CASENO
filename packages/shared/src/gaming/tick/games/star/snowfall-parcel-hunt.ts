@@ -183,7 +183,7 @@ export const SNOWFALL_PARCEL_HUNT = defineTickGame<TickConfigBase, SnowfallParce
     width: SNOWFALL_W,
     height: SNOWFALL_H,
     inputBounds: { aMax: 2, xMax: 960, yMax: 560 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 16,
     targetScoreByFee: [4000, 4600, 5100, 5700],
     params: {},

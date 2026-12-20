@@ -205,7 +205,7 @@ export const WYRM_SENTINEL_TRIAL = defineTickGame<TickConfigBase, WyrmSentinelTr
     width: WYRM_W,
     height: WYRM_H,
     inputBounds: { aMax: 3, xMax: 960, yMax: 560 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [3200, 11500, 17500, 23200],
     params: {},

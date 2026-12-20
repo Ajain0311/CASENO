@@ -177,7 +177,7 @@ export const BUCCANEER_MAP_QUEST = defineTickGame<TickConfigBase, BuccaneerMapQu
     width: BUC_W,
     height: BUC_H,
     inputBounds: { aMax: 3, xMax: BUC_W, yMax: BUC_H },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 20,
     targetScoreByFee: [12000, 20000, 24200, 26000],
     params: {},

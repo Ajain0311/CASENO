@@ -151,7 +151,7 @@ export const COLOR_ORBIT_PRECISION = defineTickGame<TickConfigBase, ColorOrbitPr
     width: CHROMA_W,
     height: CHROMA_H,
     inputBounds: { aMax: 2, xMax: CHROMA_W, yMax: CHROMA_H },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [4500, 7200, 11200, 16500],
     params: {},

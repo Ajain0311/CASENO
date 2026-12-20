@@ -191,7 +191,7 @@ export const ISLAND_COMPASS_QUEST = defineTickGame<TickConfigBase, IslandCompass
     width: ISLAND_W,
     height: ISLAND_H,
     inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
-    session: { def: 50, min: 30, max: 75 },
+    session: { def: 60, min: 30, max: 90 },
     maxInputsPerSecond: 18,
     targetScoreByFee: [5800, 7800, 10800, 14800],
     params: {},
