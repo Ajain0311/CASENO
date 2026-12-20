@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CASENO · SQL Studio</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <b><span class="logo">C</span> CASENO</b><span class="dim">/</span> SQL Studio
+      <span class="spacer"></span><button id="logout" hidden>Sign out</button>
+    </header>
+    <main id="gate">
+      <form id="login" class="card">
+        <small>PRIVATE WORKSPACE</small>
+        <h1 id="title">Owner sign-in</h1>
+        <p id="intro">Enter your password to continue to the authenticator check.</p>
+        <img id="qr" alt="Scan with your authenticator" hidden />
+        <label id="label" for="credential">Password</label
+        ><input id="credential" type="password" required autocomplete="current-password" />
+        <div role="alert" id="error"></div>
+        <button class="primary wide">Continue →</button
+        ><button class="wide" type="button" id="back" hidden>Start over</button>
+      </form>
+    </main>
+    <main id="studio" hidden>
+      <aside>
+        <small>WORKSPACE</small><button id="edit">⌘　SQL editor</button
+        ><button id="release">◫　Three-minute games</button> <small>TABLES</small>
+        <div id="tables"></div>
+        <small>RECENT ACTIVITY</small>
+        <div id="history"></div>
+      </aside>
+      <section>
+        <div class="line">
+          <h2 id="heading">SQL editor</h2>
+          <span class="spacer"></span><span class="badge">● PostgreSQL</span>
+        </div>
+        <p id="hint"></p>
+        <div class="panel">
+          <div class="line strip">
+            <b id="file">query.sql</b><span class="spacer"></span><button id="copy">Copy SQL</button>
+          </div>
+          <div id="templates" class="line strip" aria-label="SQL templates">
+            <button data-query="select">Select</button><button data-query="insert">Insert</button
+            ><button data-query="update">Update</button><button data-query="delete">Delete</button>
+          </div>
+          <textarea id="sql" spellcheck="false" aria-label="SQL query" wrap="off"></textarea>
+          <div class="line strip">
+            <span class="dim" id="detail"></span><span class="spacer"></span
+            ><button id="execute" class="primary">▶　Run</button
+            ><button id="apply" hidden>Apply changes</button>
+          </div>
+        </div>
+        <div class="line">
+          <h3>Results</h3>
+          <span id="status" role="status"></span>
+        </div>
+        <div class="line" id="pages" hidden>
+          <button id="previous">← Previous</button><button id="next">Next →</button>
+        </div>
+        <div class="panel results" id="results"></div>
+      </section>
+    </main>
+    <dialog id="modal">
+      <form id="approve">
+        <small>CONFIRM WRITE</small>
+        <h2 id="action"></h2>
+        <p id="warning"></p>
+        <pre id="statement"></pre>
+        <input id="phrase" placeholder="Type APPLY 155" aria-label="Confirm rollout" hidden />
+        <label for="otp">Fresh authenticator code</label
+        ><input
+          id="otp"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          required
+          pattern="[0-9]{6}"
+          maxlength="6"
+        />
+        <div role="alert" id="modalError"></div>
+        <div class="line">
+          <button id="cancel" type="button">Cancel</button><button class="primary">Confirm and run</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

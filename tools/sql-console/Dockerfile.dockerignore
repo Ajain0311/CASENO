@@ -1,0 +1,11 @@
+**
+!scripts/
+!scripts/three-minute-games.sql
+!tools/
+!tools/sql-console/
+!tools/sql-console/package.json
+!tools/sql-console/pnpm-lock.yaml
+!tools/sql-console/pnpm-workspace.yaml
+!tools/sql-console/*.mjs
+!tools/sql-console/public/
+!tools/sql-console/public/**

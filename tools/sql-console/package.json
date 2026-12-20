@@ -1,0 +1,22 @@
+{
+ "name": "caseno-sql-console",
+ "private": true,
+ "type": "module",
+ "engines": {
+  "node": ">=24"
+ },
+ "packageManager": "pnpm@12.26.0",
+ "scripts": {
+  "start": "node server.mjs",
+  "setup": "node setup.mjs",
+  "test": "node --test test.mjs"
+ },
+ "dependencies": {
+  "express": "^5.3.0",
+  "libpg-query": "^17.8.3",
+  "otpauth": "^9.6.0",
+  "pg": "^8.23.1",
+  "qrcode": "^1.5.4",
+  "zod": "^4.6.7"
+ }
+}
