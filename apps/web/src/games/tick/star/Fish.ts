@@ -5,7 +5,6 @@ import { scene } from './scene';
 const duck='M-27 -5Q-8 0 0 -6Q-4 -25 13 -24Q25 -24 23 -12L34 -8 22 -4Q20 22 -11 15Z';
 type Water=[sky:string,deep:string,sun:string,actor:string,plants:number,sound:SfxName];
 const waters:Record<string,Water>={
- 'sunny-duck-pond':['#b5673b','#14395b','#ffe44e',duck,5,'good'],
  'clover-duck-pond':['#228270','#092e40','#baff61',duck,13,'level'],
 };
 

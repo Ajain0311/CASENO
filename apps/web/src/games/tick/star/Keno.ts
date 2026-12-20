@@ -4,7 +4,6 @@ import type { SfxName } from '../fx';
 
 type Galaxy=[space:string,star:string,arms:number,planet:number,sound:SfxName];
 const skies:Record<string,Galaxy>={
- 'number-constellation':['#091840','#76faff',5,1,'select'],
  'number-galaxy-memory':['#260c45','#ff85fc',3,2,'merge'],
  'bright-star-constellations':['#112149','#f9e352',7,3,'great'],
  'starlight-number-memory':['#170e2c','#99ffb6',2,5,'level'],

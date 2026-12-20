@@ -102,3 +102,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | citadel-siege-run | [monkstown_castle](https://polyhaven.com/a/monkstown_castle) |
 | wyrm-sentinel-trial | [castle_zavelstein_cellar](https://polyhaven.com/a/castle_zavelstein_cellar) |
 | serpent-temple-trial | [bellapais_abbey_cloister](https://polyhaven.com/a/bellapais_abbey_cloister) |
+| celestial-fortune-seals | [artist_workshop](https://polyhaven.com/a/artist_workshop) |
+| marble-legion-route | [kourion_stadium](https://polyhaven.com/a/kourion_stadium) |
+| sandstone-prince-quest | [stone_alley_02](https://polyhaven.com/a/stone_alley_02) |
+| number-constellation | [blue_lagoon_night](https://polyhaven.com/a/blue_lagoon_night) |
+| bison-triple-stamp | [belfast_sunset](https://polyhaven.com/a/belfast_sunset) |
+| winter-surprise-search | [winter_evening](https://polyhaven.com/a/winter_evening) |
+| island-compass-quest | [secluded_beach](https://polyhaven.com/a/secluded_beach) |
+| festival-beat-party | [st_peters_square_night](https://polyhaven.com/a/st_peters_square_night) |
+| retro-triple-align | [neon_photostudio](https://polyhaven.com/a/neon_photostudio) |
+| sunny-duck-pond | [hamburg_canal](https://polyhaven.com/a/hamburg_canal) |

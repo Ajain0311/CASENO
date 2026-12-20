@@ -7,9 +7,6 @@ const towers='M-38 0V-30H-20V-64H-6V-42H12V-80H25V-16H38V0Z';
 const peaks='M-40 0 -20 -51 -7 -26 12 -78 40 0Z';
 const seven='M-19 -20H20V-10L0 23H-15L6 -9H-19Z';
 export const skins: Record<string,ReelSkin> = {
-  'celestial-fortune-seals':['#12194c','#8852f2','#ffe483','M-36 0A36 36 0 0 1 36 0Z',sun,7,'great'],
-  'bison-triple-stamp':['#352133','#eb9739','#ffedba','M-40 0L-27 -43H13L28 -12H40V0Z','M-25 -21Q-20 -5 -10 -13H10Q20 -5 25 -21Q26 0 14 0L9 18H-9L-14 0Q-26 0 -25 -21Z',6,'hit'],
-  'retro-triple-align':['#291051','#ff438f','#71faff',towers,seven,11,'bounce'],
   'vintage-symbol-align':['#401c1b','#d97d4e','#ffecbc','M-40 0V-43Q0 -72 40 -43V0Z',seven,18,'coin'],
   'gilded-triple-align':['#222038','#c18529','#fff09b',pyramid,seven,9,'great'],
   'molten-triple-align':['#3b0a18','#ff3400','#ffbb42',peaks,seven,13,'boom'],
