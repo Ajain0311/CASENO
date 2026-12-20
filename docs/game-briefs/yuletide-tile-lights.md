@@ -1,33 +1,9 @@
 # Yuletide Tile Lights
 
-## Core loop and controls
-
-**Tinsel the tree electrician** in an outdoor fir market.
-
-Tap the called bulb to complete a live circuit across a row.
-
-## Round progression and obstacles
-
-1. **Opening** — Find the loose connector.
-2. **Pressure** — Complete a vertical strand.
-3. **Payoff** — Light a diagonal across the crown.
-
-**Power-ups and assists** — A closed strand flashes the next call in place.
-
-## Camera and materials
-
-Front view of a tree canopy strung with numbered lamps. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Relay clicks and sleigh chimes. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A complete strand makes the next bulb easier to see. A player who follows the wire can anticipate the direction of the celebration.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Bingo_(American_version)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing bingo slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Click & rotate live `6×6` conductive Winter Wire & Bell Tiles to complete live glowing Holiday Light Circuits from Left Power Bus to Right Rooftop Finial before creeping Ice Frost locks 3 Rows!
+- **60–90 second arc:** 0–15s bright copper wire curves snap into festive gold-lit chains; 15–35s creeping Frost Tiles chill unpowered cells unless energized by nearby circuits; 35–60s Star Transformer relays ignite double cross-row lightnings; 60s+ brisk blizzard freeze tension.
+- **Three unique mechanics:** (1) Rotatable `6×6` Directional Wire Tiles (straight, elbow, T-junction, cross) powered deterministically from left-edge Gold Transformers, (2) Completing an energized path reaching the right-edge Finial triggers a blinding **Holiday Light Surge** wiping frosted cells & regenerating fresh tiles! (3) **Frost Freeze Tension**: letting frost build up to `100%` ends the round cleanly!
+- **Combo & Power-ups:** Circuit Surge Streak (`1x`–`6x`) + Star Relay cross-boosters.
+- **Difficulty ramp:** Frost creep velocity escalates deterministically across the round.
+- **Camera, Controls & Art/Audio:** Full-bleed `960×560` snow-dusted rooftop (`StarGameHost`), single click/tap rotates a tile `90°` clockwise (or click Spark Button / Space to Pulse-Melt frost on active row!); warm bell chimes & electric snap SFX.
+- **Why retry:** Rotating one final elbow tile to ignite 14 dark bulbs in one shimmering amber wave across the roof feels deeply tactile.

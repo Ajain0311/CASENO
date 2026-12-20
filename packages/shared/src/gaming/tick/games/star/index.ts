@@ -29,6 +29,16 @@ import { ANCIENT_SHARK_CHASE } from './ancient-shark-chase.js';
 import { SUNNY_DUCK_POND } from './sunny-duck-pond.js';
 import { CLOVER_DUCK_POND } from './clover-duck-pond.js';
 import { VELOCITY_BREAKPOINT } from './velocity-breakpoint.js';
+import { TWIN_ORBIT_TIMING } from './twin-orbit-timing.js';
+import { TRIPLE_ORBIT_CHALLENGE } from './triple-orbit-challenge.js';
+import { COLOR_ORBIT_PRECISION } from './color-orbit-precision.js';
+import { NUMBER_CONSTELLATION } from './number-constellation.js';
+import { NUMBER_GALAXY_MEMORY } from './number-galaxy-memory.js';
+import { BRIGHT_STAR_CONSTELLATIONS } from './bright-star-constellations.js';
+import { STARLIGHT_NUMBER_MEMORY } from './starlight-number-memory.js';
+import { FIESTA_TILE_PARADE } from './fiesta-tile-parade.js';
+import { YULETIDE_TILE_LIGHTS } from './yuletide-tile-lights.js';
+import { LANTERN_FESTIVAL_TILES } from './lantern-festival-tiles.js';
 
 export * from './expansion.js';
 export * from './leopard-relic-hunt.js';
@@ -61,6 +71,16 @@ export * from './ancient-shark-chase.js';
 export * from './sunny-duck-pond.js';
 export * from './clover-duck-pond.js';
 export * from './velocity-breakpoint.js';
+export * from './twin-orbit-timing.js';
+export * from './triple-orbit-challenge.js';
+export * from './color-orbit-precision.js';
+export * from './number-constellation.js';
+export * from './number-galaxy-memory.js';
+export * from './bright-star-constellations.js';
+export * from './starlight-number-memory.js';
+export * from './fiesta-tile-parade.js';
+export * from './yuletide-tile-lights.js';
+export * from './lantern-festival-tiles.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
@@ -91,6 +111,16 @@ const DEDICATED_EXPANSION_GAMES = [
   SUNNY_DUCK_POND,
   CLOVER_DUCK_POND,
   VELOCITY_BREAKPOINT,
+  TWIN_ORBIT_TIMING,
+  TRIPLE_ORBIT_CHALLENGE,
+  COLOR_ORBIT_PRECISION,
+  NUMBER_CONSTELLATION,
+  NUMBER_GALAXY_MEMORY,
+  BRIGHT_STAR_CONSTELLATIONS,
+  STARLIGHT_NUMBER_MEMORY,
+  FIESTA_TILE_PARADE,
+  YULETIDE_TILE_LIGHTS,
+  LANTERN_FESTIVAL_TILES,
 ];
 
 const DEDICATED_STAR_IDS = new Set<string>(DEDICATED_EXPANSION_GAMES.map((g) => g.meta.id));

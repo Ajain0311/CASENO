@@ -537,6 +537,139 @@ const STAR_TIER3: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER4: Record<string, ClientGameInfo> = {
+  'twin-orbit-timing': {
+    load: () => import('../twin-orbit-timing/index'),
+    orientation: 'any',
+    howTo: [
+      'Hold Click / Space to hop onto Counter-Clockwise Outer Ring; release to drop Clockwise Inner!',
+      'Thread luminous Cyan Gates to climb Binary Sync Stage from 1x up to 8x.',
+      'Press W / E / Enter to blast nearby red Solar Flares with Polarity Shatter!',
+    ],
+    art: '/artwork/twin-orbit-timing-banner.png',
+    preview: '/games/twin-orbit-timing/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #0c4a6e, #060814 78%)', tagline: 'Syncing counter-spin binary rings…' },
+    isTick: true,
+  },
+  'triple-orbit-challenge': {
+    load: () => import('../triple-orbit-challenge/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer smoothly down the rotating 3D Astrolabe track with pointer or A/D.',
+      'Hold Space / Shift (or touch hold) for Phase Armor smashing Amber Seals cleanly!',
+      'Tap W / Up or VAULT over crimson Laser Beams and swinging Pendulum Blades.',
+    ],
+    art: '/artwork/triple-orbit-challenge-banner.png',
+    preview: '/games/triple-orbit-challenge/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #312e81, #090d16 78%)', tagline: 'Engaging brass Astrolabe gears…' },
+    isTick: true,
+  },
+  'color-orbit-precision': {
+    load: () => import('../color-orbit-precision/index'),
+    orientation: 'any',
+    howTo: [
+      'Fly freely in 360° using WASD / Arrows or drag around the Chromatic Dynamo.',
+      'Tap Space / Shift to cycle Shield Polarity between Cyan, Amber & Magenta!',
+      'Shifting cleanly inside matching Prism Orbs unleashes a 160px Sync Nova.',
+    ],
+    art: '/artwork/color-orbit-precision-banner.png',
+    preview: '/games/color-orbit-precision/preview.webp',
+    loadingTheme: { accent: '#f43f5e', accentSecondary: '#22d3ee', bg: 'radial-gradient(circle at 50% 30%, #312e81, #090716 78%)', tagline: 'Tuning chromatic prism shields…' },
+    isTick: true,
+  },
+  'number-constellation': {
+    load: () => import('../number-constellation/index'),
+    orientation: 'any',
+    howTo: [
+      'Pilot the Astral Satellite across 3 Star Nodes using WASD or drag to weave Cyan Tethers.',
+      'Every 3rd Star completes a Constellation Triangle Supernova for x6 combo points!',
+      'Click or press Space to blast nearby Meteors with a 210px Pulsar Wave.',
+    ],
+    art: '/artwork/number-constellation-banner.png',
+    preview: '/games/number-constellation/preview.webp',
+    loadingTheme: { accent: '#818cf8', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #1e1b4b, #060814 78%)', tagline: 'Charting cosmic constellation paths…' },
+    isTick: true,
+  },
+  'number-galaxy-memory': {
+    load: () => import('../number-galaxy-memory/index'),
+    orientation: 'any',
+    howTo: [
+      'Dim Nebula Runes pay nearly double once illuminated by your 290px Sonar Echo Wave!',
+      'Press Space / Shift / Click to trigger Echo Reveal AND stun Void Wraiths.',
+      'Collecting Runes fires Void damage automatically at nearest threats.',
+    ],
+    art: '/artwork/number-galaxy-memory-banner.png',
+    preview: '/games/number-galaxy-memory/preview.webp',
+    loadingTheme: { accent: '#a855f7', accentSecondary: '#fef08a', bg: 'radial-gradient(circle at 50% 30%, #4c1d95, #070514 78%)', tagline: 'Warming nebula echolocation sonar…' },
+    isTick: true,
+  },
+  'bright-star-constellations': {
+    load: () => import('../bright-star-constellations/index'),
+    orientation: 'any',
+    howTo: [
+      'Fly the 3D Delta Starfighter in XY with pointer / drag or WASD / Arrows.',
+      'Click or press Space for Twin Ion Pulse shattering Rogue Asteroids ahead!',
+      'Dive through Violet Star Crystals for supersonic Starlight Overdrive.',
+    ],
+    art: '/artwork/bright-star-constellations-banner.png',
+    preview: '/games/bright-star-constellations/preview.webp',
+    loadingTheme: { accent: '#22d3ee', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #0c4a6e, #040914 78%)', tagline: 'Igniting hyperspace warp thrusters…' },
+    isTick: true,
+  },
+  'starlight-number-memory': {
+    load: () => import('../starlight-number-memory/index'),
+    orientation: 'any',
+    howTo: [
+      'Swipe cursor smoothly across flying Astral Orbs & Golden Starlight Comets!',
+      'Click or press Space for a wide Starlight Cleave catching 2+ Orbs in one slash.',
+      'Avoid slicing spiked crimson Void Bombs (3 detonations = Run Over).',
+    ],
+    art: '/artwork/starlight-number-memory-banner.png',
+    preview: '/games/starlight-number-memory/preview.webp',
+    loadingTheme: { accent: '#f59e0b', accentSecondary: '#a855f7', bg: 'radial-gradient(circle at 50% 30%, #4c1d95, #060714 78%)', tagline: 'Sharpening quantum starlight blade…' },
+    isTick: true,
+  },
+  'fiesta-tile-parade': {
+    load: () => import('../fiesta-tile-parade/index'),
+    orientation: 'any',
+    howTo: [
+      'Drag toward a neighbor (or click two adjacent tiles) on the 7×7 grid to match 3+!',
+      'Match 4 for Firecracker Rockets; match 5 for Color-Clearing Piñata Bombs.',
+      'Keep cascading clears rolling to hold back Crowd Pressure before it hits 100%!',
+    ],
+    art: '/artwork/fiesta-tile-parade-banner.png',
+    preview: '/games/fiesta-tile-parade/preview.webp',
+    loadingTheme: { accent: '#fb7185', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #881337, #0e050c 78%)', tagline: 'Queuing confetti parade floats…' },
+    isTick: true,
+  },
+  'yuletide-tile-lights': {
+    load: () => import('../yuletide-tile-lights/index'),
+    orientation: 'any',
+    howTo: [
+      'Click / Tap any copper wire tile to rotate it 90° clockwise across the 6×6 grid!',
+      'Link Gold energized paths from Left Power Bus all the way to Right Holiday Finial.',
+      'Completed Circuits surge points & melt Frost—press Space anytime for a quick Melt Spark.',
+    ],
+    art: '/artwork/yuletide-tile-lights-banner.png',
+    preview: '/games/yuletide-tile-lights/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #1e3a8a, #060a18 78%)', tagline: 'Wiring festive circuit bulbs…' },
+    isTick: true,
+  },
+  'lantern-festival-tiles': {
+    load: () => import('../lantern-festival-tiles/index'),
+    orientation: 'any',
+    howTo: [
+      'Pilot Dragon Skiff across the festival river using WASD / Arrows or pointer drag.',
+      'Collect 3 identical Crimson, Gold, or Jade Lanterns to ignite explosive Sky Salvos!',
+      'Press Space / Shift when Firecracker Barges approach for a 200px Hydro Wake.',
+    ],
+    art: '/artwork/lantern-festival-tiles-banner.png',
+    preview: '/games/lantern-festival-tiles/preview.webp',
+    loadingTheme: { accent: '#34d399', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #064e3b, #04120c 78%)', tagline: 'Floating evening shrine lanterns…' },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -556,6 +689,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...STAR_TIER1,
   ...STAR_TIER2,
   ...STAR_TIER3,
+  ...STAR_TIER4,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {

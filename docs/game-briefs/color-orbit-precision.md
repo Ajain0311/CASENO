@@ -1,33 +1,9 @@
 # Color Orbit Precision
 
-## Core loop and controls
-
-**Chroma the optical technician** in a colour calibration theatre.
-
-Tap when the rotating pointer enters the sector with the matching colour and hatch.
-
-## Round progression and obstacles
-
-1. **Opening** — Read the texture code.
-2. **Pressure** — Track a narrow moving band.
-3. **Payoff** — Stop just after the boundary wraps.
-
-**Power-ups and assists** — A polariser removes distracting reflections.
-
-## Camera and materials
-
-Head-on prism wheel with striped sectors and glass bloom. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Short tones keyed to each sector. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Hatching remains readable during a change in hue. Tracking the pattern across the wrap point avoids a last-second reversal.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Duet_(video_game)) · [Secondary reference](https://en.wikipedia.org/wiki/Super_Hexagon). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing wheel slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Pilot a nimble Chromatic Starfighter in 360° around a pulsing Neon Dynamo (`WASD`/drag), cycling Prism Polarity (`Space`) to match incoming Chroma Orbs and detonate same-color Enemy Drones!
+- **60–90 second arc:** 0–15s Cyan/Amber Chroma Orbs orbit cleanly to teach instant Polarity Flip; 15–35s Magenta Striker Drones enter matching color shields; 35–60s Tri-Chroma Resonance bursts fire 360° laser waves; 60s+ fast multi-color waves.
+- **Three unique mechanics:** (1) 3-Color Fighter Polarity (`Cyan -> Amber -> Magenta`) rotated on Space/Click, (2) Matching-color Orbs charge automatic Prism Beams and build Chroma Chain, while mismatched drones collide unless deflected, (3) Full-charge Chroma Nova blasts all field threats on Flip.
+- **Combo & Power-ups:** Chroma Resonance Streak (`1x`–`6x`) + Prismatic Upgrade Shards.
+- **Difficulty ramp:** Drone wave pace and speed climb smoothly from the seed over `0..55s`.
+- **Camera, Controls & Art/Audio:** Phaser 4 360° Arena (`960×560`), WASD/Arrows or drag + Space/Click Polarity Flip; vibrant retro-arcade glow, arpeggio synths & prism snap SFX.
+- **Why retry:** Snapping polarity right through dense mixed-color waves triggers chaining Chromatic Novas.

@@ -1,33 +1,9 @@
 # Twin Orbit Timing
 
-## Core loop and controls
-
-**Lynx and Lynne the paired survey probes** in a binary ice moon.
-
-Tap to arrest each probe in its docking arc without losing the other.
-
-## Round progression and obstacles
-
-1. **Opening** — Set the inner orbit.
-2. **Pressure** — Anticipate the opposite sweep.
-3. **Payoff** — Dock both at conjunction.
-
-**Power-ups and assists** — A captured probe projects the second crossing time.
-
-## Camera and materials
-
-Orthographic orbital diagram over cracked ice and a moving terminator. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Two detuned sine pulses resolving into unison. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Stopping one probe gives a stable reference for the next, turning two confusing movements into a pattern the player can predict.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Duet_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing wheel slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Toggle your interceptor probe across counter-rotating Twin Binary Rings to dock through moving Energy Gates while firing Polarity Swaps (`Space`) that shatter approaching Solar Flares before 3 Hull Shields overload!
+- **60–90 second arc:** 0–15s opposing inner/outer rotation speeds with wide cyan Dock Gates; 15–35s red Solar Flares travel along rails forcing mid-arc rail switches & blasts; 35–60s Hyper-Resonance Binary Sync gates (`2x` combo); 60s+ rapid counter-spin velocity.
+- **Three unique mechanics:** (1) Inner Clockwise vs Outer Counter-Clockwise opposing angular velocity, (2) Polarity Swap Burst (`W`/`Enter`/Right-Side tap) shatters nearby Solar Flares along the active rail, (3) Binary Sync Cryo-Cells repair lost Shields and surge resonance stage up to `8x`.
+- **Combo & Power-ups:** Orbital Sync Stage (`1x`–`8x`) + Cryo-Cell repairs.
+- **Difficulty ramp:** Seeded angular spin velocity & solar flare spawn pace rise cleanly over `0..55s`.
+- **Camera, Controls & Art/Audio:** Full-bleed `960×560` widescreen cosmic dual-ring reactor (`StarGameHost`), Hold/Space Outer Rail + Release Inner Rail + W/Enter Polarity Shatter; resonant harmonic chime & laser-snap Web Audio.
+- **Why retry:** Reversing rotation direction right into a Gold Binary Gate while shattering a flare mid-transition is exhilarating timing flow.

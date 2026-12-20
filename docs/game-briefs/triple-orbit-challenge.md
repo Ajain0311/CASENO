@@ -1,33 +1,9 @@
 # Triple Orbit Challenge
 
-## Core loop and controls
-
-**Triskel the maintenance drone** in a three-ring fusion plant.
-
-Tap each rotating coupler inside its painted tolerance band.
-
-## Round progression and obstacles
-
-1. **Opening** — Synchronise the outer hoop.
-2. **Pressure** — Thread the middle gap on reversal.
-3. **Payoff** — Close the core before the heat pulse.
-
-**Power-ups and assists** — Each coupling powers a brighter alignment beacon.
-
-## Camera and materials
-
-Axial view with rotating metal ribs and welding sparks. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Three mechanical rhythms locking together. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The outer hoop sets a pace that the centre deliberately breaks. A good run depends on switching cadence twice.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Duet_(video_game)) · [Secondary reference](https://en.wikipedia.org/wiki/Tempest_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing wheel slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Tear forward down a rotating 3D Royal Astrolabe Corridor on brass clockwork rails, surging Phase-Armor (`Space`) through cracked Amber Seals and leaping Pendulum Blades without losing all 3 Astrolabe Seals!
+- **60–90 second arc:** 0–15s sunlit brass astrolabe bridge with floating Chrono Jewels; 15–35s locked Amber Gateways & rotating Pendulum Sawblades tighten lanes; 35–60s Azure Time-Lock Aegis unlocks unstoppable overdrive; 60s+ high-speed clockwork surge.
+- **Three unique mechanics:** (1) Continuous 3D lateral carve along rotating celestial gears (`-Z`), (2) Phase-Armor Ram (`Space`/`Hold`) shatters bronze & amber Clockwork Seals for huge combo payouts, (3) Sky-Vault Jump (`W`/`Up`) clears sweeping Pendulum Trenches & Laser Beams.
+- **Combo & Power-ups:** Astrolabe Chain (`1x`–`6x`) + Azure Time-Lock Aegis (temporary invulnerability + infinite charge).
+- **Difficulty ramp:** Forward velocity (`22 -> 37 m/s`) & clockwork hazard density scale deterministically from seed.
+- **Camera, Controls & Art/Audio:** Three.js 3D WebGL (`Star3DHost`), rotating gilded astrolabe gears flanking bridge, clockwork carriage rig, chime & brass crunch SFX.
+- **Why retry:** Shattering twin Clockwork Seals while leaping past sweeping pendulums creates crisp 3D arcade rhythm.

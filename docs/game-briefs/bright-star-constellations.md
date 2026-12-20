@@ -1,33 +1,9 @@
 # Bright Star Constellations
 
-## Core loop and controls
-
-**Sol the observatory apprentice** in a rooftop telescope array.
-
-Memorise a flash of bright stars and tap the original positions.
-
-## Round progression and obstacles
-
-1. **Opening** — Find the brightest vertex.
-2. **Pressure** — Remember a dim companion.
-3. **Payoff** — Complete the pattern after dawn glare.
-
-**Power-ups and assists** — A pencil trace retains the first correct connection.
-
-## Camera and materials
-
-Night-sky view through a brass eyepiece with fine diffraction spikes. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Tuning tones rising with stellar magnitude. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The first correct line creates a familiar shape. Reconstructing the missing vertex is faster than searching the whole sky again.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Simon_(game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing keno slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Pilot a 3D Starfighter in full `X/Y` warp flight down a luminous galactic hyperspace corridor, threading shimmering Constellation Gates in sequence (`+Combo`) and blasting Rogue Asteroids with Twin Ion Cannons (`Space`/Click)!
+- **60–90 second arc:** 0–15s broad cyan Nebula Gates aligning smooth barrel dives; 15–35s tumbling Granite Asteroids & Solar Rings weave through gate lines; 35–60s Golden Starlight Overdrive warps velocity & shields hull; 60s+ blazing warp speeds.
+- **Three unique mechanics:** (1) 6-DOF 3D Starfighter roll & pitch physics through warp corridor (`-Z`), (2) Twin Ion Pulse (`Click`/`Space`) fires converging plasma bolts shattering Asteroids ahead, (3) Golden Starlight Overdrive rings grant temporary invincible hyper-warp + auto-magnet.
+- **Combo & Power-ups:** Warp Gate Streak (`1x`–`6x`) + Starlight Overdrive rings.
+- **Difficulty ramp:** Warp velocity (`24 -> 39 m/s`) and asteroid density rise from seed over `0..55s`.
+- **Camera, Controls & Art/Audio:** Three.js 3D WebGL (`Star3DHost`), starfield streaks, articulated twin-engine delta starfighter, laser zap & thruster hum SFX.
+- **Why retry:** Slicing cleanly between twin Asteroids with Ion Bolts straight into a Golden Starlight Ring feels kinetic and heroic.

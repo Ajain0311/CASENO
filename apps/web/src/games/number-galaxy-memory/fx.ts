@@ -1,0 +1,20 @@
+import type * as Phaser from 'phaser';
+import type { TickFx } from '@caseno/shared/gaming';
+import { playGalaxySound } from './audio';
+
+export function handleGalaxyPhaserFx(scene: Phaser.Scene, fx: TickFx, volume: number, reducedMotion: boolean): void {
+  playGalaxySound(fx.kind, volume);
+  const x = fx.x ?? 480, y = fx.y ?? 280;
+  if (!reducedMotion && (fx.kind === 'bad' || fx.kind === 'power')) {
+    scene.cameras.main.shake(fx.kind === 'bad' ? 180 : 100, fx.kind === 'bad' ? 0.012 : 0.006);
+  }
+  if (!reducedMotion && fx.kind === 'power') {
+    const wave = scene.add.circle(x, y, 24, 0xa855f7, 0.2).setStrokeStyle(4, 0xfef08a, 0.95).setDepth(32);
+    scene.tweens.add({ targets: wave, radius: 280, alpha: 0, duration: 360, onComplete: () => wave.destroy() });
+  }
+  if (fx.text) {
+    const color = fx.kind === 'bad' ? '#fecaca' : fx.kind === 'power' ? '#fde047' : '#e9d5ff';
+    const txt = scene.add.text(x, y - 16, fx.text, { fontFamily: 'system-ui, sans-serif', fontSize: '14px', fontStyle: 'bold', color, stroke: '#090d16', strokeThickness: 4 }).setOrigin(0.5).setDepth(45);
+    scene.tweens.add({ targets: txt, y: y - 46, alpha: 0, duration: 480, onComplete: () => txt.destroy() });
+  }
+}

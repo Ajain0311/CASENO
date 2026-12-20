@@ -33,6 +33,16 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'sunny-duck-pond': '2026-12-20',
   'clover-duck-pond': '2026-12-20',
   'velocity-breakpoint': '2026-12-20',
+  'twin-orbit-timing': '2026-12-20',
+  'triple-orbit-challenge': '2026-12-20',
+  'color-orbit-precision': '2026-12-20',
+  'number-constellation': '2026-12-20',
+  'number-galaxy-memory': '2026-12-20',
+  'bright-star-constellations': '2026-12-20',
+  'starlight-number-memory': '2026-12-20',
+  'fiesta-tile-parade': '2026-12-20',
+  'yuletide-tile-lights': '2026-12-20',
+  'lantern-festival-tiles': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

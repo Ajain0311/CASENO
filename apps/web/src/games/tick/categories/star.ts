@@ -32,6 +32,16 @@ const UPGRADED_TIER1 = new Set<string>([
   'sunny-duck-pond',
   'clover-duck-pond',
   'velocity-breakpoint',
+  'twin-orbit-timing',
+  'triple-orbit-challenge',
+  'color-orbit-precision',
+  'number-constellation',
+  'number-galaxy-memory',
+  'bright-star-constellations',
+  'starlight-number-memory',
+  'fiesta-tile-parade',
+  'yuletide-tile-lights',
+  'lantern-festival-tiles',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');
