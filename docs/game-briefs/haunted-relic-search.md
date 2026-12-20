@@ -1,33 +1,9 @@
 # Haunted Relic Search
 
-## Core loop and controls
-
-**Fenn the museum medium** in a sealed portrait gallery.
-
-Tap the haunted frame before the apparition moves.
-
-## Round progression and obstacles
-
-1. **Opening** — Catch a blinking portrait.
-2. **Pressure** — Ignore an empty frame’s shadow.
-3. **Payoff** — Trap the ghost during a mirror crossing.
-
-**Power-ups and assists** — A lit candle marks the last haunting.
-
-## Camera and materials
-
-Candlelit corridor with shifting varnish reflections. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Floorboard creaks and breathy harmonics. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Two empty pictures can move when a single spirit crosses. The candle rewards following the direction instead of the largest motion.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Luigi's_Mansion). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing hunt slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Sweep a glowing Salt-Lamp Beam through a cursed spectral manor to solidify invisible Poltergeists, pry open Sealed Relic Caskets, and silence cursed Bell Spirits before 3 Soul Flames flicker out.
+- **60–90 second arc:** 0–15s slow drifting Wraiths and visible Vault Caskets; 15–35s Poltergeist Brutes launch cursed ecto-orbs & spawn in flank pairs; 35–60s rapid Exorcism Combo chains & multi-spirit Bell Chimes; 60s+ intense Haunting surges.
+- **Three unique mechanics:** (1) Light-Solidification Cone—spirits inside the aimed Salt-Lamp beam materialize & freeze faster while out-of-cone wisps stay incorporeal, (2) Space/Shift Silver Bell Chime Nova (220px exorcism shockwave + temporary shield), (3) Golden Sealed Caskets unlock for massive combo points when hit cleanly by exorcism rounds.
+- **Combo & Power-ups:** Exorcism Chain (`1x`–`6x` multiplier) + Silver Salt Vial upgrades (`Lv.1 -> Lv.3` Spread Lantern Bolts) & Soul Flame restores.
+- **Difficulty ramp:** Seeded deterministic spawn rate & poltergeist dash speed rise smoothly over `0..55s`.
+- **Camera, Controls & Art/Audio:** Phaser 4 360° Arena (`960×560`), WASD/Arrows or pointer drag movement + mouse/aim lantern cone + Space/Shift Bell Chime; cathedral-violet palette, volumetric torch beam, bell/chime/exorcism Web Audio cues.
+- **Why retry:** Mastering beam kiting so two charging wisps solidify together inside one Bell Chime creates thrilling comebacks.

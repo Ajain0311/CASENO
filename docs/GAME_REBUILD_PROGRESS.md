@@ -48,13 +48,31 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [winter-surprise-search](game-briefs/winter-surprise-search.md) | 2D Full-Bleed Magnetic Claw Crane | 6.45 (2.93) | Written | Defringed cutouts + Winter evening (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
 | [feather-frenzy](game-briefs/feather-frenzy.md) | Three.js 3D Macaw Balloon Pop & Windmills | 9.76 (4.34) | Written | Defringed cutouts + Bamboo tunnel (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
 
+### Tier 3 — Complete Redesign (3 Three.js 3D + 2 Phaser 4 Arenas + 5 Full-Bleed Widescreen Physics Games)
+- **Architecture:** Remaining 2 `hunt` games + all 7 `fish` games + first `wheel` game (`velocity-breakpoint`) rebuilt onto screen-aware hosts (`Star3DHost`, `StarPhaserHost`, `StarGameHost`) with 10 new dedicated simulations, calibrated targets (`roster.ts` + `enable-competitive-settlement.sql`), defringed dark/light-checked cutouts, custom scene banners, 12fps animated `preview.webp`, and synthesized Web Audio cues.
+- **Checks run & passed:** `pnpm build`, `pnpm -r typecheck`, `pnpm verify:games` (all 10 Tier 3 sims), `pnpm verify:star`, plus visual dark/light cutout inspection and scene banners/previews.
+- **NOT verified yet:** Live browser interactive gameplay across mobile/desktop/large viewports and runtime audio/WebGL frame pacing (deferred to owner playtesting).
+
+| Tier 3 Game | Engine / Genre | Chunk kB (gzip) | Brief | Assets & License | Build & Sim Checks | Browser Test |
+|---|---|---|---|---|---|---|
+| [haunted-relic-search](game-briefs/haunted-relic-search.md) | Phaser 4 360° Spectral Lantern Exorcist | 8.99 (3.89) | Written | Defringed cutouts + Church museum (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [wildlife-tracker-challenge](game-briefs/wildlife-tracker-challenge.md) | 2D Full-Bleed Drone Photo & Net Safari | 5.85 (2.80) | Written | Defringed cutouts + Waterbuck trail (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [river-angler-challenge](game-briefs/river-angler-challenge.md) | Three.js 3D Canyon Fly-Fishing Skiff | 9.22 (4.24) | Written | Defringed cutouts + Monbachtal riverbank (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [ducky-pond-rescue](game-briefs/ducky-pond-rescue.md) | 2D Full-Bleed Tidal Wave Raft Rescue | 5.33 (2.60) | Written | Defringed cutouts + Pond (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [coral-crown-expedition](game-briefs/coral-crown-expedition.md) | Three.js 3D Reef Bathysphere Dive | 8.79 (4.02) | Written | Defringed cutouts + Simons town rocks (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [eight-armed-reef-rescue](game-briefs/eight-armed-reef-rescue.md) | 2D Full-Bleed Tentacle-Whip Slingshot | 5.30 (2.62) | Written | Defringed cutouts + Ushaka aquarium (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [ancient-shark-chase](game-briefs/ancient-shark-chase.md) | Three.js 3D Mariana Megalodon Hunt | 9.21 (4.15) | Written | Defringed cutouts + Forest cave (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [sunny-duck-pond](game-briefs/sunny-duck-pond.md) | 2D Full-Bleed Lotus Ricochet Cannon | 6.01 (2.77) | Written | Defringed cutouts + Hamburg canal (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [clover-duck-pond](game-briefs/clover-duck-pond.md) | Phaser 4 Top-Down Stream Skiff & Splash | 7.76 (3.44) | Written | Defringed cutouts + Near the river (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+| [velocity-breakpoint](game-briefs/velocity-breakpoint.md) | 2D Full-Bleed Plasma Orbit Slingshot | 5.15 (2.54) | Written | Defringed cutouts + Aerodynamics workshop (CC0) + banner + `preview.webp` + synth audio | `pnpm build`, `typecheck`, `verify:games`, `verify:star` | NOT tested |
+
 ## Full Catalog Roster Status
 
 | Game and design brief | Assets | Build | Checks |
 |---|---|---|---|
 | [air-hockey](game-briefs/air-hockey.md) | Pending | Pending | None |
 | [alien-attack](game-briefs/alien-attack.md) | Pending | Pending | None |
-| [ancient-shark-chase](game-briefs/ancient-shark-chase.md) | Original hero and prop, forest_cave, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [ancient-shark-chase](game-briefs/ancient-shark-chase.md) | Tier 3: defringed cutouts, forest_cave, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [archery-pro](game-briefs/archery-pro.md) | Pending | Pending | None |
 | [asteroid-blast](game-briefs/asteroid-blast.md) | Pending | Pending | None |
 | [balance-dragon-rhythm](game-briefs/balance-dragon-rhythm.md) | Original hero and prop, lauter_waterfall, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -80,11 +98,11 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [chess-duel](game-briefs/chess-duel.md) | Original hero and prop, sepulchral_chapel_rotunda, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [citadel-siege-run](game-briefs/citadel-siege-run.md) | Tier 2: defringed cutouts, monkstown_castle, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [city-block-route](game-briefs/city-block-route.md) | Original hero and prop, modern_evening_street, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [clover-duck-pond](game-briefs/clover-duck-pond.md) | Original hero and prop, near_the_river_01, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [clover-duck-pond](game-briefs/clover-duck-pond.md) | Tier 3: defringed cutouts, near_the_river_01, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [coin-collector](game-briefs/coin-collector.md) | Pending | Pending | None |
 | [color-orbit-precision](game-briefs/color-orbit-precision.md) | Original hero and prop, blocky_photo_studio, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [coral-circuit-trials](game-briefs/coral-circuit-trials.md) | Original hero and prop, blue_lagoon, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [coral-crown-expedition](game-briefs/coral-crown-expedition.md) | Original hero and prop, simons_town_rocks, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [coral-crown-expedition](game-briefs/coral-crown-expedition.md) | Tier 3: defringed cutouts, simons_town_rocks, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [cricket-hit](game-briefs/cricket-hit.md) | Pending | Pending | None |
 | [crimson-bull-charge](game-briefs/crimson-bull-charge.md) | Tier 1: defringed cutouts, valley_of_desolation, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [crown-combination-cards](game-briefs/crown-combination-cards.md) | Original hero and prop, ballroom, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -96,8 +114,8 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [desert-lantern-quest](game-briefs/desert-lantern-quest.md) | Original hero and prop, courtyard_night, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [diamond-vault-clusters](game-briefs/diamond-vault-clusters.md) | Original hero and prop, vintage_measuring_lab, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [drift-master](game-briefs/drift-master.md) | Original hero and prop, small_harbor_02, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [ducky-pond-rescue](game-briefs/ducky-pond-rescue.md) | Original hero and prop, pond, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [eight-armed-reef-rescue](game-briefs/eight-armed-reef-rescue.md) | Original hero and prop, ushaka_sea_world_aquarium, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [ducky-pond-rescue](game-briefs/ducky-pond-rescue.md) | Tier 3: defringed cutouts, pond, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
+| [eight-armed-reef-rescue](game-briefs/eight-armed-reef-rescue.md) | Tier 3: defringed cutouts, ushaka_sea_world_aquarium, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [ember-imp-rush](game-briefs/ember-imp-rush.md) | Tier 1: defringed cutouts, industrial_pipe_and_valve_01, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [emberwing-flight](game-briefs/emberwing-flight.md) | Tier 1: defringed cutouts, industrial_sunset, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [emerald-clover-cache](game-briefs/emerald-clover-cache.md) | Original hero and prop, meadow, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -114,7 +132,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [golden-celestial-seal](game-briefs/golden-celestial-seal.md) | Original hero and prop, rocky_ridge, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [golden-wyrm-quest](game-briefs/golden-wyrm-quest.md) | Original hero and prop, cave_wall, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [gorilla-canopy-dash](game-briefs/gorilla-canopy-dash.md) | Tier 2: defringed cutouts, green_sanctuary, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
-| [haunted-relic-search](game-briefs/haunted-relic-search.md) | Original hero and prop, church_museum, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [haunted-relic-search](game-briefs/haunted-relic-search.md) | Tier 3: defringed cutouts, church_museum, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [highway-racer](game-briefs/highway-racer.md) | Original hero and prop, dry_cracked_lake, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [hill-rider](game-briefs/hill-rider.md) | Original hero and prop, bambanani_sunset, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [hoop-shot](game-briefs/hoop-shot.md) | Pending | Pending | None |
@@ -163,7 +181,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [pumpkin-light-match](game-briefs/pumpkin-light-match.md) | Original hero and prop, waterkloof_farm, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [quantum-symbol-circuit](game-briefs/quantum-symbol-circuit.md) | Original hero and prop, moon_lab, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [retro-triple-align](game-briefs/retro-triple-align.md) | Original hero and prop, neon_photostudio, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [river-angler-challenge](game-briefs/river-angler-challenge.md) | Original hero and prop, monbachtal_riverbank, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [river-angler-challenge](game-briefs/river-angler-challenge.md) | Tier 3: defringed cutouts, monbachtal_riverbank, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [rocket-dash](game-briefs/rocket-dash.md) | Original hero and prop, concrete_tunnel, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [sandstone-prince-quest](game-briefs/sandstone-prince-quest.md) | Original hero and prop, stone_alley_02, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [savanna-trail-ride](game-briefs/savanna-trail-ride.md) | Tier 2: defringed cutouts, dikhololo_sunset, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
@@ -182,7 +200,7 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [starlight-number-memory](game-briefs/starlight-number-memory.md) | Original hero and prop, abandoned_workshop_02, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [submarine-battle](game-briefs/submarine-battle.md) | Pending | Pending | None |
 | [sudoku-sprint](game-briefs/sudoku-sprint.md) | Original hero and prop, church_museum_table, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [sunny-duck-pond](game-briefs/sunny-duck-pond.md) | Original hero and prop, hamburg_canal, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [sunny-duck-pond](game-briefs/sunny-duck-pond.md) | Tier 3: defringed cutouts, hamburg_canal, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [sunstone-vault](game-briefs/sunstone-vault.md) | Original hero and prop, amphitheatre_zanzibar_fort, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [table-tennis](game-briefs/table-tennis.md) | Pending | Pending | None |
 | [tank-battle](game-briefs/tank-battle.md) | Original hero and prop, overcast_industrial_courtyard, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
@@ -197,9 +215,9 @@ The legacy engine directories match their baseline. Typecheck, build, `verify:ga
 | [twenty-one-studio](game-briefs/twenty-one-studio.md) | Original hero and prop, blue_photo_studio, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [twin-crystal-alignment](game-briefs/twin-crystal-alignment.md) | Original hero and prop, hikers_cave, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [twin-orbit-timing](game-briefs/twin-orbit-timing.md) | Original hero and prop, horn-koppe_snow, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [velocity-breakpoint](game-briefs/velocity-breakpoint.md) | Original hero and prop, aerodynamics_workshop, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [velocity-breakpoint](game-briefs/velocity-breakpoint.md) | Tier 3: defringed cutouts, aerodynamics_workshop, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [vintage-symbol-align](game-briefs/vintage-symbol-align.md) | Original hero and prop, industrial_wooden_attic, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
-| [wildlife-tracker-challenge](game-briefs/wildlife-tracker-challenge.md) | Original hero and prop, waterbuck_trail, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [wildlife-tracker-challenge](game-briefs/wildlife-tracker-challenge.md) | Tier 3: defringed cutouts, waterbuck_trail, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [winter-gift-workshop](game-briefs/winter-gift-workshop.md) | Original hero and prop, christmas_photo_studio_04, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [winter-surprise-search](game-briefs/winter-surprise-search.md) | Tier 2: defringed cutouts, winter_evening, banner, preview.webp, synth SFX | Passed (`pnpm build`, `typecheck`, `verify:games`, `verify:star`) | Build + sim replay verified; NOT runtime browser-tested |
 | [word-hunt](game-briefs/word-hunt.md) | Original hero and prop, garden_nook, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |

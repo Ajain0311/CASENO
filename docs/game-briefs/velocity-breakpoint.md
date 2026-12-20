@@ -1,33 +1,9 @@
 # Velocity Breakpoint
 
-## Core loop and controls
-
-**Vela the test pilot** in an orbital launch rail.
-
-Tap ignition as the moving nose marker crosses the launch corridor.
-
-## Round progression and obstacles
-
-1. **Opening** — Read the first safe sector.
-2. **Pressure** — Wait through a false opening.
-3. **Payoff** — Fire the booster on the final pass.
-
-**Power-ups and assists** — A perfect ignition lengthens the next exhaust guide.
-
-## Camera and materials
-
-Tail camera looking down turbine rings through vapour. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Turbine spin and clipped radio chirps. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The leading edge of a sector offers an early launch and risks a miss. Waiting until the centre makes the ignition safer.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Super_Hexagon). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing wheel slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Thread a spinning plasma shuttle across expanding & contracting Orbital Gravity Gates (`Click`/`Space` Ignition Burn), hitting razor-thin Apex Arcs to stack Thermal Multiplier Stages (`1x -> 8x`) without blowing all 3 Engine Core Heat Shields!
+- **60–90 second arc:** 0–15s broad turquoise Gravity Gates around glowing orbital ring; 15–35s counter-rotating Asteroids orbit outer rails forcing clean timing shifts; 35–60s blazing Hyper-Drive Golden Gates double multiplier jumps; 60s+ supersonic orbit speed.
+- **Three unique mechanics:** (1) Continuous Orbital Shuttle orbit around central Star Reactor with controllable radial Altitude Boost (`Hold` climbs outer rail / `Release` drops inner rail!), (2) Precision Gate Alignment—passing cleanly through glowing Neon Gate Arcs builds Thermal Velocity Multiplier (`up to 8x`), (3) Space/Click Plasma Vent Pulse cools engine overload & shatters incoming Space Debris on timing!
+- **Combo & Power-ups:** Orbital Velocity Stage (`1x`–`8x`), Cryo-Coolant Orbs (`repairs Heat Shield`).
+- **Difficulty ramp:** Angular orbital speed (`1.9 -> 3.6 rad/s`) and debris density escalate deterministically.
+- **Camera, Controls & Art/Audio:** Full-bleed `960×560` cyber-space reactor (`StarGameHost`), Hold/Space Outer Rail Thrust + Click/Enter Plasma Vent; glowing ring trails, turbine pitch-shift & sci-fi chime SFX.
+- **Why retry:** Weaving seamlessly between inner/outer orbital rails through counter-spinning Neon Gates is pure "one more run" arcade flow.

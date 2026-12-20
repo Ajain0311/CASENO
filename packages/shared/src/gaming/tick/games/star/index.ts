@@ -19,6 +19,16 @@ import { BENGAL_TIGER_TRAIL } from './bengal-tiger-trail.js';
 import { WYRM_SENTINEL_TRIAL } from './wyrm-sentinel-trial.js';
 import { WINTER_SURPRISE_SEARCH } from './winter-surprise-search.js';
 import { FEATHER_FRENZY } from './feather-frenzy.js';
+import { HAUNTED_RELIC_SEARCH } from './haunted-relic-search.js';
+import { WILDLIFE_TRACKER_CHALLENGE } from './wildlife-tracker-challenge.js';
+import { RIVER_ANGLER_CHALLENGE } from './river-angler-challenge.js';
+import { DUCKY_POND_RESCUE } from './ducky-pond-rescue.js';
+import { CORAL_CROWN_EXPEDITION } from './coral-crown-expedition.js';
+import { EIGHT_ARMED_REEF_RESCUE } from './eight-armed-reef-rescue.js';
+import { ANCIENT_SHARK_CHASE } from './ancient-shark-chase.js';
+import { SUNNY_DUCK_POND } from './sunny-duck-pond.js';
+import { CLOVER_DUCK_POND } from './clover-duck-pond.js';
+import { VELOCITY_BREAKPOINT } from './velocity-breakpoint.js';
 
 export * from './expansion.js';
 export * from './leopard-relic-hunt.js';
@@ -41,6 +51,16 @@ export * from './bengal-tiger-trail.js';
 export * from './wyrm-sentinel-trial.js';
 export * from './winter-surprise-search.js';
 export * from './feather-frenzy.js';
+export * from './haunted-relic-search.js';
+export * from './wildlife-tracker-challenge.js';
+export * from './river-angler-challenge.js';
+export * from './ducky-pond-rescue.js';
+export * from './coral-crown-expedition.js';
+export * from './eight-armed-reef-rescue.js';
+export * from './ancient-shark-chase.js';
+export * from './sunny-duck-pond.js';
+export * from './clover-duck-pond.js';
+export * from './velocity-breakpoint.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
@@ -61,6 +81,16 @@ const DEDICATED_EXPANSION_GAMES = [
   WYRM_SENTINEL_TRIAL,
   WINTER_SURPRISE_SEARCH,
   FEATHER_FRENZY,
+  HAUNTED_RELIC_SEARCH,
+  WILDLIFE_TRACKER_CHALLENGE,
+  RIVER_ANGLER_CHALLENGE,
+  DUCKY_POND_RESCUE,
+  CORAL_CROWN_EXPEDITION,
+  EIGHT_ARMED_REEF_RESCUE,
+  ANCIENT_SHARK_CHASE,
+  SUNNY_DUCK_POND,
+  CLOVER_DUCK_POND,
+  VELOCITY_BREAKPOINT,
 ];
 
 const DEDICATED_STAR_IDS = new Set<string>(DEDICATED_EXPANSION_GAMES.map((g) => g.meta.id));

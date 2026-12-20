@@ -22,6 +22,16 @@ const UPGRADED_TIER1 = new Set<string>([
   'wyrm-sentinel-trial',
   'winter-surprise-search',
   'feather-frenzy',
+  'haunted-relic-search',
+  'wildlife-tracker-challenge',
+  'river-angler-challenge',
+  'ducky-pond-rescue',
+  'coral-crown-expedition',
+  'eight-armed-reef-rescue',
+  'ancient-shark-chase',
+  'sunny-duck-pond',
+  'clover-duck-pond',
+  'velocity-breakpoint',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');

@@ -23,6 +23,16 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'wyrm-sentinel-trial': '2026-12-20',
   'winter-surprise-search': '2026-12-20',
   'feather-frenzy': '2026-12-20',
+  'haunted-relic-search': '2026-12-20',
+  'wildlife-tracker-challenge': '2026-12-20',
+  'river-angler-challenge': '2026-12-20',
+  'ducky-pond-rescue': '2026-12-20',
+  'coral-crown-expedition': '2026-12-20',
+  'eight-armed-reef-rescue': '2026-12-20',
+  'ancient-shark-chase': '2026-12-20',
+  'sunny-duck-pond': '2026-12-20',
+  'clover-duck-pond': '2026-12-20',
+  'velocity-breakpoint': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

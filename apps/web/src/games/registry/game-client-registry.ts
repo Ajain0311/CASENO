@@ -404,6 +404,139 @@ const STAR_TIER2: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER3: Record<string, ClientGameInfo> = {
+  'haunted-relic-search': {
+    load: () => import('../haunted-relic-search/index'),
+    orientation: 'any',
+    howTo: [
+      'Incorporeal wisps solidify ONLY inside your Salt-Lamp cone—aim beams at spirits so bolts shatter them!',
+      'Exorcise ghosts & Sealed Vault Caskets, then scoop purple Vials for Triple Salt Spread.',
+      'Press Space / Shift when surrounded to ring the 220px Silver Bell Nova!',
+    ],
+    art: '/artwork/haunted-relic-search-banner.png',
+    preview: '/games/haunted-relic-search/preview.webp',
+    loadingTheme: { accent: '#a855f7', accentSecondary: '#fef08a', bg: 'radial-gradient(circle at 50% 30%, #4c1d95, #070510 78%)', tagline: 'Lighting Salt-Lamp lantern…' },
+    isTick: true,
+  },
+  'wildlife-tracker-challenge': {
+    load: () => import('../wildlife-tracker-challenge/index'),
+    orientation: 'any',
+    howTo: [
+      'Hover Drone steadily inside emerald Tracks for 0.42s to lock high-value Wildlife Photos!',
+      'Aim cursor toward crimson Poacher Drones & Click/Space to shoot Cyan Tranquilizer Nets.',
+      'Scoop golden Thermal Bolts for supersonic Drone Turbo surges.',
+    ],
+    art: '/artwork/wildlife-tracker-challenge-banner.png',
+    preview: '/games/wildlife-tracker-challenge/preview.webp',
+    loadingTheme: { accent: '#22c55e', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #14532d, #05110a 78%)', tagline: 'Launching Recon Quad-Drone…' },
+    isTick: true,
+  },
+  'river-angler-challenge': {
+    load: () => import('../river-angler-challenge/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer continuously down the 3D alpine river rapids with pointer or A/D.',
+      'Click / Space to Cast Spinner Hook ahead and reel jumping King Salmon & Trout!',
+      'Tap W / Up or JUMP to leap over drifting timber logs cleanly.',
+    ],
+    art: '/artwork/river-angler-challenge-banner.png',
+    preview: '/games/river-angler-challenge/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #075985, #06101c 78%)', tagline: 'Rigging rapid river skiff…' },
+    isTick: true,
+  },
+  'ducky-pond-rescue': {
+    load: () => import('../ducky-pond-rescue/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer the Harbor Raft near lost Ducklings with WASD / drag to tow them toward Sanctuary Dock.',
+      'Click or press Space for expanding Tidal Waves surfing Ducklings cleanly dockward!',
+      'Splash away Snapping Turtles before 3 Ducklings are lost.',
+    ],
+    art: '/artwork/ducky-pond-rescue-banner.png',
+    preview: '/games/ducky-pond-rescue/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #075985, #05101c 78%)', tagline: 'Launching harbor rescue raft…' },
+    isTick: true,
+  },
+  'coral-crown-expedition': {
+    load: () => import('../coral-crown-expedition/index'),
+    orientation: 'any',
+    howTo: [
+      'Pilot the 3D Bathysphere Sub in XY with pointer / drag or WASD / Arrows.',
+      'Click or press Space to fire a Sonar Pulse shattering spiked Sea Mines ahead!',
+      'Scoop sunken Royal Crowns & Pearls and ride Cyan Hydro-Turbo rings.',
+    ],
+    art: '/artwork/coral-crown-expedition-banner.png',
+    preview: '/games/coral-crown-expedition/preview.webp',
+    loadingTheme: { accent: '#06b6d4', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #083344, #040914 78%)', tagline: 'Pressurizing Bathysphere hull…' },
+    isTick: true,
+  },
+  'eight-armed-reef-rescue': {
+    load: () => import('../eight-armed-reef-rescue/index'),
+    orientation: 'any',
+    howTo: [
+      'Watch the Reef Octopus swing along Barnacle anchors toward the dotted blue launch arc.',
+      'Tap / Space on the upswing to Jet-Whip straight through locked Clownfish Cages!',
+      'Tap again mid-swim near the next Barnacle Anchor while dodging Moray Eels.',
+    ],
+    art: '/artwork/eight-armed-reef-rescue-banner.png',
+    preview: '/games/eight-armed-reef-rescue/preview.webp',
+    loadingTheme: { accent: '#f43f5e', accentSecondary: '#22d3ee', bg: 'radial-gradient(circle at 50% 30%, #134e4a, #051018 78%)', tagline: 'Whipping reef tentacles aloft…' },
+    isTick: true,
+  },
+  'ancient-shark-chase': {
+    load: () => import('../ancient-shark-chase/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer continuously down the 3D Mariana Trench with pointer or A/D.',
+      'Hold Space / touch hold for Jaw-Crush smashing yellow Research Bathyspheres!',
+      'Tap W / Up or BREACH to vault spiked Depth Charges cleanly.',
+    ],
+    art: '/artwork/ancient-shark-chase-banner.png',
+    preview: '/games/ancient-shark-chase/preview.webp',
+    loadingTheme: { accent: '#60a5fa', accentSecondary: '#ef4444', bg: 'radial-gradient(circle at 50% 30%, #1e3a5f, #020617 78%)', tagline: 'Unleashing Abyssal Megalodon…' },
+    isTick: true,
+  },
+  'sunny-duck-pond': {
+    load: () => import('../sunny-duck-pond/index'),
+    orientation: 'any',
+    howTo: [
+      'Aim the pier Water Cannon across the pond (pointer or A/D) with the ballistic bounce line.',
+      'Click / Space to launch Golden Floats—bank off green Lotus Bumpers for bounce multipliers!',
+      'Never ricochet into patrolling red Bullfrogs (3 chomps = Round Over).',
+    ],
+    art: '/artwork/sunny-duck-pond-banner.png',
+    preview: '/games/sunny-duck-pond/preview.webp',
+    loadingTheme: { accent: '#fbbf24', accentSecondary: '#4ade80', bg: 'radial-gradient(circle at 50% 30%, #78350f, #080e18 78%)', tagline: 'Angling lotus water cannon…' },
+    isTick: true,
+  },
+  'clover-duck-pond': {
+    load: () => import('../clover-duck-pond/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer your Clover Skiff against gentle river current drift with WASD or pointer drag!',
+      'Grab glowing Gold 4-Leaf Clovers for Rainbow Magnet Rush & invulnerability.',
+      'Press Space / Shift when Pike close in for a 190px Hydro-Splash deflect wave.',
+    ],
+    art: '/artwork/clover-duck-pond-banner.png',
+    preview: '/games/clover-duck-pond/preview.webp',
+    loadingTheme: { accent: '#34d399', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #065f46, #04120c 78%)', tagline: 'Navigating clover stream jets…' },
+    isTick: true,
+  },
+  'velocity-breakpoint': {
+    load: () => import('../velocity-breakpoint/index'),
+    orientation: 'any',
+    howTo: [
+      'Hold Click / Space to climb to the Outer Orbit Rail; release to drop cleanly to Inner Rail!',
+      'Thread glowing Blue/Gold Neon Gates to build Thermal Velocity Stages up to 8x.',
+      'Press W / Enter / E (or tap bottom-right) for a Plasma Vent wave shattering Asteroids!',
+    ],
+    art: '/artwork/velocity-breakpoint-banner.png',
+    preview: '/games/velocity-breakpoint/preview.webp',
+    loadingTheme: { accent: '#818cf8', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #1e1b4b, #060714 78%)', tagline: 'Pressurizing plasma orbit rails…' },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -422,6 +555,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...tick(STAR_CLIENT),
   ...STAR_TIER1,
   ...STAR_TIER2,
+  ...STAR_TIER3,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {
