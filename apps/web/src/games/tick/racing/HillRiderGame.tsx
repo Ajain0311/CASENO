@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, horizon as artHorizon, constellation as artConstellation, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+
 import {
   HILL_RIDER,
   HILL_RIDER_CONTROLS as CONTROLS,
@@ -12,13 +13,6 @@ import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawButton, inButton, rateOk } from './racing-ui';
 
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#553965','#f27e63','#ffce7c');
-  artHorizon(g,w,h,'M0 0V-190H9L19 -287 44 -285 50 -197 68 -206 71 -147 101 -191V0Z','#a94c4f',115,3);
-  artConstellation(g,w,95,50,'#fff3cc99');
-
-};
 
 interface Ui {
   held: Map<number, number>;
@@ -53,7 +47,7 @@ function drawMountain(g: CanvasRenderingContext2D, offset: number, base: number,
 }
 
 function drawSky(g: CanvasRenderingContext2D, distance: number): void {
-  artPlate(g,V.w,V.h,scenery);
+
   const sunX = 512 - distance / 135;
   const sun = g.createRadialGradient(sunX, 92, 9, sunX, 92, 89);
   sun.addColorStop(0, '#ffdc96');
@@ -163,156 +157,120 @@ function drawLandingGuide(g: CanvasRenderingContext2D, sim: HillRiderSim): void 
   }
 }
 
-function drawBike(g: CanvasRenderingContext2D, sim: HillRiderSim, now: number): void {
-  // Dynamic ground contact shadow (shrinks with jump height)
-  const groundY = sim.groundAt(sim.distance);
-  const heightAbove = Math.max(0, groundY - V.wheelClearance - sim.y);
-  const shadowScale = Math.max(0.35, 1 - heightAbove / 140);
-  g.fillStyle = `rgba(15, 23, 42, ${0.38 * shadowScale})`;
-  g.beginPath();
-  g.ellipse(V.riderX, groundY - 2, 26 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
-  g.fill();
-
-  g.save();
-  g.translate(V.riderX, sim.y);
-  g.rotate(Math.atan(sim.tilt));
-  if (sim.recoveryMs > 300 && Math.floor(now / 80) % 2 === 1) g.globalAlpha = 0.58;
-  // Grounded rear-wheel dust puffs
-  if (sim.grounded && sim.speed > 40) {
-    for (let i = 0; i < 3; i += 1) {
-      const dx = -24 - ((now * 0.06 + i * 9) % 22);
-      const dy = 8 - ((now * 0.02 + i * 3) % 8);
-      circle(g, dx, dy, 3.2 - i * 0.6, 'rgba(253, 230, 138, 0.32)');
-    }
-  }
-  // Forward headlight cone
-  const hg = g.createLinearGradient(12, -14, 72, -10);
-  hg.addColorStop(0, 'rgba(254, 249, 195, 0.28)');
-  hg.addColorStop(1, 'rgba(254, 249, 195, 0)');
-  g.fillStyle = hg;
-  g.beginPath();
-  g.moveTo(12, -15);
-  g.lineTo(72, -26);
-  g.lineTo(72, -2);
-  g.lineTo(12, -11);
-  g.closePath();
-  g.fill();
-  for (const x of [-18, 18]) {
-    circle(g, x, 2, 11, '#181c34', '#3f4268', 2);
-    circle(g, x, 2, 6.7, '#ada3bc', '#e3c3a5', 1);
-    g.save();
-    g.translate(x, 2);
-    g.rotate(sim.distance / 11);
-    g.strokeStyle = '#555675';
-    g.lineWidth = 1.2;
+export function create(art:Art){
+  function drawBike(g: CanvasRenderingContext2D, sim: HillRiderSim, now: number): void {
+    // Dynamic ground contact shadow (shrinks with jump height)
+    const groundY = sim.groundAt(sim.distance);
+    const heightAbove = Math.max(0, groundY - V.wheelClearance - sim.y);
+    const shadowScale = Math.max(0.35, 1 - heightAbove / 140);
+    g.fillStyle = `rgba(15, 23, 42, ${0.38 * shadowScale})`;
     g.beginPath();
-    g.moveTo(-6, 0);
-    g.lineTo(6, 0);
-    g.moveTo(0, -6);
-    g.lineTo(0, 6);
-    g.stroke();
+    g.ellipse(V.riderX, groundY - 2, 26 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+    g.fill();
+
+    g.save();
+    g.translate(V.riderX, sim.y);
+    g.rotate(Math.atan(sim.tilt));
+    if (sim.recoveryMs > 300 && Math.floor(now / 80) % 2 === 1) g.globalAlpha = 0.58;
+    // Grounded rear-wheel dust puffs
+    if (sim.grounded && sim.speed > 40) {
+      for (let i = 0; i < 3; i += 1) {
+        const dx = -24 - ((now * 0.06 + i * 9) % 22);
+        const dy = 8 - ((now * 0.02 + i * 3) % 8);
+        circle(g, dx, dy, 3.2 - i * 0.6, 'rgba(253, 230, 138, 0.32)');
+      }
+    }
+    // Forward headlight cone
+    const hg = g.createLinearGradient(12, -14, 72, -10);
+    hg.addColorStop(0, 'rgba(254, 249, 195, 0.28)');
+    hg.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    g.fillStyle = hg;
+    g.beginPath();
+    g.moveTo(12, -15);
+    g.lineTo(72, -26);
+    g.lineTo(72, -2);
+    g.lineTo(12, -11);
+    g.closePath();
+    g.fill();
+    sprite(g,art.hero,0,-13,66,61);
     g.restore();
-    circle(g, x, 2, 2, '#ebe0ce');
   }
-  g.strokeStyle = '#9bf1cd';
-  g.lineWidth = 3;
-  g.lineJoin = 'round';
-  g.beginPath();
-  g.moveTo(-18, 2);
-  g.lineTo(-10, -8);
-  g.lineTo(8, -8);
-  g.lineTo(0, 0);
-  g.lineTo(-18, 2);
-  g.moveTo(8, -8);
-  g.lineTo(18, 2);
-  g.lineTo(7, -17);
-  g.stroke();
-  rrect(g, -9, -9, 15, 9, 2.5, '#f19d78');
-  rrect(g, -14, -13, 14, 4, 2, '#35334c');
-  g.strokeStyle = '#e2cb9e';
-  g.lineCap = 'round';
-  g.lineWidth = 5;
-  g.beginPath();
-  g.moveTo(-11, -12);
-  g.lineTo(-3, -22);
-  g.lineTo(9, -15);
-  g.stroke();
 
-  artPath(g,'M-7 -22 -8 -31 -4 -36 5 -35 11 -30 6 -29 8 -22Z','#ff5539');
-  artPath(g,'M-7 -29 11 -31 8 -28H-5Z','#ffdf4c');
-  rrect(g, 2, -29, 5, 3.6, 1.1, '#3d5475');
-  g.restore();
-}
+  const client: TickClientGame<HillRiderConfig, HillRiderSim, Ui> = {
+    environment: art.world.src,
+    cue: note('triangle',[123,247,370],.096,.063,1360),
+    def: HILL_RIDER,
+    backdrop: '#252842',
+    initUi: () => ({ held: new Map(), sent: [] }),
+    captureKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
+    pointerDown: (_s, p, ui) => {
+      const button = BUTTONS.find((b) => inButton(b, p.x, p.y));
+      if (button) ui.held.set(p.id, button.mask);
+    },
+    pointerUp: (_s, p, ui) => { ui.held.delete(p.id); },
+    tick: (s, ui, keys): TickInputTuple | null => {
+      let mask = 0;
+      for (const bit of ui.held.values()) mask |= bit;
+      for (const binding of KEYS) if (binding.keys.some((key) => keys.has(key))) mask |= binding.mask;
+      return mask !== s.mask && rateOk(ui.sent, s.elapsedMs) ? [1, mask] : null;
+    },
+    hud: (sim) => [
+      { label: 'Course', value: `${Math.floor(100 * sim.distance / sim.courseLength)}%`, tone: 'accent' },
+      { label: 'Clean jumps', value: sim.cleanLandings, tone: 'good' },
+      { label: 'Chances', value: sim.chances, tone: sim.chances <= 1 ? 'bad' : undefined },
+    ],
+    audioParams: (sim) => ({
+      speed: Math.min(1, Math.max(0.2, Math.abs(sim.speed ?? 100) / 300)),
+      intensity: sim.mask ? 0.85 : 0.5,
+    }),
+    onFx: (fx, api) => {
+      const x = fx.x ?? V.riderX;
+      const y = fx.y ?? 213;
+      switch (fx.kind) {
+        case 'launch':
+          api.gameSfx?.('throttleRev');
+          api.burst(x, y + 6, '#d7a086', 8, 76);
+          break;
+        case 'land':
+          api.gameSfx?.('suspensionLand');
+          api.burst(x, y + 6, '#f7c694', 12, 120);
+          api.pop(x + 28, y - 43, `${fx.text} +${fx.v}`, '#f9e6b2', 16);
+          break;
+        case 'marker':
+          api.gameSfx?.('coinPickup');
+          api.pop(x + 14, y - 10, '+20', '#c4f3d3', 14);
+          break;
+        case 'finish':
+          api.sfx('win');
+          api.burst(x + 18, y - 25, '#b7efcc', 26, 170);
+          break;
+        case 'crash':
+          api.gameSfx?.('flipCrash');
+          api.shake(7);
+          api.burst(x, y + 8, '#ffae83', 21, 150);
+          api.pop(x, y - 41, 'HARD LANDING', '#ffcfba', 17);
+          break;
+      }
+    },
+    draw: (g, sim, _ui, now, _cfg, still, low) => {
+      const seconds=still?0:sim.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:client.def.meta.width,height:client.def.meta.height,low,still},'#56203033','#33141388');
+      drawSky(g, sim.distance);
+      if(sim.completed)sprite(g,art.prop,344,51,56,56);
+      drawTrail(g, sim);
+      drawLandingGuide(g, sim);
+      drawBike(g, sim, now);
+      for (const b of BUTTONS) drawButton(g, b, b.icon, b.color, Boolean(sim.mask & b.mask), true, b.sub);
+      if (sim.over) {
+        rrect(g, 208, 77, 276, 76, 13, '#282847', '#edbf9b', 2);
+        const headline = sim.completed ? 'RIDGE COMPLETE' : sim.timeUp ? 'TIME UP' : 'RIDE ENDED';
+        label(g, headline, 346, 101, 21, '#fff2d6', 'center', 850);
+        label(g, `${sim.score} points`, 346, 127, 15, '#c9f3d3', 'center', 750);
+      }
+    },
+  };
 
-const client: TickClientGame<HillRiderConfig, HillRiderSim, Ui> = {
-  def: HILL_RIDER,
-  backdrop: '#252842',
-  initUi: () => ({ held: new Map(), sent: [] }),
-  captureKeys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
-  pointerDown: (_s, p, ui) => {
-    const button = BUTTONS.find((b) => inButton(b, p.x, p.y));
-    if (button) ui.held.set(p.id, button.mask);
-  },
-  pointerUp: (_s, p, ui) => { ui.held.delete(p.id); },
-  tick: (s, ui, keys): TickInputTuple | null => {
-    let mask = 0;
-    for (const bit of ui.held.values()) mask |= bit;
-    for (const binding of KEYS) if (binding.keys.some((key) => keys.has(key))) mask |= binding.mask;
-    return mask !== s.mask && rateOk(ui.sent, s.elapsedMs) ? [1, mask] : null;
-  },
-  hud: (sim) => [
-    { label: 'Course', value: `${Math.floor(100 * sim.distance / sim.courseLength)}%`, tone: 'accent' },
-    { label: 'Clean jumps', value: sim.cleanLandings, tone: 'good' },
-    { label: 'Chances', value: sim.chances, tone: sim.chances <= 1 ? 'bad' : undefined },
-  ],
-  audioParams: (sim) => ({
-    speed: Math.min(1, Math.max(0.2, Math.abs(sim.speed ?? 100) / 300)),
-    intensity: sim.mask ? 0.85 : 0.5,
-  }),
-  onFx: (fx, api) => {
-    const x = fx.x ?? V.riderX;
-    const y = fx.y ?? 213;
-    switch (fx.kind) {
-      case 'launch':
-        api.gameSfx?.('throttleRev');
-        api.burst(x, y + 6, '#d7a086', 8, 76);
-        break;
-      case 'land':
-        api.gameSfx?.('suspensionLand');
-        api.burst(x, y + 6, '#f7c694', 12, 120);
-        api.pop(x + 28, y - 43, `${fx.text} +${fx.v}`, '#f9e6b2', 16);
-        break;
-      case 'marker':
-        api.gameSfx?.('coinPickup');
-        api.pop(x + 14, y - 10, '+20', '#c4f3d3', 14);
-        break;
-      case 'finish':
-        api.sfx('win');
-        api.burst(x + 18, y - 25, '#b7efcc', 26, 170);
-        break;
-      case 'crash':
-        api.gameSfx?.('flipCrash');
-        api.shake(7);
-        api.burst(x, y + 8, '#ffae83', 21, 150);
-        api.pop(x, y - 41, 'HARD LANDING', '#ffcfba', 17);
-        break;
-    }
-  },
-  draw: (g, sim, _ui, now) => {
-    drawSky(g, sim.distance);
-    drawTrail(g, sim);
-    drawLandingGuide(g, sim);
-    drawBike(g, sim, now);
-    for (const b of BUTTONS) drawButton(g, b, b.icon, b.color, Boolean(sim.mask & b.mask), true, b.sub);
-    if (sim.over) {
-      rrect(g, 208, 77, 276, 76, 13, '#282847', '#edbf9b', 2);
-      const headline = sim.completed ? 'RIDGE COMPLETE' : sim.timeUp ? 'TIME UP' : 'RIDE ENDED';
-      label(g, headline, 346, 101, 21, '#fff2d6', 'center', 850);
-      label(g, `${sim.score} points`, 346, 127, 15, '#c9f3d3', 'center', 750);
-    }
-  },
-};
-
-export default function HillRiderGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
+  return function HillRiderGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
+  }
 }

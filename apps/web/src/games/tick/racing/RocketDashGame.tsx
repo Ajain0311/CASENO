@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, moon as artMoon, constellation as artConstellation, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+
 import { ROCKET_DASH, ROCKET_DASH_VIEW as V, type RocketDashConfig, type RocketDashSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
@@ -6,19 +7,6 @@ import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawStar, heartRow } from './racing-ui';
 
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#110a2c','#453170','#20152e');
-  artMoon(g,w*.73,h*.42,93,'#f1947a','#6c376f');
-  artConstellation(g,w,h,240,'#fce0ff66');
-  for(let i=0;i<10;i++){
-    g.strokeStyle='#edaf9d77';
-    g.beginPath();
-    g.ellipse(w*.73,h*.42,115+i*4,18+i*2,-.3,0,Math.PI);
-    g.stroke();
-  }
-
-};
 
 interface Ui {
   holds: Set<number>;
@@ -38,7 +26,7 @@ const hash = (i: number): number => {
 };
 
 function drawBackdrop(g: CanvasRenderingContext2D, dist: number, now: number): void {
-  artPlate(g,V.w,V.h,scenery);
+
 
   // Twinkling parallax starfield + procedural nebula glow.
   for (let s = 0; s < 28; s += 1) {
@@ -193,174 +181,159 @@ function drawObstacles(g: CanvasRenderingContext2D, sim: RocketDashSim, now: num
   }
 }
 
-function drawRocket(g: CanvasRenderingContext2D, sim: RocketDashSim, now: number): void {
-  const tilt = Math.max(-0.5, Math.min(0.6, sim.vy / 650));
-  const blink = sim.invulnMs > 0 && Math.floor(now / 90) % 2 === 0;
-  g.save();
-  g.translate(V.rocketX, sim.y);
-  g.rotate(tilt);
-  g.globalAlpha = blink ? 0.35 : 1;
-  if (sim.thrust) {
-    const f = 16 + Math.random() * 12;
-    const fg = g.createLinearGradient(-14, 0, -14 - f, 0);
-    fg.addColorStop(0, '#fef9c3');
-    fg.addColorStop(0.35, '#fb923c');
-    fg.addColorStop(1, 'rgba(239,68,68,0)');
-    g.fillStyle = fg;
-    g.beginPath();
-    g.moveTo(-12, -6);
-    g.lineTo(-14 - f, 0);
-    g.lineTo(-12, 6);
-    g.closePath();
-    g.fill();
+export function create(art:Art){
+  function drawRocket(g: CanvasRenderingContext2D, sim: RocketDashSim, now: number): void {
+    const tilt = Math.max(-0.5, Math.min(0.6, sim.vy / 650));
+    const blink = sim.invulnMs > 0 && Math.floor(now / 90) % 2 === 0;
+    g.save();
+    g.translate(V.rocketX, sim.y);
+    g.rotate(tilt);
+    g.globalAlpha = blink ? 0.35 : 1;
+    if (sim.thrust) {
+      const f = 16 + Math.random() * 12;
+      const fg = g.createLinearGradient(-14, 0, -14 - f, 0);
+      fg.addColorStop(0, '#fef9c3');
+      fg.addColorStop(0.35, '#fb923c');
+      fg.addColorStop(1, 'rgba(239,68,68,0)');
+      g.fillStyle = fg;
+      g.beginPath();
+      g.moveTo(-12, -6);
+      g.lineTo(-14 - f, 0);
+      g.lineTo(-12, 6);
+      g.closePath();
+      g.fill();
+    }
+    sprite(g,art.hero,0,0,50,48);
+    g.restore();
   }
-  // fins
-  g.fillStyle = '#e11d48';
-  g.beginPath();
-  g.moveTo(-10, -6);
-  g.lineTo(-18, -14);
-  g.lineTo(-4, -7);
-  g.closePath();
-  g.fill();
-  g.beginPath();
-  g.moveTo(-10, 6);
-  g.lineTo(-18, 14);
-  g.lineTo(-4, 7);
-  g.closePath();
-  g.fill();
 
-  artPath(g,'M-16 -5 -22 -12 -3 -7 9 -6 18 0 9 6 -3 7 -22 12 -16 5Z','#ec5340');
-  artPath(g,'M-13 -6Q3 -12 18 0Q5 10 -13 6Z','#ffdc93');
-  artPath(g,'M-13 1Q0 5 18 0L5 7H-13Z','#b94433');
-  // Metallic hull panel seam & cockpit reflection.
-  g.strokeStyle = 'rgba(51,65,85,0.45)';
-  g.beginPath();
-  g.moveTo(-4, -6.5);
-  g.lineTo(-4, 6.5);
-  g.stroke();
-  circle(g, 3, 0, 3.8, '#38bdf8', '#0c4a6e', 1.2);
-  circle(g, 2, -1, 1.3, 'rgba(255,255,255,0.75)');
-  g.restore();
-}
-
-const client: TickClientGame<RocketDashConfig, RocketDashSim, Ui> = {
-  def: ROCKET_DASH,
-  backdrop: '#0c0a1d',
-  initUi: () => ({ holds: new Set(), trail: [], lastNow: 0 }),
-  pointerDown: (_s, p, ui) => {
-    ui.holds.add(p.id);
-  },
-  pointerUp: (_s, p, ui) => {
-    ui.holds.delete(p.id);
-  },
-  // Thrust state is logged only when it changes, and never faster than one toggle per 100ms.
-  tick: (sim, ui, keys) => {
-    const want = ui.holds.size > 0 || HOLD_KEYS.some((k) => keys.has(k));
-    if (want === sim.thrust || sim.elapsedMs - sim.lastToggleMs < 100) return null;
-    return [want ? 1 : 2];
-  },
-  captureKeys: [' ', 'ArrowUp', 'ArrowDown'],
-  hud: (sim) => [
-    { label: 'Hull', value: sim.hull, tone: sim.hull <= 1 ? 'bad' : undefined },
-    { label: 'Stars', value: sim.stars + sim.gems, tone: 'accent' },
-    { label: 'Speed', value: Math.round(sim.scroll / 2) },
-  ],
-  audioParams: (sim) => ({
-    speed: Math.min(1, Math.max(0.2, sim.scroll / 220)),
-    intensity: 0.72,
-  }),
-  onFx: (fx, api) => {
-    const x = fx.x ?? V.rocketX;
-    const y = fx.y ?? V.h / 2;
-    switch (fx.kind) {
-      case 'thrust':
-        api.gameSfx?.('thrusterPulse');
-        break;
-      case 'star':
-        api.gameSfx?.('energyCell');
-        api.burst(x, y, '#facc15', 8, 120);
-        break;
-      case 'gem':
-        api.gameSfx?.('speedMilestone');
-        api.burst(x, y, '#22d3ee', 18, 180);
-        api.pop(x, y - 16, `GEM +${fx.v}`, '#a5f3fc', 18);
-        break;
-      case 'graze':
-        api.gameSfx?.('thrusterPulse', { pitchShift: 1.25 });
-        api.pop(x + 20, y - 22, `CLOSE +${fx.v}`, '#fdba74', 15);
-        break;
-      case 'crash':
-        api.gameSfx?.('hullDamage');
-        api.shake(12);
-        api.burst(x, y, '#fb923c', 24, 240);
-        api.burst(x, y, '#e5e7eb', 10, 140);
-        api.pop(x + 10, y - 24, (fx.v ?? 0) > 0 ? `HULL ${fx.v}` : 'WRECKED', '#fca5a5', 18);
-        break;
-      case 'wreck':
-        api.sfx('lose');
-        break;
-      default:
-        break;
-    }
-  },
-  draw: (g, sim, ui, now) => {
-    drawBackdrop(g, sim.dist, now);
-    drawCave(g, sim);
-
-    // Stars and gems.
-    for (const s of sim.starList) {
-      const x = s.x - sim.dist;
-      if (x < -20 || x > V.w + 20) continue;
-      if (s.gem) {
-        const r = 11 + Math.sin(now / 160 + s.id) * 1.5;
-        g.fillStyle = '#22d3ee';
-        g.beginPath();
-        g.moveTo(x, s.y - r);
-        g.lineTo(x + r * 0.8, s.y);
-        g.lineTo(x, s.y + r);
-        g.lineTo(x - r * 0.8, s.y);
-        g.closePath();
-        g.fill();
-        g.strokeStyle = '#ecfeff';
-        g.lineWidth = 1.5;
-        g.stroke();
-        circle(g, x, s.y, r + 6, 'rgba(34,211,238,0.15)');
-      } else {
-        circle(g, x, s.y, 11, 'rgba(250,204,21,0.14)');
-        drawStar(g, x, s.y, 8.5, '#facc15', now / 350 + s.id);
+  const client: TickClientGame<RocketDashConfig, RocketDashSim, Ui> = {
+    environment: art.world.src,
+    cue: note('triangle',[196,392,784],.088,.043,3150),
+    def: ROCKET_DASH,
+    backdrop: '#0c0a1d',
+    initUi: () => ({ holds: new Set(), trail: [], lastNow: 0 }),
+    pointerDown: (_s, p, ui) => {
+      ui.holds.add(p.id);
+    },
+    pointerUp: (_s, p, ui) => {
+      ui.holds.delete(p.id);
+    },
+    // Thrust state is logged only when it changes, and never faster than one toggle per 100ms.
+    tick: (sim, ui, keys) => {
+      const want = ui.holds.size > 0 || HOLD_KEYS.some((k) => keys.has(k));
+      if (want === sim.thrust || sim.elapsedMs - sim.lastToggleMs < 100) return null;
+      return [want ? 1 : 2];
+    },
+    captureKeys: [' ', 'ArrowUp', 'ArrowDown'],
+    hud: (sim) => [
+      { label: 'Hull', value: sim.hull, tone: sim.hull <= 1 ? 'bad' : undefined },
+      { label: 'Stars', value: sim.stars + sim.gems, tone: 'accent' },
+      { label: 'Speed', value: Math.round(sim.scroll / 2) },
+    ],
+    audioParams: (sim) => ({
+      speed: Math.min(1, Math.max(0.2, sim.scroll / 220)),
+      intensity: 0.72,
+    }),
+    onFx: (fx, api) => {
+      const x = fx.x ?? V.rocketX;
+      const y = fx.y ?? V.h / 2;
+      switch (fx.kind) {
+        case 'thrust':
+          api.gameSfx?.('thrusterPulse');
+          break;
+        case 'star':
+          api.gameSfx?.('energyCell');
+          api.burst(x, y, '#facc15', 8, 120);
+          break;
+        case 'gem':
+          api.gameSfx?.('speedMilestone');
+          api.burst(x, y, '#22d3ee', 18, 180);
+          api.pop(x, y - 16, `GEM +${fx.v}`, '#a5f3fc', 18);
+          break;
+        case 'graze':
+          api.gameSfx?.('thrusterPulse', { pitchShift: 1.25 });
+          api.pop(x + 20, y - 22, `CLOSE +${fx.v}`, '#fdba74', 15);
+          break;
+        case 'crash':
+          api.gameSfx?.('hullDamage');
+          api.shake(12);
+          api.burst(x, y, '#fb923c', 24, 240);
+          api.burst(x, y, '#e5e7eb', 10, 140);
+          api.pop(x + 10, y - 24, (fx.v ?? 0) > 0 ? `HULL ${fx.v}` : 'WRECKED', '#fca5a5', 18);
+          break;
+        case 'wreck':
+          api.sfx('lose');
+          break;
+        default:
+          break;
       }
-    }
-    drawObstacles(g, sim, now);
+    },
+    draw: (g, sim, ui, now, _cfg, still, low) => {
+      const seconds=still?0:sim.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:client.def.meta.width,height:client.def.meta.height,low,still},'#10033488','#080826cc');
+      drawBackdrop(g, sim.dist, now);
+      for(let i=0;i<6;i++){
+        const x=(i*137+V.w-(sim.dist*.16)%822)%822-65;
+        sprite(g,art.prop,x,V.h-70,125,170,0,.75);
+      }
+      drawCave(g, sim);
 
-    // Exhaust trail (cosmetic, client time).
-    const dt = ui.lastNow ? Math.min(0.1, (now - ui.lastNow) / 1000) : 0;
-    ui.lastNow = now;
-    if (sim.thrust && !sim.over) ui.trail.push({ x: V.rocketX - 14, y: sim.y, age: 0 });
-    for (const p of ui.trail) {
-      p.age += dt;
-      p.x -= sim.scroll * dt;
-    }
-    ui.trail = ui.trail.filter((p) => p.age < 0.6).slice(-60);
-    for (const p of ui.trail) circle(g, p.x, p.y, 3 + p.age * 10, `rgba(203,213,225,${0.32 * (1 - p.age / 0.6)})`);
+      // Stars and gems.
+      for (const s of sim.starList) {
+        const x = s.x - sim.dist;
+        if (x < -20 || x > V.w + 20) continue;
+        if (s.gem) {
+          const r = 11 + Math.sin(now / 160 + s.id) * 1.5;
+          g.fillStyle = '#22d3ee';
+          g.beginPath();
+          g.moveTo(x, s.y - r);
+          g.lineTo(x + r * 0.8, s.y);
+          g.lineTo(x, s.y + r);
+          g.lineTo(x - r * 0.8, s.y);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = '#ecfeff';
+          g.lineWidth = 1.5;
+          g.stroke();
+          circle(g, x, s.y, r + 6, 'rgba(34,211,238,0.15)');
+        } else {
+          circle(g, x, s.y, 11, 'rgba(250,204,21,0.14)');
+          drawStar(g, x, s.y, 8.5, '#facc15', now / 350 + s.id);
+        }
+      }
+      drawObstacles(g, sim, now);
 
-    drawRocket(g, sim, now);
+      // Exhaust trail (cosmetic, client time).
+      const dt = ui.lastNow ? Math.min(0.1, (now - ui.lastNow) / 1000) : 0;
+      ui.lastNow = now;
+      if (sim.thrust && !sim.over) ui.trail.push({ x: V.rocketX - 14, y: sim.y, age: 0 });
+      for (const p of ui.trail) {
+        p.age += dt;
+        p.x -= sim.scroll * dt;
+      }
+      ui.trail = ui.trail.filter((p) => p.age < 0.6).slice(-60);
+      for (const p of ui.trail) circle(g, p.x, p.y, 3 + p.age * 10, `rgba(203,213,225,${0.32 * (1 - p.age / 0.6)})`);
 
-    // HUD overlay.
-    rrect(g, 10, 10, 118, 26, 9, 'rgba(2,6,23,0.6)', 'rgba(255,255,255,0.15)');
-    label(g, `${Math.floor(sim.dist / 20)} m`, 69, 23.5, 14, '#e9d5ff', 'center', 900);
-    heartRow(g, V.w - 14 - 18 * Math.max(1, sim.hull), 23, sim.hull, Math.max(1, sim.hull));
-    // Hold indicator (whole screen is the button).
-    const on = sim.thrust;
-    rrect(g, 12, V.h - 46, 96, 34, 17, on ? 'rgba(251,146,60,0.85)' : 'rgba(2,6,23,0.55)', on ? '#fed7aa' : 'rgba(255,255,255,0.25)', 2);
-    label(g, on ? 'THRUST!' : 'HOLD', 60, V.h - 29, 14, '#fff7ed', 'center', 900);
-    if (sim.elapsedMs < 3500) {
-      g.globalAlpha = 1 - sim.elapsedMs / 3500;
-      label(g, 'Hold anywhere to fly up · release to drop', V.w / 2, V.h / 2 - 60, 16, '#f5f3ff', 'center', 800);
-      g.globalAlpha = 1;
-    }
-  },
-};
+      drawRocket(g, sim, now);
 
-export default function RocketDashGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
+      // HUD overlay.
+      rrect(g, 10, 10, 118, 26, 9, 'rgba(2,6,23,0.6)', 'rgba(255,255,255,0.15)');
+      label(g, `${Math.floor(sim.dist / 20)} m`, 69, 23.5, 14, '#e9d5ff', 'center', 900);
+      heartRow(g, V.w - 14 - 18 * Math.max(1, sim.hull), 23, sim.hull, Math.max(1, sim.hull));
+      // Hold indicator (whole screen is the button).
+      const on = sim.thrust;
+      rrect(g, 12, V.h - 46, 96, 34, 17, on ? 'rgba(251,146,60,0.85)' : 'rgba(2,6,23,0.55)', on ? '#fed7aa' : 'rgba(255,255,255,0.25)', 2);
+      label(g, on ? 'THRUST!' : 'HOLD', 60, V.h - 29, 14, '#fff7ed', 'center', 900);
+      if (sim.elapsedMs < 3500) {
+        g.globalAlpha = 1 - sim.elapsedMs / 3500;
+        label(g, 'Hold anywhere to fly up · release to drop', V.w / 2, V.h / 2 - 60, 16, '#f5f3ff', 'center', 800);
+        g.globalAlpha = 1;
+      }
+    },
+  };
+
+  return function RocketDashGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
+  }
 }

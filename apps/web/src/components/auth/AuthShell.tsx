@@ -58,7 +58,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
               className="h-36 w-full rounded-[var(--radius-lg)] border border-white/10 object-cover shadow-lg"
             />
             <img
-              src="/artwork/highway-racer-banner.svg"
+              src="/artwork/highway-racer-banner.png"
               alt="Highway Racer"
               className="h-36 w-full rounded-[var(--radius-lg)] border border-white/10 object-cover shadow-lg"
             />

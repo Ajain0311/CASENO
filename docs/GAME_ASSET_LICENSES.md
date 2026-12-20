@@ -172,3 +172,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | word-hunt | [garden_nook](https://polyhaven.com/a/garden_nook) |
 | slide-tiles | [outdoor_workshop](https://polyhaven.com/a/outdoor_workshop) |
 | number-drop | [empty_warehouse_01](https://polyhaven.com/a/empty_warehouse_01) |
+| highway-racer | [dry_cracked_lake](https://polyhaven.com/a/dry_cracked_lake) |
+| rocket-dash | [concrete_tunnel](https://polyhaven.com/a/concrete_tunnel) |
+| ninja-run | [vignaioli_night](https://polyhaven.com/a/vignaioli_night) |
+| bike-rush | [fouriesburg_mountain_lookout](https://polyhaven.com/a/fouriesburg_mountain_lookout) |
+| drift-master | [small_harbor_02](https://polyhaven.com/a/small_harbor_02) |
+| traffic-escape | [venetian_crossroads](https://polyhaven.com/a/venetian_crossroads) |
+| boat-racing | [petit_port](https://polyhaven.com/a/petit_port) |
+| hill-rider | [bambanani_sunset](https://polyhaven.com/a/bambanani_sunset) |
+| zombie-escape | [graveyard_pathways](https://polyhaven.com/a/graveyard_pathways) |
+| tank-battle | [overcast_industrial_courtyard](https://polyhaven.com/a/overcast_industrial_courtyard) |

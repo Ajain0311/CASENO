@@ -25,6 +25,19 @@ async function main(){
         const g=out.getContext('2d');
         g.imageSmoothingQuality='high';
         g.drawImage(world,0,0,640,400);
+        if(canvas.width>canvas.height){
+          const h=Math.min(400,640*canvas.height/canvas.width);
+          g.drawImage(canvas,0,0,640,h);
+          const overlay=g.createLinearGradient(0,190,0,400);
+          overlay.addColorStop(0,'#08132900');overlay.addColorStop(1,'#030812');
+          g.fillStyle=overlay;g.fillRect(0,190,640,210);
+          const scale=Math.min(214/hero.width,170/hero.height);
+          g.shadowColor='#000';g.shadowBlur=12;
+          g.drawImage(hero,119-hero.width*scale/2,302-hero.height*scale/2,hero.width*scale,hero.height*scale);
+          g.fillStyle='#ffe9b9';g.font='italic 900 47px sans-serif';
+          g.fillText(canvas.ariaLabel.replace(/ game canvas$/,'').toUpperCase(),233,367,388);
+          return out.toDataURL();
+        }
         const shade=g.createLinearGradient(0,120,0,400);
         shade.addColorStop(0,'#0412214a');shade.addColorStop(1,'#030812');
         g.fillStyle=shade;g.fillRect(0,0,360,400);

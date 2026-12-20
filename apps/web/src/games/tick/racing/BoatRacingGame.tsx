@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+
 import {
   BOAT_RACING,
   BOAT_RACING_ACTIONS as ACTION,
@@ -12,21 +13,6 @@ import { circle, label, rrect } from '../fx';
 import { TickCanvasGame } from '../TickCanvasGame';
 import { drawButton, inButton, rateOk, steerFrom } from './racing-ui';
 
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#559879','#f9d791','#428874');
-  for(let i=0;i<73;i++){
-    g.save();
-    g.translate(i*83%w,i*137%h);
-    g.rotate(i);
-    for(let j=0;j<6;j++){
-      g.rotate(Math.PI/3);
-      artPath(g,'M0 0Q18 -17 32 3Q20 -2 0 0Z',j%2?'#226a57':'#387b53');
-    }
-    g.restore();
-  }
-
-};
 
 interface Ui {
   steer: Map<number, -1 | 1>;
@@ -76,7 +62,7 @@ function drawFineWater(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: num
 }
 
 function drawChannel(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number): void {
-  artPlate(g,V.w,V.h,scenery);
+
   const water = g.createLinearGradient(0, 0, V.w, V.h);
   water.addColorStop(0, '#23a695');
   water.addColorStop(0.4, '#0a756e');
@@ -110,139 +96,133 @@ function drawChannel(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: numbe
   drawFineWater(g, sim, now);
 }
 
-function drawGates(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number): void {
-  for (const gate of sim.gates) {
-    const y = V.boatY - (gate.distance - sim.distance) * V.scale;
-    if (y < -16 || y > V.h) continue;
-    const active = gate === sim.gates[0];
-    const light = active ? '#ffe0a4' : '#d3e9dc';
+export function create(art:Art){
+  function drawGates(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number): void {
+    for (const gate of sim.gates) {
+      const y = V.boatY - (gate.distance - sim.distance) * V.scale;
+      if (y < -16 || y > V.h) continue;
+      const active = gate === sim.gates[0];
+      const light = active ? '#ffe0a4' : '#d3e9dc';
+      g.save();
+      g.strokeStyle = light;
+      g.globalAlpha = active ? 0.88 : 0.55;
+      g.lineWidth = 2;
+      g.setLineDash([7, 6]);
+      g.beginPath();
+      g.moveTo(gate.x - gate.halfWidth, y);
+      g.lineTo(gate.x + gate.halfWidth, y);
+      g.stroke();
+      g.restore();
+
+      for (const side of [-1, 1]) {
+        const x = gate.x + gate.halfWidth * side;
+        const hue = side === -1 ? '#ffc16e' : '#b9f6ec';
+        const pulse = active ? Math.sin(now / 160) * 2 : 0;
+        circle(g, x, y, 12 + pulse, 'rgba(165,240,228,.2)');
+        circle(g, x + 2, y + 2, 8, '#153747');
+        circle(g, x, y, 7, hue, '#194c55', 2);
+        sprite(g,art.prop,x,y-5,33,33,.08*Math.sin(now/250));
+      }
+    }
+  }
+
+  function drawBoat(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number): void {
+    const boosting = sim.boostMs > 0;
+    const length = 20 + sim.speed / 4 + (boosting ? 26 : 0);
     g.save();
-    g.strokeStyle = light;
-    g.globalAlpha = active ? 0.88 : 0.55;
-    g.lineWidth = 2;
-    g.setLineDash([7, 6]);
-    g.beginPath();
-    g.moveTo(gate.x - gate.halfWidth, y);
-    g.lineTo(gate.x + gate.halfWidth, y);
-    g.stroke();
-    g.restore();
-
+    g.translate(sim.x, V.boatY);
+    g.rotate(sim.lateral / 395);
+    const wake = g.createLinearGradient(0, 10, 0, length);
+    wake.addColorStop(0, boosting ? '#f5e7b0' : '#d1fff3');
+    wake.addColorStop(1, 'rgba(187,243,224,0)');
+    g.strokeStyle = wake;
+    g.lineWidth = boosting ? 3.5 : 2.5;
     for (const side of [-1, 1]) {
-      const x = gate.x + gate.halfWidth * side;
-      const hue = side === -1 ? '#ffc16e' : '#b9f6ec';
-      const pulse = active ? Math.sin(now / 160) * 2 : 0;
-      circle(g, x, y, 12 + pulse, 'rgba(165,240,228,.2)');
-      circle(g, x + 2, y + 2, 8, '#153747');
-      circle(g, x, y, 7, hue, '#194c55', 2);
-      circle(g, x, y, 2.3, '#fff8e8');
+      g.beginPath();
+      g.moveTo(side * 6, 16);
+      g.bezierCurveTo(side * 6, length / 2, side * (15 + Math.sin(now / 140) * 4), length * 0.72, side * 34, length);
+      g.stroke();
     }
-  }
-}
 
-function drawBoat(g: CanvasRenderingContext2D, sim: BoatRacingSim, now: number): void {
-  const boosting = sim.boostMs > 0;
-  const length = 20 + sim.speed / 4 + (boosting ? 26 : 0);
-  g.save();
-  g.translate(sim.x, V.boatY);
-  g.rotate(sim.lateral / 395);
-  const wake = g.createLinearGradient(0, 10, 0, length);
-  wake.addColorStop(0, boosting ? '#f5e7b0' : '#d1fff3');
-  wake.addColorStop(1, 'rgba(187,243,224,0)');
-  g.strokeStyle = wake;
-  g.lineWidth = boosting ? 3.5 : 2.5;
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(side * 6, 16);
-    g.bezierCurveTo(side * 6, length / 2, side * (15 + Math.sin(now / 140) * 4), length * 0.72, side * 34, length);
-    g.stroke();
+    g.globalAlpha = sim.bankCooldown > 450 && Math.floor(now / 85) % 2 ? 0.55 : 1;
+
+    sprite(g,art.hero,0,-4,72,69);
+    g.restore();
   }
 
-  g.globalAlpha = sim.bankCooldown > 450 && Math.floor(now / 85) % 2 ? 0.55 : 1;
+  const client: TickClientGame<BoatRacingConfig, BoatRacingSim, Ui> = {
+    environment: art.world.src,
+    cue: note('sine',[392,494,588],.18,.06,2700),
+    def: BOAT_RACING,
+    backdrop: '#0e3f47',
+    initUi: () => ({ steer: new Map(), sent: [] }),
+    captureKeys: ['ArrowLeft', 'ArrowRight', ' '],
+    pointerDown: (s, p, ui) => {
+      if (inButton(LEFT, p.x, p.y)) ui.steer.set(p.id, -1);
+      else if (inButton(RIGHT, p.x, p.y)) ui.steer.set(p.id, 1);
+      else if (inButton(BOOST, p.x, p.y) && s.charge > 0 && !s.boostMs && rateOk(ui.sent, s.elapsedMs)) return [ACTION.boost];
+    },
+    pointerUp: (_s, p, ui) => { ui.steer.delete(p.id); },
+    keyDown: (s, key, ui) => {
+      if (key === ' ' && s.charge > 0 && !s.boostMs && rateOk(ui.sent, s.elapsedMs)) return [ACTION.boost];
+    },
+    tick: (s, ui, keys): TickInputTuple | null => {
+      const held = [...ui.steer.values()];
+      const steer = steerFrom(keys, held.includes(-1), held.includes(1));
+      return steer !== s.steer && rateOk(ui.sent, s.elapsedMs) ? [ACTION.steer, steer + 1] : null;
+    },
+    hud: (s) => [
+      { label: 'Gates', value: s.cleared, tone: 'good' },
+      { label: 'Streak', value: s.streak, tone: 'accent' },
+      { label: 'Hull', value: s.hull, tone: s.hull <= 1 ? 'bad' : undefined },
+    ],
+    audioParams: (s) => ({
+      speed: s.boostMs > 0 ? 0.95 : 0.55,
+      intensity: s.steer !== 0 ? 0.85 : 0.6,
+    }),
+    onFx: (fx, api) => {
+      const x = fx.x ?? V.w / 2;
+      const y = fx.y ?? V.boatY;
+      const pan = (x / V.w) * 2 - 1;
+      if (fx.kind === 'gate') {
+        api.gameSfx?.('gateClear', { pan });
+        api.burst(x, y, '#c6ffe8', 10, 90);
+        api.pop(x, y - 18, `+${fx.v}`, '#eefeda', 18);
+      }
+      if (fx.kind === 'miss') {
+        api.gameSfx?.('waterSpray', { pan });
+        api.pop(x, y - 22, 'MISSED', '#ffe1af', 14);
+      }
+      if (fx.kind === 'boost') {
+        api.gameSfx?.('wakeBoost', { pan });
+        api.burst(x, y + 12, '#ffdc8e', 14, 140);
+      }
+      if (fx.kind === 'bank') {
+        api.gameSfx?.('buoyHit', { pan });
+        api.shake(7);
+        api.burst(x, y, '#ffb986', 18, 110);
+        api.pop(x, y - 22, 'HULL HIT', '#ffd4b2', 16);
+      }
+    },
+    draw: (g, s, ui, now, _cfg, still, low) => {
+      const seconds=still?0:s.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:client.def.meta.width,height:client.def.meta.height,low,still},'#01686544','#052c5699');
+      drawChannel(g, s, now);
+      drawGates(g, s, now);
+      drawBoat(g, s, now);
+      drawButton(g, LEFT, '←', '#5187aa', s.steer < 0);
+      drawButton(g, RIGHT, '→', '#5187aa', s.steer > 0);
+      drawButton(g, BOOST, 'BOOST', '#d0954e', s.boostMs > 0, s.charge > 0 || s.boostMs > 0, String(s.charge));
 
-  artPath(g,'M0 -33 13 -4 16 21 9 18 0 23 -9 18 -16 21 -13 -4Z','#041d36');
-  artPath(g,'M0 -30 11 -3 12 17 -12 17 -11 -3Z','#fa5a37');
-  artPath(g,'M0 -30 4 -4 3 18 -3 18 -4 -4Z','#fff8c4');
-  artPath(g,'M-7 8 -5 -7 0 -11 5 -7 7 8Z','#143e58');
-  artPath(g,'M-5 -6 0 -9 5 -6 3 -2H-4Z','#7ce6ff');
-  // Windshield specular glint + bow spray
-  g.fillStyle = 'rgba(255,255,255,0.65)';
-  g.fillRect(-4, -5, 4, 2);
-  rrect(g, -2, 15, 4, 8, 1.5, '#213e48');
-  for (let i = 0; i < 3; i += 1) {
-    const sy = 24 + ((now * 0.08 + i * 7) % 18);
-    circle(g, (i - 1) * 3, sy, 2.2 - i * 0.3, 'rgba(224,242,254,0.65)');
+      if (s.over) {
+        rrect(g, 40, 273, 340, 78, 15, '#143645', '#c8eecf', 2);
+        label(g, s.timeUp ? 'RACE COMPLETE' : 'HULL LOST', V.w / 2, 300, 23, '#f7f7dd', 'center', 850);
+        label(g, `${s.cleared} gates · ${s.score} points`, V.w / 2, 328, 15, '#b7f3e1', 'center', 750);
+      }
+    },
+  };
+
+  return function BoatRacingGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
   }
-  g.restore();
-}
-
-const client: TickClientGame<BoatRacingConfig, BoatRacingSim, Ui> = {
-  def: BOAT_RACING,
-  backdrop: '#0e3f47',
-  initUi: () => ({ steer: new Map(), sent: [] }),
-  captureKeys: ['ArrowLeft', 'ArrowRight', ' '],
-  pointerDown: (s, p, ui) => {
-    if (inButton(LEFT, p.x, p.y)) ui.steer.set(p.id, -1);
-    else if (inButton(RIGHT, p.x, p.y)) ui.steer.set(p.id, 1);
-    else if (inButton(BOOST, p.x, p.y) && s.charge > 0 && !s.boostMs && rateOk(ui.sent, s.elapsedMs)) return [ACTION.boost];
-  },
-  pointerUp: (_s, p, ui) => { ui.steer.delete(p.id); },
-  keyDown: (s, key, ui) => {
-    if (key === ' ' && s.charge > 0 && !s.boostMs && rateOk(ui.sent, s.elapsedMs)) return [ACTION.boost];
-  },
-  tick: (s, ui, keys): TickInputTuple | null => {
-    const held = [...ui.steer.values()];
-    const steer = steerFrom(keys, held.includes(-1), held.includes(1));
-    return steer !== s.steer && rateOk(ui.sent, s.elapsedMs) ? [ACTION.steer, steer + 1] : null;
-  },
-  hud: (s) => [
-    { label: 'Gates', value: s.cleared, tone: 'good' },
-    { label: 'Streak', value: s.streak, tone: 'accent' },
-    { label: 'Hull', value: s.hull, tone: s.hull <= 1 ? 'bad' : undefined },
-  ],
-  audioParams: (s) => ({
-    speed: s.boostMs > 0 ? 0.95 : 0.55,
-    intensity: s.steer !== 0 ? 0.85 : 0.6,
-  }),
-  onFx: (fx, api) => {
-    const x = fx.x ?? V.w / 2;
-    const y = fx.y ?? V.boatY;
-    const pan = (x / V.w) * 2 - 1;
-    if (fx.kind === 'gate') {
-      api.gameSfx?.('gateClear', { pan });
-      api.burst(x, y, '#c6ffe8', 10, 90);
-      api.pop(x, y - 18, `+${fx.v}`, '#eefeda', 18);
-    }
-    if (fx.kind === 'miss') {
-      api.gameSfx?.('waterSpray', { pan });
-      api.pop(x, y - 22, 'MISSED', '#ffe1af', 14);
-    }
-    if (fx.kind === 'boost') {
-      api.gameSfx?.('wakeBoost', { pan });
-      api.burst(x, y + 12, '#ffdc8e', 14, 140);
-    }
-    if (fx.kind === 'bank') {
-      api.gameSfx?.('buoyHit', { pan });
-      api.shake(7);
-      api.burst(x, y, '#ffb986', 18, 110);
-      api.pop(x, y - 22, 'HULL HIT', '#ffd4b2', 16);
-    }
-  },
-  draw: (g, s, ui, now) => {
-    drawChannel(g, s, now);
-    drawGates(g, s, now);
-    drawBoat(g, s, now);
-    drawButton(g, LEFT, '←', '#5187aa', s.steer < 0);
-    drawButton(g, RIGHT, '→', '#5187aa', s.steer > 0);
-    drawButton(g, BOOST, 'BOOST', '#d0954e', s.boostMs > 0, s.charge > 0 || s.boostMs > 0, String(s.charge));
-
-    if (s.over) {
-      rrect(g, 40, 273, 340, 78, 15, '#143645', '#c8eecf', 2);
-      label(g, s.timeUp ? 'RACE COMPLETE' : 'HULL LOST', V.w / 2, 300, 23, '#f7f7dd', 'center', 850);
-      label(g, `${s.cleared} gates · ${s.score} points`, V.w / 2, 328, 15, '#b7f3e1', 'center', 750);
-    }
-  },
-};
-
-export default function BoatRacingGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
 }
