@@ -1,33 +1,9 @@
 # Sandstone Prince Quest
 
-## Core loop and controls
-
-**Idris the sandstone heir** in a palace of shifting courtyard tiles.
-
-Choose a neighbouring tile and reach the terrace without stepping on cracked traps.
-
-## Round progression and obstacles
-
-1. **Opening** — Read a carved warning.
-2. **Pressure** — Cross a collapsing row.
-3. **Payoff** — Climb the final stair before the gate shuts.
-
-**Power-ups and assists** — A silken rope marks a safe return square.
-
-## Camera and materials
-
-Isometric courtyard with dust trails and cut sandstone. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Stone chimes and fluttering silk. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The first crack gives a warning before the next tile breaks. A player can learn to commit without repeatedly probing.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Prince_of_Persia_(1989_video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing board slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Whip a Silk Grapple Sash across sandstone palace courtyards (`Tap`/`Space`), vaulting swirling Sand Traps and desert Scorpions while snatching hovering Palace Rubies along dynamic pendulum arcs!
+- **60–90 second arc:** 0–15s smooth Silk Sash swings between tall sandstone rings; 15–35s hovering Gold Chests & darting Sand Scorpions challenge arc timing; 35–60s back-to-back high altitude grapple chains; 60s+ fast palace chases.
+- **Three unique mechanics:** (1) True Pendulum Silk-Sash Swing & tangential release arc preview, (2) Instant mid-air Re-Latch onto forward sandstone grapple rings, (3) Palace Floor Spike & Scorpion elimination stakes (`3 Hearts`).
+- **Combo & Power-ups:** Prince Acrobat Streak (`1x`–`6x`) + Ruby Vessel multipliers.
+- **Difficulty ramp:** Anchor spacing & Scorpion bob speed rise deterministically.
+- **Camera, Controls & Art/Audio:** Full-bleed `960×560` scrolling sandstone canyon (`StarGameHost`), one-tap Fling / Grapple mechanics; sitar pluck, cloth snap & ruby chime SFX.
+- **Why retry:** Catching the highest Ruby cluster off an aggressive low release straight onto the far ring feels pure Prince-style acrobatics.

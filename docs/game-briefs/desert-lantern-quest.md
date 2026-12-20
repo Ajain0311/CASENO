@@ -1,33 +1,9 @@
 # Desert Lantern Quest
 
-## Core loop and controls
-
-**Nim the lamp courier** in a dusk caravanserai.
-
-Tap adjacent alleys to bring a lit lamp to the waiting caravan.
-
-## Round progression and obstacles
-
-1. **Opening** — Light the courtyard wick.
-2. **Pressure** — Take cover from a sand gust.
-3. **Payoff** — Cross the final dark arch using reflected light.
-
-**Power-ups and assists** — An oil jar expands the lantern radius.
-
-## Camera and materials
-
-Tilted overhead lanes, pools of light on sandy plaster. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Wick hiss and distant hand drums. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The lit route is longer. Taking a dark shortcut requires remembering where the next arch opens.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Lightbot). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing board slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Sprint across moonlit oasis dunes (`360°`), firing golden Solar Bolts at unlit Shrine Lanterns and Shadow Djinn swarms while unleashing Sandstorm Shockwaves (`Space`) before 3 Oasis Hearts fade!
+- **60–90 second arc:** 0–15s outer desert lanterns & early Shadow Scouts; 15–35s Sand-Golem Brutes & Lantern Relic Upgrades (`Lv.1 -> Lv.3` Spread Flame); 35–60s intense cross-dune Djinn waves; 60s+ relentless mirage rush.
+- **Three unique mechanics:** (1) Twin-Stick / Auto-Aim Oasis Flame Bolts ignite unlit Gold Shrines and burn Djinn swarms, (2) Upgrade Vials evolve bolts into Triple Flame Arc, (3) Space/Shift Sandstorm Nova blasts & stuns attackers within 220px.
+- **Combo & Power-ups:** Oasis Light Chain (`1x`–`6x`) + Triple Flame Upgrades.
+- **Difficulty ramp:** Djinn spawn frequency and brute speed climb from seed over `0..55s`.
+- **Camera, Controls & Art/Audio:** Phaser 4 360° Arena (`960×560`), WASD/drag move + cursor aim + Space Sandstorm; warm indigo/amber dune palette, oud/bell chimes & flame whoosh SFX.
+- **Why retry:** Upgrading to Triple Flame early and detonating Sandstorm right inside clustered Djinn waves feels heroic.

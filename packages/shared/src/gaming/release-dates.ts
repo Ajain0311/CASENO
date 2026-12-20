@@ -43,6 +43,16 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'fiesta-tile-parade': '2026-12-20',
   'yuletide-tile-lights': '2026-12-20',
   'lantern-festival-tiles': '2026-12-20',
+  'moonlight-bingo-grid': '2026-12-20',
+  'fox-crystal-trail': '2026-12-20',
+  'desert-lantern-quest': '2026-12-20',
+  'serpent-temple-trial': '2026-12-20',
+  'marble-legion-route': '2026-12-20',
+  'sandstone-prince-quest': '2026-12-20',
+  'island-compass-quest': '2026-12-20',
+  'polar-compass-board': '2026-12-20',
+  'city-block-route': '2026-12-20',
+  'buccaneer-map-quest': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

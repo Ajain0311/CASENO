@@ -1,33 +1,9 @@
 # Moonlight Bingo Grid
 
-## Core loop and controls
-
-**Lune the night ferryman** in a lake of floating moon tiles.
-
-Tap the moon tile matching the displayed number to complete a line.
-
-## Round progression and obstacles
-
-1. **Opening** — Read the lunar call.
-2. **Pressure** — Choose a tile near the eclipse edge.
-3. **Payoff** — Close a row as moonlight returns.
-
-**Power-ups and assists** — A lantern keeps one tile legible through shadow.
-
-## Camera and materials
-
-Overhead silver reflections with a drifting lunar shadow. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Soft oar strokes and hollow chimes. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Shadow briefly flattens the numbers on one side of the lake. A line remembered before the eclipse can still be closed.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Bingo_(American_version)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing bingo slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Drop & rotate falling Star-Crystal pairs inside a glowing `6×12` Astral Matrix (`A/D/W/Space`), fusing 4+ connected same-hue Moonstones into cascading Chain Explosions before blocks stack to the top row!
+- **60–90 second arc:** 0–15s calm 4-color drops setting up multi-tier cascades; 15–35s faster fall gravity with Starlight Nova gems (`double row wipe`); 35–60s rapid drop chains holding back upper matrix overflow; 60s+ supersonic crystal rain.
+- **Three unique mechanics:** (1) Gravity-Cascade Puyo/Columns-style `6×12` Crystal Matrix where connected flood-fills of 4+ gems pop & chain-drop upper blocks, (2) Rotating & slamming pairs smoothly with `W/Up` rotate + `Space` instant hard-drop, (3) Rising Matrix Overflow stake: spilling above row 1 ends the run!
+- **Combo & Power-ups:** Cascade Chain Multiplier (`1x`–`6x`) + Golden Starburst clears.
+- **Difficulty ramp:** Drop tick speed climbs smoothly from `0..55s` deterministically.
+- **Camera, Controls & Art/Audio:** Full-bleed `960×560` dome (`StarGameHost`), A/D/Left/Right shift, W/Up rotate, S/Down soft drop, Space/Click column slam; glowing violet star-blocks & crystalline chime scales.
+- **Why retry:** Stacking a 3-color waterfall triggering a x4 Chain Cascade sweeps half the matrix clean!

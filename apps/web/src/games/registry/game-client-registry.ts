@@ -670,6 +670,139 @@ const STAR_TIER4: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER5: Record<string, ClientGameInfo> = {
+  'moonlight-bingo-grid': {
+    load: () => import('../moonlight-bingo-grid/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer A/D (or tap left/right) and rotate with W/Up to align matching Moonlight Gems.',
+      'Connect 4 or more identical Moons, Stars, Suns, or Blossoms orthogonally to shatter!',
+      'Press Space/Down to hard drop cleanly & ignite multi-step Gravity Cascades!',
+    ],
+    art: '/artwork/moonlight-bingo-grid-banner.png',
+    preview: '/games/moonlight-bingo-grid/preview.webp',
+    loadingTheme: { accent: '#c084fc', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #1e1b4b, #060918 78%)', tagline: 'Shifting moonlight matrix tiles…' },
+    isTick: true,
+  },
+  'fox-crystal-trail': {
+    load: () => import('../fox-crystal-trail/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer smoothly down the 3D Autumn Ridge with pointer drag or A/D.',
+      'Hold Space / Shift (or hold touch) for Foxfire Dash smashing crimson Briar Walls!',
+      'Tap W / Up or LEAP over Fallen Logs and Thorn Pits into purple Crystals.',
+    ],
+    art: '/artwork/fox-crystal-trail-banner.png',
+    preview: '/games/fox-crystal-trail/preview.webp',
+    loadingTheme: { accent: '#fb923c', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #7c2d12, #130704 78%)', tagline: 'Charging Foxfire spirit on the ridge…' },
+    isTick: true,
+  },
+  'desert-lantern-quest': {
+    load: () => import('../desert-lantern-quest/index'),
+    orientation: 'any',
+    howTo: [
+      'Move in 360° across dunes with WASD / pointer drag while aiming your Sunfire Lantern.',
+      'Ignite Shrines & slay Golems to scoop Gold Oil Vials for Triple Sunfire Spread!',
+      'Press Space / Shift for Sandstorm Nova blasting all threats within 225px!',
+    ],
+    art: '/artwork/desert-lantern-quest-banner.png',
+    preview: '/games/desert-lantern-quest/preview.webp',
+    loadingTheme: { accent: '#fbbf24', accentSecondary: '#f43f5e', bg: 'radial-gradient(circle at 50% 30%, #78350f, #120802 78%)', tagline: 'Igniting dune shrine lanterns…' },
+    isTick: true,
+  },
+  'serpent-temple-trial': {
+    load: () => import('../serpent-temple-trial/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer the Jade Serpent continuously in 360° with pointer or A/D across temple stone.',
+      'Eat glowing Emerald & Gold Lotus Gems to grow longer and chain x6 multipliers.',
+      'Click or press Space for Venom Dash shattering Stone Trap Idols cleanly!',
+    ],
+    art: '/artwork/serpent-temple-trial-banner.png',
+    preview: '/games/serpent-temple-trial/preview.webp',
+    loadingTheme: { accent: '#34d399', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #064e3b, #02120d 78%)', tagline: 'Awakening the Jade Temple Serpent…' },
+    isTick: true,
+  },
+  'marble-legion-route': {
+    load: () => import('../marble-legion-route/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer the Roman Chariot across the 3D Aqueduct with pointer or A/D claiming Eagles.',
+      'Hold Space / Shift (or hold touch) for Testudo Iron Ram smashing Barricades!',
+      'Tap W / Up or VAULT over glowing Fire Pots and Ballista Trenches.',
+    ],
+    art: '/artwork/marble-legion-route-banner.png',
+    preview: '/games/marble-legion-route/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#cbd5e1', bg: 'radial-gradient(circle at 50% 30%, #312e81, #0f172a 78%)', tagline: 'Preparing the Legion war chariot…' },
+    isTick: true,
+  },
+  'sandstone-prince-quest': {
+    load: () => import('../sandstone-prince-quest/index'),
+    orientation: 'any',
+    howTo: [
+      'Time the pendulum swing arc through the sunlit Sandstone Courtyard.',
+      'Click, tap, or press Space to Vault high into hovering Rubies and Crown Chests.',
+      'Tap again near forward Gold Rings to latch seamlessly and clear Scorpions!',
+    ],
+    art: '/artwork/sandstone-prince-quest-banner.png',
+    preview: '/games/sandstone-prince-quest/preview.webp',
+    loadingTheme: { accent: '#fb923c', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #7c2d12, #1a0a04 78%)', tagline: 'Unfurling the Silk Grapple Sash…' },
+    isTick: true,
+  },
+  'island-compass-quest': {
+    load: () => import('../island-compass-quest/index'),
+    orientation: 'any',
+    howTo: [
+      'Helm the Reef Catamaran in 3D with pointer drag or A/D claiming Doubloons.',
+      'Hold Space / Shift (or hold touch) for Tailwind Surge smashing Supply Crates!',
+      'Tap W / Up or LEAP over floating Powder Kegs and Coral Sandbars.',
+    ],
+    art: '/artwork/island-compass-quest-banner.png',
+    preview: '/games/island-compass-quest/preview.webp',
+    loadingTheme: { accent: '#22d3ee', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #0e7490, #04141d 78%)', tagline: 'Charting the Caribbean Reef Channel…' },
+    isTick: true,
+  },
+  'polar-compass-board': {
+    load: () => import('../polar-compass-board/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer the Icebreaker Hovercraft with WASD / pointer drag around drifting Icebergs.',
+      'Scoop Gold Aurora Beacons to activate Magnet Rush sweeping nearby pickups.',
+      'Press Space / Shift to unleash a Thermal Pulse shattering nearby Icebergs!',
+    ],
+    art: '/artwork/polar-compass-board-banner.png',
+    preview: '/games/polar-compass-board/preview.webp',
+    loadingTheme: { accent: '#7dd3fc', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #0369a1, #041220 78%)', tagline: 'Calibrating Arctic Compass Beacons…' },
+    isTick: true,
+  },
+  'city-block-route': {
+    load: () => import('../city-block-route/index'),
+    orientation: 'any',
+    howTo: [
+      'Pilot the Express Courier across neon intersections avoiding moving Traffic & Barricades.',
+      'Click any glowing Drop Pad (or aim + Space) to dispatch Express Parcels.',
+      'Target Gold EXP pads before their ring expires for maximum x6 Express streaks!',
+    ],
+    art: '/artwork/city-block-route-banner.png',
+    preview: '/games/city-block-route/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #334155, #060913 78%)', tagline: 'Routing Neon Metro Express lanes…' },
+    isTick: true,
+  },
+  'buccaneer-map-quest': {
+    load: () => import('../buccaneer-map-quest/index'),
+    orientation: 'any',
+    howTo: [
+      'Sail in 360° with WASD / drag while your Deck Cannons fire cleanly toward the cursor.',
+      'Sink Ghost Sloops & Galleons and grab Gold Chests for Triple Spread Cannons!',
+      'Press Space / Shift for Broadside Ring Nova blasting ships within 225px!',
+    ],
+    art: '/artwork/buccaneer-map-quest-banner.png',
+    preview: '/games/buccaneer-map-quest/preview.webp',
+    loadingTheme: { accent: '#fbbf24', accentSecondary: '#ef4444', bg: 'radial-gradient(circle at 50% 30%, #155e75, #03131b 78%)', tagline: 'Loading Broadside Cannon Salvage…' },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -690,6 +823,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...STAR_TIER2,
   ...STAR_TIER3,
   ...STAR_TIER4,
+  ...STAR_TIER5,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {

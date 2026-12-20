@@ -39,6 +39,16 @@ import { STARLIGHT_NUMBER_MEMORY } from './starlight-number-memory.js';
 import { FIESTA_TILE_PARADE } from './fiesta-tile-parade.js';
 import { YULETIDE_TILE_LIGHTS } from './yuletide-tile-lights.js';
 import { LANTERN_FESTIVAL_TILES } from './lantern-festival-tiles.js';
+import { MOONLIGHT_BINGO_GRID } from './moonlight-bingo-grid.js';
+import { FOX_CRYSTAL_TRAIL } from './fox-crystal-trail.js';
+import { DESERT_LANTERN_QUEST } from './desert-lantern-quest.js';
+import { SERPENT_TEMPLE_TRIAL } from './serpent-temple-trial.js';
+import { MARBLE_LEGION_ROUTE } from './marble-legion-route.js';
+import { SANDSTONE_PRINCE_QUEST } from './sandstone-prince-quest.js';
+import { ISLAND_COMPASS_QUEST } from './island-compass-quest.js';
+import { POLAR_COMPASS_BOARD } from './polar-compass-board.js';
+import { CITY_BLOCK_ROUTE } from './city-block-route.js';
+import { BUCCANEER_MAP_QUEST } from './buccaneer-map-quest.js';
 
 export * from './expansion.js';
 export * from './leopard-relic-hunt.js';
@@ -81,6 +91,16 @@ export * from './starlight-number-memory.js';
 export * from './fiesta-tile-parade.js';
 export * from './yuletide-tile-lights.js';
 export * from './lantern-festival-tiles.js';
+export * from './moonlight-bingo-grid.js';
+export * from './fox-crystal-trail.js';
+export * from './desert-lantern-quest.js';
+export * from './serpent-temple-trial.js';
+export * from './marble-legion-route.js';
+export * from './sandstone-prince-quest.js';
+export * from './island-compass-quest.js';
+export * from './polar-compass-board.js';
+export * from './city-block-route.js';
+export * from './buccaneer-map-quest.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
@@ -121,6 +141,16 @@ const DEDICATED_EXPANSION_GAMES = [
   FIESTA_TILE_PARADE,
   YULETIDE_TILE_LIGHTS,
   LANTERN_FESTIVAL_TILES,
+  MOONLIGHT_BINGO_GRID,
+  FOX_CRYSTAL_TRAIL,
+  DESERT_LANTERN_QUEST,
+  SERPENT_TEMPLE_TRIAL,
+  MARBLE_LEGION_ROUTE,
+  SANDSTONE_PRINCE_QUEST,
+  ISLAND_COMPASS_QUEST,
+  POLAR_COMPASS_BOARD,
+  CITY_BLOCK_ROUTE,
+  BUCCANEER_MAP_QUEST,
 ];
 
 const DEDICATED_STAR_IDS = new Set<string>(DEDICATED_EXPANSION_GAMES.map((g) => g.meta.id));

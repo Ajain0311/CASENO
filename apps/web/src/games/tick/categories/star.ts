@@ -42,6 +42,17 @@ const UPGRADED_TIER1 = new Set<string>([
   'fiesta-tile-parade',
   'yuletide-tile-lights',
   'lantern-festival-tiles',
+  // Tier 5 (bingo final + 9 board)
+  'moonlight-bingo-grid',
+  'fox-crystal-trail',
+  'desert-lantern-quest',
+  'serpent-temple-trial',
+  'marble-legion-route',
+  'sandstone-prince-quest',
+  'island-compass-quest',
+  'polar-compass-board',
+  'city-block-route',
+  'buccaneer-map-quest',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');

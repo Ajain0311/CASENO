@@ -1,33 +1,9 @@
 # Polar Compass Board
 
-## Core loop and controls
-
-**Una the polar navigator** in an ice-floe research station.
-
-Tap adjacent ice plates to reach the supply beacon.
-
-## Round progression and obstacles
-
-1. **Opening** — Pick an unbroken floe.
-2. **Pressure** — Skirt a fresh lead.
-3. **Payoff** — Cross the last narrow spine.
-
-**Power-ups and assists** — A flare reveals cracks through snow.
-
-## Camera and materials
-
-Overhead snow map with dark water opening between floes. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Cracking ice and radio squelch. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A safe island can become isolated after the next crack. The beacon is a destination and a cue for planning backwards.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Sokoban) · [Secondary reference](https://en.wikipedia.org/wiki/Ice_Climber). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing board slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **One-sentence hook:** Steer an armored Arctic Icebreaker Hovercraft across drifting glacial waters (`360°`), scooping glowing Aurora Compass Beacons before jagged Icebergs close in while pulsing Thermal Heat Waves (`Space`) to crack floating ice hazards!
+- **60–90 second arc:** 0–15s crisp arctic ice shelf gathering early Aurora Stars; 15–35s sideways Polar Gale drift & jagged Iceberg cruisers; 35–60s Golden Northern Lights Rush magnetizes nearby beacons; 60s+ blizzard sprint.
+- **Three unique mechanics:** (1) Gentle Polar Gale sideways current push requiring active hovercraft drift control, (2) Golden Magnetic Compass Beacons activate `Northern Lights Rush` (`3.5s` invuln + wide attraction), (3) Thermal Pulse (`Space`/Click) shatters nearby Icebergs for bonus points.
+- **Combo & Power-ups:** Polar Expedition Streak (`1x`–`6x`) + Northern Lights Magnet Orbs.
+- **Difficulty ramp:** Gale drift strength & Iceberg cruise velocity escalate cleanly.
+- **Camera, Controls & Art/Audio:** Phaser 4 Top-Down Arctic Arena (`960×560`), WASD/drag + Space Thermal Pulse; crystalline frost palette, sonar chime & ice-crack SFX.
+- **Why retry:** Surfing crosswinds under Northern Lights Magnet sweeps 8+ Aurora Beacons effortlessly!
