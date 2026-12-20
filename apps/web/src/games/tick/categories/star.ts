@@ -53,6 +53,17 @@ const UPGRADED_TIER1 = new Set<string>([
   'polar-compass-board',
   'city-block-route',
   'buccaneer-map-quest',
+  // Tier 6 (board final + 8 gem)
+  'serpent-temple-expedition',
+  'night-citadel-maze',
+  'cavern-gold-rush',
+  'golden-wyrm-quest',
+  'orchard-cluster-party',
+  'wyrm-crystal-cache',
+  'jewel-cluster-gallery',
+  'diamond-vault-clusters',
+  'crystal-chain-crusher',
+  'tropical-fruit-clusters',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');

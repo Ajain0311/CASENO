@@ -1,33 +1,10 @@
 # Golden Wyrm Quest
 
-## Core loop and controls
-
-**Auric the burrowing wyrm** in a spiral gold geode.
-
-Select linked scales of the same value to clear a path through a mineral coil.
-
-## Round progression and obstacles
-
-1. **Opening** — Open the outer seam.
-2. **Pressure** — Choose a bend around a dull scale.
-3. **Payoff** — Release the buried core.
-
-**Power-ups and assists** — A shed scale bridges one missing link.
-
-## Camera and materials
-
-Cutaway spiral tunnel with luminous mineral inclusions. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Low growl and cascading brass tones. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The first available match can strand a brighter seam. Choosing the outer scale keeps the next bend connected.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Bejeweled_(video_game)) · [Secondary reference](https://en.wikipedia.org/wiki/Zuma_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing gem slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Soar through a sunken 3D volcano treasure cavern astride a gilded Wyrm gliding through flame hoops and blasting Obsidian Vault Gates with Wyrmfire.
+- **60s Arc:** Flight speed and magma pillar frequency scale cleanly over 60s; Azure Hoard Crowns ignite infinite Golden Wyrmfire for 4.5s.
+- **3 Unique Mechanics:**
+  1. Continuous 3D subterranean cavern banking & climb (`W`/`Up`) over low Lava Rivers.
+  2. Wyrmfire Breath (`Space`/hold) melts dark Obsidian Gates blocking rich Gold Hoards.
+  3. Floating Jade & Gold Crowns fuel continuous Dragonflight Fever.
+- **Combo & Elimination:** Chaining Crowns & melted Vault Gates escalates `streak` (`x1..x6`). 3 Wyrm Scales; slamming unmelted obsidian costs a scale (`0` ends flight).
+- **Art & Audio:** Glowing molten gold cavern lane, winged dragon 3D rig, obsidian arches, synthesized roar & jewel chime tones.

@@ -53,6 +53,16 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'polar-compass-board': '2026-12-20',
   'city-block-route': '2026-12-20',
   'buccaneer-map-quest': '2026-12-20',
+  'serpent-temple-expedition': '2026-12-20',
+  'night-citadel-maze': '2026-12-20',
+  'cavern-gold-rush': '2026-12-20',
+  'golden-wyrm-quest': '2026-12-20',
+  'orchard-cluster-party': '2026-12-20',
+  'wyrm-crystal-cache': '2026-12-20',
+  'jewel-cluster-gallery': '2026-12-20',
+  'diamond-vault-clusters': '2026-12-20',
+  'crystal-chain-crusher': '2026-12-20',
+  'tropical-fruit-clusters': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

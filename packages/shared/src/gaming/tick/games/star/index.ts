@@ -49,6 +49,16 @@ import { ISLAND_COMPASS_QUEST } from './island-compass-quest.js';
 import { POLAR_COMPASS_BOARD } from './polar-compass-board.js';
 import { CITY_BLOCK_ROUTE } from './city-block-route.js';
 import { BUCCANEER_MAP_QUEST } from './buccaneer-map-quest.js';
+import { SERPENT_TEMPLE_EXPEDITION } from './serpent-temple-expedition.js';
+import { NIGHT_CITADEL_MAZE } from './night-citadel-maze.js';
+import { CAVERN_GOLD_RUSH } from './cavern-gold-rush.js';
+import { GOLDEN_WYRM_QUEST } from './golden-wyrm-quest.js';
+import { ORCHARD_CLUSTER_PARTY } from './orchard-cluster-party.js';
+import { WYRM_CRYSTAL_CACHE } from './wyrm-crystal-cache.js';
+import { JEWEL_CLUSTER_GALLERY } from './jewel-cluster-gallery.js';
+import { DIAMOND_VAULT_CLUSTERS } from './diamond-vault-clusters.js';
+import { CRYSTAL_CHAIN_CRUSHER } from './crystal-chain-crusher.js';
+import { TROPICAL_FRUIT_CLUSTERS } from './tropical-fruit-clusters.js';
 
 export * from './expansion.js';
 export * from './leopard-relic-hunt.js';
@@ -101,6 +111,16 @@ export * from './island-compass-quest.js';
 export * from './polar-compass-board.js';
 export * from './city-block-route.js';
 export * from './buccaneer-map-quest.js';
+export * from './serpent-temple-expedition.js';
+export * from './night-citadel-maze.js';
+export * from './cavern-gold-rush.js';
+export * from './golden-wyrm-quest.js';
+export * from './orchard-cluster-party.js';
+export * from './wyrm-crystal-cache.js';
+export * from './jewel-cluster-gallery.js';
+export * from './diamond-vault-clusters.js';
+export * from './crystal-chain-crusher.js';
+export * from './tropical-fruit-clusters.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
@@ -151,6 +171,16 @@ const DEDICATED_EXPANSION_GAMES = [
   POLAR_COMPASS_BOARD,
   CITY_BLOCK_ROUTE,
   BUCCANEER_MAP_QUEST,
+  SERPENT_TEMPLE_EXPEDITION,
+  NIGHT_CITADEL_MAZE,
+  CAVERN_GOLD_RUSH,
+  GOLDEN_WYRM_QUEST,
+  ORCHARD_CLUSTER_PARTY,
+  WYRM_CRYSTAL_CACHE,
+  JEWEL_CLUSTER_GALLERY,
+  DIAMOND_VAULT_CLUSTERS,
+  CRYSTAL_CHAIN_CRUSHER,
+  TROPICAL_FRUIT_CLUSTERS,
 ];
 
 const DEDICATED_STAR_IDS = new Set<string>(DEDICATED_EXPANSION_GAMES.map((g) => g.meta.id));

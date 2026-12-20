@@ -1,33 +1,10 @@
 # Serpent Temple Expedition
 
-## Core loop and controls
-
-**Zuri the desert geologist** in a stepped sandstone snake shrine.
-
-Choose an adjacent block to guide an articulated stone snake to the altar.
-
-## Round progression and obstacles
-
-1. **Opening** — Thread the first turn.
-2. **Pressure** — Leave the tail clear of a narrow arch.
-3. **Payoff** — Curl around the altar entrance.
-
-**Power-ups and assists** — A loose joint permits a tighter turn.
-
-## Camera and materials
-
-Overhead relief map with eroding edges. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Sandstone scrape and a rattling tail. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The altar is easy to reach head first and hard to approach with the tail clear. One generous turn is faster than two reversals.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Sokoban). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing board slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Pilot a gilded desert scarab glider down a 3D sandstone canyon temple lined with obsidian pillars, magma trenches, and sandstone seals.
+- **60s Arc:** Smooth initial corridor accelerates steadily across 60 seconds; golden Scarab Orbs trigger invulnerable Solar Surge for reckless seal smashing.
+- **3 Unique Mechanics:**
+  1. Analog 3D canyon steering with banking scarab wings.
+  2. Solar Scarab Dash (`Space`/hold) shatters Sandstone Seals in mid-stride for x6 chain points.
+  3. Wing Vault (`W`/`Up`/LEAP) vaults low Magma Trenches and Rolling Saw Blades.
+- **Combo & Elimination:** Consecutive Emerald Ankh pickups & seal smashes ramp `streak` (`x1..x6`). 3 Scarab Shields; colliding unarmored resets streak and drops a Shield (`0` ends the run).
+- **Art & Audio:** Golden desert temple sandstone track, Poly Haven desert canyon backdrop, bronze scarab rig, synthesized brass impact chimes & surge hums.

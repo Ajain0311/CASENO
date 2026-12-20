@@ -1,33 +1,10 @@
 # Night Citadel Maze
 
-## Core loop and controls
-
-**Vesper the wall runner** in a moonlit citadel of revolving bridges.
-
-Tap adjacent walkable battlements to reach a signal fire.
-
-## Round progression and obstacles
-
-1. **Opening** — Scout a blind corner.
-2. **Pressure** — Cross the bridge at alignment.
-3. **Payoff** — Climb the final guard tower.
-
-**Power-ups and assists** — A sentry lantern exposes the next turn.
-
-## Camera and materials
-
-Isometric towers with moving torchlight and a distant moat. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Stone footfalls and watch bells. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Moving onto the bridge too soon leaves the runner on the wrong battlement. Waiting at the hinge opens a direct path.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Monument_Valley_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing board slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Sweep a 360° violet torchlight cone through haunted midnight citadel corridors to solidify ghostly armor suits and shatter Cursed Relics.
+- **60s Arc:** Escalates from roaming Citadel Wraiths to armored Dusk Sentinels; scooped Aether Vials upgrade Single Bolt -> Double -> Triple Spectral Volley.
+- **3 Unique Mechanics:**
+  1. Flashlight cone solidification reveals hidden Spectral Sentinels & sealed Relic Braziers.
+  2. Auto-aimed Arcane Bolts follow pointer trajectory while strafing 360°.
+  3. Silver Ward Nova (`Space`/`Shift`) erupts in a 225px violet shockwave damaging and exposing nearby wraiths.
+- **Combo & Elimination:** Unbroken banishes climb `streak` (`x1..x6`). 3 Citadel Hearts; phantom hits drain a Heart with brief blink invulnerability (`0` triggers defeat).
+- **Art & Audio:** Violet moonlit castle backdrop, glowing arcane cone blend, floating relic rings, crystalline chime & thunderclap SFX.

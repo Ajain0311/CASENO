@@ -1,33 +1,10 @@
 # Wyrm Crystal Cache
 
-## Core loop and controls
-
-**Zin the jade hatchling** in a flooded crystal cavern.
-
-Trace equal crystal fragments to feed the hatchling.
-
-## Round progression and obstacles
-
-1. **Opening** — Choose a colour seam.
-2. **Pressure** — Steer around a cracked egg.
-3. **Payoff** — Break a triple beside the nest.
-
-**Power-ups and assists** — A warm breath reveals a concealed join.
-
-## Camera and materials
-
-Cross-section of a luminous nest with refracted water. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Brittle taps and a soft trill. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The shortest chain passes the wrong side of an egg. Saving the warm breath for a blocked corner keeps the route alive.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/SameGame) · [Secondary reference](https://en.wikipedia.org/wiki/Puzzle_Bobble). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing gem slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Defend the central Jade Wyrm Crystal Hoard in a 360° arena, slicing encroaching Goblin Sappers & Crystal Golems with Dragonfrost Beams.
+- **60s Arc:** Waves accelerate across 60s from single sappers to heavy armored Crystal Golems; Jade Eggs upgrade into Triple Dragonfrost Fan.
+- **3 Unique Mechanics:**
+  1. 360° serpentine guardian flight around the glittering central Cache.
+  2. Precision Dragonfrost Spit aimed toward pointer or facing vector.
+  3. Jade Tail-Sweep Nova (`Space`/`Shift`) clears crowding Golems in a 220px emerald ring.
+- **Combo & Elimination:** Unbroken eliminations lift `streak` (`x1..x6`). 3 Jade Scales; unguarded collisions crack a scale (`0` ends defense).
+- **Art & Audio:** Emerald jade cavern backdrop, glowing central crystal cluster, Frost Bolt trails, sharp crystalline shatter cues.

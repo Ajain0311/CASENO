@@ -1,33 +1,10 @@
 # Cavern Gold Rush
 
-## Core loop and controls
-
-**Bram the shaft miner** in a flooded gold adit.
-
-Trace three adjacent equal ore grades to free a nugget.
-
-## Round progression and obstacles
-
-1. **Opening** — Expose a seam.
-2. **Pressure** — Turn a corner along matching ore.
-3. **Payoff** — Extract a cluster beside a support pillar.
-
-**Power-ups and assists** — A carbide lamp lights an eligible neighbour.
-
-## Camera and materials
-
-Cutaway rock face with glints along individual veins. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Pick strikes and a mine cart roll. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-One seam offers an easy straight cut and another opens a larger pocket. The bend is worth learning for the second extraction.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/SameGame) · [Secondary reference](https://en.wikipedia.org/wiki/Boulder_Dash_(video_game)). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing gem slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Roll through a shimmering subterranean gold mine firing high-velocity Sonic Pickaxe Bolts into glistening ore seams while dodging falling rockslides.
+- **60s Arc:** Ore veins thicken across 60s as Cave Boulders rain down; Golden Cart Boost blasts vertical Shockwave Drills clearing whole columns cleanly.
+- **3 Unique Mechanics:**
+  1. Smooth horizontal mine-track steering dodging crashing overhead Cave Boulders.
+  2. Cursor/touch aimed Sonic Pickaxe volley shattering multi-tier Gold & Emerald Veins.
+  3. Seismic Overdrive (`Space`) fires a 3-way vertical drill surge shattering overhead falling rocks into bonus nuggets.
+- **Combo & Elimination:** Fast ore vein breaks maintain a decaying Combo Clock (`x1..x6`). 3 Mine Cart Wheels; boulder hits smash a wheel (`0` ends shift).
+- **Art & Audio:** Golden cavern walls, spark showers, rolling cart silhouette, metallic pickaxe clangs and cave crumble booms.

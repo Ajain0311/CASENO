@@ -803,6 +803,139 @@ const STAR_TIER5: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER6: Record<string, ClientGameInfo> = {
+  'serpent-temple-expedition': {
+    load: () => import('../serpent-temple-expedition/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer smoothly down the 3D desert canyon with pointer drag or A/D claiming Emerald Ankhs.',
+      'Hold Space / Shift (or hold touch) for Solar Scarab Dash smashing Sandstone Seals!',
+      'Tap W / Up or LEAP over spinning Saw Blades and glowing Magma Trenches.',
+    ],
+    art: '/artwork/serpent-temple-expedition-banner.png',
+    preview: '/games/serpent-temple-expedition/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#10b981', bg: 'radial-gradient(circle at 50% 30%, #78350f, #140802 78%)', tagline: 'Launching the Solar Scarab Glider…' },
+    isTick: true,
+  },
+  'night-citadel-maze': {
+    load: () => import('../night-citadel-maze/index'),
+    orientation: 'any',
+    howTo: [
+      'Move 360° with WASD / drag aiming your violet Torchlight Cone over Citadel Wraiths.',
+      'Light Sealed Relic Braziers & banish Sentinels for Lv.3 Triple Spectral Bolts!',
+      'Press Space / Shift for Silver Ward Nova damaging every ghost within 225px.',
+    ],
+    art: '/artwork/night-citadel-maze-banner.png',
+    preview: '/games/night-citadel-maze/preview.webp',
+    loadingTheme: { accent: '#c084fc', accentSecondary: '#fef08a', bg: 'radial-gradient(circle at 50% 30%, #4c1d95, #070512 78%)', tagline: 'Lighting Midnight Citadel Braziers…' },
+    isTick: true,
+  },
+  'cavern-gold-rush': {
+    load: () => import('../cavern-gold-rush/index'),
+    orientation: 'any',
+    howTo: [
+      'Roll your Ore Cart with A/D (or drag) dodging crashing overhead Cave Boulders.',
+      'Click gleaming Gold & Sapphire Ore Seams to fling Sonic Pickaxes overhead!',
+      'Press Space when boulders crowd for a 3-way Seismic Vertical Drill Volley.',
+    ],
+    art: '/artwork/cavern-gold-rush-banner.png',
+    preview: '/games/cavern-gold-rush/preview.webp',
+    loadingTheme: { accent: '#fbbf24', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #713f12, #120a02 78%)', tagline: 'Rolling ore carts down gold seams…' },
+    isTick: true,
+  },
+  'golden-wyrm-quest': {
+    load: () => import('../golden-wyrm-quest/index'),
+    orientation: 'any',
+    howTo: [
+      'Bank the 3D Golden Wyrm smoothly with pointer drag or A/D scooping Gold Hoards.',
+      'Hold Space / Shift (or hold touch) for Wyrmfire shattering Obsidian Vault Gates!',
+      'Tap W / Up or SOAR over Crystal Spires and glowing Magma Flows.',
+    ],
+    art: '/artwork/golden-wyrm-quest-banner.png',
+    preview: '/games/golden-wyrm-quest/preview.webp',
+    loadingTheme: { accent: '#fb923c', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #7c2d12, #140502 78%)', tagline: 'Waking the Golden Vault Wyrm…' },
+    isTick: true,
+  },
+  'orchard-cluster-party': {
+    load: () => import('../orchard-cluster-party/index'),
+    orientation: 'any',
+    howTo: [
+      'Aim downward across hanging Mango & Berry pegs following the trajectory guide.',
+      'Click or press Space firing Fruit Orbs into multi-bounce x6 ricochet chains!',
+      'Clear entire Orchard Peg waves for +650 Fiesta Bonus and +4 Shots!',
+    ],
+    art: '/artwork/orchard-cluster-party-banner.png',
+    preview: '/games/orchard-cluster-party/preview.webp',
+    loadingTheme: { accent: '#f472b6', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #9d174d, #190512 78%)', tagline: 'Stringing fiesta orchard pegs…' },
+    isTick: true,
+  },
+  'wyrm-crystal-cache': {
+    load: () => import('../wyrm-crystal-cache/index'),
+    orientation: 'any',
+    howTo: [
+      'Fly 360° around the Jade Wyrm Vault aiming Dragonfrost Beams toward raiding Miners.',
+      'Crack armored Crystal Golems to drop Gold Eggs unlocking Triple Dragonfrost Fan!',
+      'Press Space / Shift for Jade Tail Nova blasting nearby raiders within 225px.',
+    ],
+    art: '/artwork/wyrm-crystal-cache-banner.png',
+    preview: '/games/wyrm-crystal-cache/preview.webp',
+    loadingTheme: { accent: '#34d399', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #065f46, #02150e 78%)', tagline: 'Charging Jade Dragonfrost beams…' },
+    isTick: true,
+  },
+  'jewel-cluster-gallery': {
+    load: () => import('../jewel-cluster-gallery/index'),
+    orientation: 'any',
+    howTo: [
+      'Slide Jewel Pairs with A/D (or tap sides) and rotate with W/Up cleanly.',
+      'Connect 4 or more matching Rubies, Sapphires, Emeralds or Topaz orthogonally!',
+      'Press Space / Down to Hard-Slam & chain multi-step Royal Gravity Cascades!',
+    ],
+    art: '/artwork/jewel-cluster-gallery-banner.png',
+    preview: '/games/jewel-cluster-gallery/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #312e81, #09071a 78%)', tagline: 'Sorting royal diamond gallery cuts…' },
+    isTick: true,
+  },
+  'diamond-vault-clusters': {
+    load: () => import('../diamond-vault-clusters/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer the 3D Sapphire Railcar smoothly down crystal rails collecting Diamonds.',
+      'Hold Space / Shift (or hold touch) for Sonic Drill smashing towering Quartz Walls!',
+      'Tap W / Up or HOP over crimson Laser Tripwires and green Acid Pools.',
+    ],
+    art: '/artwork/diamond-vault-clusters-banner.png',
+    preview: '/games/diamond-vault-clusters/preview.webp',
+    loadingTheme: { accent: '#60a5fa', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #1e3a8a, #050a1a 78%)', tagline: 'Spinning up the Sonic Diamond Drill…' },
+    isTick: true,
+  },
+  'crystal-chain-crusher': {
+    load: () => import('../crystal-chain-crusher/index'),
+    orientation: 'any',
+    howTo: [
+      'Slide the Neon Energy Paddle smoothly with pointer or A/D deflecting Prism Orbs.',
+      'Strike near paddle edges for sharp angled volleys shattering top Crystal waves.',
+      'Press Space anytime to ignite Wide Magnetic Overcharge (+50% paddle width)!',
+    ],
+    art: '/artwork/crystal-chain-crusher-banner.png',
+    preview: '/games/crystal-chain-crusher/preview.webp',
+    loadingTheme: { accent: '#22d3ee', accentSecondary: '#f472b6', bg: 'radial-gradient(circle at 50% 30%, #0e7490, #050914 78%)', tagline: 'Energizing Neon Prism Deflectors…' },
+    isTick: true,
+  },
+  'tropical-fruit-clusters': {
+    load: () => import('../tropical-fruit-clusters/index'),
+    orientation: 'any',
+    howTo: [
+      'Surf the Fiesta Lagoon with WASD / drag weaving clear of spinning Tiki Blades.',
+      'Grab Gold Smoothies to trigger Magnet Vortex pulling all nearby Fruit Clusters!',
+      'Press Space / Shift when surrounded for a 190px Citrus Pulse Shockwave!',
+    ],
+    art: '/artwork/tropical-fruit-clusters-banner.png',
+    preview: '/games/tropical-fruit-clusters/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#fb7185', bg: 'radial-gradient(circle at 50% 30%, #047857, #031510 78%)', tagline: 'Blending sunlit lagoon fruit waves…' },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -824,6 +957,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...STAR_TIER3,
   ...STAR_TIER4,
   ...STAR_TIER5,
+  ...STAR_TIER6,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {
