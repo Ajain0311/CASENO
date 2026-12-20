@@ -1,31 +1,20 @@
 # Emberwing Flight
 
 ## One-sentence hook
-Pilot Kest the emberwing kestrel above a molten forge river—diving into cool canyon troughs to build speed and swooping upward through high steam rings before your wings overheat!
+Pilot Kest the Emberwing through a volcanic 3D canyon—diving near magma rivers for turbo airspeed, executing crisp barrel-rolls to deflect lava meteors, firing solar missiles at obsidian turrets, and threading giant flaming rings!
 
 ## 60–90 second arc
-- **0–15s (Updraft Soaring)**: Dive and swoop between copper forge pipes and molten exhaust chimneys, threading sky-rings for clean arc bonuses.
-- **15–35s (Thermal Management)**: Passing near orange furnace plumes raises **Wing Heat** (slowing climb response if maxed), while skimming cyan **Cooling Mist** vents resets heat and grants crisp speed bursts.
-- **35–45s+ (Anvil Canyon)**: Moving anvil barges below and staggered high/low pipe gates reward true dive-for-speed, pull-up-to-soar glider mastery.
+- **0–15s (Canyon Dive)**: Bank and pitch freely in 3D space through hovering Copper & Fire Rings suspended between jagged basalt spires.
+- **15–35s (Thermal Dogfight)**: Obsidian Forge Turrets lock onto Kest and hurl tracking magma orbs—execute a **Barrel Roll** (`Space`/Right-click/button) to deflect fireballs or fire back with **Solar Dive Missiles** (`Click`/`F`) to blow turrets off cliff ledges!
+- **35–60s (Hyper-Magma Tunnel)**: Tighter ring corkscrews, dual cooling-mist arches (venting Wing Heat for supersonic boost), and massive **Boss Magma Crystal Cores**!
 
 ## 3 unique mechanics
-1. **Energy-Conserving Dive & Swoop Flight**: Holding Dive (`Down`/bottom-half hold) tucks Kest's wings to plunge rapidly and convert altitude into **Airspeed**; tapping/holding Climb (`Up`/`Space`/top-half hold) spends airspeed to rocket upward through high Sky Rings!
-2. **Wing Heat & Cooling Mist Rails**: Furnace exhaust plumes heat Kest's wings; flying through cyan cooling-mist streams vents heat (`+25` + combo) and unlocks **Supersonic Swoop**.
-3. **Talon Skim Over Forge Pipes**: Skimming close above hot copper pipes without touching them sparks **Talon Skim** (`+20` + instant airspeed bump).
+1. **Free 3D Flight + Dive Speed Exchange**: Pitch & steer freely across the full 3D canyon cross-section (`x: -10..10, y: 1.5..13`); flying low near the lava river fills **Afterburner Heat**, making Kest faster and boosting ring multipliers.
+2. **Barrel-Roll Deflect + Solar Missiles**: Barrel-rolling grants brief spin i-frames that deflect magma shots for bonus points, while missiles detonate destructible Obsidian Turrets and Crystal Gates!
+3. **3 Wing Armor Bars**: Direct hits from canyon spires, turrets, or un-dodged magma orbs cost 1 Wing Armor bar; 0 armor ends the flight cleanly (`sim.over`).
 
 ## Combo / streak system
-- Threading Sky Rings, venting in Cooling Mist, and Talon Skims stack **Skyflame Streak** (`x1` → `x5`).
+- Threading consecutive 3D Sky Rings, turret kills, and cooling mist vents stack **Skyflame Multiplier** (`x1` → `x6`).
 
-## Power-ups & special elements
-- **Frost Feather**: Instantly drops Wing Heat to 0% and surrounds Kest with an icy slipstream that magnetizes nearby Sky Rings for 5 seconds.
-
-## Difficulty ramp
-- Deterministic from seed: canyon speed scales with time, moving anvil barges enter at 16s, and alternating high/low ring pairs test airspeed management.
-
-## Camera, controls, art & audio direction
-- **Controls**: Hold upper canvas (or ArrowUp/W/Space) to swoop up; hold lower canvas (or ArrowDown/S) to dive and gain airspeed; release to glide smoothly.
-- **Art**: Sunset industrial forge sky with warm copper pipes, glowing lava river reflections, rising heat shimmer, cyan steam trails, and Kest's sweeping flame-tipped wings.
-- **Audio**: Wind rush pitching up with airspeed, metallic copper pipe hum, crisp steam-hiss on cooling mist, and soaring bell chime on Sky Rings.
-
-## Why a player retries
-Turning a steep dive into a blazing upward swoop through a chain of three high Sky Rings feels effortlessly fluid.
+## Controls, art & audio
+- **Controls**: Move mouse/drag anywhere on viewport (or `WASD`/Arrows) for responsive pitch & bank; `Click`/`J`/`E` fires Solar Missiles; `Space`/`Shift` performs a **Barrel Roll**. Runs full-bleed WebGL 3D on any screen size.

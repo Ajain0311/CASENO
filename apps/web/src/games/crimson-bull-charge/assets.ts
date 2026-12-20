@@ -1,16 +1,15 @@
+import * as THREE from 'three';
 import { loadImageWithRetry } from '@/lib/retry';
 
-export interface BullAssets {
-  hero: HTMLImageElement;
-  prop: HTMLImageElement;
-  world: HTMLImageElement;
+export interface Bull3DAssets {
+  worldImg: HTMLImageElement;
+  worldTexture: THREE.Texture;
 }
 
-export async function loadBullAssets(): Promise<BullAssets> {
-  const [hero, prop, world] = await Promise.all([
-    loadImageWithRetry('/games/crimson-bull-charge/hero.webp'),
-    loadImageWithRetry('/games/crimson-bull-charge/prop.webp'),
-    loadImageWithRetry('/games/crimson-bull-charge/world.webp'),
-  ]);
-  return { hero, prop, world };
+export async function loadBullAssets(): Promise<Bull3DAssets> {
+  const worldImg = await loadImageWithRetry('/games/crimson-bull-charge/world.webp');
+  const worldTexture = new THREE.Texture(worldImg);
+  worldTexture.colorSpace = THREE.SRGBColorSpace;
+  worldTexture.needsUpdate = true;
+  return { worldImg, worldTexture };
 }

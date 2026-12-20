@@ -1,263 +1,352 @@
 import { createSeededRng } from '../../../rng.js';
 import { defineTickGame, TickSimBase, type TickConfigBase } from '../../tick-core.js';
 
-export const IMP_W = 400;
-export const IMP_H = 540;
-const IMP_X = 86;
-const TOP_BOUND = 66;
-const BOT_BOUND = 486;
+export const IMP_W = 960;
+export const IMP_H = 560;
 
-export interface KilnGate {
+export type ImpEnemyKind = 'bat' | 'slime' | 'golem' | 'boss';
+
+export interface ImpEnemy {
   id: number;
-  x: number;
-  gapY: number;
-  gapH: number;
-  potY: number;
-  potBroken: boolean;
-  sparkY: number;
-  sparkTaken: boolean;
-  charcoal: boolean;
-  charcoalTaken: boolean;
-  passed: boolean;
-  skimmed: boolean;
-  hit: boolean;
-}
-
-export interface SteamVent {
+  kind: ImpEnemyKind;
   x: number;
   y: number;
-  telegraphMs: number;
-  activeMs: number;
+  vx: number;
+  vy: number;
+  hp: number;
+  maxHp: number;
+  radius: number;
+  flashMs: number;
+}
+
+export interface ImpBolt {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  lifeMs: number;
+  dmg: number;
+}
+
+export interface ImpGem {
+  id: number;
+  x: number;
+  y: number;
+  kind: 'xp' | 'upgrade' | 'heart';
+  ttlMs: number;
 }
 
 export class EmberImpRushSim extends TickSimBase {
   private readonly rng: () => number;
-  impY = 270;
+  enemies: ImpEnemy[] = [];
+  bolts: ImpBolt[] = [];
+  gems: ImpGem[] = [];
+  nextId = 1;
+
+  impX = IMP_W * 0.5;
+  impY = IMP_H * 0.5;
+  impVx = 0;
   impVy = 0;
-  /** 0 = coast, 1 = thrust up, 2 = fast dive */
-  control = 0;
-  scrollSpeed = 195;
+  moveDirX = 0;
+  moveDirY = 0;
+  aimX = IMP_W * 0.7;
+  aimY = IMP_H * 0.5;
+  hasManualAim = false;
 
-  gates: KilnGate[] = [];
-  vent: SteamVent | null = null;
-  nextGateId = 1;
-  spawnAccPx = 0;
+  hearts = 3;
+  maxHearts = 3;
+  weaponLevel = 1; // 1..3
+  dashMs = 0;
+  dashCooldownMs = 0;
+  invulnMs = 0;
+  fireCdMs = 0;
+  spawnCdMs = 600;
+  bossSpawnedAt = 0;
 
-  shieldMs = 0;
+  wave = 1;
+  kills = 0;
   streak = 1;
   bestStreak = 1;
-  gatesCleared = 0;
-  potsShattered = 0;
-  skims = 0;
-  mistakes = 0;
+  streakDecayMs = 0;
 
   constructor(seed: string, cfg: TickConfigBase) {
     super(cfg.sessionDurationSeconds);
-    this.rng = createSeededRng(`${seed}:ember-imp-rush`);
-    this.spawnGate(430);
-    this.spawnGate(650);
+    this.rng = createSeededRng(`${seed}:ember-imp-rush:arena`);
+    this.spawnWaveEnemy('bat');
+    this.spawnWaveEnemy('bat');
+    this.spawnWaveEnemy('slime');
   }
 
-  private rand(n: number): number {
-    return Math.floor(this.rng() * n);
+  private spawnWaveEnemy(forceKind?: ImpEnemyKind): void {
+    const diff = Math.min(1, this.elapsedMs / 55000);
+    const side = Math.floor(this.rng() * 4);
+    let x = 0;
+    let y = 0;
+    if (side === 0) { x = -28; y = 40 + this.rng() * (IMP_H - 80); }
+    else if (side === 1) { x = IMP_W + 28; y = 40 + this.rng() * (IMP_H - 80); }
+    else if (side === 2) { x = 40 + this.rng() * (IMP_W - 80); y = -28; }
+    else { x = 40 + this.rng() * (IMP_W - 80); y = IMP_H + 28; }
+
+    let kind: ImpEnemyKind = forceKind ?? 'bat';
+    if (!forceKind) {
+      const r = this.rng();
+      if (diff > 0.35 && r < 0.18) kind = 'golem';
+      else if (r < 0.52) kind = 'slime';
+      else kind = 'bat';
+    }
+
+    const hp = kind === 'boss' ? 22 : kind === 'golem' ? 5 : kind === 'slime' ? 2 : 1;
+    const radius = kind === 'boss' ? 38 : kind === 'golem' ? 24 : kind === 'slime' ? 18 : 14;
+    this.enemies.push({ id: this.nextId++, kind, x, y, vx: 0, vy: 0, hp, maxHp: hp, radius, flashMs: 0 });
   }
 
-  private spawnGate(xPos: number): void {
-    const id = this.nextGateId++;
-    const progress = Math.min(1, this.elapsedMs / 45000);
-    const gapH = Math.round(144 - progress * 28);
-    const minCenter = TOP_BOUND + gapH / 2 + 28;
-    const maxCenter = BOT_BOUND - gapH / 2 - 28;
-    const gapY = Math.round(minCenter + this.rng() * (maxCenter - minCenter));
-
-    const potOffset = (this.rng() - 0.5) * (gapH * 0.45);
-    const potY = Math.round(gapY + potOffset);
-    const sparkY = Math.round(gapY - potOffset * 0.8);
-    const charcoal = id % 6 === 0;
-
-    this.gates.push({
-      id,
-      x: xPos,
-      gapY,
-      gapH,
-      potY,
-      potBroken: false,
-      sparkY,
-      sparkTaken: false,
-      charcoal,
-      charcoalTaken: false,
-      passed: false,
-      skimmed: false,
-      hit: false,
-    });
-
-    if (id >= 4 && id % 4 === 0 && !this.vent) {
-      this.vent = {
-        x: xPos + 115,
-        y: TOP_BOUND + 70 + this.rand(280),
-        telegraphMs: 900,
-        activeMs: 750,
-      };
+  /**
+   * a: 0=moveTarget(x:0..960, y:0..560), 1=aim(x:0..960, y:0..560), 2=jetDash, 3=moveVec(x:0..200, y:0..200 where 100=0)
+   */
+  input(a: number, x: number, y: number): void {
+    if (this.over) return;
+    if (a === 0) {
+      const dx = x - this.impX;
+      const dy = y - this.impY;
+      const len = Math.hypot(dx, dy);
+      if (len > 8) {
+        this.moveDirX = dx / len;
+        this.moveDirY = dy / len;
+      } else {
+        this.moveDirX = 0;
+        this.moveDirY = 0;
+      }
+    } else if (a === 1) {
+      this.aimX = x;
+      this.aimY = y;
+      this.hasManualAim = true;
+    } else if (a === 2) {
+      if (this.dashCooldownMs <= 0) {
+        this.dashMs = 280;
+        this.dashCooldownMs = 1500;
+        this.invulnMs = Math.max(this.invulnMs, 360);
+        // Flame ring blast damages enemies nearby!
+        for (const e of this.enemies) {
+          if (Math.hypot(e.x - this.impX, e.y - this.impY) < 120) {
+            e.hp -= 3;
+            e.flashMs = 140;
+          }
+        }
+        this.emit('power', Math.round(this.impX), Math.round(this.impY), 30, 'RING DASH!');
+      }
+    } else if (a === 3) {
+      this.moveDirX = Math.max(-1, Math.min(1, (x - 100) / 100));
+      this.moveDirY = Math.max(-1, Math.min(1, (y - 100) / 100));
     }
   }
 
-  input(a: number, _x: number, _y: number): void {
-    if (this.over || !Number.isInteger(a) || a < 0 || a > 2) return;
-    if (this.control !== a) {
-      this.control = a;
-      if (a === 1) this.emit('thrust', IMP_X, Math.round(this.impY));
-    }
+  private damageImp(): void {
+    if (this.invulnMs > 0) return;
+    this.hearts -= 1;
+    this.invulnMs = 1400;
+    this.streak = 1;
+    this.weaponLevel = Math.max(1, this.weaponLevel - 1);
+    this.emit('bad', Math.round(this.impX), Math.round(this.impY), 0, 'SCORCHED!');
+    if (this.hearts <= 0) this.end();
   }
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const progress = Math.min(1, this.elapsedMs / 45000);
-    this.scrollSpeed = 195 + progress * 115;
+    const diff = Math.min(1, this.elapsedMs / 55000);
+    this.wave = 1 + Math.floor(this.elapsedMs / 15000);
 
-    if (this.shieldMs > 0) {
-      this.shieldMs = Math.max(0, this.shieldMs - ms);
+    if (this.dashMs > 0) this.dashMs = Math.max(0, this.dashMs - ms);
+    if (this.dashCooldownMs > 0) this.dashCooldownMs = Math.max(0, this.dashCooldownMs - ms);
+    if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
+    if (this.streakDecayMs > 0) {
+      this.streakDecayMs -= ms;
+      if (this.streakDecayMs <= 0 && this.streak > 1) {
+        this.streak -= 1;
+        this.streakDecayMs = 2400;
+      }
     }
 
-    // Continuous vertical jetpack physics
-    const accel = this.control === 1 ? -1180 : this.control === 2 ? 1280 : 680;
-    this.impVy = Math.max(-340, Math.min(360, this.impVy + accel * dt));
-    this.impY += this.impVy * dt;
+    // Jetpack smooth acceleration
+    const moveSpd = this.dashMs > 0 ? 520 : 245;
+    const tx = this.moveDirX * moveSpd;
+    const ty = this.moveDirY * moveSpd;
+    this.impVx += (tx - this.impVx) * Math.min(1, dt * 11);
+    this.impVy += (ty - this.impVy) * Math.min(1, dt * 11);
+    this.impX = Math.max(28, Math.min(IMP_W - 28, this.impX + this.impVx * dt));
+    this.impY = Math.max(28, Math.min(IMP_H - 28, this.impY + this.impVy * dt));
 
-    if (this.impY < TOP_BOUND + 18) {
-      this.impY = TOP_BOUND + 18;
-      this.impVy = Math.max(0, this.impVy * 0.2);
-    } else if (this.impY > BOT_BOUND - 18) {
-      this.impY = BOT_BOUND - 18;
-      this.impVy = Math.min(0, this.impVy * 0.2);
+    // Spawn waves + Kiln Core Boss every 18s
+    this.spawnCdMs -= ms;
+    if (this.spawnCdMs <= 0 && this.enemies.length < 22) {
+      this.spawnCdMs = Math.max(360, 1020 - diff * 580);
+      this.spawnWaveEnemy();
+    }
+    if (this.elapsedMs >= 16000 && Math.floor(this.elapsedMs / 18000) > this.bossSpawnedAt) {
+      this.bossSpawnedAt = Math.floor(this.elapsedMs / 18000);
+      this.spawnWaveEnemy('boss');
+      this.emit('milestone', IMP_W / 2, 100, 0, 'KILN CORE BOSS!');
     }
 
-    const dx = this.scrollSpeed * dt;
-    this.spawnAccPx += dx;
-    if (this.spawnAccPx >= 220) {
-      this.spawnAccPx -= 220;
-      const rightMost = this.gates.reduce((m, g) => Math.max(m, g.x), 380);
-      this.spawnGate(Math.max(430, rightMost + 220));
+    // Auto-fire twin-stick bolts toward aim or nearest enemy
+    this.fireCdMs -= ms;
+    if (this.fireCdMs <= 0) {
+      this.fireCdMs = this.weaponLevel >= 3 ? 175 : 220;
+      let dirX = 1;
+      let dirY = 0;
+      if (this.hasManualAim) {
+        const dx = this.aimX - this.impX;
+        const dy = this.aimY - this.impY;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        dirX = dx / len;
+        dirY = dy / len;
+      } else if (this.enemies.length > 0) {
+        let best = this.enemies[0]!;
+        let bestD = Infinity;
+        for (const e of this.enemies) {
+          const d = Math.hypot(e.x - this.impX, e.y - this.impY);
+          if (d < bestD) { bestD = d; best = e; }
+        }
+        const len = Math.max(1, bestD);
+        dirX = (best.x - this.impX) / len;
+        dirY = (best.y - this.impY) / len;
+      }
+      const baseAngle = Math.atan2(dirY, dirX);
+      const angles = this.weaponLevel === 1 ? [0] : this.weaponLevel === 2 ? [-0.14, 0.14] : [-0.22, 0, 0.22];
+      for (const off of angles) {
+        const a = baseAngle + off;
+        this.bolts.push({
+          id: this.nextId++,
+          x: this.impX + Math.cos(a) * 18,
+          y: this.impY + Math.sin(a) * 18,
+          vx: Math.cos(a) * 580,
+          vy: Math.sin(a) * 580,
+          lifeMs: 1400,
+          dmg: 1,
+        });
+      }
     }
 
-    const impR = 19;
-    for (const gate of this.gates) {
-      gate.x -= dx;
+    for (const b of this.bolts) {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.lifeMs -= ms;
+    }
 
-      // Clay pot shatter inside gap
-      if (!gate.potBroken && Math.abs(gate.x - IMP_X) < 28 && Math.abs(this.impY - gate.potY) < 32) {
-        gate.potBroken = true;
-        this.potsShattered += 1;
-        const pts = 24 * this.streak;
+    // Move enemies & handle collisions
+    for (const e of this.enemies) {
+      if (e.flashMs > 0) e.flashMs = Math.max(0, e.flashMs - ms);
+      const dx = this.impX - e.x;
+      const dy = this.impY - e.y;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const eSpd = e.kind === 'boss' ? 72 : e.kind === 'golem' ? 88 + diff * 30 : e.kind === 'slime' ? 115 + diff * 40 : 158 + diff * 50;
+      e.vx = (dx / dist) * eSpd;
+      e.vy = (dy / dist) * eSpd;
+      e.x += e.vx * dt;
+      e.y += e.vy * dt;
+
+      for (const b of this.bolts) {
+        if (b.lifeMs <= 0) continue;
+        if (Math.hypot(b.x - e.x, b.y - e.y) <= e.radius + 9) {
+          b.lifeMs = 0;
+          e.hp -= b.dmg;
+          e.flashMs = 100;
+          if (e.hp <= 0) break;
+        }
+      }
+
+      if (e.hp <= 0) {
+        this.kills += 1;
+        this.streak = Math.min(6, this.streak + 1);
+        this.bestStreak = Math.max(this.bestStreak, this.streak);
+        this.streakDecayMs = 3000;
+        const pts = (e.kind === 'boss' ? 320 : e.kind === 'golem' ? 80 : 35) * this.streak;
         this.score += pts;
-        this.emit('pot', Math.round(gate.x), gate.potY, pts, `POT +${pts}`);
+        this.emit(e.kind === 'boss' ? 'clear' : 'score', Math.round(e.x), Math.round(e.y), pts, e.kind === 'boss' ? `BOSS +${pts}` : `+${pts}`);
+        const dropRoll = this.rng();
+        const kind = e.kind === 'boss' || dropRoll < 0.14 ? 'upgrade' : dropRoll < 0.20 && this.hearts < 3 ? 'heart' : 'xp';
+        this.gems.push({ id: this.nextId++, x: e.x, y: e.y, kind, ttlMs: 8500 });
+        continue;
       }
 
-      // Gold spark or charcoal core
-      if (gate.charcoal && !gate.charcoalTaken && Math.abs(gate.x + 65 - IMP_X) < 28 && Math.abs(this.impY - gate.gapY) < 36) {
-        gate.charcoalTaken = true;
-        this.shieldMs = 4200;
-        this.score += 35;
-        this.emit('power', IMP_X, Math.round(this.impY), 35, 'INFERNO SHIELD!');
-      } else if (!gate.sparkTaken && Math.abs(gate.x - 36 - IMP_X) < 26 && Math.abs(this.impY - gate.sparkY) < 30) {
-        gate.sparkTaken = true;
-        const pts = 18 * this.streak;
-        this.score += pts;
-        this.emit('spark', IMP_X, gate.sparkY, pts, `+${pts}`);
+      if (Math.hypot(e.x - this.impX, e.y - this.impY) < e.radius + 18) {
+        this.damageImp();
       }
+    }
 
-      // Shelf collision or near-skim
-      const halfGap = gate.gapH / 2;
-      const topShelfBottom = gate.gapY - halfGap;
-      const botShelfTop = gate.gapY + halfGap;
-      if (!gate.hit && Math.abs(gate.x - IMP_X) < 22) {
-        const hitTop = this.impY - impR < topShelfBottom;
-        const hitBot = this.impY + impR > botShelfTop;
-        if (hitTop || hitBot) {
-          gate.hit = true;
-          if (this.shieldMs > 0) {
-            const pts = 40 * this.streak;
-            this.score += pts;
-            this.emit('smash', IMP_X, Math.round(this.impY), pts, `SMASH +${pts}`);
-          } else {
-            this.mistakes += 1;
-            this.streak = 1;
-            this.score = Math.max(0, this.score - 12);
-            this.impVy = hitTop ? 180 : -180;
-            this.emit('bad', IMP_X, Math.round(this.impY), 12, 'SCORCH!');
-          }
-        } else if (!gate.skimmed) {
-          const dTop = (this.impY - impR) - topShelfBottom;
-          const dBot = botShelfTop - (this.impY + impR);
-          if (Math.min(dTop, dBot) < 15) {
-            gate.skimmed = true;
-            this.skims += 1;
-            const pts = 16 * this.streak;
-            this.score += pts;
-            this.emit('skim', IMP_X, Math.round(this.impY), pts, `SKIM +${pts}`);
-          }
-        }
+    // Gem pickup & magnetism
+    for (const gem of this.gems) {
+      gem.ttlMs -= ms;
+      const dx = this.impX - gem.x;
+      const dy = this.impY - gem.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 120 && d > 1) {
+        gem.x += (dx / d) * 260 * dt;
+        gem.y += (dy / d) * 260 * dt;
       }
-
-      if (!gate.passed && gate.x < IMP_X - 24) {
-        gate.passed = true;
-        if (!gate.hit) {
-          this.gatesCleared += 1;
-          this.streak = Math.min(5, this.streak + 1);
-          this.bestStreak = Math.max(this.bestStreak, this.streak);
-          const pts = 22 * this.streak;
-          this.score += pts;
-          this.emit('clear', IMP_X, Math.round(this.impY - 26), pts, `+${pts}`);
+      if (d < 28) {
+        gem.ttlMs = 0;
+        if (gem.kind === 'upgrade') {
+          this.weaponLevel = Math.min(3, this.weaponLevel + 1);
+          this.score += 120;
+          this.emit('power', Math.round(gem.x), Math.round(gem.y), 120, `WEAPON LV${this.weaponLevel}!`);
+        } else if (gem.kind === 'heart') {
+          this.hearts = Math.min(3, this.hearts + 1);
+          this.score += 80;
+          this.emit('good', Math.round(gem.x), Math.round(gem.y), 80, '+1 HEART');
+        } else {
+          this.score += 25 * this.streak;
+          this.emit('good', Math.round(gem.x), Math.round(gem.y), 25 * this.streak, `+${25 * this.streak}`);
         }
       }
     }
 
-    this.gates = this.gates.filter((g) => g.x > -80);
-
-    if (this.vent) {
-      this.vent.x -= dx;
-      if (this.vent.telegraphMs > 0) {
-        this.vent.telegraphMs = Math.max(0, this.vent.telegraphMs - ms);
-      } else if (this.vent.activeMs > 0) {
-        this.vent.activeMs = Math.max(0, this.vent.activeMs - ms);
-        if (Math.abs(this.vent.x - IMP_X) < 26 && Math.abs(this.vent.y - this.impY) < 30) {
-          if (this.shieldMs <= 0) {
-            this.mistakes += 1;
-            this.streak = 1;
-            this.score = Math.max(0, this.score - 10);
-            this.emit('bad', IMP_X, Math.round(this.impY), 10, 'STEAM!');
-          }
-          this.vent = null;
-        }
-      }
-      if (this.vent && (this.vent.x < -50 || (this.vent.telegraphMs === 0 && this.vent.activeMs === 0))) {
-        this.vent = null;
-      }
-    }
+    this.enemies = this.enemies.filter((e) => e.hp > 0);
+    this.bolts = this.bolts.filter((b) => b.lifeMs > 0 && b.x > -30 && b.x < IMP_W + 30 && b.y > -30 && b.y < IMP_H + 30);
+    this.gems = this.gems.filter((g) => g.ttlMs > 0);
   }
 
-  botNextAction(rng: () => number): number | null {
-    const upcoming = this.gates.find((g) => g.x >= IMP_X - 10);
-    if (!upcoming) return this.control !== 0 ? 0 : null;
-    let targetY = upcoming.potBroken ? upcoming.gapY : upcoming.potY;
-    if (this.vent && this.vent.x > IMP_X - 20 && this.vent.x < IMP_X + 110 && Math.abs(targetY - this.vent.y) < 44) {
-      targetY = this.vent.y < 270 ? Math.min(BOT_BOUND - 45, this.vent.y + 68) : Math.max(TOP_BOUND + 45, this.vent.y - 68);
+  botNextAction(rng: () => number): [number, number?, number?] | null {
+    // Find nearest threat to kite away from, or gem to grab
+    let repulseX = 0;
+    let repulseY = 0;
+    for (const e of this.enemies) {
+      const dx = this.impX - e.x;
+      const dy = this.impY - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 170 && d > 1) {
+        repulseX += (dx / d) * (170 - d);
+        repulseY += (dy / d) * (170 - d);
+      }
     }
-    const diff = targetY - this.impY;
-    let desired = 0;
-    if (diff < -18 || this.impVy > 130) desired = 1;
-    else if (diff > 28 && this.impVy < 80) desired = 2;
-    else desired = 0;
-    if (rng() < 0.04) desired = Math.floor(rng() * 3);
-    return desired === this.control ? null : desired;
+    if (Math.hypot(repulseX, repulseY) > 65 && this.dashCooldownMs <= 0 && rng() > 0.4) {
+      return [2];
+    }
+
+    let vx = IMP_W / 2 - this.impX;
+    let vy = IMP_H / 2 - this.impY;
+    if (Math.hypot(repulseX, repulseY) > 20) {
+      vx = repulseX;
+      vy = repulseY;
+    } else if (this.gems.length > 0) {
+      const g = this.gems[0]!;
+      vx = g.x - this.impX;
+      vy = g.y - this.impY;
+    }
+    if (rng() < 0.08) { vx += (rng() - 0.5) * 140; vy += (rng() - 0.5) * 140; }
+    const len = Math.max(1, Math.hypot(vx, vy));
+    const qx = Math.max(0, Math.min(200, Math.round((vx / len) * 100 + 100)));
+    const qy = Math.max(0, Math.min(200, Math.round((vy / len) * 100 + 100)));
+    return [3, qx, qy];
   }
 
   summary(): Record<string, unknown> {
     return {
-      gatesCleared: this.gatesCleared,
-      potsShattered: this.potsShattered,
-      skims: this.skims,
+      kills: this.kills,
+      wave: this.wave,
+      weaponLevel: this.weaponLevel,
+      heartsLeft: this.hearts,
       bestStreak: this.bestStreak,
-      mistakes: this.mistakes,
     };
   }
 }
@@ -266,24 +355,23 @@ export const EMBER_IMP_RUSH = defineTickGame<TickConfigBase, EmberImpRushSim>({
   meta: {
     id: 'ember-imp-rush',
     name: 'Ember Imp Rush',
-    category: 'racing',
+    category: 'shooting',
     engineVersion: '1.0.0',
-    description: 'Pilot Cinder through a blazing porcelain kiln using real heat-jet thrust, shattering pots and skimming shelves.',
-    instructions: 'Hold to fire heat jets and rise; release to coast down. Smash clay pots, skim shelves for sparks, and grab Blue Charcoal for Inferno Shield.',
-    controls: 'Hold canvas (or Space / W / ArrowUp) to rise; hold ArrowDown / S to dive.',
+    description: '360° volcanic jetpack arena shooter: weave through swarming furnace enemies, aim magma bolts, flame-dash swarms, and break Kiln Core bosses.',
+    instructions: 'Fly freely across the blazing kiln arena! Your heat-cannons track enemies or your cursor. Collect Ember Shards to upgrade spread shots and survive all waves!',
+    controls: 'WASD / Arrows or drag to fly; move mouse/pointer to aim; Space/Shift for Flame-Ring Dash.',
     displayOrder: 105,
     width: IMP_W,
     height: IMP_H,
-    inputBounds: { aMax: 2, xMax: 0, yMax: 0 },
-    session: { def: 45, min: 30, max: 60 },
-    maxInputsPerSecond: 10,
-    targetScoreByFee: [6500, 7500, 8250, 9200],
+    inputBounds: { aMax: 3, xMax: 960, yMax: 560 },
+    session: { def: 50, min: 30, max: 75 },
+    maxInputsPerSecond: 18,
+    targetScoreByFee: [26800, 27600, 28600, 29300],
     params: {},
   },
   create: (seed, cfg) => new EmberImpRushSim(seed, cfg),
   bot: (sim, rng) => {
-    if (sim.elapsedMs % 140 !== 0) return null;
-    const act = sim.botNextAction(rng);
-    return act === null ? null : [act];
+    if (sim.elapsedMs % 150 !== 0) return null;
+    return sim.botNextAction(rng);
   },
 });

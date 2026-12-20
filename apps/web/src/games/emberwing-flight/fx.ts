@@ -1,34 +1,33 @@
 import type { TickFx } from '@caseno/shared/gaming';
 import type { StarFxEngine } from '../star-kit/canvas-fx';
-import { playEmberwingSound } from './audio';
+import { playWingSound } from './audio';
 
-export function handleEmberwingFx(fx: TickFx, engine: StarFxEngine, volume: number): void {
-  const x = fx.x ?? 92;
-  const y = fx.y ?? 220;
+export function handleWingFx(
+  fx: TickFx,
+  fxEngine: StarFxEngine,
+  volume: number,
+  w: number,
+  h: number,
+): void {
+  const sx = w * 0.5 + (fx.x ?? 0);
+  const sy = h * 0.5;
+  playWingSound(fx.kind, volume);
 
-  if (fx.kind === 'ring') {
-    playEmberwingSound('ring', volume);
-    engine.burst(x, y, '#fde047', 18, 180, 'spark', 40);
-    engine.ring(x, y, '#fef08a', 56, 3);
-    engine.pop(x + 12, y - 20, fx.text ?? 'RING!', '#fef08a', 18);
-  } else if (fx.kind === 'cool') {
-    playEmberwingSound('cool', volume);
-    engine.burst(x, y, '#67e8f9', 16, 150, 'circle', -40);
-    engine.pop(x + 12, y - 18, fx.text ?? 'COOL!', '#a5f3fc', 17);
-  } else if (fx.kind === 'skim') {
-    playEmberwingSound('skim', volume);
-    engine.burst(x, y, '#fb923c', 14, 160, 'spark', 50);
-    engine.pop(x + 10, y - 22, fx.text ?? 'SKIM!', '#fdba74', 17);
+  if (fx.kind === 'clear') {
+    fxEngine.shake(10);
+    fxEngine.burst(sx, sy, '#fb923c', 22, 260, 'shard');
+    if (fx.text) fxEngine.pop(sx, sy - 26, fx.text, '#fde047');
   } else if (fx.kind === 'power') {
-    playEmberwingSound('power', volume);
-    engine.flash('#67e8f9', 0.25);
-    engine.burst(x, y, '#67e8f9', 26, 210, 'spark', 20);
-    engine.pop(200, 140, fx.text ?? 'FROST FEATHER!', '#a5f3fc', 21);
+    fxEngine.flash('#38bdf8', 0.2);
+    fxEngine.burst(sx, sy, '#7dd3fc', 24, 240, 'spark');
+    if (fx.text) fxEngine.pop(sx, sy - 28, fx.text, '#bae6fd');
+  } else if (fx.kind === 'score' || fx.kind === 'good') {
+    fxEngine.burst(sx, sy, '#fbbf24', 12, 160, 'circle');
+    if (fx.text) fxEngine.pop(sx, sy - 20, fx.text, '#ffffff');
   } else if (fx.kind === 'bad') {
-    playEmberwingSound('bad', volume);
-    engine.burst(x, y, '#ef4444', 18, 175, 'shard', 200);
-    engine.shake(7);
-    engine.flash('#ef4444', 0.2);
-    engine.pop(x, y - 20, fx.text ?? 'PIPE HIT!', '#fda4af', 18);
+    fxEngine.shake(14);
+    fxEngine.flash('#ef4444', 0.32);
+    fxEngine.burst(sx, sy, '#f87171', 20, 220, 'shard');
+    if (fx.text) fxEngine.pop(sx, sy - 28, fx.text, '#fecaca');
   }
 }

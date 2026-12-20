@@ -1,28 +1,14 @@
-import { playRecipe, playSound, type SoundRecipe } from '../audio/SoundLibrary';
+import { playTone } from '../star-kit/tone';
 
-const ID = 'jade-toad-jump';
-
-const PLOP_RECIPE: SoundRecipe = {
-  channel: 'sfx',
-  cooldownMs: 60,
-  tones: [{ f0: 210, f1: 420, dur: 0.08, type: 'sine', gain: 0.14, attack: 0.004 }],
-};
-
-const TONGUE_RECIPE: SoundRecipe = {
-  channel: 'sfx',
-  cooldownMs: 70,
-  tones: [{ f0: 540, f1: 980, dur: 0.065, type: 'triangle', gain: 0.12, attack: 0.003 }],
-};
-
-export function playToadSound(
-  kind: 'hop' | 'dodge' | 'snatch' | 'tongue' | 'power' | 'bad',
-  volume: number,
-): void {
+export function playToadSound(kind: string, volume: number): void {
   if (volume <= 0) return;
-  if (kind === 'hop') playRecipe(ID, PLOP_RECIPE, volume);
-  else if (kind === 'tongue') playRecipe(ID, TONGUE_RECIPE, volume * 0.7);
-  else if (kind === 'snatch') playSound('game.pickup', volume);
-  else if (kind === 'dodge') playSound('game.combo', volume);
-  else if (kind === 'power') playSound('game.levelUp', volume);
-  else playSound('game.incorrect', volume);
+  if (kind === 'good' || kind === 'hit') {
+    playTone(340, 0.1, 'triangle', volume * 0.34);
+    playTone(510, 0.12, 'sine', volume * 0.28, 0.04);
+  } else if (kind === 'score' || kind === 'power') {
+    playTone(620, 0.1, 'sine', volume * 0.34);
+    playTone(930, 0.16, 'triangle', volume * 0.36, 0.04);
+  } else if (kind === 'bad') {
+    playTone(130, 0.24, 'sawtooth', volume * 0.44);
+  }
 }

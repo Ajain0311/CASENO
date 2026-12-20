@@ -70,6 +70,15 @@ export interface StarClientGame<
     assets: A,
     fx: StarFxEngine,
   ) => void;
+  drawBackdrop?: (
+    g: CanvasRenderingContext2D,
+    cw: number,
+    ch: number,
+    nowMs: number,
+    reducedMotion: boolean,
+    low: boolean,
+    assets: A,
+  ) => void;
   drawHowToStep?: (
     g: CanvasRenderingContext2D,
     stepIndex: 0 | 1 | 2,
@@ -259,6 +268,9 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
   }, [introOpen, reducedMotion]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const playSurfaceRef = useRef<HTMLDivElement | null>(null);
+  const surfaceSizeRef = useRef<{ cw: number; ch: number }>({ cw: W, ch: H });
+  const bgImgRef = useRef<HTMLImageElement | null>(null);
   const pausedRef = useRef(paused);
   const introOpenRef = useRef(introOpen);
   const mutedRef = useRef(muted);
@@ -302,13 +314,41 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
     setTimesUpVisible(false);
 
     const canvas = canvasRef.current;
+    const surface = playSurfaceRef.current;
     if (!canvas) return;
     const g = canvas.getContext('2d');
     if (!g) return;
 
+    const envUrl = game.environmentSrc?.(assets);
+    if (envUrl && typeof Image !== 'undefined') {
+      const bgImg = new Image();
+      bgImg.src = envUrl;
+      bgImg.onload = () => {
+        bgImgRef.current = bgImg;
+      };
+    } else {
+      bgImgRef.current = null;
+    }
+
+    const syncSurfaceSize = () => {
+      const targetEl = surface ?? canvas;
+      const rect = targetEl.getBoundingClientRect();
+      if (rect.width > 10 && rect.height > 10) {
+        surfaceSizeRef.current = { cw: Math.round(rect.width), ch: Math.round(rect.height) };
+      } else {
+        surfaceSizeRef.current = { cw: W, ch: H };
+      }
+    };
+    syncSurfaceSize();
+    const ro =
+      typeof ResizeObserver !== 'undefined' && (surface ?? canvas)
+        ? new ResizeObserver(syncSurfaceSize)
+        : null;
+    ro?.observe(surface ?? canvas);
+    window.addEventListener('resize', syncSurfaceSize);
+
     const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    fitBuffer(canvas, surfaceSizeRef.current.cw, surfaceSizeRef.current.ch, dpr);
 
     const sim = game.def.create(seed, config);
     const ui = (game.initUi ? game.initUi(sim, config, assets) : ({} as U)) as U;
@@ -413,11 +453,18 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
 
     const { aMax, xMax, yMax } = meta.inputBounds;
     const clampInt = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
+    const maxRate = Math.max(1, Math.min(50, meta.maxInputsPerSecond ?? 12));
+    const recentInputTimes: number[] = [];
 
     const apply = (e: TickEmit) => {
       if (done || pausedRef.current || introOpenRef.current) return;
       for (const t of toList(e)) {
         if (done || sim.over) break;
+        while (recentInputTimes.length > 0 && recentInputTimes[0]! <= sim.elapsedMs - 1000) {
+          recentInputTimes.shift();
+        }
+        if (recentInputTimes.length >= maxRate) break;
+        recentInputTimes.push(sim.elapsedMs);
         const a = clampInt(t[0], aMax);
         const x = t[1] === undefined ? undefined : clampInt(t[1], xMax);
         const y = t[2] === undefined ? undefined : clampInt(t[2], yMax);
@@ -432,12 +479,22 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
       if (sim.over) finish(false);
     };
 
-    const toLogical = (e: PointerEvent): TickPointer | null => {
+    const getViewportTransform = () => {
       const rect = canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return null;
+      const cw = Math.max(1, rect.width || surfaceSizeRef.current.cw);
+      const ch = Math.max(1, rect.height || surfaceSizeRef.current.ch);
+      const scale = Math.min(cw / W, ch / H);
+      const offsetX = (cw - W * scale) / 2;
+      const offsetY = (ch - H * scale) / 2;
+      return { rect, cw, ch, scale, offsetX, offsetY };
+    };
+
+    const toLogical = (e: PointerEvent): TickPointer | null => {
+      const { rect, scale, offsetX, offsetY } = getViewportTransform();
+      if (rect.width <= 0 || rect.height <= 0 || scale <= 0) return null;
       return {
-        x: ((e.clientX - rect.left) / rect.width) * W,
-        y: ((e.clientY - rect.top) / rect.height) * H,
+        x: Math.max(0, Math.min(W, (e.clientX - rect.left - offsetX) / scale)),
+        y: Math.max(0, Math.min(H, (e.clientY - rect.top - offsetY) / scale)),
         id: e.pointerId,
       };
     };
@@ -580,22 +637,49 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
       renderAcc = 0;
 
       const activeDpr = resolveEffectiveDpr(tier);
-      fitBuffer(canvas, W, H, activeDpr);
+      const { cw, ch } = surfaceSizeRef.current;
+      fitBuffer(canvas, cw, ch, activeDpr);
       fxEngine.update(delta / 1000);
       g.setTransform(activeDpr, 0, 0, activeDpr, 0, 0);
-      g.clearRect(0, 0, W, H);
-      if (fxEngine.shakeAmt > 0 && tier !== 'low') {
-        g.translate((Math.random() - 0.5) * fxEngine.shakeAmt, (Math.random() - 0.5) * fxEngine.shakeAmt);
+      g.clearRect(0, 0, cw, ch);
+
+      // Full-bleed edge-to-edge backdrop behind the arena
+      if (game.drawBackdrop) {
+        game.drawBackdrop(g, cw, ch, now, reducedMotion, tier === 'low', assets);
+      } else if (bgImgRef.current && bgImgRef.current.complete && bgImgRef.current.naturalWidth > 0) {
+        const iw = bgImgRef.current.naturalWidth;
+        const ih = bgImgRef.current.naturalHeight;
+        const cover = Math.max(cw / iw, ch / ih);
+        const dw = iw * cover;
+        const dh = ih * cover;
+        g.drawImage(bgImgRef.current, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+        g.fillStyle = 'rgba(4, 7, 16, 0.62)';
+        g.fillRect(0, 0, cw, ch);
+      } else {
+        g.fillStyle = '#050814';
+        g.fillRect(0, 0, cw, ch);
       }
+
+      const scale = Math.min(cw / W, ch / H);
+      const offsetX = (cw - W * scale) / 2;
+      const offsetY = (ch - H * scale) / 2;
 
       if (!drawProblemRef.current) {
         try {
+          g.save();
+          g.translate(offsetX, offsetY);
+          g.scale(scale, scale);
+          if (fxEngine.shakeAmt > 0 && tier !== 'low') {
+            g.translate((Math.random() - 0.5) * fxEngine.shakeAmt, (Math.random() - 0.5) * fxEngine.shakeAmt);
+          }
           game.draw(g, sim, ui, now, config, reducedMotion, tier === 'low', assets, fxEngine);
           if ((perGameDrawErrors.get(meta.id) ?? 0) > 0) {
             perGameDrawErrors.set(meta.id, 0);
           }
           if (tier !== 'low') fxEngine.draw(g, W, H);
+          g.restore();
         } catch {
+          g.restore();
           const nextErr = (perGameDrawErrors.get(meta.id) ?? 0) + 1;
           perGameDrawErrors.set(meta.id, nextErr);
           if (nextErr >= DRAW_ERROR_THRESHOLD) {
@@ -611,6 +695,8 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
 
     return () => {
       cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener('resize', syncSurfaceSize);
       if (finishTimer !== null) window.clearTimeout(finishTimer);
       clearActiveInputs();
       canvas.removeEventListener('pointerdown', onDown);
@@ -786,25 +872,20 @@ export function StarGameHost<C extends TickConfigBase, S extends TickSim, U, A>(
 
       {/* Play surface */}
       <div
-        className={`relative flex items-center justify-center overflow-hidden ${fullscreen ? 'min-h-0 flex-1' : 'rounded-xl border border-white/15'}`}
+        ref={playSurfaceRef}
+        className={`relative flex items-center justify-center overflow-hidden ${fullscreen ? 'min-h-0 flex-1' : 'min-h-[420px] rounded-xl border border-white/15 sm:min-h-[540px]'}`}
         style={{
           background:
             fullscreen && envUrl
               ? `linear-gradient(rgba(5,9,24,0.58), rgba(5,9,24,0.78)), url("${envUrl}") center / cover no-repeat`
               : theme.backdrop,
-          ...(fullscreen ? { containerType: 'size' } : {}),
         }}
       >
         <canvas
           ref={canvasRef}
           aria-label={`${meta.name} game canvas`}
           role="img"
-          className="relative touch-none select-none"
-          style={
-            fullscreen
-              ? { width: `min(100cqw, calc(100cqh * ${ratio}))`, height: `min(100cqh, calc(100cqw / ${ratio}))` }
-              : { width: `min(100%, ${Math.round(ratio >= 1 ? 720 : 440)}px)`, aspectRatio: `${W} / ${H}`, height: 'auto' }
-          }
+          className="block h-full w-full touch-none select-none"
         />
 
         {/* Last 5 seconds visual pulse */}

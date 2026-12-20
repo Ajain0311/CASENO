@@ -1,22 +1,19 @@
-import { playRecipe, playSound, type SoundRecipe } from '../audio/SoundLibrary';
+import { playTone } from '../star-kit/tone';
 
-const ID = 'emberwing-flight';
-
-const MIST_RECIPE: SoundRecipe = {
-  channel: 'sfx',
-  cooldownMs: 80,
-  noise: [{ dur: 0.14, filterFreq: 2600, filterType: 'bandpass', q: 1.5, gain: 0.14 }],
-  tones: [{ f0: 660, f1: 880, dur: 0.11, type: 'sine', gain: 0.1 }],
-};
-
-export function playEmberwingSound(
-  kind: 'ring' | 'cool' | 'skim' | 'power' | 'bad',
-  volume: number,
-): void {
+export function playWingSound(kind: string, volume: number): void {
   if (volume <= 0) return;
-  if (kind === 'ring') playSound('game.combo', volume);
-  else if (kind === 'cool') playRecipe(ID, MIST_RECIPE, volume);
-  else if (kind === 'skim') playSound('game.pickup', volume);
-  else if (kind === 'power') playSound('game.levelUp', volume);
-  else playSound('game.incorrect', volume);
+  if (kind === 'hit') {
+    playTone(620, 0.08, 'sawtooth', volume * 0.25);
+  } else if (kind === 'clear') {
+    playTone(170, 0.16, 'sawtooth', volume * 0.44);
+    playTone(340, 0.14, 'triangle', volume * 0.35, 0.04);
+  } else if (kind === 'score' || kind === 'good') {
+    playTone(580, 0.11, 'triangle', volume * 0.35);
+    playTone(870, 0.14, 'sine', volume * 0.3, 0.04);
+  } else if (kind === 'power') {
+    playTone(520, 0.12, 'sine', volume * 0.36);
+    playTone(780, 0.18, 'triangle', volume * 0.4, 0.06);
+  } else if (kind === 'bad') {
+    playTone(125, 0.25, 'sawtooth', volume * 0.48);
+  }
 }

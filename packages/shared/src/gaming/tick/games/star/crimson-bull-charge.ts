@@ -1,221 +1,287 @@
 import { createSeededRng } from '../../../rng.js';
 import { defineTickGame, TickSimBase, type TickConfigBase } from '../../tick-core.js';
 
-export const BULL_W = 400;
-export const BULL_H = 540;
+export const BULL_W = 960;
+export const BULL_H = 560;
+const TRACK_HALF = 7.5; // Continuous 3D world x in [-7.5, +7.5]
 
-export type CanyonItemKind = 'timber' | 'granite' | 'banner' | 'salt';
+export type BullObjKind = 'timber' | 'granite' | 'ramp' | 'salt' | 'ring';
 
-export interface CanyonRow {
+export interface BullWorldObj {
   id: number;
-  progress: number; // 0 (horizon) -> 1 (player plane)
-  lanes: (CanyonItemKind | null)[]; // 5 tracks (0..4)
-  resolved: boolean;
+  kind: BullObjKind;
+  x: number;
+  z: number; // spawns around -95, moves toward +4 (player at z = 0)
+  width: number;
+  hit: boolean;
 }
 
 export class CrimsonBullChargeSim extends TickSimBase {
   private readonly rng: () => number;
-  /** Smooth track position 0..4 */
-  bullTrack = 2;
-  targetTrack = 2;
+  objects: BullWorldObj[] = [];
+  nextObjId = 1;
+
+  /** Continuous player X in [-7.5, +7.5] */
+  bullX = 0;
+  targetX = 0;
+  bullVx = 0;
+  bullY = 0; // jump height 0..4
+  bullVy = 0;
+  grounded = true;
+
   charging = false;
-  chargeEnergy = 1000; // 0..1000
+  chargeEnergy = 1000;
   saltLickMs = 0;
+  invulnMs = 0;
+  hearts = 3;
+  maxHearts = 3;
 
-  rows: CanyonRow[] = [];
-  nextRowId = 1;
-  spawnTimerMs = 0;
-
+  speed = 23; // units/s along Z
+  spawnDist = 0;
   streak = 1;
   bestStreak = 1;
   smashed = 0;
-  banners = 0;
-  mistakes = 0;
+  rings = 0;
+  distance = 0;
+  wave = 1;
 
   constructor(seed: string, cfg: TickConfigBase) {
     super(cfg.sessionDurationSeconds);
-    this.rng = createSeededRng(`${seed}:crimson-bull-charge`);
-    this.spawnRow(0.25);
+    this.rng = createSeededRng(`${seed}:crimson-bull-charge:3d`);
+    for (let z = -34; z >= -94; z -= 15) {
+      this.spawnFormation(z);
+    }
   }
 
-  private rand(n: number): number {
-    return Math.floor(this.rng() * n);
+  private randRange(min: number, max: number): number {
+    return min + this.rng() * (max - min);
   }
 
-  private spawnRow(initialProgress = 0): void {
-    const id = this.nextRowId++;
-    const lanes: (CanyonItemKind | null)[] = [null, null, null, null, null];
-    const diff = Math.min(1, this.elapsedMs / 45000);
+  private spawnFormation(z: number): void {
+    const idBase = this.nextObjId;
+    const pattern = Math.floor(this.rng() * 5);
+    const diff = Math.min(1, this.elapsedMs / 55000);
 
-    // Place 1-2 granite pillars (always leave >=2 lanes clear or timber)
-    const graniteCount = diff > 0.35 ? 2 : 1;
-    const g1 = this.rand(5);
-    lanes[g1] = 'granite';
-    if (graniteCount === 2) {
-      const g2 = (g1 + 2 + this.rand(2)) % 5;
-      lanes[g2] = 'granite';
+    if (pattern === 0) {
+      // Timber barricade wall with a jump ramp beside it
+      const tx = this.randRange(-4.5, 4.5);
+      this.objects.push({ id: this.nextObjId++, kind: 'timber', x: tx, z, width: 2.8, hit: false });
+      const rx = tx > 0 ? tx - 4.2 : tx + 4.2;
+      this.objects.push({ id: this.nextObjId++, kind: 'ramp', x: rx, z, width: 2.4, hit: false });
+      this.objects.push({ id: this.nextObjId++, kind: 'ring', x: rx, z: z - 5, width: 2.2, hit: false });
+    } else if (pattern === 1) {
+      // Double granite boulders + timber center Smash challenge
+      this.objects.push({ id: this.nextObjId++, kind: 'granite', x: -4.8, z, width: 2.2, hit: false });
+      this.objects.push({ id: this.nextObjId++, kind: 'timber', x: 0, z, width: 3.0, hit: false });
+      this.objects.push({ id: this.nextObjId++, kind: 'granite', x: 4.8, z, width: 2.2, hit: false });
+    } else if (pattern === 2) {
+      // Zig-zag granite gauntlet with a golden ring reward
+      const g1 = this.randRange(-5.2, 0.5);
+      const g2 = g1 + 4.6;
+      this.objects.push({ id: this.nextObjId++, kind: 'granite', x: g1, z, width: 2.2, hit: false });
+      if (diff > 0.25) {
+        this.objects.push({ id: this.nextObjId++, kind: 'granite', x: Math.min(5.8, g2), z: z - 4, width: 2.2, hit: false });
+      }
+      this.objects.push({ id: this.nextObjId++, kind: 'ring', x: g1 < -1 ? 3.5 : -3.8, z: z - 2, width: 2.0, hit: false });
+    } else if (pattern === 3) {
+      // Triple smash line + Salt Lick powerup opportunity
+      const center = this.randRange(-3.5, 3.5);
+      this.objects.push({ id: this.nextObjId++, kind: 'timber', x: center, z, width: 2.6, hit: false });
+      this.objects.push({ id: this.nextObjId++, kind: 'timber', x: center, z: z - 6, width: 2.6, hit: false });
+      if (idBase % 7 === 0) {
+        this.objects.push({ id: this.nextObjId++, kind: 'salt', x: -center * 0.7, z: z - 3, width: 1.8, hit: false });
+      }
+    } else {
+      // Canyon ramp sprint
+      const rx = this.randRange(-4, 4);
+      this.objects.push({ id: this.nextObjId++, kind: 'ramp', x: rx, z, width: 2.6, hit: false });
+      this.objects.push({ id: this.nextObjId++, kind: 'granite', x: rx, z: z - 6.5, width: 2.8, hit: false });
+      this.objects.push({ id: this.nextObjId++, kind: 'ring', x: rx, z: z - 6.5, width: 2.3, hit: false });
     }
-
-    // Place 1 timber fence on a non-granite lane
-    const open = [0, 1, 2, 3, 4].filter((i) => lanes[i] === null);
-    if (open.length >= 2) {
-      const tIdx = open[this.rand(open.length)]!;
-      lanes[tIdx] = 'timber';
-    }
-
-    // Place golden banner gate (or salt lick every 7 rows)
-    const remaining = [0, 1, 2, 3, 4].filter((i) => lanes[i] === null);
-    if (remaining.length > 0) {
-      const bIdx = remaining[this.rand(remaining.length)]!;
-      lanes[bIdx] = id % 7 === 0 ? 'salt' : 'banner';
-    }
-
-    this.rows.push({ id, progress: initialProgress, lanes, resolved: false });
   }
 
-  input(a: number, _x: number, _y: number): void {
-    if (this.over || !Number.isInteger(a) || a < 0 || a > 6) return;
-    if (a <= 4) {
-      this.targetTrack = a;
-      return;
-    }
-    if (a === 5) {
-      this.charging = true;
-      return;
-    }
-    if (a === 6) {
+  /**
+   * a: 0=steer X (0..200 -> -7.5..+7.5), 1=jump, 2=chargeStart, 3=chargeStop
+   */
+  input(a: number, x: number, _y: number): void {
+    if (this.over) return;
+    if (a === 0) {
+      const clamped = Math.max(0, Math.min(200, x));
+      this.targetX = ((clamped / 200) * 2 - 1) * (TRACK_HALF - 0.8);
+    } else if (a === 1) {
+      if (this.grounded) {
+        this.grounded = false;
+        this.bullVy = 12.2;
+        this.emit('good', Math.round(this.bullX * 30), 200, 10, 'LEAP!');
+      }
+    } else if (a === 2) {
+      if (this.chargeEnergy > 90) {
+        this.charging = true;
+      }
+    } else if (a === 3) {
       this.charging = false;
+    }
+  }
+
+  private damageBull(label: string): void {
+    if (this.invulnMs > 0) return;
+    this.hearts -= 1;
+    this.invulnMs = 1500;
+    this.streak = 1;
+    this.speed = Math.max(18, this.speed - 5);
+    this.emit('bad', Math.round(this.bullX * 30), 300, 0, label);
+    if (this.hearts <= 0) {
+      this.end();
     }
   }
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 45000);
+    const diff = Math.min(1, this.elapsedMs / 55000);
+    this.wave = 1 + Math.floor(this.elapsedMs / 15000);
 
+    if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.saltLickMs > 0) {
       this.saltLickMs = Math.max(0, this.saltLickMs - ms);
       this.chargeEnergy = 1000;
     } else if (this.charging) {
       this.chargeEnergy = Math.max(0, this.chargeEnergy - ms * 0.42);
-      if (this.chargeEnergy === 0) this.charging = false;
+      if (this.chargeEnergy <= 0) this.charging = false;
     } else {
-      this.chargeEnergy = Math.min(1000, this.chargeEnergy + ms * 0.34);
+      this.chargeEnergy = Math.min(1000, this.chargeEnergy + ms * 0.30);
     }
 
-    // Charging lowers horn and widens turns (slower lateral tracking)
-    const steerSpeed = this.charging ? 3.8 : 7.4;
-    const delta = this.targetTrack - this.bullTrack;
-    if (Math.abs(delta) <= steerSpeed * dt) {
-      this.bullTrack = this.targetTrack;
-    } else {
-      this.bullTrack += Math.sign(delta) * steerSpeed * dt;
+    const baseSpeed = 23 + diff * 15;
+    const targetSpeed = baseSpeed + (this.charging || this.saltLickMs > 0 ? 7.5 : 0);
+    this.speed += (targetSpeed - this.speed) * Math.min(1, dt * 4);
+
+    // Responsive smooth lateral physics (heavier turn radius while charging)
+    const steerGain = this.charging ? 11 : 17;
+    const diffX = this.targetX - this.bullX;
+    this.bullVx += (diffX * steerGain - this.bullVx * 8.5) * dt;
+    this.bullX = Math.max(-(TRACK_HALF - 0.7), Math.min(TRACK_HALF - 0.7, this.bullX + this.bullVx * dt));
+
+    // Vertical leap physics
+    if (!this.grounded) {
+      this.bullY += this.bullVy * dt;
+      this.bullVy -= 32 * dt;
+      if (this.bullY <= 0) {
+        this.bullY = 0;
+        this.bullVy = 0;
+        this.grounded = true;
+      }
     }
 
-    const rowSpeed = (0.48 + diff * 0.24) * (this.charging ? 1.18 : 1);
-    this.spawnTimerMs += ms * (this.charging ? 1.15 : 1);
-    const interval = Math.max(760, 1180 - diff * 340);
-    if (this.spawnTimerMs >= interval) {
-      this.spawnTimerMs = 0;
-      this.spawnRow(0);
+    const dz = this.speed * dt;
+    this.distance += dz;
+    this.spawnDist += dz;
+    this.score += Math.round(dz * (this.charging ? 1.4 : 1));
+
+    while (this.spawnDist >= 14.5 - diff * 3) {
+      this.spawnDist -= 14.5 - diff * 3;
+      this.spawnFormation(-94);
     }
 
-    const bullLane = Math.max(0, Math.min(4, Math.round(this.bullTrack)));
-    for (const row of this.rows) {
-      row.progress += rowSpeed * dt;
-      if (!row.resolved && row.progress >= 0.88) {
-        row.resolved = true;
-        const item = row.lanes[bullLane];
-        const armored = this.charging || this.saltLickMs > 0;
-        if (item === 'timber') {
-          if (armored) {
-            this.smashed += 1;
-            this.streak = Math.min(5, this.streak + 1);
+    for (const obj of this.objects) {
+      obj.z += dz;
+      if (obj.hit) continue;
+      if (obj.z >= -1.15 && obj.z <= 1.25) {
+        const hitW = obj.width * 0.5 + 0.72;
+        if (Math.abs(obj.x - this.bullX) <= hitW) {
+          if (obj.kind === 'ramp') {
+            obj.hit = true;
+            this.grounded = false;
+            this.bullVy = 15.4;
+            this.score += 35 * this.streak;
+            this.emit('good', Math.round(obj.x * 30), 220, 35 * this.streak, 'AIR RAMP!');
+          } else if (obj.kind === 'ring') {
+            obj.hit = true;
+            this.rings += 1;
+            this.streak = Math.min(6, this.streak + 1);
             this.bestStreak = Math.max(this.bestStreak, this.streak);
-            const pts = 42 * this.streak;
+            const pts = 70 * this.streak;
             this.score += pts;
-            this.emit('smash', bullLane, 440, pts, `SMASH +${pts}`);
-          } else {
-            this.applyCrash(bullLane, 'TIMBER HIT!');
+            this.emit('score', Math.round(obj.x * 30), 200, pts, `RING +${pts}`);
+          } else if (obj.kind === 'salt') {
+            obj.hit = true;
+            this.saltLickMs = 4500;
+            this.streak = Math.min(6, this.streak + 1);
+            this.bestStreak = Math.max(this.bestStreak, this.streak);
+            this.score += 110;
+            this.emit('power', Math.round(obj.x * 30), 220, 110, 'HORN FURY!');
+          } else if (obj.kind === 'timber') {
+            if (this.bullY > 2.2) continue; // jumped clean over!
+            obj.hit = true;
+            if (this.charging || this.saltLickMs > 0) {
+              this.smashed += 1;
+              this.streak = Math.min(6, this.streak + 1);
+              this.bestStreak = Math.max(this.bestStreak, this.streak);
+              const pts = 65 * this.streak;
+              this.score += pts;
+              this.emit('clear', Math.round(obj.x * 30), 240, pts, `SMASH +${pts}`);
+            } else {
+              this.damageBull('TIMBER HIT!');
+            }
+          } else if (obj.kind === 'granite') {
+            if (this.bullY > 2.3) continue; // ramp leap clears granite!
+            obj.hit = true;
+            if (this.saltLickMs > 0) {
+              this.smashed += 1;
+              const pts = 110 * this.streak;
+              this.score += pts;
+              this.emit('clear', Math.round(obj.x * 30), 240, pts, `CRUSH +${pts}`);
+            } else {
+              this.damageBull('GRANITE CRASH!');
+            }
           }
-        } else if (item === 'granite') {
-          if (this.saltLickMs > 0) {
-            this.smashed += 1;
-            const pts = 55 * this.streak;
-            this.score += pts;
-            this.emit('smash', bullLane, 440, pts, `SHATTER +${pts}`);
-          } else {
-            this.applyCrash(bullLane, 'STONE!');
-          }
-        } else if (item === 'salt') {
-          this.saltLickMs = 4200;
-          this.chargeEnergy = 1000;
-          this.streak = Math.min(5, this.streak + 1);
-          this.bestStreak = Math.max(this.bestStreak, this.streak);
-          this.score += 50;
-          this.emit('power', bullLane, 440, 50, 'SALT LICK!');
-        } else if (item === 'banner') {
-          this.banners += 1;
-          this.chargeEnergy = Math.min(1000, this.chargeEnergy + 280);
-          this.streak = Math.min(5, this.streak + 1);
-          this.bestStreak = Math.max(this.bestStreak, this.streak);
-          const pts = 30 * this.streak;
-          this.score += pts;
-          this.emit('banner', bullLane, 440, pts, `GATE +${pts}`);
-        } else {
-          const pts = 14 * this.streak;
-          this.score += pts;
-          this.emit('clear', bullLane, 440, pts, `+${pts}`);
         }
       }
     }
 
-    this.rows = this.rows.filter((r) => r.progress < 1.15);
+    this.objects = this.objects.filter((o) => o.z < 10);
   }
 
-  private applyCrash(lane: number, label: string): void {
-    this.mistakes += 1;
-    this.streak = 1;
-    this.charging = false;
-    this.score = Math.max(0, this.score - 14);
-    this.emit('bad', lane, 440, 14, label);
-  }
-
-  botNextAction(rng: () => number): number | null {
-    const next = this.rows.find((r) => !r.resolved);
-    if (!next) return this.charging ? 6 : null;
-
-    // Pick best track: salt > timber (if enough energy) > banner > null
-    let bestLane = this.targetTrack;
-    let bestVal = -999;
+  botNextAction(rng: () => number): [number, number?, number?] | null {
+    const ahead = this.objects
+      .filter((o) => !o.hit && o.z > -18 && o.z < 0)
+      .sort((a, b) => b.z - a.z);
+    if (ahead.length === 0) return this.charging ? [3] : null;
+    const near = ahead[0]!;
+    let desiredX = this.bullX;
     let wantCharge = false;
-    for (let i = 0; i < 5; i += 1) {
-      const it = next.lanes[i];
-      let val = 10;
-      if (it === 'granite') val = this.saltLickMs > 0 ? 40 : -100;
-      else if (it === 'salt') val = 90;
-      else if (it === 'timber') val = this.chargeEnergy > 240 ? 60 : -50;
-      else if (it === 'banner') val = 50;
-      val -= Math.abs(i - this.bullTrack) * 4;
-      if (val > bestVal) {
-        bestVal = val;
-        bestLane = i;
-        wantCharge = it === 'timber' && this.chargeEnergy > 200;
+    let wantJump = false;
+
+    if (near.kind === 'salt' || near.kind === 'ring' || near.kind === 'ramp') {
+      desiredX = near.x;
+    } else if (near.kind === 'timber' && this.chargeEnergy > 180) {
+      desiredX = near.x;
+      wantCharge = Math.abs(near.x - this.bullX) < 1.5;
+    } else if (near.kind === 'granite') {
+      desiredX = near.x > 0 ? Math.max(-5.5, near.x - 4.0) : Math.min(5.5, near.x + 4.0);
+      if (Math.abs(near.x - this.bullX) < 1.4 && near.z > -4.5 && this.grounded) {
+        wantJump = true;
       }
     }
 
-    if (rng() < 0.05) bestLane = Math.floor(rng() * 5);
-    if (bestLane !== this.targetTrack) return bestLane;
-    if (wantCharge && !this.charging && Math.abs(this.bullTrack - bestLane) < 0.5) return 5;
-    if (!wantCharge && this.charging) return 6;
+    if (rng() < 0.06) desiredX += (rng() - 0.5) * 4;
+    if (wantJump) return [1];
+    if (wantCharge && !this.charging) return [2];
+    if (!wantCharge && this.charging) return [3];
+
+    const quantized = Math.max(0, Math.min(200, Math.round(((desiredX / (TRACK_HALF - 0.8)) + 1) * 100)));
+    if (Math.abs(desiredX - this.targetX) > 0.6) {
+      return [0, quantized, 0];
+    }
     return null;
   }
 
   summary(): Record<string, unknown> {
     return {
+      distance: Math.round(this.distance),
       smashed: this.smashed,
-      banners: this.banners,
+      rings: this.rings,
+      heartsLeft: this.hearts,
       bestStreak: this.bestStreak,
-      mistakes: this.mistakes,
     };
   }
 }
@@ -226,22 +292,21 @@ export const CRIMSON_BULL_CHARGE = defineTickGame<TickConfigBase, CrimsonBullCha
     name: 'Crimson Bull Charge',
     category: 'racing',
     engineVersion: '1.0.0',
-    description: 'Steer Rojo across 5 sandstone canyon tracks, holding Charge to smash timber fences and releasing to weave granite pillars.',
-    instructions: 'Steer across the 5 canyon trails. Hold Charge to lower horns and smash wooden barricades; release to dodge granite boulders.',
-    controls: 'Tap/drag lanes (or 1–5 / ArrowLeft–Right) to steer; hold Space / ArrowUp / Charge button to charge.',
+    description: '3D sandstone canyon chase: steer continuously, launch off ramps, smash barricades with Horn Charge, and survive boulder hazards.',
+    instructions: 'Steer continuously across the canyon floor. Hit wooden ramps, hold Charge to smash timber barricades, and dodge granite boulders—don’t lose all 3 hearts!',
+    controls: 'Move mouse/drag or A/D (Left/Right) to steer; W/Up to Jump; Space/Shift to Horn Charge.',
     displayOrder: 107,
     width: BULL_W,
     height: BULL_H,
-    inputBounds: { aMax: 6, xMax: 0, yMax: 0 },
-    session: { def: 45, min: 30, max: 60 },
-    maxInputsPerSecond: 8,
-    targetScoreByFee: [7450, 7900, 8225, 8550],
+    inputBounds: { aMax: 3, xMax: 200, yMax: 0 },
+    session: { def: 50, min: 30, max: 75 },
+    maxInputsPerSecond: 18,
+    targetScoreByFee: [1050, 1750, 2400, 3800],
     params: {},
   },
   create: (seed, cfg) => new CrimsonBullChargeSim(seed, cfg),
   bot: (sim, rng) => {
-    if (sim.elapsedMs % 200 !== 0) return null;
-    const act = sim.botNextAction(rng);
-    return act === null ? null : [act];
+    if (sim.elapsedMs % 150 !== 0) return null;
+    return sim.botNextAction(rng);
   },
 });

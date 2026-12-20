@@ -1,16 +1,15 @@
+import * as THREE from 'three';
 import { loadImageWithRetry } from '@/lib/retry';
 
-export interface EmberwingAssets {
-  hero: HTMLImageElement;
-  prop: HTMLImageElement;
-  world: HTMLImageElement;
+export interface Wing3DAssets {
+  worldImg: HTMLImageElement;
+  worldTexture: THREE.Texture;
 }
 
-export async function loadEmberwingAssets(): Promise<EmberwingAssets> {
-  const [hero, prop, world] = await Promise.all([
-    loadImageWithRetry('/games/emberwing-flight/hero.webp'),
-    loadImageWithRetry('/games/emberwing-flight/prop.webp'),
-    loadImageWithRetry('/games/emberwing-flight/world.webp'),
-  ]);
-  return { hero, prop, world };
+export async function loadWingAssets(): Promise<Wing3DAssets> {
+  const worldImg = await loadImageWithRetry('/games/emberwing-flight/world.webp');
+  const worldTexture = new THREE.Texture(worldImg);
+  worldTexture.colorSpace = THREE.SRGBColorSpace;
+  worldTexture.needsUpdate = true;
+  return { worldImg, worldTexture };
 }

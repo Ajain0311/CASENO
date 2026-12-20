@@ -1,36 +1,34 @@
 import type { TickFx } from '@caseno/shared/gaming';
 import type { StarFxEngine } from '../star-kit/canvas-fx';
 import { playBullSound } from './audio';
-import { canyonTrackX } from './scene';
 
-export function handleBullFx(fx: TickFx, engine: StarFxEngine, volume: number): void {
-  const x = typeof fx.x === 'number' && fx.x <= 4 ? canyonTrackX(fx.x, 0.9) : 200;
-  const y = fx.y ?? 420;
+export function handleBullFx(
+  fx: TickFx,
+  fxEngine: StarFxEngine,
+  volume: number,
+  w: number,
+  h: number,
+): void {
+  const sx = w * 0.5 + (fx.x ?? 0);
+  const sy = h * 0.55;
+  playBullSound(fx.kind, volume);
 
-  if (fx.kind === 'smash') {
-    playBullSound('smash', volume);
-    engine.burst(x, y, '#fb923c', 22, 220, 'shard', 240);
-    engine.ring(x, y, '#fde047', 62, 3.5);
-    engine.hitStop(35);
-    engine.shake(6);
-    engine.pop(x, y - 24, fx.text ?? 'SMASH!', '#fde047', 20);
-  } else if (fx.kind === 'banner') {
-    playBullSound('banner', volume);
-    engine.burst(x, y, '#fde047', 16, 170, 'spark', 60);
-    engine.pop(x, y - 22, fx.text ?? '', '#fef08a', 18);
+  if (fx.kind === 'clear') {
+    fxEngine.shake(11);
+    fxEngine.burst(sx, sy, '#fb923c', 22, 260, 'shard');
+    if (fx.text) fxEngine.pop(sx, sy - 30, fx.text, '#fef08a');
   } else if (fx.kind === 'power') {
-    playBullSound('power', volume);
-    engine.flash('#facc15', 0.28);
-    engine.burst(x, y, '#fde047', 28, 230, 'spark', 40);
-    engine.pop(200, 140, fx.text ?? 'SALT LICK!', '#fef08a', 22);
-  } else if (fx.kind === 'clear') {
-    playBullSound('clear', volume);
-    engine.pop(x, y - 16, fx.text ?? '', '#fed7aa', 14);
+    fxEngine.shake(9);
+    fxEngine.flash('#fde047', 0.22);
+    fxEngine.burst(sx, sy, '#fde047', 26, 280, 'spark');
+    if (fx.text) fxEngine.pop(sx, sy - 38, fx.text, '#fde047');
+  } else if (fx.kind === 'score' || fx.kind === 'good') {
+    fxEngine.burst(sx, sy, '#fbbf24', 14, 180, 'circle');
+    if (fx.text) fxEngine.pop(sx, sy - 24, fx.text, '#ffffff');
   } else if (fx.kind === 'bad') {
-    playBullSound('bad', volume);
-    engine.burst(x, y, '#ef4444', 18, 190, 'shard', 220);
-    engine.shake(8);
-    engine.flash('#ef4444', 0.22);
-    engine.pop(x, y - 20, fx.text ?? 'IMPACT!', '#fda4af', 19);
+    fxEngine.shake(15);
+    fxEngine.flash('#ef4444', 0.35);
+    fxEngine.burst(sx, sy, '#f87171', 24, 250, 'shard');
+    if (fx.text) fxEngine.pop(sx, sy - 30, fx.text, '#fecaca');
   }
 }

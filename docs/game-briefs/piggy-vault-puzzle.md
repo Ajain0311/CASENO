@@ -1,31 +1,14 @@
 # Piggy Vault Puzzle
 
 ## One-sentence hook
-Crack rotating brass safe tumblers by dropping weighted bullion coins, doubler gears, and counterweights onto a live balance scale until the needle hits the exact vault pressure!
+Aim Pip’s ceiling-mounted Brass Bullion Cannon across a physics-packed bank vault—ricocheting heavy gold cannonballs off ruby jackpot pegs, spinning gear bumpers, and TNT kegs before catching them in a rolling bullion bucket!
 
 ## 60–90 second arc
-- **0–15s (First Tumblers)**: Drop 2–3 stamped brass coins onto the scale pan to match the dial's target weight (`e.g. 14 oz`).
-- **15–35s (Gear Modifiers)**: **x2 Doubler Gears** (doubles your current pan weight!) and **-2 Lead Counterweights** appear on the 3x3 workbench, letting skilled players craft multi-piece combos.
-- **35–45s+ (Inner Safe Fever)**: Every 4 cracked vaults unlocks a 5-second **Gold Bullion Rush** where pure bullion bars pour across the tray for rapid bonus collection before heavy triple-tumbler locks return.
+- **0–15s (Opening Ricochets)**: Line up your laser aim arc and blast through clustered **Brass Pegs** to light up all glowing **Ruby Vault Locks**.
+- **15–35s (TNT & Multi-Ball Gears)**: Smash into **TNT Powder Kegs** for AoE blasts and hit emerald **Splitter Gears** to unleash twin cannonballs simultaneously while racing the bottom **Moving Pip Bucket** for `+1 Free Ball`!
+- **35–60s (Fever Finale Vaults)**: Clearing every Ruby Lock blasts the safe wide open in **Gold Bullion Fever**, awarding a massive clear bonus and reloading a tougher vault chamber!
 
 ## 3 unique mechanics
-1. **Live Two-Pan Balance Physics**: Each coin/weight visibly tips the brass needle toward the target notch; undershooting lets you keep adding up to 4 items, while overshooting jams the tumbler!
-2. **Doubler Gears & Lead Counterweights**: Special mechanical tiles (`x2` gear, `-2` slug) transform arithmetic into clever multi-step safe cracking.
-3. **Inner Safe Bullion Rush**: Chaining 4 clean cracks pops the vault door wide open for a timed bullion bonus sprint.
-
-## Combo / streak system
-- Consecutive exact-weight cracks advance **Tumbler Streak** (`x1` → `x5`); 3+ item solutions award an extra **Master Craftsman** `+25` bonus.
-
-## Power-ups & special elements
-- **Master Key Gear**: Spawns on the tray after 3 streak cracks; tapping it auto-dials the exact remaining weight to snap the lock shut cleanly.
-
-## Difficulty ramp
-- Deterministic from seed: target weights scale from `7–15` early to `12–28` with modifier gears and tighter tray mixes as vaults cleared rises.
-
-## Camera, controls, art & audio direction
-- **Controls**: Tap/click any of the 9 brass tray slots (or keys `1–9`).
-- **Art**: Warm mahogany and riveted brass bank vault workbench with Pip the clockwork piggy bank, animated needle gauge, spinning escapement gears, and gleaming gold bullion.
-- **Audio**: Heavy metallic coin clinks, ratcheting brass tumbler clicks as the needle swings, triumphant safe-bolt chime, and gear-jam clang on overshoot.
-
-## Why a player retries
-Spotting a slick `coin → x2 gear → counterweight` combo to nail a 3-piece Master Crack in under two seconds feels hugely rewarding.
+1. **Real Ballistic Gravity & Ricochet Physics**: Gravity pulls bouncing brass balls in authentic parabolic curves (`vx, vy`) off circular pegs, side walls, and rotating gear bumpers!
+2. **Ruby Lock Objective + Limited Ammo Stakes**: Only `12 Bullion Balls` per vault! Catching drops in the moving bottom bucket refunds `+1 Ball`; running out of balls locks the safe (`sim.over`).
+3. **TNT Keg Chain Blasts & Multi-Ball Gears**: Explosives shatter huge peg pockets cleanly while active multi-balls rack up insane multiplier cascades!

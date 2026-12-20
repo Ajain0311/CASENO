@@ -1,31 +1,28 @@
 # Crimson Bull Charge
 
 ## One-sentence hook
-Steer Rojo the crimson longhorn down a sun-baked sandstone cattle run, holding to charge horn momentum and smash timber barricades while releasing in time to drift past granite boulders!
+Tear forward in full 3D third-person chase behind Rojo the Longhorn across a sunlit sandstone canyon—drifting continuously to hit jump ramps, leaping chasms, and unleashing Horn Charge to smash barricades into flying 3D splinters before your armor breaks!
 
 ## 60–90 second arc
-- **0–15s (Gate Run)**: Glide left and right across a 5-slot canyon trail, threading golden **Banner Gates** while charging through flimsy straw/timber fences.
-- **15–35s (Switchback Canyon)**: Granite pillars and split timber-plus-stone barricades force intentional charge timing—hold to build horn rage to smash timber (`+45`), release to regain sharp cornering around stone!
-- **35–45s+ (Dust Stampede)**: High-speed canyon narrows with staggered double gates and **Gold Salt Lick** frenzy runs.
+- **0–15s (Canyon Stampede)**: Steer Rojo smoothly (full continuous track width) from behind as the canyon floor scrolls beneath 4 animated galloping hooves. Hit Wooden Ramps to launch over canyon trenches and shatter single timber barricades.
+- **15–35s (Avalanche & Ramp Chains)**: Giant rolling sandstone boulders tumble across lanes while mixed timber+ramp gates force alternating Charge Smashes and Ramp Leaps. A choking dust storm creeps closer when you stumble.
+- **35–60s (Fury Stampede)**: High-speed canyon narrows with Golden Salt Lick pickups igniting **Unstoppable Horn Fury**, letting Rojo obliterate solid granite pillars in slow-mo screen-shake streaks.
 
 ## 3 unique mechanics
-1. **Charge vs Drift Physics**: Holding Charge (`Shift`/Space/Down or Charge button/hold) lowers Rojo's horns and boosts forward speed—widening your turn radius slightly—to shatter timber barricades! Releasing restores nimble lateral steering to dodge granite pillars.
-2. **Timber Smash vs Granite Hazards**: Timber fences yield big smash points when charged (otherwise stun/slow you), whereas granite pillars must always be steered around unless invincible.
-3. **Banner Gate Slipstream**: Threading consecutive golden banner gates builds **Stampede Heat**, kicking up thicker dust clouds and advancing the multiplier.
+1. **True 3D Chase Camera & Articulated Bull Rig**: Camera rides directly behind Rojo facing down-canyon (`-Z`) with articulated 4-leg gallop phases, horn lowering during Charge, banking lean into turns, and leaping arcs off 3D canyon ramps.
+2. **Stamina-Driven Charge Smash + Ramp Aerials**: Hold Charge to lower horns and smash timber barricades (`+60` + flying plank explosions) at heavier steering grip; release Charge for razor-sharp drift around granite boulders, or press Jump/Space off wooden ramps for aerial rings!
+3. **Real Armor Hearts (3 HP)**: Colliding uncharged into granite or falling into a chasm costs 1 Bull Heart and briefly knocks back speed; losing all 3 hearts ends the run immediately (`sim.over`).
 
 ## Combo / streak system
-- Smashing timber cleanly and threading banner gates builds `x1` → `x5` **Horn Combo**; hitting granite or uncharged timber resets combo.
+- Smashing barricades cleanly, clearing ramp rings, and dodging boulders advances **Horn Combo** (`x1` → `x6`); taking damage resets combo to `x1`.
 
 ## Power-ups & special elements
-- **Golden Salt Lick**: Restores full horn stamina and triggers 4 seconds of **Unstoppable Charge**, shattering both timber and granite boulders on contact!
+- **Golden Salt Lick**: Restores full horn stamina and triggers 4.5s **Unstoppable Fury** (destroys granite boulders on impact + bonus multiplier).
 
 ## Difficulty ramp
-- Deterministic from seed: canyon scroll speed ramps smoothly, granite pillar pairs tighten after 15s, and mixed timber/stone formations test charge release discipline in the final 15s.
+- Speed accelerates smoothly from `22 u/s` to `40 u/s`; multi-boulder + ramp-over-chasm formations appear after 16s.
 
-## Camera, controls, art & audio direction
-- **Controls**: Drag/tap left-right on canvas (or ArrowLeft/ArrowRight, A/D) to steer smoothly across 5 canyon tracks; hold Space/ArrowUp or the Charge button (or hold pointer) to ignite Horn Charge.
-- **Art**: Chase-view red sandstone canyon with sunlit dust plumes, splintering timber fences, carved canyon pillars, golden banner flags, and Rojo's backlit horned silhouette.
-- **Audio**: Rhythmic hoofbeat thuds, wooden fence splintering crack, wind rush during charge, and brass horn fanfare on Salt Lick pickup.
-
-## Why a player retries
-Balancing greed—charging through a row of timber fences right before a granite switchback—creates an addictive risk-reward loop.
+## Controls, art & audio
+- **Controls**: Mouse/touch drag or `A/D` (`Left/Right`) for continuous steering; `W`/`Up`/right-side tap to Jump; `Space`/`Shift`/hold for Horn Charge. Desktop plays fullscreen 3D; mobile portrait widens camera FOV automatically.
+- **Art**: Three.js PBR WebGL canyon with sandstone cliffs (`world.webp` sky/horizon), directional sunlight shadows, dust plumes, and exploding timber planks.
+- **Audio**: Hoofbeat gallop, woody plank shatter, ramp whoosh, stone thud, and brass horn blast.

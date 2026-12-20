@@ -1,214 +1,215 @@
-import { createSeededRng, seededShuffle } from '../../../rng.js';
+import { createSeededRng } from '../../../rng.js';
 import { defineTickGame, TickSimBase, type TickConfigBase } from '../../tick-core.js';
 
-export const BISON_W = 400;
-export const BISON_H = 540;
+export const BISON_W = 960;
+export const BISON_H = 560;
+const DUNE_X = 190;
+const MIN_Y = 80;
+const MAX_Y = 485;
 
-export type PrairieObj = 'boulder' | 'brush' | 'calf' | 'rally' | null;
+export type PrairieItemKind = 'boulder' | 'crate' | 'calf' | 'wagon' | 'dynamite';
 
-export interface PrairieWave {
+export interface PrairieEntity {
   id: number;
-  progress: number; // 0 (horizon) -> 1 (herd plane)
-  lanes: [PrairieObj, PrairieObj, PrairieObj];
-  dustLane: number; // -1 or 0..2 swirling crosswind dust funnel
-  resolved: boolean;
+  kind: PrairieItemKind;
+  x: number;
+  y: number;
+  vx: number;
+  hp: number;
+  radius: number;
+  hit: boolean;
 }
 
 export class PrairieBisonRunSim extends TickSimBase {
   private readonly rng: () => number;
-  lane = 1;
-  smoothLane = 1;
-  wideFormation = true;
-  formationBlend = 1; // 1 = wide, 0 = tight column
-  calves = 2; // 1..5 living herd size
+  entities: PrairieEntity[] = [];
+  nextId = 1;
+
+  duneY = BISON_H / 2;
+  targetY = BISON_H / 2;
+  duneVy = 0;
+  vaultZ = 0;
+  vaultVz = 0;
+
+  herd = 2; // 1..6 live bison in formation! Zero = wipeout!
+  maxHerd = 6;
   rallyMs = 0;
+  invulnMs = 0;
 
-  waves: PrairieWave[] = [];
-  nextWaveId = 1;
-  spawnAcc = 0;
-
-  rescued = 0;
-  needles = 0;
+  scrollSpeed = 275;
+  spawnTimerMs = 450;
+  wagonsSmashed = 0;
+  calvesJoined = 0;
   streak = 1;
   bestStreak = 1;
-  mistakes = 0;
 
   constructor(seed: string, cfg: TickConfigBase) {
     super(cfg.sessionDurationSeconds);
-    this.rng = createSeededRng(`${seed}:prairie-bison-run`);
-    this.spawnWave(0.22);
+    this.rng = createSeededRng(`${seed}:prairie-bison-run:stampede`);
+    this.spawnWave();
   }
 
-  private rand(n: number): number {
-    return Math.floor(this.rng() * n);
-  }
+  private spawnWave(): void {
+    const diff = Math.min(1, this.elapsedMs / 55000);
+    const pattern = Math.floor(this.rng() * 5);
+    const rx = BISON_W + 60;
 
-  private spawnWave(initialProgress = 0): void {
-    const id = this.nextWaveId++;
-    const diff = Math.min(1, this.elapsedMs / 45000);
-    const lanes: [PrairieObj, PrairieObj, PrairieObj] = [null, null, null];
-    const order = seededShuffle([0, 1, 2], this.rng);
-
-    // Every 3rd wave after start is a Twin Boulder Needle (requires Tight Column in the 1 open lane!)
-    if (id >= 3 && id % 3 === 0) {
-      lanes[order[0]!] = 'boulder';
-      lanes[order[1]!] = 'boulder';
-      if (this.rng() > 0.4) lanes[order[2]!] = 'calf';
+    if (pattern === 0) {
+      // Bandit Dynamite Wagon!
+      const wy = 140 + this.rng() * (BISON_H - 280);
+      this.entities.push({ id: this.nextId++, kind: 'wagon', x: rx, y: wy, vx: -85, hp: 3, radius: 34, hit: false });
+      this.entities.push({ id: this.nextId++, kind: 'crate', x: rx - 90, y: wy + (wy > 280 ? -90 : 90), vx: 0, hp: 1, radius: 22, hit: false });
+    } else if (pattern === 1) {
+      // Twin canyon boulders + wandering stray calf
+      const gy = 160 + this.rng() * (BISON_H - 320);
+      this.entities.push({ id: this.nextId++, kind: 'boulder', x: rx, y: gy - 110, vx: 0, hp: 99, radius: 28, hit: false });
+      this.entities.push({ id: this.nextId++, kind: 'boulder', x: rx, y: gy + 110, vx: 0, hp: 99, radius: 28, hit: false });
+      this.entities.push({ id: this.nextId++, kind: 'calf', x: rx + 35, y: gy, vx: 0, hp: 1, radius: 20, hit: false });
+    } else if (pattern === 2) {
+      // Crate smash line + Dynamite toss
+      const cy = 120 + this.rng() * (BISON_H - 240);
+      this.entities.push({ id: this.nextId++, kind: 'crate', x: rx, y: cy, vx: 0, hp: 1, radius: 22, hit: false });
+      this.entities.push({ id: this.nextId++, kind: 'crate', x: rx + 58, y: cy, vx: 0, hp: 1, radius: 22, hit: false });
+      if (diff > 0.25) {
+        this.entities.push({ id: this.nextId++, kind: 'dynamite', x: rx + 40, y: cy > 280 ? 130 : 420, vx: -30, hp: 1, radius: 20, hit: false });
+      }
+    } else if (pattern === 3) {
+      // Double calf rescue opportunity
+      this.entities.push({ id: this.nextId++, kind: 'calf', x: rx, y: 150 + this.rng() * 80, vx: 0, hp: 1, radius: 20, hit: false });
+      this.entities.push({ id: this.nextId++, kind: 'calf', x: rx + 50, y: 330 + this.rng() * 80, vx: 0, hp: 1, radius: 20, hit: false });
+      this.entities.push({ id: this.nextId++, kind: 'boulder', x: rx + 20, y: 270, vx: 0, hp: 99, radius: 26, hit: false });
     } else {
-      lanes[order[0]!] = 'boulder';
-      lanes[order[1]!] = id % 7 === 0 ? 'rally' : this.rng() > 0.35 ? 'calf' : 'brush';
-      if (this.rng() > 0.45) lanes[order[2]!] = 'brush';
+      // Jumpable cliff boulder wall (Lasso Vault over or steer around edges)
+      const by = 180 + this.rng() * 200;
+      this.entities.push({ id: this.nextId++, kind: 'boulder', x: rx, y: by, vx: 0, hp: 99, radius: 26, hit: false });
+      this.entities.push({ id: this.nextId++, kind: 'crate', x: rx + 70, y: by, vx: 0, hp: 1, radius: 22, hit: false });
     }
-
-    const dustLane = diff > 0.25 && id % 4 === 0 ? this.rand(3) : -1;
-    this.waves.push({ id, progress: initialProgress, lanes, dustLane, resolved: false });
   }
 
-  input(a: number, _x: number, _y: number): void {
-    if (this.over || !Number.isInteger(a) || a < 0 || a > 3) return;
-    if (a <= 2) {
-      this.lane = a;
-      return;
+  /**
+   * a: 0=steerY(y:0..560), 1=lassoVault
+   */
+  input(a: number, _x: number, y: number): void {
+    if (this.over) return;
+    if (a === 0) {
+      this.targetY = Math.max(MIN_Y, Math.min(MAX_Y, y));
+    } else if (a === 1) {
+      if (this.vaultZ <= 1) {
+        this.vaultVz = 470;
+        this.emit('good', DUNE_X, Math.round(this.duneY), 15, 'LASSO VAULT!');
+      }
     }
-    this.wideFormation = !this.wideFormation;
-    this.emit('formation', this.lane, 390, this.wideFormation ? 1 : 0, this.wideFormation ? 'WIDE!' : 'TIGHT!');
   }
 
-  private coveredLanes(): number[] {
-    if (!this.wideFormation) return [this.lane];
-    const set = new Set<number>([this.lane]);
-    if (this.lane > 0) set.add(this.lane - 1);
-    if (this.lane < 2) set.add(this.lane + 1);
-    return Array.from(set);
+  private damageHerd(label: string): void {
+    if (this.invulnMs > 0 || this.rallyMs > 0) return;
+    this.herd -= 1;
+    this.invulnMs = 1100;
+    this.streak = 1;
+    this.emit('bad', DUNE_X, Math.round(this.duneY), 0, label);
+    if (this.herd <= 0) this.end();
   }
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 45000);
-
+    const diff = Math.min(1, this.elapsedMs / 55000);
+    if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
     if (this.rallyMs > 0) this.rallyMs = Math.max(0, this.rallyMs - ms);
 
-    const ld = this.lane - this.smoothLane;
-    if (Math.abs(ld) < 10 * dt) this.smoothLane = this.lane;
-    else this.smoothLane += Math.sign(ld) * 10 * dt;
+    this.scrollSpeed = 275 + diff * 155 + this.herd * 14;
+    this.score += Math.round(dt * 28 * this.herd);
 
-    const targetBlend = this.wideFormation ? 1 : 0;
-    const bd = targetBlend - this.formationBlend;
-    if (Math.abs(bd) < 9 * dt) this.formationBlend = targetBlend;
-    else this.formationBlend += Math.sign(bd) * 9 * dt;
+    // Smooth responsive steering
+    const dy = this.targetY - this.duneY;
+    this.duneVy += (dy * 15 - this.duneVy * 9) * dt;
+    this.duneY = Math.max(MIN_Y, Math.min(MAX_Y, this.duneY + this.duneVy * dt));
 
-    const speed = 0.54 + diff * 0.26;
-    this.spawnAcc += ms;
-    const interval = Math.max(720, 1140 - diff * 340);
-    if (this.spawnAcc >= interval) {
-      this.spawnAcc = 0;
-      this.spawnWave(0);
+    // Lasso Vault vertical arc
+    if (this.vaultZ > 0 || this.vaultVz > 0) {
+      this.vaultZ += this.vaultVz * dt;
+      this.vaultVz -= 1300 * dt;
+      if (this.vaultZ <= 0) {
+        this.vaultZ = 0;
+        this.vaultVz = 0;
+      }
     }
 
-    for (const wave of this.waves) {
-      wave.progress += speed * dt;
-      if (!wave.resolved && wave.progress >= 0.87) {
-        wave.resolved = true;
-        const footprint = this.rallyMs > 0 ? [0, 1, 2] : this.coveredLanes();
+    this.spawnTimerMs -= ms;
+    if (this.spawnTimerMs <= 0) {
+      this.spawnTimerMs = Math.max(540, 1020 - diff * 400);
+      this.spawnWave();
+    }
 
-        let hitBoulder = false;
-        let rescuedHere = 0;
-        let trampledBrush = 0;
-        let gotRally = false;
+    const herdSpread = 22 + (this.herd - 1) * 14;
+    for (const ent of this.entities) {
+      ent.x -= (this.scrollSpeed - ent.vx) * dt;
+      if (ent.hit) continue;
 
-        for (const l of footprint) {
-          const obj = wave.lanes[l];
-          if (obj === 'boulder') {
-            if (this.rallyMs > 0) {
-              trampledBrush += 1;
-            } else {
-              hitBoulder = true;
-            }
-          } else if (obj === 'calf') {
-            rescuedHere += 1;
-          } else if (obj === 'brush') {
-            trampledBrush += 1;
-          } else if (obj === 'rally') {
-            gotRally = true;
-          }
-        }
-
-        if (gotRally) {
-          this.rallyMs = 4200;
-          this.calves = Math.min(5, this.calves + 1);
-          this.score += 50;
-          this.emit('power', this.lane, 390, 50, 'HORN RALLY!');
-        }
-
-        if (hitBoulder) {
-          this.mistakes += 1;
-          this.streak = 1;
-          this.calves = Math.max(1, this.calves - 1);
-          this.score = Math.max(0, this.score - 12);
-          this.emit('bad', this.lane, 390, 12, 'BOULDER!');
-        } else {
-          const isNeedle = wave.lanes.filter((o) => o === 'boulder').length === 2 && !this.wideFormation;
-          if (isNeedle) this.needles += 1;
-          if (rescuedHere > 0) {
-            this.rescued += rescuedHere;
-            this.calves = Math.min(5, this.calves + rescuedHere);
-          }
-          this.streak = Math.min(5, this.streak + 1);
+      if (Math.abs(ent.x - DUNE_X) < ent.radius + 26 && Math.abs(ent.y - this.duneY) < ent.radius + herdSpread * 0.72) {
+        if (ent.kind === 'calf') {
+          ent.hit = true;
+          this.calvesJoined += 1;
+          this.herd = Math.min(this.maxHerd, this.herd + 1);
+          if (this.herd === this.maxHerd) this.rallyMs = 3500;
+          this.streak = Math.min(6, this.streak + 1);
           this.bestStreak = Math.max(this.bestStreak, this.streak);
-
-          const herdBonus = this.calves * 5;
-          const pts =
-            (18 + herdBonus + (isNeedle ? 28 : 0) + rescuedHere * 22 + trampledBrush * 12) *
-            this.streak;
+          const pts = 110 * this.streak;
           this.score += pts;
-          const label = isNeedle
-            ? `NEEDLE +${pts}`
-            : rescuedHere > 0
-              ? `CALF +${pts}`
-              : `+${pts}`;
-          this.emit(isNeedle || rescuedHere > 0 ? 'great' : 'clear', this.lane, 390, pts, label);
+          this.emit('score', Math.round(ent.x), Math.round(ent.y), pts, this.herd === this.maxHerd ? 'FULL HERD RALLY!' : `CALF +${pts}`);
+        } else if (ent.kind === 'crate') {
+          ent.hit = true;
+          const pts = 55 * this.herd;
+          this.score += pts;
+          this.emit('good', Math.round(ent.x), Math.round(ent.y), pts, `SMASH +${pts}`);
+        } else if (ent.kind === 'wagon') {
+          ent.hit = true;
+          this.wagonsSmashed += 1;
+          this.streak = Math.min(6, this.streak + 1);
+          this.bestStreak = Math.max(this.bestStreak, this.streak);
+          const pts = 180 * this.herd;
+          this.score += pts;
+          this.emit('clear', Math.round(ent.x), Math.round(ent.y), pts, `WAGON SMASH! +${pts}`);
+        } else if (ent.kind === 'boulder') {
+          if (this.vaultZ > 32) continue; // clean lasso vault!
+          ent.hit = true;
+          if (this.rallyMs > 0) {
+            this.score += 120;
+            this.emit('clear', Math.round(ent.x), Math.round(ent.y), 120, 'CRUSH!');
+          } else {
+            this.damageHerd('BOULDER HIT!');
+          }
+        } else if (ent.kind === 'dynamite') {
+          if (this.vaultZ > 32) continue;
+          ent.hit = true;
+          this.damageHerd('BOOM!');
         }
       }
     }
 
-    this.waves = this.waves.filter((w) => w.progress < 1.15);
+    this.entities = this.entities.filter((e) => !e.hit && e.x > -80);
   }
 
-  botNextAction(rng: () => number): number | null {
-    const next = this.waves.find((w) => !w.resolved);
-    if (!next) return null;
-
-    const boulderCount = next.lanes.filter((o) => o === 'boulder').length;
-    if (boulderCount >= 2 && this.rallyMs <= 0) {
-      const openLane = [0, 1, 2].find((i) => next.lanes[i] !== 'boulder');
-      if (openLane !== undefined && this.lane !== openLane) return openLane;
-      if (this.wideFormation) return 3;
-      return null;
+  botNextAction(rng: () => number): [number, number?, number?] | null {
+    const danger = this.entities.find((e) => !e.hit && (e.kind === 'boulder' || e.kind === 'dynamite') && e.x > DUNE_X - 10 && e.x < DUNE_X + 190 && Math.abs(e.y - this.duneY) < 62);
+    if (danger) {
+      if (danger.x < DUNE_X + 95 && this.vaultZ <= 1 && rng() > 0.35) return [1, 0, Math.round(this.duneY)];
+      const evadeY = danger.y > BISON_H / 2 ? Math.max(95, danger.y - 140) : Math.min(BISON_H - 95, danger.y + 140);
+      return [0, 0, Math.round(evadeY)];
     }
-
-    // Single boulder: pick wide if safe on edge or tight to scoop calf
-    const safeLanes = [0, 1, 2].filter((i) => next.lanes[i] !== 'boulder');
-    const bIdx = next.lanes.indexOf('boulder');
-    // If wide covers boulder, switch to tight or move away from boulder
-    const covered = this.coveredLanes();
-    if (bIdx >= 0 && covered.includes(bIdx) && this.rallyMs <= 0) {
-      if (bIdx === 0 && this.lane !== 2) return rng() > 0.12 ? 2 : Math.floor(rng() * 3);
-      if (bIdx === 2 && this.lane !== 0) return rng() > 0.12 ? 0 : Math.floor(rng() * 3);
-      if (this.wideFormation) return 3;
-      const pick = safeLanes[0]!;
-      return pick !== this.lane ? pick : null;
+    const goal = this.entities.find((e) => !e.hit && (e.kind === 'calf' || e.kind === 'wagon' || e.kind === 'crate') && e.x > DUNE_X);
+    if (goal) {
+      const y = Math.round(goal.y + (rng() - 0.5) * 35);
+      return [0, 0, Math.max(MIN_Y, Math.min(MAX_Y, y))];
     }
-    if (!this.wideFormation && bIdx !== 1) return 3;
     return null;
   }
 
   summary(): Record<string, unknown> {
     return {
-      rescued: this.rescued,
-      needles: this.needles,
-      herdSize: this.calves,
+      herdLeft: this.herd,
+      calvesJoined: this.calvesJoined,
+      wagonsSmashed: this.wagonsSmashed,
       bestStreak: this.bestStreak,
-      mistakes: this.mistakes,
     };
   }
 }
@@ -219,22 +220,21 @@ export const PRAIRIE_BISON_RUN = defineTickGame<TickConfigBase, PrairieBisonRunS
     name: 'Prairie Bison Run',
     category: 'racing',
     engineVersion: '1.0.0',
-    description: 'Toggle between Wide Stampede and Tight Column to sweep stray calves while threading twin canyon boulders.',
-    instructions: 'Steer across 3 prairie trails. Toggle Tight Column to slip between twin boulders; switch to Wide Stampede to rescue calves and crush brush!',
-    controls: 'Tap lanes (1–3 / ArrowLeft–Right) to steer; tap Formation / Herd (Space / ArrowUp) to toggle Tight vs Wide.',
+    description: 'Rodeo stampede across a sunset canyon: sweep stray calves into a 6-bison phalanx, lasso-vault boulders, smash crates, and ram Bandit Wagons.',
+    instructions: 'Steer Dune freely across the canyon! Scoop calves into your living herd, smash crates & Bandit Wagons, and Lasso Vault over boulders before losing all bison!',
+    controls: 'Move mouse/drag or W/S (Up/Down) to steer; Click/Space to Lasso Vault.',
     displayOrder: 134,
     width: BISON_W,
     height: BISON_H,
-    inputBounds: { aMax: 3, xMax: 0, yMax: 0 },
-    session: { def: 45, min: 30, max: 60 },
-    maxInputsPerSecond: 8,
-    targetScoreByFee: [14800, 15350, 15750, 16300],
+    inputBounds: { aMax: 1, xMax: 0, yMax: 560 },
+    session: { def: 50, min: 30, max: 75 },
+    maxInputsPerSecond: 18,
+    targetScoreByFee: [12000, 34000, 42000, 48000],
     params: {},
   },
   create: (seed, cfg) => new PrairieBisonRunSim(seed, cfg),
   bot: (sim, rng) => {
-    if (sim.elapsedMs % 200 !== 0) return null;
-    const act = sim.botNextAction(rng);
-    return act === null ? null : [act];
+    if (sim.elapsedMs % 150 !== 0) return null;
+    return sim.botNextAction(rng);
   },
 });

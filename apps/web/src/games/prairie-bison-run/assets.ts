@@ -1,12 +1,12 @@
 import { loadImageWithRetry } from '@/lib/retry';
 
-export interface PrairieAssets {
+export interface BisonAssets {
   hero: HTMLImageElement;
   prop: HTMLImageElement;
   world: HTMLImageElement;
 }
 
-export async function loadPrairieAssets(): Promise<PrairieAssets> {
+export async function loadBisonAssets(): Promise<BisonAssets> {
   const [hero, prop, world] = await Promise.all([
     loadImageWithRetry('/games/prairie-bison-run/hero.webp'),
     loadImageWithRetry('/games/prairie-bison-run/prop.webp'),

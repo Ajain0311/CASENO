@@ -1,16 +1,15 @@
+import * as THREE from 'three';
 import { loadImageWithRetry } from '@/lib/retry';
 
-export interface QilinAssets {
-  hero: HTMLImageElement;
-  prop: HTMLImageElement;
-  world: HTMLImageElement;
+export interface Qilin3DAssets {
+  worldImg: HTMLImageElement;
+  worldTexture: THREE.Texture;
 }
 
-export async function loadQilinAssets(): Promise<QilinAssets> {
-  const [hero, prop, world] = await Promise.all([
-    loadImageWithRetry('/games/celestial-qilin-dash/hero.webp'),
-    loadImageWithRetry('/games/celestial-qilin-dash/prop.webp'),
-    loadImageWithRetry('/games/celestial-qilin-dash/world.webp'),
-  ]);
-  return { hero, prop, world };
+export async function loadQilinAssets(): Promise<Qilin3DAssets> {
+  const worldImg = await loadImageWithRetry('/games/celestial-qilin-dash/world.webp');
+  const worldTexture = new THREE.Texture(worldImg);
+  worldTexture.colorSpace = THREE.SRGBColorSpace;
+  worldTexture.needsUpdate = true;
+  return { worldImg, worldTexture };
 }

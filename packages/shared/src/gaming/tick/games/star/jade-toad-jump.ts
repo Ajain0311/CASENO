@@ -1,229 +1,258 @@
-import { createSeededRng, seededShuffle } from '../../../rng.js';
+import { createSeededRng } from '../../../rng.js';
 import { defineTickGame, TickSimBase, type TickConfigBase } from '../../tick-core.js';
 
-export const TOAD_W = 400;
-export const TOAD_H = 540;
+export const TOAD_W = 960;
+export const TOAD_H = 560;
+const GRAVITY = 820;
 
-export interface PondRow {
+export interface LilyPlatform {
   id: number;
-  /** 0..2 safe/open pads, boolean whether pad exists */
-  pads: [boolean, boolean, boolean];
-  koiLane: number; // -1 or 0..2
-  dewLane: number; // -1 or 0..2
-}
-
-export interface Dragonfly {
   x: number;
   y: number;
-  vx: number;
-  active: boolean;
+  width: number;
+  kind: 'lily' | 'mushroom';
+}
+
+export interface PondFly {
+  id: number;
+  x: number;
+  y: number;
+  lantern: boolean;
+  taken: boolean;
 }
 
 export class JadeToadJumpSim extends TickSimBase {
   private readonly rng: () => number;
-  lane = 1;
-  fromLane = 1;
-  toLane = 1;
-  airMs = 0; // >0 while hopping (340ms)
-  hopDurationMs = 340;
+  platforms: LilyPlatform[] = [];
+  flies: PondFly[] = [];
+  nextId = 1;
+
+  toadX = 180;
+  toadY = 390;
+  toadVx = 0;
+  toadVy = 0;
+  grounded = true;
+  standingPlatId = 1;
   tongueMs = 0;
+  tongueX = 0;
+  tongueY = 0;
+  scrollOffset = 0;
 
-  /** Current pad sink progress 0..1 */
-  padSink = 0;
-  koiWarningMs = 0;
-  dewMs = 0;
-
-  rows: PondRow[] = [];
-  nextRowId = 1;
-  dragonfly: Dragonfly = { x: 200, y: 260, vx: 135, active: false };
-  flyCooldownMs = 1800;
-
-  hops = 0;
+  lives = 3;
+  maxLives = 3;
+  invulnMs = 0;
   fliesCaught = 0;
-  koiDodges = 0;
+  leapsMade = 0;
   streak = 1;
   bestStreak = 1;
-  mistakes = 0;
 
   constructor(seed: string, cfg: TickConfigBase) {
     super(cfg.sessionDurationSeconds);
-    this.rng = createSeededRng(`${seed}:jade-toad-jump`);
-    for (let i = 0; i < 4; i += 1) {
-      this.pushRow();
-    }
-    this.rows[0]!.pads = [true, true, true];
-    this.rows[0]!.koiLane = -1;
+    this.rng = createSeededRng(`${seed}:jade-toad-jump:slingshot`);
+    this.platforms.push({ id: this.nextId++, x: 180, y: 425, width: 130, kind: 'lily' });
+    this.toadX = 180;
+    this.toadY = 400;
+    this.spawnUntil(TOAD_W + 420);
   }
 
-  private rand(n: number): number {
-    return Math.floor(this.rng() * n);
-  }
-
-  private pushRow(): void {
-    const id = this.nextRowId++;
-    const order = seededShuffle([0, 1, 2], this.rng);
-    const pads: [boolean, boolean, boolean] = [false, false, false];
-    const openCount = id > 5 && this.rng() > 0.55 ? 1 : 2;
-    for (let i = 0; i < openCount; i += 1) {
-      pads[order[i]!] = true;
-    }
-    const koiLane = id >= 3 && this.rng() > 0.45 ? order[0]! : -1;
-    const dewLane = id % 6 === 0 ? order[0]! : -1;
-    this.rows.push({ id, pads, koiLane, dewLane });
-  }
-
-  input(a: number, _x: number, _y: number): void {
-    if (this.over || !Number.isInteger(a) || a < 0 || a > 4) return;
-
-    // Tongue snatch works anytime, especially mid-air!
-    if (a === 4) {
-      if (this.tongueMs <= 0) {
-        this.tongueMs = 190;
-        this.tryCatchDragonfly();
+  private spawnUntil(targetRight: number): void {
+    while (this.platforms.length === 0 || this.platforms[this.platforms.length - 1]!.x < targetRight) {
+      const prev = this.platforms[this.platforms.length - 1]!;
+      const gap = 145 + this.rng() * 125;
+      const nx = prev.x + gap;
+      const ny = 290 + this.rng() * 165;
+      const isMush = this.rng() < 0.28;
+      this.platforms.push({
+        id: this.nextId++,
+        x: nx,
+        y: ny,
+        width: isMush ? 88 : 112 - Math.min(28, this.leapsMade),
+        kind: isMush ? 'mushroom' : 'lily',
+      });
+      // Place floating dragonfly or lantern ring above gap!
+      if (this.rng() < 0.85) {
+        this.flies.push({
+          id: this.nextId++,
+          x: prev.x + gap * 0.52,
+          y: Math.min(ny, prev.y) - 105 - this.rng() * 65,
+          lantern: this.rng() < 0.35,
+          taken: false,
+        });
       }
+    }
+  }
+
+  /**
+   * a: 0=slingshotLaunch(x:0..300 vx-encoded, y:0..300 vy-encoded), 1=whipTongue(x:0..960, y:0..560)
+   */
+  input(a: number, x: number, y: number): void {
+    if (this.over) return;
+    if (a === 0 && this.grounded) {
+      const vx = 140 + (Math.max(0, Math.min(300, x)) / 300) * 440;
+      const vy = -(260 + (Math.max(0, Math.min(300, y)) / 300) * 460);
+      this.grounded = false;
+      this.toadVx = vx;
+      this.toadVy = vy;
+      this.leapsMade += 1;
+      this.emit('good', Math.round(this.toadX), Math.round(this.toadY), 15, 'BOING!');
+    } else if (a === 1 && !this.grounded && this.tongueMs <= 0) {
+      this.tongueMs = 240;
+      this.tongueX = x;
+      this.tongueY = y;
+      // Check snag within 115px of target OR within 130px along tongue ray
+      let snapped = false;
+      for (const f of this.flies) {
+        if (f.taken) continue;
+        if (Math.hypot(f.x - x, f.y - y) < 88 || Math.hypot(f.x - this.toadX, f.y - this.toadY) < 165) {
+          f.taken = true;
+          snapped = true;
+          this.fliesCaught += 1;
+          this.streak = Math.min(6, this.streak + 1);
+          this.bestStreak = Math.max(this.bestStreak, this.streak);
+          const pts = (f.lantern ? 120 : 85) * this.streak;
+          this.score += pts;
+          if (f.lantern) {
+            // Grapple swing boost forward & up!
+            this.toadVy = -390;
+            this.toadVx = Math.max(this.toadVx, 320);
+          } else {
+            this.toadVy = Math.min(this.toadVy, -210);
+          }
+          this.emit('score', Math.round(f.x), Math.round(f.y), pts, f.lantern ? `SWING! +${pts}` : `SNACK +${pts}`);
+          break;
+        }
+      }
+      if (!snapped) {
+        this.emit('hit', Math.round(x), Math.round(y), 0, 'ZIP');
+      }
+    }
+  }
+
+  private splashRespawn(): void {
+    this.lives -= 1;
+    this.streak = 1;
+    if (this.lives <= 0) {
+      this.emit('bad', Math.round(this.toadX), TOAD_H - 60, 0, 'KOI CHOMP!');
+      this.end();
       return;
     }
-
-    if (this.airMs > 0) return; // Wait until current hop lands
-
-    const targetLane = a === 3 ? this.lane : a;
-    const doubleHop = a === 3;
-    this.fromLane = this.lane;
-    this.toLane = targetLane;
-    this.airMs = this.hopDurationMs;
-
-    const nextRow = doubleHop ? this.rows[2] : this.rows[1];
-    const hadKoiDodge = this.rows[0]?.koiLane === this.lane && this.koiWarningMs > 0 && this.koiWarningMs < 700;
-
-    // Advance rows
-    const stepCount = doubleHop ? 2 : 1;
-    for (let s = 0; s < stepCount; s += 1) {
-      this.rows.shift();
-      this.pushRow();
-    }
-    this.lane = targetLane;
-    this.padSink = 0;
-    this.koiWarningMs = this.rows[0]?.koiLane === this.lane ? 1450 : 0;
-
-    if (nextRow && nextRow.pads[targetLane]) {
-      this.hops += 1;
-      this.streak = Math.min(5, this.streak + 1);
-      this.bestStreak = Math.max(this.bestStreak, this.streak);
-      let pts = (doubleHop ? 34 : 20) * this.streak;
-      if (hadKoiDodge) {
-        this.koiDodges += 1;
-        pts += 22 * this.streak;
-        this.emit('dodge', targetLane, 360, pts, `KOI DODGE +${pts}`);
-      } else {
-        this.emit('hop', targetLane, 360, pts, `+${pts}`);
-      }
-      if (nextRow.dewLane === targetLane) {
-        this.dewMs = 5000;
-        pts += 35;
-        this.emit('power', targetLane, 340, 35, 'LOTUS DEW!');
-      }
-      this.score += pts;
+    const safe = this.platforms.find((p) => p.x >= 120 && p.x <= TOAD_W - 140) ?? this.platforms[0];
+    if (safe) {
+      this.toadX = safe.x;
+      this.toadY = safe.y - 24;
     } else {
-      this.applySplash(targetLane, 'SPLASH!');
+      this.toadX = 180;
+      this.toadY = 360;
     }
-  }
-
-  private tryCatchDragonfly(): void {
-    if (!this.dragonfly.active) return;
-    const toadX = 80 + this.lane * 120;
-    const reach = this.dewMs > 0 ? 150 : 95;
-    if (Math.abs(this.dragonfly.x - toadX) <= reach) {
-      this.dragonfly.active = false;
-      this.flyCooldownMs = 1500;
-      this.fliesCaught += 1;
-      const airBonus = this.airMs > 0 ? 18 : 0;
-      const pts = (32 + airBonus) * this.streak;
-      this.score += pts;
-      this.emit('snatch', Math.round(this.dragonfly.x), Math.round(this.dragonfly.y), pts, `SNAP +${pts}`);
-    } else {
-      this.emit('tongue', toadX, 310);
-    }
-  }
-
-  private applySplash(lane: number, label: string): void {
-    this.mistakes += 1;
-    this.streak = 1;
-    this.score = Math.max(0, this.score - 12);
-    this.emit('bad', lane, 370, 12, label);
-    // Recover onto nearest safe pad on current row
-    const cur = this.rows[0];
-    if (cur) {
-      cur.pads[lane] = true;
-      cur.koiLane = -1;
-    }
+    this.toadVx = 0;
+    this.toadVy = 0;
+    this.grounded = true;
+    this.emit('bad', Math.round(this.toadX), Math.round(this.toadY), 0, 'SPLASH! -1 LIFE');
   }
 
   protected override update(ms: number): void {
     const dt = ms / 1000;
-    const diff = Math.min(1, this.elapsedMs / 45000);
-
-    if (this.dewMs > 0) this.dewMs = Math.max(0, this.dewMs - ms);
     if (this.tongueMs > 0) this.tongueMs = Math.max(0, this.tongueMs - ms);
-    if (this.airMs > 0) {
-      this.airMs = Math.max(0, this.airMs - ms);
-    } else {
-      const sinkRate = (0.42 + diff * 0.28) * (this.dewMs > 0 ? 0.5 : 1);
-      this.padSink += sinkRate * dt;
-      if (this.padSink >= 1) {
-        this.padSink = 0;
-        this.applySplash(this.lane, 'SUNK!');
+    if (this.invulnMs > 0) this.invulnMs = Math.max(0, this.invulnMs - ms);
+
+    // Gentle pond current drift moves everything slowly left even while perched
+    const baseDrift = 28 + Math.min(48, this.elapsedMs / 1000);
+    let camScroll = baseDrift * dt;
+
+    if (!this.grounded) {
+      const prevY = this.toadY;
+      this.toadVy += GRAVITY * dt;
+      this.toadX += this.toadVx * dt;
+      this.toadY += this.toadVy * dt;
+
+      if (this.toadX > TOAD_W * 0.36) {
+        const extra = this.toadX - TOAD_W * 0.36;
+        this.toadX = TOAD_W * 0.36;
+        camScroll += extra;
       }
-      if (this.koiWarningMs > 0) {
-        this.koiWarningMs -= ms;
-        if (this.koiWarningMs <= 0) {
-          this.koiWarningMs = 0;
-          this.applySplash(this.lane, 'KOI SNAP!');
+
+      // Check landing on platforms when falling
+      if (this.toadVy > 0) {
+        for (const p of this.platforms) {
+          if (Math.abs(this.toadX - p.x) <= p.width * 0.56 && prevY <= p.y - 16 && this.toadY >= p.y - 22) {
+            if (p.kind === 'mushroom') {
+              this.toadY = p.y - 24;
+              this.toadVy = -540;
+              this.toadVx = Math.max(240, this.toadVx * 0.9);
+              this.score += 60 * this.streak;
+              this.emit('power', Math.round(p.x), Math.round(p.y), 60, 'MUSHROOM BOUNCE!');
+            } else {
+              this.toadY = p.y - 24;
+              this.toadVx = 0;
+              this.toadVy = 0;
+              this.grounded = true;
+              this.standingPlatId = p.id;
+              this.streak = Math.min(6, this.streak + 1);
+              this.bestStreak = Math.max(this.bestStreak, this.streak);
+              const pts = 45 * this.streak;
+              this.score += pts;
+              this.emit('good', Math.round(p.x), Math.round(p.y), pts, `+${pts}`);
+            }
+            break;
+          }
         }
       }
-    }
 
-    if (this.dragonfly.active) {
-      this.dragonfly.x += this.dragonfly.vx * dt;
-      if (this.dragonfly.x < -30 || this.dragonfly.x > TOAD_W + 30) {
-        this.dragonfly.active = false;
-        this.flyCooldownMs = 1300;
+      // Direct air pickup of dragonflies if flying right through them
+      for (const f of this.flies) {
+        if (!f.taken && Math.hypot(f.x - this.toadX, f.y - this.toadY) < 36) {
+          f.taken = true;
+          this.fliesCaught += 1;
+          const pts = 70 * this.streak;
+          this.score += pts;
+          this.emit('score', Math.round(f.x), Math.round(f.y), pts, `MIDAIR +${pts}`);
+        }
+      }
+
+      if (this.toadY > TOAD_H + 20) {
+        this.splashRespawn();
       }
     } else {
-      this.flyCooldownMs -= ms;
-      if (this.flyCooldownMs <= 0) {
-        const fromLeft = this.rng() > 0.5;
-        this.dragonfly = {
-          x: fromLeft ? -15 : TOAD_W + 15,
-          y: 230 + this.rand(70),
-          vx: (fromLeft ? 1 : -1) * (130 + diff * 55),
-          active: true,
-        };
+      this.toadX -= camScroll;
+      if (this.toadX < 25) {
+        this.splashRespawn();
       }
     }
+
+    this.scrollOffset += camScroll;
+    for (const p of this.platforms) p.x -= camScroll;
+    for (const f of this.flies) f.x -= camScroll;
+
+    this.platforms = this.platforms.filter((p) => p.x > -140);
+    this.flies = this.flies.filter((f) => !f.taken && f.x > -80);
+    this.spawnUntil(TOAD_W + 420);
   }
 
-  botNextAction(rng: () => number): number | null {
-    if (this.dragonfly.active && this.tongueMs <= 0) {
-      const toadX = 80 + this.lane * 120;
-      const reach = this.dewMs > 0 ? 140 : 90;
-      if (Math.abs(this.dragonfly.x - toadX) <= reach) return 4;
+  botNextAction(rng: () => number): [number, number?, number?] | null {
+    if (!this.grounded) {
+      const f = this.flies.find((fl) => !fl.taken && Math.hypot(fl.x - this.toadX, fl.y - this.toadY) < 160);
+      if (f && this.tongueMs <= 0) return [1, Math.round(f.x), Math.round(f.y)];
+      return null;
     }
-    if (this.airMs > 0) return null;
-    const next = this.rows[1];
-    if (!next) return null;
-    const safeLanes = [0, 1, 2].filter((i) => next.pads[i]);
-    if (safeLanes.length === 0) return 3;
-    const preferred = safeLanes.find((i) => next.dewLane === i) ?? safeLanes[Math.floor(rng() * safeLanes.length)]!;
-    return rng() > 0.12 ? preferred : Math.floor(rng() * 3);
+    const next = this.platforms.find((p) => p.x > this.toadX + 55);
+    if (!next) return [0, 150, 180];
+    const dx = next.x - this.toadX;
+    const dy = next.y - this.toadY;
+    // Solve crisp parabolic launch time ~0.75s
+    const tFlight = 0.72;
+    const desiredVx = dx / tFlight;
+    const desiredVy = (dy - 0.5 * GRAVITY * tFlight * tFlight) / tFlight;
+    const qx = Math.max(0, Math.min(300, Math.round(((desiredVx - 140) / 440) * 300 + (rng() - 0.5) * 28)));
+    const qy = Math.max(0, Math.min(300, Math.round(((-desiredVy - 260) / 460) * 300 + (rng() - 0.5) * 24)));
+    return [0, qx, qy];
   }
 
   summary(): Record<string, unknown> {
     return {
-      hops: this.hops,
+      leapsMade: this.leapsMade,
       fliesCaught: this.fliesCaught,
-      koiDodges: this.koiDodges,
+      livesLeft: this.lives,
       bestStreak: this.bestStreak,
-      mistakes: this.mistakes,
     };
   }
 }
@@ -232,24 +261,23 @@ export const JADE_TOAD_JUMP = defineTickGame<TickConfigBase, JadeToadJumpSim>({
   meta: {
     id: 'jade-toad-jump',
     name: 'Jade Toad Jump',
-    category: 'racing',
+    category: 'arcade',
     engineVersion: '1.0.0',
-    description: 'Leap across sinking lotus pads on a koi pond while snapping your tongue mid-air at golden dragonflies.',
-    instructions: 'Tap a lane with a lotus bloom before your pad sinks or a koi lunges! Tap Tongue / Space mid-air to snag dragonflies.',
-    controls: 'Tap lanes (1–3 / Arrows) to hop; tap Jump Ahead (W / ArrowUp) to double-hop; Space to flick tongue.',
+    description: 'Slingshot pond acrobatics: pull back to fling Jade Toad across floating lotus rafts & spring mushrooms while whipping a grapple tongue mid-air.',
+    instructions: 'Pull back from Jade Toad (or hold & release ahead) to launch across floating Lily Rafts. Click/tap mid-air to whip Toad’s tongue at Dragonflies & swing Lanterns!',
+    controls: 'Drag back & release (or click ahead) to leap; tap/Space mid-air for Grapple Tongue.',
     displayOrder: 124,
     width: TOAD_W,
     height: TOAD_H,
-    inputBounds: { aMax: 4, xMax: 0, yMax: 0 },
-    session: { def: 45, min: 30, max: 60 },
-    maxInputsPerSecond: 8,
-    targetScoreByFee: [10500, 11100, 11500, 12100],
+    inputBounds: { aMax: 1, xMax: 960, yMax: 560 },
+    session: { def: 50, min: 30, max: 75 },
+    maxInputsPerSecond: 10,
+    targetScoreByFee: [5500, 10200, 13800, 21000],
     params: {},
   },
   create: (seed, cfg) => new JadeToadJumpSim(seed, cfg),
   bot: (sim, rng) => {
-    if (sim.elapsedMs % 280 !== 0) return null;
-    const act = sim.botNextAction(rng);
-    return act === null ? null : [act];
+    if (sim.elapsedMs % 250 !== 0) return null;
+    return sim.botNextAction(rng);
   },
 });

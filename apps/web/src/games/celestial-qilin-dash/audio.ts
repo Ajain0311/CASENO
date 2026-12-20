@@ -1,36 +1,18 @@
-import { playRecipe, playSound, type SoundRecipe } from '../audio/SoundLibrary';
+import { playTone } from '../star-kit/tone';
 
-const ID = 'celestial-qilin-dash';
-const BELL_FREQS = [523.25, 659.25, 783.99];
-
-const HARMONY_RECIPE: SoundRecipe = {
-  channel: 'sfx',
-  cooldownMs: 120,
-  tones: [
-    { f0: 523.25, dur: 0.14, type: 'sine', gain: 0.14, attack: 0.005 },
-    { f0: 659.25, dur: 0.16, type: 'sine', delay: 0.06, gain: 0.14, attack: 0.005 },
-    { f0: 783.99, dur: 0.22, type: 'triangle', delay: 0.12, gain: 0.14, attack: 0.005 },
-    { f0: 1046.5, dur: 0.26, type: 'sine', delay: 0.18, gain: 0.12, attack: 0.005 },
-  ],
-};
-
-export function playQilinSound(
-  kind: 'vault' | 'bell' | 'chime' | 'ribbon' | 'power' | 'save' | 'clear' | 'bad',
-  volume: number,
-  bellStep = 1,
-): void {
+export function playQilinSound(kind: string, volume: number): void {
   if (volume <= 0) return;
-  if (kind === 'vault') playSound('game.jump', volume);
-  else if (kind === 'bell') {
-    const f0 = BELL_FREQS[(bellStep - 1) % 3] ?? 523.25;
-    playRecipe(
-      ID,
-      { channel: 'sfx', cooldownMs: 60, tones: [{ f0, dur: 0.22, type: 'sine', gain: 0.16, attack: 0.004 }] },
-      volume,
-    );
-  } else if (kind === 'chime') playRecipe(ID, HARMONY_RECIPE, volume);
-  else if (kind === 'ribbon' || kind === 'power') playSound('game.levelUp', volume);
-  else if (kind === 'save') playSound('game.bounce', volume);
-  else if (kind === 'clear') playSound('game.tileMove', volume * 0.55);
-  else playSound('game.incorrect', volume);
+  if (kind === 'score') {
+    playTone(587, 0.14, 'triangle', volume * 0.38);
+    playTone(880, 0.18, 'sine', volume * 0.3, 0.04);
+  } else if (kind === 'clear') {
+    playTone(523, 0.14, 'sine', volume * 0.38);
+    playTone(659, 0.14, 'sine', volume * 0.38, 0.05);
+    playTone(784, 0.2, 'triangle', volume * 0.4, 0.10);
+  } else if (kind === 'good' || kind === 'power') {
+    playTone(440, 0.12, 'triangle', volume * 0.34);
+    playTone(660, 0.15, 'sine', volume * 0.32, 0.05);
+  } else if (kind === 'bad') {
+    playTone(145, 0.24, 'sawtooth', volume * 0.45);
+  }
 }

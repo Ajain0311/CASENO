@@ -1,242 +1,239 @@
-import { IMP_H, IMP_W, type EmberImpRushSim } from '@caseno/shared/gaming';
-import {
-  drawCutoutSprite,
-  drawLightShafts,
-  drawOutlinedText,
-  drawWorldBackdrop,
-} from '../star-kit/canvas-fx';
+import * as Phaser from 'phaser';
+import { IMP_H, IMP_W, type EmberImpRushSim, type ImpEnemy } from '@caseno/shared/gaming';
+import type { TickEmit } from '../tick/client-types';
+import type { StarPhaserSceneBridge } from '../star-kit/StarPhaserHost';
 import type { EmberImpAssets } from './assets';
+import { handleImpPhaserFx } from './fx';
 
-const IMP_X = 86;
+export class EmberImpPhaserBridge implements StarPhaserSceneBridge<EmberImpRushSim, EmberImpAssets> {
+  private hero!: Phaser.GameObjects.Image;
+  private dashHalo!: Phaser.GameObjects.Arc;
+  private enemyGfx = new Map<number, Phaser.GameObjects.Container>();
+  private boltGfx = new Map<number, Phaser.GameObjects.Arc>();
+  private gemGfx = new Map<number, Phaser.GameObjects.Arc>();
+  private keys?: {
+    w: Phaser.Input.Keyboard.Key;
+    a: Phaser.Input.Keyboard.Key;
+    s: Phaser.Input.Keyboard.Key;
+    d: Phaser.Input.Keyboard.Key;
+    up: Phaser.Input.Keyboard.Key;
+    down: Phaser.Input.Keyboard.Key;
+    left: Phaser.Input.Keyboard.Key;
+    right: Phaser.Input.Keyboard.Key;
+    space: Phaser.Input.Keyboard.Key;
+    shift: Phaser.Input.Keyboard.Key;
+  };
+  private pointerFollow = false;
+  private pointerX = IMP_W * 0.65;
+  private pointerY = IMP_H * 0.5;
+  private lastDirSent = { x: 100, y: 100 };
+  private lastAimSent = { x: 650, y: 280 };
+  private reducedMotion = false;
+  private ambientSparks: Phaser.GameObjects.Arc[] = [];
 
-export function drawEmberImpScene(
-  g: CanvasRenderingContext2D,
-  sim: EmberImpRushSim,
-  nowMs: number,
-  reducedMotion: boolean,
-  low: boolean,
-  assets: EmberImpAssets,
-): void {
-  const t = reducedMotion ? 0 : nowMs / 1000;
-  drawWorldBackdrop(
-    g,
-    assets.world,
-    IMP_W,
-    IMP_H,
-    'rgba(78, 22, 4, 0.56)',
-    'rgba(18, 6, 4, 0.90)',
-    -((t * 36) % 45),
-    0,
-  );
+  create(
+    scene: Phaser.Scene,
+    sim: EmberImpRushSim,
+    assets: EmberImpAssets,
+    opts: { reducedMotion: boolean; width: number; height: number },
+  ): void {
+    this.reducedMotion = opts.reducedMotion;
+    if (!scene.textures.exists('imp-world')) scene.textures.addImage('imp-world', assets.world);
+    if (!scene.textures.exists('imp-hero')) scene.textures.addImage('imp-hero', assets.hero);
 
-  if (!low) {
-    drawLightShafts(g, IMP_W, IMP_H, t, 'rgba(255, 165, 55, 0.08)', 2);
-  }
+    const bg = scene.add.image(IMP_W / 2, IMP_H / 2, 'imp-world').setDepth(0);
+    const scale = Math.max(IMP_W / bg.width, IMP_H / bg.height);
+    bg.setScale(scale).setTint(0x6b2816);
 
-  // Scrolling glowing brick arches along top & bottom kiln bounds
-  g.save();
-  g.fillStyle = '#240b06';
-  g.fillRect(0, 0, IMP_W, 64);
-  g.fillRect(0, 488, IMP_W, IMP_H - 488);
-  g.strokeStyle = '#ea580c';
-  g.lineWidth = 2.5;
-  g.beginPath();
-  g.moveTo(0, 64);
-  g.lineTo(IMP_W, 64);
-  g.moveTo(0, 488);
-  g.lineTo(IMP_W, 488);
-  g.stroke();
-  for (let i = 0; i < 6; i += 1) {
-    const rx = ((i * 90 - (t * sim.scrollSpeed) % 90) + 90) % 540 - 45;
-    g.fillStyle = 'rgba(251, 146, 60, 0.25)';
-    g.fillRect(rx, 48, 34, 12);
-    g.fillRect(rx, 492, 34, 12);
-  }
-  g.restore();
+    scene.add.rectangle(IMP_W / 2, IMP_H / 2, IMP_W, IMP_H, 0x160503, 0.55).setDepth(1);
+    // Volcanic brick border glow
+    const grid = scene.add.graphics().setDepth(2);
+    grid.lineStyle(1, 0xea580c, 0.14);
+    for (let x = 0; x <= IMP_W; x += 64) grid.lineBetween(x, 0, x, IMP_H);
+    for (let y = 0; y <= IMP_H; y += 64) grid.lineBetween(0, y, IMP_W, y);
+    grid.lineStyle(4, 0xfb923c, 0.65);
+    grid.strokeRect(8, 8, IMP_W - 16, IMP_H - 16);
 
-  // Kiln Gates (iron shelves + fire grates + porcelain pots + gold sparks)
-  for (const gate of sim.gates) {
-    const topH = gate.gapY - gate.gapH / 2 - 64;
-    const botY = gate.gapY + gate.gapH / 2;
-    const botH = 488 - botY;
-
-    // Top shelf
-    if (topH > 0) {
-      g.save();
-      const sGrad = g.createLinearGradient(gate.x - 18, 64, gate.x + 18, 64);
-      sGrad.addColorStop(0, '#431407');
-      sGrad.addColorStop(0.5, '#9a3412');
-      sGrad.addColorStop(1, '#270b04');
-      g.fillStyle = sGrad;
-      g.fillRect(gate.x - 18, 64, 36, topH);
-      g.strokeStyle = '#fb923c';
-      g.lineWidth = 2;
-      g.strokeRect(gate.x - 18, 64, 36, topH);
-      g.restore();
-      drawCutoutSprite(g, assets.prop, gate.x, gate.gapY - gate.gapH / 2 - 20, 56, 48, Math.PI);
+    for (let i = 0; i < 24; i += 1) {
+      const sp = scene.add
+        .circle(Phaser.Math.Between(20, IMP_W - 20), Phaser.Math.Between(20, IMP_H - 20), 2 + (i % 3), 0xfde047, 0.45)
+        .setDepth(3);
+      this.ambientSparks.push(sp);
     }
 
-    // Bottom shelf
-    if (botH > 0) {
-      g.save();
-      const sGrad = g.createLinearGradient(gate.x - 18, botY, gate.x + 18, botY);
-      sGrad.addColorStop(0, '#431407');
-      sGrad.addColorStop(0.5, '#9a3412');
-      sGrad.addColorStop(1, '#270b04');
-      g.fillStyle = sGrad;
-      g.fillRect(gate.x - 18, botY, 36, botH);
-      g.strokeStyle = '#fb923c';
-      g.lineWidth = 2;
-      g.strokeRect(gate.x - 18, botY, 36, botH);
-      g.restore();
-      drawCutoutSprite(g, assets.prop, gate.x, botY + 22, 56, 48);
-    }
+    this.dashHalo = scene.add
+      .circle(sim.impX, sim.impY, 34, 0xfb923c, 0.18)
+      .setStrokeStyle(3, 0xfde047, 0.9)
+      .setDepth(18)
+      .setVisible(false);
 
-    // Fragile Porcelain Pot inside gap
-    if (!gate.potBroken) {
-      g.save();
-      g.translate(gate.x, gate.potY);
-      g.rotate(Math.sin(t * 4 + gate.id) * 0.14);
-      g.fillStyle = '#f8fafc';
-      g.strokeStyle = '#0284c7';
-      g.lineWidth = 2.4;
-      g.beginPath();
-      g.ellipse(0, 2, 13, 16, 0, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.fillStyle = '#0ea5e9';
-      g.fillRect(-7, -15, 14, 5);
-      g.strokeRect(-7, -15, 14, 5);
-      g.restore();
-    }
+    this.hero = scene.add.image(sim.impX, sim.impY, 'imp-hero').setDisplaySize(54, 54).setDepth(20);
 
-    // Gold Spark or Blue Charcoal Core
-    if (gate.charcoal && !gate.charcoalTaken) {
-      g.save();
-      g.fillStyle = 'rgba(56, 189, 248, 0.28)';
-      g.beginPath();
-      g.arc(gate.x + 65, gate.gapY, 20, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = '#38bdf8';
-      g.beginPath();
-      g.arc(gate.x + 65, gate.gapY, 10, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-      drawOutlinedText(g, 'CORE', gate.x + 65, gate.gapY - 22, 10, '#7dd3fc');
-    } else if (!gate.sparkTaken) {
-      g.save();
-      g.fillStyle = '#fde047';
-      g.beginPath();
-      g.arc(gate.x - 36, gate.sparkY, 8, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
+    scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.pointerFollow = true;
+      this.pointerX = p.x;
+      this.pointerY = p.y;
+    });
+    scene.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      this.pointerX = p.x;
+      this.pointerY = p.y;
+      if (p.isDown) this.pointerFollow = true;
+    });
+    scene.input.on('pointerup', () => {
+      this.pointerFollow = false;
+    });
+
+    if (scene.input.keyboard) {
+      const K = Phaser.Input.Keyboard.KeyCodes;
+      this.keys = {
+        w: scene.input.keyboard.addKey(K.W),
+        a: scene.input.keyboard.addKey(K.A),
+        s: scene.input.keyboard.addKey(K.S),
+        d: scene.input.keyboard.addKey(K.D),
+        up: scene.input.keyboard.addKey(K.UP),
+        down: scene.input.keyboard.addKey(K.DOWN),
+        left: scene.input.keyboard.addKey(K.LEFT),
+        right: scene.input.keyboard.addKey(K.RIGHT),
+        space: scene.input.keyboard.addKey(K.SPACE),
+        shift: scene.input.keyboard.addKey(K.SHIFT),
+      };
     }
   }
 
-  // Steam Vent Hazard
-  if (sim.vent) {
-    const v = sim.vent;
-    const active = v.telegraphMs === 0;
-    g.save();
-    g.fillStyle = active ? 'rgba(248, 250, 252, 0.85)' : 'rgba(251, 146, 60, 0.28)';
-    g.strokeStyle = active ? '#fb7185' : '#fdba74';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.arc(v.x, v.y, active ? 24 : 18 + Math.sin(t * 24) * 3, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.restore();
-    drawOutlinedText(g, active ? 'VENT!' : 'WARN', v.x, v.y, 11, active ? '#9f1239' : '#fed7aa');
+  private createEnemyContainer(scene: Phaser.Scene, e: ImpEnemy): Phaser.GameObjects.Container {
+    const c = scene.add.container(e.x, e.y).setDepth(15);
+    const fill = e.kind === 'boss' ? 0xfacc15 : e.kind === 'golem' ? 0x78716c : e.kind === 'slime' ? 0xea580c : 0xe11d48;
+    const stroke = e.kind === 'boss' ? 0xfef08a : 0xfdba74;
+    const body = scene.add.circle(0, 0, e.radius, fill).setStrokeStyle(3, stroke).setName('body');
+    const eyes = scene.add.circle(-e.radius * 0.28, -e.radius * 0.12, Math.max(2, e.radius * 0.16), 0xffffff);
+    const eyes2 = scene.add.circle(e.radius * 0.28, -e.radius * 0.12, Math.max(2, e.radius * 0.16), 0xffffff);
+    c.add([body, eyes, eyes2]);
+    if (e.maxHp > 1) {
+      const barBg = scene.add.rectangle(0, -e.radius - 10, e.radius * 2, 5, 0x090d16, 0.85);
+      const barFill = scene.add.rectangle(0, -e.radius - 10, e.radius * 2, 5, 0x22c55e).setName('hp');
+      c.add([barBg, barFill]);
+    }
+    return c;
   }
 
-  // Cinder's Jet Flame & Sprite
-  if (sim.control === 1) {
-    g.save();
-    const fl = g.createRadialGradient(IMP_X - 18, sim.impY + 20, 2, IMP_X - 18, sim.impY + 28, 26);
-    fl.addColorStop(0, '#fef08a');
-    fl.addColorStop(0.5, '#f97316');
-    fl.addColorStop(1, 'rgba(239, 68, 68, 0)');
-    g.fillStyle = fl;
-    g.beginPath();
-    g.arc(IMP_X - 18, sim.impY + 26, 26, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
+  update(
+    scene: Phaser.Scene,
+    sim: EmberImpRushSim,
+    dtSec: number,
+    nowMs: number,
+    emitInput: (e: TickEmit) => void,
+    _volume: number,
+    isPausedOrIntro: boolean,
+  ): void {
+    for (const sp of this.ambientSparks) {
+      sp.y -= 28 * dtSec;
+      if (sp.y < 10) sp.y = IMP_H - 12;
+    }
+
+    if (!isPausedOrIntro && this.keys) {
+      let mx = 0;
+      let my = 0;
+      if (this.keys.a.isDown || this.keys.left.isDown) mx -= 1;
+      if (this.keys.d.isDown || this.keys.right.isDown) mx += 1;
+      if (this.keys.w.isDown || this.keys.up.isDown) my -= 1;
+      if (this.keys.s.isDown || this.keys.down.isDown) my += 1;
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        const qx = Math.round((mx / len) * 100 + 100);
+        const qy = Math.round((my / len) * 100 + 100);
+        if (Math.hypot(qx - this.lastDirSent.x, qy - this.lastDirSent.y) >= 8) {
+          this.lastDirSent = { x: qx, y: qy };
+          emitInput([3, qx, qy]);
+        }
+      } else if (this.pointerFollow) {
+        const dx = this.pointerX - sim.impX;
+        const dy = this.pointerY - sim.impY;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const qx = Math.round((dx / len) * 100 + 100);
+        const qy = Math.round((dy / len) * 100 + 100);
+        if (Math.hypot(qx - this.lastDirSent.x, qy - this.lastDirSent.y) >= 10) {
+          this.lastDirSent = { x: qx, y: qy };
+          emitInput([3, qx, qy]);
+        }
+      } else if (this.lastDirSent.x !== 100 || this.lastDirSent.y !== 100) {
+        this.lastDirSent = { x: 100, y: 100 };
+        emitInput([3, 100, 100]);
+      }
+
+      const ax = Math.max(0, Math.min(IMP_W, Math.round(this.pointerX)));
+      const ay = Math.max(0, Math.min(IMP_H, Math.round(this.pointerY)));
+      if (Math.hypot(ax - this.lastAimSent.x, ay - this.lastAimSent.y) >= 24) {
+        this.lastAimSent = { x: ax, y: ay };
+        emitInput([1, ax, ay]);
+      }
+
+      if (Phaser.Input.Keyboard.JustDown(this.keys.space) || Phaser.Input.Keyboard.JustDown(this.keys.shift)) {
+        emitInput([2, Math.round(sim.impX), Math.round(sim.impY)]);
+      }
+    }
+
+    // Sync Hero
+    this.hero.setPosition(sim.impX, sim.impY);
+    this.hero.setFlipX(sim.impVx < -15);
+    this.hero.setAngle(Phaser.Math.Clamp(sim.impVx * 0.04, -14, 14));
+    this.hero.setAlpha(sim.invulnMs > 0 && Math.floor(nowMs / 80) % 2 === 0 ? 0.45 : 1);
+    this.dashHalo.setPosition(sim.impX, sim.impY).setVisible(sim.dashMs > 0);
+
+    // Sync Enemies
+    const eIds = new Set<number>();
+    for (const e of sim.enemies) {
+      eIds.add(e.id);
+      let c = this.enemyGfx.get(e.id);
+      if (!c) {
+        c = this.createEnemyContainer(scene, e);
+        this.enemyGfx.set(e.id, c);
+      }
+      c.setPosition(e.x, e.y);
+      const body = c.getByName('body') as Phaser.GameObjects.Arc | null;
+      if (body) body.setFillStyle(e.flashMs > 0 ? 0xffffff : e.kind === 'boss' ? 0xfacc15 : e.kind === 'golem' ? 0x78716c : e.kind === 'slime' ? 0xea580c : 0xe11d48);
+      const hpBar = c.getByName('hp') as Phaser.GameObjects.Rectangle | null;
+      if (hpBar) {
+        hpBar.width = Math.max(2, (e.hp / e.maxHp) * e.radius * 2);
+      }
+    }
+    for (const [id, c] of this.enemyGfx.entries()) {
+      if (!eIds.has(id)) { c.destroy(); this.enemyGfx.delete(id); }
+    }
+
+    // Sync Bolts
+    const bIds = new Set<number>();
+    for (const b of sim.bolts) {
+      bIds.add(b.id);
+      let arc = this.boltGfx.get(b.id);
+      if (!arc) {
+        arc = scene.add.circle(b.x, b.y, 7, 0xfef08a).setStrokeStyle(2, 0xf97316).setDepth(16);
+        this.boltGfx.set(b.id, arc);
+      }
+      arc.setPosition(b.x, b.y);
+    }
+    for (const [id, a] of this.boltGfx.entries()) {
+      if (!bIds.has(id)) { a.destroy(); this.boltGfx.delete(id); }
+    }
+
+    // Sync Gems
+    const gIds = new Set<number>();
+    for (const g of sim.gems) {
+      gIds.add(g.id);
+      let arc = this.gemGfx.get(g.id);
+      if (!arc) {
+        const col = g.kind === 'upgrade' ? 0x38bdf8 : g.kind === 'heart' ? 0xf43f5e : 0xfacc15;
+        arc = scene.add.circle(g.x, g.y, g.kind === 'xp' ? 7 : 10, col).setStrokeStyle(2, 0xffffff).setDepth(12);
+        this.gemGfx.set(g.id, arc);
+      }
+      arc.setPosition(g.x, g.y + Math.sin(nowMs * 0.006 + g.id) * 2);
+    }
+    for (const [id, a] of this.gemGfx.entries()) {
+      if (!gIds.has(id)) { a.destroy(); this.gemGfx.delete(id); }
+    }
   }
 
-  if (sim.shieldMs > 0) {
-    g.save();
-    g.strokeStyle = '#38bdf8';
-    g.lineWidth = 3;
-    g.fillStyle = 'rgba(56, 189, 248, 0.16)';
-    g.beginPath();
-    g.arc(IMP_X, sim.impY, 34, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.restore();
-  }
-
-  const tilt = Math.max(-0.35, Math.min(0.45, sim.impVy / 650));
-  drawCutoutSprite(
-    g,
-    assets.hero,
-    IMP_X,
-    sim.impY,
-    66,
-    66,
-    tilt,
-    1,
-    sim.shieldMs > 0 ? '#38bdf8' : '#f97316',
-    12,
-  );
-
-  // Subtle bottom control hint bar
-  g.save();
-  g.fillStyle = 'rgba(0,0,0,0.45)';
-  g.fillRect(0, 494, IMP_W, 46);
-  drawOutlinedText(g, 'HOLD ANYWHERE TO JET UP', 135, 517, 11, '#fed7aa');
-  g.fillStyle = sim.control === 2 ? 'rgba(249, 115, 22, 0.4)' : 'rgba(255,255,255,0.08)';
-  g.strokeStyle = '#fb923c';
-  g.lineWidth = 1.5;
-  g.beginPath();
-  g.roundRect(280, 498, 108, 36, 10);
-  g.fill();
-  g.stroke();
-  drawOutlinedText(g, 'FAST DIVE', 334, 516, 11, '#ffedd5');
-  g.restore();
-}
-
-export function drawEmberImpHowToStep(
-  g: CanvasRenderingContext2D,
-  stepIndex: 0 | 1 | 2,
-  tSec: number,
-  w: number,
-  h: number,
-  assets: EmberImpAssets,
-): void {
-  g.fillStyle = '#1c0a06';
-  g.fillRect(0, 0, w, h);
-
-  if (stepIndex === 0) {
-    const iy = h / 2 + Math.sin(tSec * 4) * 22;
-    drawCutoutSprite(g, assets.hero, 78, iy, 52, 52, Math.cos(tSec * 4) * 0.15);
-    drawOutlinedText(g, 'HOLD = RISE', 165, h / 2 - 10, 12, '#fdba74');
-    drawOutlinedText(g, 'RELEASE = DROP', 165, h / 2 + 10, 11, '#fed7aa');
-  } else if (stepIndex === 1) {
-    g.fillStyle = '#f8fafc';
-    g.strokeStyle = '#0284c7';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.arc(92, h / 2 - 6, 13, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    drawOutlinedText(g, 'SHATTER POTS + SKIM SHELVES', w / 2, h - 16, 10, '#fde68a');
-  } else {
-    g.strokeStyle = '#38bdf8';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.arc(70, h / 2 - 6, 22, 0, Math.PI * 2);
-    g.stroke();
-    drawCutoutSprite(g, assets.hero, 70, h / 2 - 6, 40, 40);
-    drawOutlinedText(g, 'BLUE CORE = SMASH WALLS!', 164, h / 2 - 6, 11, '#7dd3fc');
+  onFx(scene: Phaser.Scene, fx: Parameters<typeof handleImpPhaserFx>[1], volume: number): void {
+    handleImpPhaserFx(scene, fx, volume, this.reducedMotion);
   }
 }

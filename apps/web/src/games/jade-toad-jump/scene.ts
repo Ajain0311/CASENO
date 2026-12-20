@@ -1,28 +1,46 @@
 import { TOAD_H, TOAD_W, type JadeToadJumpSim } from '@caseno/shared/gaming';
 import {
   drawCutoutSprite,
+  drawLightShafts,
   drawOutlinedText,
   drawShadowEllipse,
   drawWorldBackdrop,
 } from '../star-kit/canvas-fx';
 import type { ToadAssets } from './assets';
 
-const ROW_Y = [374, 272, 178, 96] as const;
+export interface ToadUiState {
+  aiming: boolean;
+  dragStartX: number;
+  dragStartY: number;
+  curX: number;
+  curY: number;
+}
 
-export function hitTestToad(x: number, y: number): number | null {
-  // Top sky dragonfly zone triggers tongue snatch!
-  if (y < 140) return 4;
-  // Bottom-right Tongue button or Double-Hop button
-  if (y >= 468) {
-    if (x >= 205) return 4; // Tongue snatch
-    return 3; // Double hop
+export function computeLaunchVector(sim: JadeToadJumpSim, ui: ToadUiState): { qx: number; qy: number; vx: number; vy: number } {
+  // Support both Angry-Birds pull-back (curX < startX) OR click-ahead tap (curX > toadX)!
+  const pullDx = ui.dragStartX - ui.curX;
+  const pullDy = ui.dragStartY - ui.curY;
+  let powerX: number;
+  let powerY: number;
+  if (Math.hypot(pullDx, pullDy) > 18 && pullDx > 10) {
+    powerX = Math.max(0, Math.min(300, Math.round((pullDx / 170) * 300)));
+    powerY = Math.max(0, Math.min(300, Math.round((-pullDy / 150) * 300)));
+  } else {
+    // Forward click/tap shortcut: launch cleanly toward pointer!
+    const dx = Math.max(50, ui.curX - sim.toadX);
+    const dy = Math.max(60, sim.toadY - ui.curY + 120);
+    powerX = Math.max(0, Math.min(300, Math.round((dx / 360) * 300)));
+    powerY = Math.max(0, Math.min(300, Math.round((dy / 320) * 300)));
   }
-  return Math.max(0, Math.min(2, Math.floor((x - 20) / 120)));
+  const vx = 140 + (powerX / 300) * 440;
+  const vy = -(260 + (powerY / 300) * 460);
+  return { qx: powerX, qy: powerY, vx, vy };
 }
 
 export function drawToadScene(
   g: CanvasRenderingContext2D,
   sim: JadeToadJumpSim,
+  ui: ToadUiState,
   nowMs: number,
   reducedMotion: boolean,
   low: boolean,
@@ -34,238 +52,117 @@ export function drawToadScene(
     assets.world,
     TOAD_W,
     TOAD_H,
-    'rgba(10, 48, 34, 0.50)',
-    'rgba(4, 24, 20, 0.88)',
-    Math.sin(t * 0.3) * 10,
+    'rgba(8, 42, 32, 0.50)',
+    'rgba(4, 18, 18, 0.90)',
+    -((sim.scrollOffset * 0.2) % 60),
     0,
   );
+  if (!low) drawLightShafts(g, TOAD_W, TOAD_H, t, 'rgba(52, 211, 153, 0.08)', 3);
 
-  // Subtle water caustic bands
-  if (!low && !reducedMotion) {
-    g.save();
-    g.strokeStyle = 'rgba(167, 243, 208, 0.14)';
-    g.lineWidth = 2;
-    for (let i = 0; i < 6; i += 1) {
-      const y = (i * 88 + t * 22) % 480;
+  // Koi Water Strip along bottom
+  g.save();
+  const waterGrad = g.createLinearGradient(0, TOAD_H - 92, 0, TOAD_H);
+  waterGrad.addColorStop(0, 'rgba(13, 148, 136, 0.32)');
+  waterGrad.addColorStop(1, 'rgba(4, 47, 46, 0.92)');
+  g.fillStyle = waterGrad;
+  g.fillRect(0, TOAD_H - 92, TOAD_W, 92);
+  g.strokeStyle = 'rgba(94, 234, 212, 0.45)';
+  g.lineWidth = 2;
+  g.beginPath();
+  for (let x = 0; x <= TOAD_W; x += 24) {
+    const wy = TOAD_H - 92 + Math.sin(t * 4 + x * 0.04) * 4;
+    if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
+  }
+  g.stroke();
+  g.restore();
+
+  // Floating Lily Rafts & Spring Mushrooms
+  for (const p of sim.platforms) {
+    drawShadowEllipse(g, p.x, p.y + 16, p.width * 0.48, 8, 0.45);
+    if (p.kind === 'mushroom') {
+      g.save();
+      g.fillStyle = '#fb7185';
+      g.strokeStyle = '#fecdd3';
+      g.lineWidth = 3;
       g.beginPath();
-      g.ellipse(200 + Math.sin(t + i) * 40, y, 110, 14, 0, 0, Math.PI * 2);
+      g.ellipse(p.x, p.y, p.width * 0.48, 18, 0, Math.PI, Math.PI * 2);
+      g.fill();
       g.stroke();
+      drawOutlinedText(g, 'SPRING!', p.x, p.y + 18, 10, '#fecdd3');
+      g.restore();
+    } else {
+      drawCutoutSprite(g, assets.prop, p.x, p.y + Math.sin(t * 3 + p.id) * 2, p.width, 52, 0);
+    }
+  }
+
+  // Dragonflies & Grapple Lanterns
+  for (const f of sim.flies) {
+    if (f.taken) continue;
+    const fy = f.y + Math.sin(t * 6 + f.id) * 6;
+    g.save();
+    if (f.lantern) {
+      g.fillStyle = 'rgba(251, 191, 36, 0.35)';
+      g.beginPath();
+      g.arc(f.x, fy, 24, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#f59e0b';
+      g.strokeStyle = '#fef08a';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.roundRect(f.x - 10, fy - 14, 20, 26, 6);
+      g.fill();
+      g.stroke();
+      drawOutlinedText(g, 'GRAPPLE', f.x, fy - 24, 9, '#fef08a');
+    } else {
+      g.fillStyle = 'rgba(167, 243, 208, 0.72)';
+      const flap = Math.sin(t * 28 + f.id) * 6;
+      g.beginPath();
+      g.ellipse(f.x - 10, fy - 5 + flap * 0.3, 12, 4, -0.35, 0, Math.PI * 2);
+      g.ellipse(f.x + 10, fy - 5 - flap * 0.3, 12, 4, 0.35, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#fde047';
+      g.beginPath();
+      g.arc(f.x, fy, 7, 0, Math.PI * 2);
+      g.fill();
     }
     g.restore();
   }
 
-  // Draw Pond Rows from back (3) to front (0)
-  for (let r = Math.min(3, sim.rows.length - 1); r >= 0; r -= 1) {
-    const row = sim.rows[r]!;
-    const y = ROW_Y[r]!;
-    const rowScale = r === 0 ? 1 : r === 1 ? 0.86 : r === 2 ? 0.72 : 0.58;
-
-    for (let lane = 0; lane < 3; lane += 1) {
-      const x = 80 + lane * 120;
-      const isCurrentPad = r === 0 && lane === sim.lane && sim.airMs === 0;
-      const sinkDip = isCurrentPad ? sim.padSink * 14 : 0;
-
-      // Water ripple
-      if (!low) {
-        g.save();
-        g.strokeStyle = 'rgba(167, 243, 208, 0.32)';
-        g.lineWidth = 1.5;
-        g.beginPath();
-        g.ellipse(
-          x,
-          y + 18 * rowScale,
-          (42 + Math.sin(t * 3 + lane + r) * 5) * rowScale,
-          14 * rowScale,
-          0,
-          0,
-          Math.PI * 2,
-        );
-        g.stroke();
-        g.restore();
-      }
-
-      if (!row.pads[lane]) continue;
-
-      // Koi shadow warning beneath pad
-      if (row.koiLane === lane) {
-        const urgent = r === 0 && sim.koiWarningMs > 0 && sim.koiWarningMs < 650;
-        g.save();
-        g.fillStyle = urgent ? 'rgba(249, 115, 22, 0.55)' : 'rgba(234, 88, 12, 0.30)';
-        g.beginPath();
-        g.ellipse(x + Math.sin(t * 8) * 6, y + 8, 42 * rowScale, 18 * rowScale, 0, 0, Math.PI * 2);
-        g.fill();
-        if (urgent) {
-          g.strokeStyle = '#fb923c';
-          g.lineWidth = 2.5;
-          g.stroke();
-        }
-        g.restore();
-      }
-
-      const padAlpha = isCurrentPad ? Math.max(0.35, 1 - sim.padSink * 0.65) : 0.96;
-      drawCutoutSprite(
-        g,
-        assets.prop,
-        x,
-        y + sinkDip,
-        88 * rowScale,
-        84 * rowScale,
-        reducedMotion ? 0 : Math.cos(t * 2 + lane + r) * 0.04,
-        padAlpha,
-      );
-
-      // Sink ring gauge on current pad
-      if (isCurrentPad && sim.padSink > 0.05) {
-        g.save();
-        g.strokeStyle = sim.padSink > 0.68 ? '#fb7185' : '#6ee7b7';
-        g.lineWidth = 3.5;
-        g.beginPath();
-        g.arc(x, y + sinkDip, 38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - sim.padSink));
-        g.stroke();
-        g.restore();
-      }
-
-      // Lotus Dewdrop
-      if (row.dewLane === lane) {
-        g.save();
-        g.fillStyle = 'rgba(94, 234, 212, 0.35)';
-        g.beginPath();
-        g.arc(x, y - 14 * rowScale, 16 * rowScale, 0, Math.PI * 2);
-        g.fill();
-        g.fillStyle = '#5eead4';
-        g.beginPath();
-        g.arc(x, y - 14 * rowScale, 8 * rowScale, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-      }
+  // Slingshot Trajectory Dotted Arc when aiming!
+  if (sim.grounded && ui.aiming) {
+    const { vx, vy } = computeLaunchVector(sim, ui);
+    g.save();
+    for (let step = 1; step <= 14; step += 1) {
+      const ts = step * 0.055;
+      const px = sim.toadX + vx * ts;
+      const py = sim.toadY + vy * ts + 0.5 * 820 * ts * ts;
+      if (py > TOAD_H) break;
+      g.fillStyle = `rgba(110, 231, 183, ${0.9 - step * 0.05})`;
+      g.beginPath();
+      g.arc(px, py, 4.5 - step * 0.18, 0, Math.PI * 2);
+      g.fill();
     }
+    g.restore();
   }
 
-  // Jade Toad Hero (interpolating hop arc!)
-  const airP = sim.airMs > 0 ? 1 - sim.airMs / sim.hopDurationMs : 1;
-  const fromX = 80 + sim.fromLane * 120;
-  const toX = 80 + sim.toLane * 120;
-  const toadX = sim.airMs > 0 ? fromX + (toX - fromX) * airP : toX;
-  const arcLift = sim.airMs > 0 ? Math.sin(airP * Math.PI) * 62 : 0;
-  const toadY = ROW_Y[0] - 16 - arcLift + (sim.airMs === 0 ? sim.padSink * 14 : 0);
-
-  // Tongue snatch line
+  // Elastic Whip-Tongue!
   if (sim.tongueMs > 0) {
     g.save();
-    g.strokeStyle = '#f472b6';
-    g.lineWidth = 5;
+    g.strokeStyle = '#fb7185';
+    g.lineWidth = 7;
     g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(toadX, toadY - 10);
-    const tipX = sim.dragonfly.active ? (toadX + sim.dragonfly.x) / 2 : toadX;
-    g.lineTo(tipX, toadY - 105);
+    g.moveTo(sim.toadX + 12, sim.toadY - 6);
+    g.lineTo(sim.tongueX, sim.tongueY);
     g.stroke();
-    g.fillStyle = '#fbcfe8';
+    g.fillStyle = '#fecdd3';
     g.beginPath();
-    g.arc(tipX, toadY - 105, 6, 0, Math.PI * 2);
+    g.arc(sim.tongueX, sim.tongueY, 8, 0, Math.PI * 2);
     g.fill();
     g.restore();
   }
 
-  drawShadowEllipse(g, toadX, ROW_Y[0] + 10, 32 * (1 - arcLift / 160), 10, 0.45);
-  drawCutoutSprite(
-    g,
-    assets.hero,
-    toadX,
-    toadY,
-    82 + arcLift * 0.25,
-    78 + arcLift * 0.25,
-    0,
-    1,
-    sim.dewMs > 0 ? '#5eead4' : undefined,
-    14,
-  );
-
-  // Golden Dragonfly
-  if (sim.dragonfly.active) {
-    const fx = sim.dragonfly.x;
-    const fy = sim.dragonfly.y + Math.sin(t * 14) * 5;
-    g.save();
-    g.translate(fx, fy);
-    // Shimmering wings
-    g.fillStyle = 'rgba(224, 242, 254, 0.72)';
-    const flap = Math.sin(t * 36) * 0.35;
-    g.beginPath();
-    g.ellipse(-8, -7, 13, 5, -0.3 + flap, 0, Math.PI * 2);
-    g.ellipse(8, -7, 13, 5, 0.3 - flap, 0, Math.PI * 2);
-    g.fill();
-    // Golden body
-    g.fillStyle = '#fde047';
-    g.strokeStyle = '#713f12';
-    g.lineWidth = 1.6;
-    g.beginPath();
-    g.ellipse(0, 0, 11, 4.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
-    g.restore();
-  }
-
-  // Bottom action buttons (Double Hop & Tongue Snatch)
-  g.save();
-  g.fillStyle = 'rgba(4, 18, 15, 0.88)';
-  g.fillRect(0, 468, TOAD_W, 72);
-  g.fillStyle = 'rgba(52, 211, 153, 0.20)';
-  g.strokeStyle = '#34d399';
-  g.lineWidth = 1.8;
-  g.beginPath();
-  g.roundRect(14, 476, 178, 52, 14);
-  g.fill();
-  g.stroke();
-  drawOutlinedText(g, 'DOUBLE HOP (W/UP)', 103, 502, 12, '#a7f3d0');
-
-  g.fillStyle = sim.dragonfly.active ? 'rgba(250, 204, 21, 0.28)' : 'rgba(244, 114, 182, 0.18)';
-  g.strokeStyle = sim.dragonfly.active ? '#fde047' : '#f472b6';
-  g.beginPath();
-  g.roundRect(208, 476, 178, 52, 14);
-  g.fill();
-  g.stroke();
-  drawOutlinedText(g, 'TONGUE SNAP (SPACE)', 297, 502, 12, sim.dragonfly.active ? '#fef08a' : '#fbcfe8');
-  g.restore();
-}
-
-export function drawToadHowToStep(
-  g: CanvasRenderingContext2D,
-  stepIndex: 0 | 1 | 2,
-  tSec: number,
-  w: number,
-  h: number,
-  assets: ToadAssets,
-): void {
-  g.fillStyle = '#05221a';
-  g.fillRect(0, 0, w, h);
-
-  if (stepIndex === 0) {
-    drawCutoutSprite(g, assets.prop, 74, h / 2 + 8, 52, 48);
-    drawCutoutSprite(g, assets.prop, 166, h / 2 + 8, 52, 48);
-    const p = (tSec * 1.1) % 1;
-    const x = 74 + 92 * p;
-    const y = h / 2 - Math.sin(p * Math.PI) * 26;
-    drawCutoutSprite(g, assets.hero, x, y, 42, 42);
-    drawOutlinedText(g, 'HOP BEFORE PAD SINKS', w / 2, h - 14, 10, '#a7f3d0');
-  } else if (stepIndex === 1) {
-    drawCutoutSprite(g, assets.hero, 78, h / 2 + 12, 42, 42);
-    g.strokeStyle = '#f472b6';
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(78, h / 2 + 2);
-    g.lineTo(138, h / 2 - 22);
-    g.stroke();
-    g.fillStyle = '#fde047';
-    g.beginPath();
-    g.arc(140, h / 2 - 22, 6, 0, Math.PI * 2);
-    g.fill();
-    drawOutlinedText(g, 'SNAP DRAGONFLIES MID-AIR!', w / 2, h - 14, 10, '#fef08a');
-  } else {
-    g.fillStyle = 'rgba(249, 115, 22, 0.45)';
-    g.beginPath();
-    g.ellipse(82, h / 2 + 4, 28, 12, 0, 0, Math.PI * 2);
-    g.fill();
-    drawCutoutSprite(g, assets.prop, 82, h / 2, 48, 44);
-    drawOutlinedText(g, 'DODGE KOI + GRAB DEW', 168, h / 2 - 4, 10, '#5eead4');
-  }
+  // Jade Toad Hero
+  const tilt = sim.grounded ? 0 : Math.max(-0.4, Math.min(0.4, sim.toadVy * 0.0007));
+  drawCutoutSprite(g, assets.hero, sim.toadX, sim.toadY, 64, 64, tilt);
 }

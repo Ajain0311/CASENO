@@ -1,243 +1,327 @@
-import { QILIN_H, QILIN_W, type CelestialQilinDashSim } from '@caseno/shared/gaming';
-import {
-  drawCutoutSprite,
-  drawLightShafts,
-  drawOutlinedText,
-  drawShadowEllipse,
-  drawWorldBackdrop,
-} from '../star-kit/canvas-fx';
-import type { QilinAssets } from './assets';
+import * as THREE from 'three';
+import type { CelestialQilinDashSim, QilinSegment } from '@caseno/shared/gaming';
+import type { Star3DSceneContext } from '../star-kit/Star3DHost';
+import type { Qilin3DAssets } from './assets';
 
-const HORIZON_Y = 122;
-const BRIDGE_BOT_Y = 468;
-
-export function qilinLaneX(lane: number, progress: number): number {
-  const topX = 200 + (lane - 1) * 42;
-  const botX = 200 + (lane - 1) * 116;
-  const ease = Math.pow(Math.max(0, progress), 1.3);
-  return topX + (botX - topX) * ease;
+interface QilinLeg {
+  pivot: THREE.Group;
+  phase: number;
 }
 
-function qilinY(progress: number): number {
-  const ease = Math.pow(Math.max(0, progress), 1.3);
-  return HORIZON_Y + (BRIDGE_BOT_Y - HORIZON_Y) * ease;
+export interface Qilin3DState {
+  qilinGroup: THREE.Group;
+  tailGroup: THREE.Group;
+  legs: QilinLeg[];
+  auraMesh: THREE.Mesh;
+  segMeshes: Map<number, THREE.Group>;
+  clouds: THREE.Mesh[];
+  sparks: Array<{ mesh: THREE.Mesh; vx: number; vy: number; vz: number; ttl: number }>;
+  gallopPhase: number;
 }
 
-export function hitTestQilin(x: number, y: number): number | null {
-  if (y >= 468) return 3; // Sky-Vault button bar
-  return Math.max(0, Math.min(2, Math.floor((x - 20) / 120)));
+function buildQilinRig(): {
+  qilinGroup: THREE.Group;
+  tailGroup: THREE.Group;
+  legs: QilinLeg[];
+  auraMesh: THREE.Mesh;
+} {
+  const qilinGroup = new THREE.Group();
+  const coatMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.32, metalness: 0.15 });
+  const jadeMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, emissive: 0x0f766e, emissiveIntensity: 0.45, roughness: 0.25 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.35, metalness: 0.8, roughness: 0.22 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.68, 1.55), coatMat);
+  body.position.set(0, 1.05, 0);
+  body.castShadow = true;
+  qilinGroup.add(body);
+
+  // Jade crest down spine (facing -Z forward)
+  const crest = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 1.25), jadeMat);
+  crest.position.set(0, 1.48, -0.05);
+  qilinGroup.add(crest);
+
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.5), coatMat);
+  neck.position.set(0, 1.42, -0.78);
+  neck.rotation.x = -0.3;
+  qilinGroup.add(neck);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.48, 0.58), coatMat);
+  head.position.set(0, 1.66, -1.06);
+  head.castShadow = true;
+  qilinGroup.add(head);
+
+  for (const s of [-1, 1] as const) {
+    const antler = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.68, 7), goldMat);
+    antler.position.set(s * 0.24, 2.1, -0.95);
+    antler.rotation.x = -0.35;
+    antler.rotation.z = s * -0.28;
+    qilinGroup.add(antler);
+  }
+
+  const tailGroup = new THREE.Group();
+  tailGroup.position.set(0, 1.15, 0.84);
+  const plume = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.9, 8), jadeMat);
+  plume.rotation.x = Math.PI * 0.55;
+  plume.position.set(0, 0.1, 0.35);
+  tailGroup.add(plume);
+  qilinGroup.add(tailGroup);
+
+  const legDefs = [
+    { x: -0.28, z: -0.52, phase: 0 },
+    { x: 0.28, z: -0.52, phase: 0.7 },
+    { x: -0.26, z: 0.52, phase: Math.PI },
+    { x: 0.26, z: 0.52, phase: Math.PI + 0.7 },
+  ];
+  const legs: QilinLeg[] = [];
+  for (const ld of legDefs) {
+    const pivot = new THREE.Group();
+    pivot.position.set(ld.x, 0.82, ld.z);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.78, 0.2), coatMat);
+    shaft.position.set(0, -0.38, 0);
+    shaft.castShadow = true;
+    pivot.add(shaft);
+    const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.22), goldMat);
+    hoof.position.set(0, -0.78, 0);
+    pivot.add(hoof);
+    qilinGroup.add(pivot);
+    legs.push({ pivot, phase: ld.phase });
+  }
+
+  const auraMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(1.1, 0.08, 8, 24),
+    new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0 }),
+  );
+  auraMesh.position.set(0, 1.1, -0.4);
+  qilinGroup.add(auraMesh);
+
+  return { qilinGroup, tailGroup, legs, auraMesh };
 }
 
-export function drawQilinScene(
+function buildSegmentMesh(seg: QilinSegment): THREE.Group {
+  const grp = new THREE.Group();
+  const marbleMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.1 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.75 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, emissive: 0x14b8a6, emissiveIntensity: 0.85, roughness: 0.2 });
+
+  if (seg.kind !== 'chasm-rail') {
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.6, seg.length - 0.3), marbleMat);
+    deck.position.set(0, -0.3, 0);
+    deck.receiveShadow = true;
+    grp.add(deck);
+    for (const s of [-6.25, 6.25]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, seg.length - 0.3), trimMat);
+      curb.position.set(s, 0.15, 0);
+      grp.add(curb);
+    }
+  } else {
+    // Glowing Jade Sky-Rail bridging across the chasm!
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.28, seg.length), railMat);
+    rail.position.set(seg.railX, 0.9, 0);
+    grp.add(rail);
+  }
+
+  if (seg.kind === 'storm-left' || seg.kind === 'storm-right') {
+    const sx = seg.kind === 'storm-left' ? -3.2 : 3.2;
+    const stormMat = new THREE.MeshStandardMaterial({
+      color: 0xa855f7,
+      emissive: 0x9333ea,
+      emissiveIntensity: 0.9,
+      roughness: 0.2,
+    });
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.1, 1.3), stormMat);
+    pylon.position.set(sx, 1.05, 0);
+    grp.add(pylon);
+  }
+
+  const bell = new THREE.Mesh(
+    new THREE.TorusGeometry(0.95, 0.14, 10, 20),
+    new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.8, metalness: 0.8 }),
+  );
+  bell.name = 'bell';
+  bell.position.set(seg.bellX, 1.75, 0);
+  grp.add(bell);
+
+  if (seg.mantleX > -90) {
+    const orb = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.7, 0),
+      new THREE.MeshStandardMaterial({ color: 0x5eead4, emissive: 0x2dd4bf, emissiveIntensity: 0.9 }),
+    );
+    orb.name = 'mantle';
+    orb.position.set(seg.mantleX, 1.4, 0);
+    grp.add(orb);
+  }
+
+  grp.position.set(0, 0, seg.z);
+  return grp;
+}
+
+export function initQilin3D(ctx: Star3DSceneContext<CelestialQilinDashSim, Qilin3DAssets>): Qilin3DState {
+  const { scene, camera, assets, low } = ctx;
+  scene.background = assets.worldTexture;
+  scene.fog = new THREE.FogExp2(0x1e1b4b, 0.011);
+
+  scene.add(new THREE.HemisphereLight(0xe0e7ff, 0x312e81, 1.2));
+  const sun = new THREE.DirectionalLight(0xfef9c3, 1.8);
+  sun.position.set(-14, 28, 16);
+  sun.castShadow = !low;
+  scene.add(sun);
+
+  // Drifting 3D cumulus cloud deck beneath the bridge
+  const clouds: THREE.Mesh[] = [];
+  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xc7d2fe, roughness: 0.95, transparent: true, opacity: 0.65 });
+  for (let i = 0; i < 18; i += 1) {
+    const c = new THREE.Mesh(new THREE.SphereGeometry(4 + (i % 4) * 1.8, 10, 8), cloudMat);
+    c.scale.set(1.8, 0.45, 1.5);
+    c.position.set(((i % 5) - 2) * 11, -5.5 - (i % 3) * 1.5, -(i * 7));
+    scene.add(c);
+    clouds.push(c);
+  }
+
+  const rig = buildQilinRig();
+  scene.add(rig.qilinGroup);
+
+  camera.position.set(0, 4.8, 8.6);
+  camera.lookAt(0, 1.5, -14);
+
+  return {
+    ...rig,
+    segMeshes: new Map(),
+    clouds,
+    sparks: [],
+    gallopPhase: 0,
+  };
+}
+
+export function updateQilin3D(
+  ctx: Star3DSceneContext<CelestialQilinDashSim, Qilin3DAssets>,
+  ui: Qilin3DState,
+  dtSec: number,
+  nowSec: number,
+): void {
+  const { scene, camera, sim } = ctx;
+  const dz = sim.speed * dtSec;
+
+  for (const c of ui.clouds) {
+    c.position.z += dz * 0.55;
+    if (c.position.z > 18) c.position.z -= 126;
+  }
+
+  ui.gallopPhase += dtSec * sim.speed * 0.72;
+  ui.qilinGroup.position.set(sim.qilinX, sim.qilinY, 0);
+  ui.qilinGroup.rotation.z = THREE.MathUtils.clamp(-sim.qilinVx * 0.025, -0.34, 0.34);
+  ui.qilinGroup.rotation.x = sim.qilinY > 0.1 ? THREE.MathUtils.clamp(sim.qilinVy * 0.025, -0.25, 0.35) : 0;
+  ui.tailGroup.rotation.y = Math.sin(nowSec * 9) * 0.28;
+
+  for (const l of ui.legs) {
+    l.pivot.rotation.x = sim.grindingRail
+      ? 0.25
+      : sim.qilinY > 0.2
+        ? 0.55
+        : Math.sin(ui.gallopPhase + l.phase) * 0.75;
+  }
+
+  ui.qilinGroup.visible = sim.invulnMs <= 0 || Math.floor(nowSec * 16) % 2 === 0;
+  (ui.auraMesh.material as THREE.MeshBasicMaterial).opacity = sim.mantleMs > 0 || sim.airDashMs > 0 ? 0.68 : 0;
+  ui.auraMesh.rotation.z = nowSec * 6;
+
+  // Rail grind cyan sparks!
+  if (sim.grindingRail && ui.sparks.length < 30) {
+    const sp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.14, 0.3),
+      new THREE.MeshBasicMaterial({ color: 0x5eead4 }),
+    );
+    sp.position.set(sim.qilinX + (Math.random() - 0.5) * 0.5, sim.qilinY, 0.5);
+    scene.add(sp);
+    ui.sparks.push({ mesh: sp, vx: (Math.random() - 0.5) * 5, vy: 2 + Math.random() * 4, vz: 10, ttl: 0.35 });
+  }
+  for (let i = ui.sparks.length - 1; i >= 0; i -= 1) {
+    const s = ui.sparks[i]!;
+    s.ttl -= dtSec;
+    s.mesh.position.x += s.vx * dtSec;
+    s.mesh.position.y += s.vy * dtSec;
+    s.mesh.position.z += s.vz * dtSec;
+    if (s.ttl <= 0) {
+      scene.remove(s.mesh);
+      ui.sparks.splice(i, 1);
+    }
+  }
+
+  // Sync bridge segments
+  const ids = new Set<number>();
+  for (const seg of sim.segments) {
+    ids.add(seg.id);
+    let m = ui.segMeshes.get(seg.id);
+    if (!m) {
+      m = buildSegmentMesh(seg);
+      scene.add(m);
+      ui.segMeshes.set(seg.id, m);
+    }
+    m.position.set(0, 0, seg.z);
+    const bell = m.getObjectByName('bell');
+    if (bell) {
+      bell.visible = !seg.bellHit;
+      bell.rotation.y = nowSec * 2.5;
+    }
+    const mantle = m.getObjectByName('mantle');
+    if (mantle) {
+      mantle.visible = !seg.mantleHit;
+      mantle.rotation.y = nowSec * 3.5;
+    }
+  }
+  for (const [id, mesh] of ui.segMeshes.entries()) {
+    if (!ids.has(id)) {
+      scene.remove(mesh);
+      ui.segMeshes.delete(id);
+    }
+  }
+
+  camera.position.x = THREE.MathUtils.lerp(camera.position.x, sim.qilinX * 0.55, Math.min(1, dtSec * 7));
+  camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4.6 + sim.qilinY * 0.65, Math.min(1, dtSec * 7));
+  camera.lookAt(sim.qilinX * 0.35, 1.5 + sim.qilinY * 0.4, -14);
+
+  const wantFov = sim.airDashMs > 0 || sim.grindingRail ? 68 : 58;
+  if (Math.abs(camera.fov - wantFov) > 0.2) {
+    camera.fov = THREE.MathUtils.lerp(camera.fov, wantFov, Math.min(1, dtSec * 6));
+    camera.updateProjectionMatrix();
+  }
+}
+
+export function drawQilinOverlay(
   g: CanvasRenderingContext2D,
   sim: CelestialQilinDashSim,
-  nowMs: number,
-  reducedMotion: boolean,
-  low: boolean,
-  assets: QilinAssets,
-): void {
-  const t = reducedMotion ? 0 : nowMs / 1000;
-  drawWorldBackdrop(
-    g,
-    assets.world,
-    QILIN_W,
-    QILIN_H,
-    'rgba(30, 27, 75, 0.50)',
-    'rgba(12, 10, 42, 0.90)',
-    -(sim.smoothLane - 1) * 18,
-    0,
-  );
-
-  if (!low) {
-    drawLightShafts(g, QILIN_W, QILIN_H, t, 'rgba(253, 224, 71, 0.08)', 3);
-  }
-
-  // Three gilded sky-arch rails
-  g.save();
-  for (let i = 0; i < 3; i += 1) {
-    const x0 = qilinLaneX(i, 0);
-    const x1 = qilinLaneX(i, 1);
-    const active = i === sim.lane;
-    g.strokeStyle = active ? 'rgba(253, 224, 71, 0.45)' : 'rgba(199, 210, 254, 0.20)';
-    g.lineWidth = active ? 28 : 20;
-    g.lineCap = 'round';
-    g.beginPath();
-    g.moveTo(x0, HORIZON_Y);
-    g.lineTo(x1, BRIDGE_BOT_Y);
-    g.stroke();
-  }
-  g.restore();
-
-  // Bell Harmonic indicator top-center
-  g.save();
-  g.fillStyle = 'rgba(15, 23, 42, 0.72)';
-  g.strokeStyle = 'rgba(253, 224, 71, 0.4)';
-  g.lineWidth = 1.4;
-  g.beginPath();
-  g.roundRect(128, 12, 144, 34, 14);
-  g.fill();
-  g.stroke();
-  for (let i = 0; i < 3; i += 1) {
-    const lit = i < sim.bellChain;
-    g.fillStyle = lit ? '#fde047' : 'rgba(255,255,255,0.16)';
-    g.beginPath();
-    g.arc(166 + i * 34, 29, 8, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.restore();
-
-  // Rows back-to-front
-  const sorted = [...sim.rows].sort((a, b) => a.progress - b.progress);
-  for (const row of sorted) {
-    const y = qilinY(row.progress);
-    const scale = 0.28 + Math.pow(Math.max(0, row.progress), 1.2) * 0.88;
-    const isChasm = row.lanes[0] === 'chasm';
-
-    if (isChasm) {
-      g.save();
-      g.fillStyle = 'rgba(239, 68, 68, 0.25)';
-      g.strokeStyle = '#fb7185';
-      g.lineWidth = 2.5 * scale;
-      const w = 160 + row.progress * 210;
-      g.fillRect(200 - w / 2, y - 14 * scale, w, 28 * scale);
-      g.strokeRect(200 - w / 2, y - 14 * scale, w, 28 * scale);
-      g.restore();
-      if (row.progress > 0.28) {
-        drawOutlinedText(g, 'CHASM — VAULT!', 200, y, Math.max(10, Math.round(14 * scale)), '#fecdd3');
-      }
-    }
-
-    for (let i = 0; i < 3; i += 1) {
-      const x = qilinLaneX(i, row.progress);
-      const laneKind = row.lanes[i];
-      if (laneKind === 'arch') {
-        drawCutoutSprite(g, assets.prop, x, y, 86 * scale, 88 * scale);
-      } else if (laneKind === 'gap') {
-        g.save();
-        g.strokeStyle = 'rgba(248, 113, 113, 0.7)';
-        g.setLineDash([5, 5]);
-        g.lineWidth = 2;
-        g.strokeRect(x - 32 * scale, y - 18 * scale, 64 * scale, 36 * scale);
-        g.restore();
-        if (row.progress > 0.35) {
-          drawOutlinedText(g, 'GAP', x, y, Math.max(9, Math.round(12 * scale)), '#fda4af');
-        }
-      }
-
-      if (row.ribbonLane === i) {
-        g.save();
-        g.fillStyle = 'rgba(56, 189, 248, 0.35)';
-        g.beginPath();
-        g.ellipse(x, y - 12 * scale, 26 * scale, 10 * scale, 0, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-        if (row.progress > 0.3) drawOutlinedText(g, 'GLIDE', x, y - 12 * scale, Math.max(9, Math.round(11 * scale)), '#bae6fd');
-      }
-
-      if (row.shoesLane === i) {
-        g.save();
-        g.fillStyle = '#f8fafc';
-        g.beginPath();
-        g.arc(x, y - 16 * scale, 14 * scale, 0, Math.PI * 2);
-        g.fill();
-        g.restore();
-        if (row.progress > 0.3) drawOutlinedText(g, 'SHOES', x, y - 16 * scale, Math.max(8, Math.round(10 * scale)), '#1e1b4b');
-      }
-
-      if (row.bellLane === i) {
-        const bellY = y - 48 * scale;
-        g.save();
-        g.fillStyle = '#fbbf24';
-        g.strokeStyle = '#78350f';
-        g.lineWidth = 2;
-        g.beginPath();
-        g.arc(x, bellY, 16 * scale, Math.PI, 0);
-        g.lineTo(x + 20 * scale, bellY + 12 * scale);
-        g.lineTo(x - 20 * scale, bellY + 12 * scale);
-        g.closePath();
-        g.fill();
-        g.stroke();
-        g.restore();
-        if (row.progress > 0.28) {
-          drawOutlinedText(g, String(row.bellNote), x, bellY + 2 * scale, Math.max(9, Math.round(12 * scale)), '#451a03');
-        }
-      }
-    }
-  }
-
-  // Aolu the Cloud Qilin
-  const qx = qilinLaneX(sim.smoothLane, 0.88);
-  const baseY = qilinY(0.88) - 22;
-  const qy = baseY - sim.jumpZ * 0.9 - (sim.glideMs > 0 ? 22 : 0) + (reducedMotion ? 0 : Math.sin(t * 9) * 4);
-  drawShadowEllipse(g, qx, baseY + 30, 38 * Math.max(0.4, 1 - sim.jumpZ / 130), 11, 0.48);
-
-  if (sim.hasCloudShoes && !low) {
-    g.save();
-    g.strokeStyle = '#e0f2fe';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.arc(qx, qy, 48, 0, Math.PI * 2);
-    g.stroke();
-    g.restore();
-  }
-
-  drawCutoutSprite(
-    g,
-    assets.hero,
-    qx,
-    qy,
-    98,
-    94,
-    (sim.lane - sim.smoothLane) * 0.14,
-    1,
-    sim.glideMs > 0 ? '#7dd3fc' : '#fde047',
-    14,
-  );
-
-  // Bottom Sky-Vault Bar
-  g.save();
-  g.fillStyle = 'rgba(10, 10, 34, 0.88)';
-  g.fillRect(0, 468, QILIN_W, 72);
-  g.fillStyle = sim.jumpZ > 5 ? 'rgba(250, 204, 21, 0.35)' : 'rgba(251, 191, 36, 0.18)';
-  g.strokeStyle = '#fde047';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.roundRect(24, 476, QILIN_W - 48, 52, 14);
-  g.fill();
-  g.stroke();
-  drawOutlinedText(g, 'SKY-VAULT & RING BELLS (SPACE / UP)', QILIN_W / 2, 502, 13, '#fef08a');
-  g.restore();
-}
-
-export function drawQilinHowToStep(
-  g: CanvasRenderingContext2D,
-  stepIndex: 0 | 1 | 2,
-  tSec: number,
+  _ui: Qilin3DState,
   w: number,
   h: number,
-  assets: QilinAssets,
+  isTouch: boolean,
 ): void {
-  g.fillStyle = '#120f38';
-  g.fillRect(0, 0, w, h);
-
-  if (stepIndex === 0) {
-    const x = w / 2 + Math.sin(tSec * 2.8) * 44;
-    drawCutoutSprite(g, assets.prop, w / 2, h / 2 + 8, 56, 56);
-    drawCutoutSprite(g, assets.hero, x, h / 2 - 6, 52, 52);
-    drawOutlinedText(g, 'STEER ACROSS 3 SKY ARCHES', w / 2, h - 14, 10, '#fef08a');
-  } else if (stepIndex === 1) {
-    const z = Math.abs(Math.sin(tSec * 2.8)) * 32;
-    g.fillStyle = 'rgba(248, 113, 113, 0.45)';
-    g.fillRect(30, h / 2 + 12, w - 60, 14);
-    drawCutoutSprite(g, assets.hero, w / 2, h / 2 - z, 48, 48);
-    drawOutlinedText(g, 'SKY-VAULT OVER FULL CHASMS', w / 2, h - 14, 10, '#fecdd3');
-  } else {
-    g.fillStyle = '#fbbf24';
-    for (let i = 0; i < 3; i += 1) {
-      g.beginPath();
-      g.arc(72 + i * 48, h / 2 - 8, 11, 0, Math.PI * 2);
-      g.fill();
-    }
-    drawOutlinedText(g, '3 BELLS = HARMONY +65!', w / 2, h - 14, 10, '#fde047');
+  g.save();
+  if (sim.grindingRail) {
+    g.font = '900 15px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = '#5eead4';
+    g.fillText('JADE RAIL GRINDING!', w / 2, h * 0.22);
   }
+  if (isTouch) {
+    g.fillStyle = 'rgba(45, 212, 191, 0.24)';
+    g.strokeStyle = '#5eead4';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.roundRect(w - 116, h - 78, 98, 54, 14);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#ecfeff';
+    g.textAlign = 'center';
+    g.font = '800 13px system-ui, sans-serif';
+    g.fillText('JUMP', w - 67, h - 46);
+
+    g.fillStyle = 'rgba(168, 85, 247, 0.24)';
+    g.strokeStyle = '#c084fc';
+    g.beginPath();
+    g.roundRect(18, h - 78, 98, 54, 14);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#f3e8ff';
+    g.fillText('DASH', 67, h - 46);
+  }
+  g.restore();
 }

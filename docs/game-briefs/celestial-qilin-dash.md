@@ -1,31 +1,23 @@
 # Celestial Qilin Dash
 
 ## One-sentence hook
-Sprint Aolu the cloud qilin across shattered gilded sky-arches, weaving between thunder-cracked spans and sky-vaulting over broken chasms to ring floating temple bells!
+Race Aolu the Jade Qilin forward across a suspended 3D sky-bridge temple above sunlit clouds—grinding luminous dragon rails over shattered chasms, ringing floating bronze bell gates, and dodging lightning strikes before your 3 Spirit Seals crack!
 
 ## 60–90 second arc
-- **0–15s (Sky Causeway)**: Dash across three luminous marble lanes above drifting cloud seas, catching silk wind ribbons while stepping around single missing arch stones.
-- **15–35s (Broken Spans & Bells)**: Full-width chasm gaps appear—requiring a timed **Sky-Vault Leap**—alongside suspended **Bronze Temple Bells** that chime in ascending notes (`1 → 2 → 3`).
-- **35–45s+ (Thunderhead Sprint)**: Storm-lit arches crack ahead of impact while ringing 3-bell harmonics unleashes a **Golden Cloud Glide** that bridges broken spans!
+- **0–15s (Jade Causeway)**: Glide smoothly across the sculpted 3D marble sky-road above rolling cumulus fog (`Three.js`), vaulting broken steps and collecting Silk Wind Ribbons.
+- **15–35s (Sky-Rail Grind & Bell Harmonics)**: Broken full-width bridge chasms force timed **Sky-Vault Leaps** onto narrow raised **Jade Dragon Rails** suspended over thin air; ringing `1 → 2 → 3` Bronze Bells triggers a **Lightning Ascent** burst.
+- **35–60s (Thunderhead Summit)**: Charged storm pylons fire warning arcs down sections of the bridge while Air Dash (`Shift/Space`) rockets Aolu through floating golden sky-rings.
 
 ## 3 unique mechanics
-1. **Lane Weave + Sky-Vault Leap**: Steer across 3 celestial marble lanes AND leap vertically (`Up`/`Space`/swipe-up or Jump button) over full-width broken bridge gaps and rolling thunder orbs!
-2. **Harmonic Temple Bell Chains**: Leaping or dashing through floating bronze bells in sequence (`1 → 2 → 3`) triggers a **Chime Resonance** shockwave (`+75` bonus + restores cloud shield).
-3. **Silk Wind Ribbon Glide**: Catching a shimmering silk ribbon briefly lifts Aolu into weightless **Cloud Glide** over minor cracks and multiplies points.
+1. **3D Bridge + Jade Sky-Rail Grinding**: Smooth continuous steering (`x: -7..+7`) onto raised floating rails that span bottomless cloud chasms—staying balanced on the rail pours continuous spark points!
+2. **Double-Jump & Air Dash**: Tap Jump twice for a crisp cloud double-jump, or trigger **Sky Dash** mid-air to dart horizontally over broken spans and smash Storm Orbs!
+3. **3 Spirit Seals (Real Elimination Stakes)**: Falling into a sky chasm or getting clipped by storm pylons shatters 1 Spirit Seal (auto-reviving onto safe stone with brief immunity); breaking all 3 seals ends the run!
 
 ## Combo / streak system
-- Clearing intact spans, vaulting chasms cleanly, and ringing temple bells stacks **Celestial Harmony** (`x1` → `x5`).
+- Clearing rings, rail-grinding, and harmonic bell chains escalate **Celestial Resonance** (`x1` → `x6`).
 
 ## Power-ups & special elements
-- **Cloud-Silk Shoes**: Orbiting golden cloud emblem that absorbs one chasm fall or thunder strike with a burst of mist, saving your multiplier.
+- **Cloud-Silk Mantle**: Grants 4.5s magnetized golden rings + automatic chasm hover bridge.
 
-## Difficulty ramp
-- Deterministic from seed: bridge speed accelerates smoothly, full-width chasm gaps enter around 12s, and thunder-crack telegraphs quicken in the final third.
-
-## Camera, controls, art & audio direction
-- **Controls**: Tap left/center/right lane (or ArrowLeft/ArrowRight, 1–3) to weave; tap Jump / swipe up / press Space or ArrowUp to Sky-Vault over chasms and hit high temple bells.
-- **Art**: Chase perspective across gilded jade-and-ivory sky arches, sunlit cumulus layers below, trailing silk ribbons, bronze bells, and Aolu's radiant mane particles.
-- **Audio**: Crisp marble hoof taps, silk wind snap, resonant harmonic bronze bells (`C5 → E5 → G5`), and thunder rumble on storm cracks.
-
-## Why a player retries
-Synchronizing lane weaves with high sky-vaults to ring a 3-bell harmonic right over a shattered chasm feels heroic and musical.
+## Controls, art & audio
+- **Controls**: Pointer/drag or `A/D` (`Left/Right`) smooth steer; `W`/`Up`/tap-jump for Double-Jump; `Space`/`Shift` for Sky Dash burst. Fullscreen Three.js 3D WebGL adapting to phone, tablet, or desktop monitor.

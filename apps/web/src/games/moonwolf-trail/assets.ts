@@ -1,12 +1,12 @@
 import { loadImageWithRetry } from '@/lib/retry';
 
-export interface MoonwolfAssets {
+export interface WolfAssets {
   hero: HTMLImageElement;
   prop: HTMLImageElement;
   world: HTMLImageElement;
 }
 
-export async function loadMoonwolfAssets(): Promise<MoonwolfAssets> {
+export async function loadWolfAssets(): Promise<WolfAssets> {
   const [hero, prop, world] = await Promise.all([
     loadImageWithRetry('/games/moonwolf-trail/hero.webp'),
     loadImageWithRetry('/games/moonwolf-trail/prop.webp'),

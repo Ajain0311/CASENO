@@ -1,86 +1,68 @@
-import { EMBER_IMP_RUSH, type EmberImpRushSim, type TickConfigBase } from '@caseno/shared/gaming';
+import { useMemo } from 'react';
+import { EMBER_IMP_RUSH, IMP_H, IMP_W, type EmberImpRushSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../core/types';
-import { StarGameHost, type StarClientGame } from '../star-kit/StarGameHost';
+import { StarPhaserHost, type StarPhaserGame } from '../star-kit/StarPhaserHost';
+import { drawCutoutSprite, drawWorldBackdrop } from '../star-kit/canvas-fx';
 import { loadEmberImpAssets, type EmberImpAssets } from './assets';
-import { handleEmberImpFx } from './fx';
-import { drawEmberImpHowToStep, drawEmberImpScene } from './scene';
-
-const game: StarClientGame<TickConfigBase, EmberImpRushSim, { desired: number; lastSent: number }, EmberImpAssets> = {
-  def: EMBER_IMP_RUSH,
-  theme: {
-    accent: '#fb923c',
-    accentSecondary: '#38bdf8',
-    bgGradient: 'radial-gradient(circle at 50% 25%, #5c1906, #110504 75%)',
-    backdrop: '#120604',
-    tagline: 'Pulse twin heat-jets through iron kiln shelves & shatter porcelain pots!',
-    badgeText: 'Thermal Jetpack',
-  },
-  howToSteps: [
-    {
-      title: 'Heat-Jet Thrust',
-      caption: 'Hold anywhere to fire Cinder’s heat-jets upward; release to drop or hold Fast Dive.',
-    },
-    {
-      title: 'Shatter & Skim',
-      caption: 'Fly through porcelain pots to shatter them and graze shelf edges for Near-Skim sparks!',
-    },
-    {
-      title: 'Charcoal Core',
-      caption: 'Grab Blue Charcoal Cores for a 4-second Inferno Shield that blasts straight through shelves!',
-    },
-  ],
-  loadAssets: loadEmberImpAssets,
-  environmentSrc: (assets) => assets.world.src,
-  initUi: () => ({ desired: 0, lastSent: 0 }),
-  pointerDown: (_sim, p, ui) => {
-    ui.desired = p.x >= 275 && p.y >= 492 ? 2 : 1;
-  },
-  pointerMove: (_sim, p, ui) => {
-    if (ui.desired !== 0) {
-      ui.desired = p.x >= 275 && p.y >= 492 ? 2 : 1;
-    }
-  },
-  pointerUp: (_sim, _p, ui) => {
-    ui.desired = 0;
-  },
-  pointerCancel: (_sim, ui) => {
-    ui.desired = 0;
-  },
-  tick: (_sim, ui, keys) => {
-    const keyUp = keys.has(' ') || keys.has('ArrowUp') || keys.has('w') || keys.has('W');
-    const keyDown = keys.has('ArrowDown') || keys.has('s') || keys.has('S');
-    const next = ui.desired !== 0 ? ui.desired : keyUp ? 1 : keyDown ? 2 : 0;
-    if (next !== ui.lastSent) {
-      ui.lastSent = next;
-      return [next];
-    }
-    return null;
-  },
-  captureKeys: [' ', 'ArrowUp', 'ArrowDown'],
-  hud: (sim) => [
-    { label: 'Pots', value: sim.potsShattered, tone: 'accent' },
-    { label: 'Skims', value: sim.skims, tone: 'good' },
-    { label: 'Shield', value: sim.shieldMs > 0 ? `${(sim.shieldMs / 1000).toFixed(1)}s` : '—' },
-  ],
-  comboOf: (sim) => ({
-    combo: sim.streak,
-    maxCombo: 5,
-    bestCombo: sim.bestStreak,
-  }),
-  insightOf: (sim, targetScore) => ({
-    statLabel: 'Pots & Skims',
-    statValue: `${sim.potsShattered} pots · ${sim.skims} skims`,
-    tip:
-      sim.score >= targetScore
-        ? 'Blazing kiln flight! Feathering short bursts keeps your altitude locked on pots.'
-        : 'Feather quick taps instead of long burns to stay centered on fragile clay pots and snag Near-Skims.',
-  }),
-  onFx: (fx, engine, volume) => handleEmberImpFx(fx, engine, volume),
-  draw: (g, sim, _ui, nowMs, _cfg, reducedMotion, low, assets) =>
-    drawEmberImpScene(g, sim, nowMs, reducedMotion, low, assets),
-  drawHowToStep: drawEmberImpHowToStep,
-};
+import { EmberImpPhaserBridge } from './scene';
 
 export default function EmberImpRushGame(props: GameEngineProps) {
-  return <StarGameHost {...props} game={game} />;
+  const game = useMemo<StarPhaserGame<never, EmberImpRushSim, EmberImpAssets>>(
+    () => ({
+      def: EMBER_IMP_RUSH,
+      theme: {
+        accent: '#fb923c',
+        accentSecondary: '#facc15',
+        bgGradient: 'radial-gradient(circle at 50% 30%, #431407, #0a0403 82%)',
+        backdrop: 'linear-gradient(180deg, #431407, #0a0403)',
+        tagline: '360° Volcanic Twin-Stick Arena Shooter',
+        badgeText: 'Phaser Arena',
+      },
+      howToSteps: [
+        { title: 'Fly Free in 360°', caption: 'Steer Cinder anywhere across the volcanic kiln using WASD/Arrows or pointer drag!' },
+        { title: 'Twin-Stick Fire & Upgrades', caption: 'Heat-cannons aim toward your cursor (or nearest mob). Grab Cyan Shards for Triple Spread!' },
+        { title: 'Flame Dash & Bosses', caption: 'Press Space/Shift for Flame-Ring Dash through packs and shatter Kiln Core Bosses.' },
+      ],
+      loadAssets: loadEmberImpAssets,
+      createSceneBridge: () => new EmberImpPhaserBridge(),
+      drawHowToStep: (g, step, tSec, w, h, assets) => {
+        drawWorldBackdrop(g, assets.world, w, h, 'rgba(67,20,7,0.55)', 'rgba(18,6,4,0.9)', 0, 0);
+        const ix = w * 0.4 + Math.cos(tSec * 3) * 24;
+        const iy = h * 0.55 + Math.sin(tSec * 4) * 16;
+        drawCutoutSprite(g, assets.hero, ix, iy, 42, 42, 0);
+        g.fillStyle = '#fde047';
+        for (let b = 0; b < 3; b += 1) {
+          const bx = ix + 25 + ((tSec * 120 + b * 25) % 85);
+          g.beginPath();
+          g.arc(bx, iy + (b - 1) * (step === 1 ? 10 : 0), 4, 0, Math.PI * 2);
+          g.fill();
+        }
+      },
+      hud: (sim) => [
+        { label: 'HP', value: `${'♥'.repeat(sim.hearts)}${'♡'.repeat(Math.max(0, 3 - sim.hearts))}`, tone: sim.hearts === 1 ? 'bad' : 'good' },
+        { label: 'Lv', value: `${sim.weaponLevel}`, tone: 'accent' },
+        { label: 'Kills', value: `${sim.kills}`, tone: 'good' },
+      ],
+      comboOf: (sim) => ({ combo: sim.streak, maxCombo: 6, bestCombo: sim.bestStreak }),
+      insightOf: (sim, target) => ({
+        statLabel: 'Furnace Enemies Slain',
+        statValue: `${sim.kills}`,
+        tip:
+          sim.hearts <= 0
+            ? 'Use Space/Shift Flame-Ring Dash to escape tight swarms cleanly!'
+            : sim.score >= target
+              ? 'Scorching mastery! Blue Ember Shards unlock Triple Spread cannons.'
+              : 'Collect dropped XP shards fast to hold your x6 Inferno multiplier.',
+      }),
+      audioParams: (sim) => ({ tempoMul: 1 + sim.enemies.length / 40, intensity: Math.min(1, 0.45 + sim.enemies.length * 0.04) }),
+      environmentSrc: (a) => a.world.src,
+    }),
+    [],
+  );
+
+  // Use IMP_W / IMP_H reference so constants stay imported cleanly
+  void IMP_W;
+  void IMP_H;
+
+  return <StarPhaserHost {...props} game={game} />;
 }

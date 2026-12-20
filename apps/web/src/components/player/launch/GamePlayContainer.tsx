@@ -11,6 +11,7 @@ import {
 } from '@/games/audio/AudioPreferences';
 import { playSound } from '@/games/audio/SoundLibrary';
 import { getClientGameInfo, getLazyGameComponent, resetGameModuleCache } from '@/games/registry/game-client-registry';
+import { useViewportProfile } from '@/games/star-kit/viewport';
 import type { AuthorizedGameSessionBoundary } from './launch-types';
 
 interface GameErrorBoundaryProps {
@@ -93,6 +94,7 @@ export function GamePlayContainer({
   onExit,
 }: GamePlayContainerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const viewport = useViewportProfile(containerRef);
   const [fullscreen, setFullscreen] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(() => getAudioPreferences().masterMuted);
@@ -143,32 +145,21 @@ export function GamePlayContainer({
     };
   }, []);
 
-  // Orientation detection (both landscape-preferred on portrait mobile & portrait-preferred on short landscape)
+  // Orientation detection strictly for compact phones (never constrain desktop/large displays)
   useEffect(() => {
-    const checkOrientation = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const isPortrait = h > w;
-      const isMobileWidth = w < 768;
-      const isShortLandscape = !isPortrait && h < 520;
-
-      if (preferredOrientation === 'landscape' && isMobileWidth && isPortrait) {
-        setRotateDirection('landscape');
-      } else if (preferredOrientation === 'portrait' && isShortLandscape) {
-        setRotateDirection('portrait');
-      } else {
-        setRotateDirection(null);
-        setRotateDismissed(false);
-      }
-    };
-    checkOrientation();
-    window.addEventListener('resize', checkOrientation);
-    window.addEventListener('orientationchange', checkOrientation);
-    return () => {
-      window.removeEventListener('resize', checkOrientation);
-      window.removeEventListener('orientationchange', checkOrientation);
-    };
-  }, [preferredOrientation]);
+    if (viewport.isDesktopWide || !viewport.isCompactPhone) {
+      setRotateDirection(null);
+      return;
+    }
+    if (preferredOrientation === 'landscape' && viewport.kind === 'phone-portrait') {
+      setRotateDirection('landscape');
+    } else if (preferredOrientation === 'portrait' && viewport.kind === 'phone-landscape') {
+      setRotateDirection('portrait');
+    } else {
+      setRotateDirection(null);
+      setRotateDismissed(false);
+    }
+  }, [preferredOrientation, viewport.isDesktopWide, viewport.isCompactPhone, viewport.kind]);
 
   useEffect(() => {
     if (!rotateDirection || rotateDismissed) return;
@@ -331,7 +322,7 @@ export function GamePlayContainer({
     >
       {/* Compact non-obstructive top bar */}
       <div className="relative z-40 flex shrink-0 items-center justify-between border-b border-white/10 bg-[#0b101d]/90 px-2 py-0.5 backdrop-blur-sm">
-        <span className="truncate text-xs font-semibold tracking-wide text-white/85 sm:text-sm">
+        <span className="flex min-w-0 items-center gap-2 truncate text-xs font-semibold tracking-wide text-white/85 sm:text-sm">
           {rotateDirection && !rotateDismissed ? (
             <button type="button" data-testid="rotate-device-overlay" onClick={() => setRotateDismissed(true)}
               className="flex max-w-full items-center gap-1 text-xs text-cyan-200" aria-label="Dismiss orientation hint">
@@ -339,7 +330,20 @@ export function GamePlayContainer({
               <span data-testid="rotate-continue-btn" className="truncate">Try {rotateDirection}</span>
               <X className="h-3 w-3 shrink-0" />
             </button>
-          ) : gameName}
+          ) : (
+            <>
+              <span className="truncate">{gameName}</span>
+              <span className="hidden rounded-full border border-white/15 bg-white/5 px-2 py-0.5 font-mono text-[10px] font-medium text-white/60 sm:inline-block">
+                {viewport.kind === 'large-desktop'
+                  ? 'Big Screen'
+                  : viewport.kind === 'desktop'
+                    ? 'Desktop'
+                    : viewport.kind === 'tablet'
+                      ? 'Tablet'
+                      : 'Mobile'}
+              </span>
+            </>
+          )}
         </span>
 
         <div className="flex shrink-0 items-center gap-1.5">

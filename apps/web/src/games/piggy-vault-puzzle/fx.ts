@@ -1,36 +1,30 @@
 import type { TickFx } from '@caseno/shared/gaming';
 import type { StarFxEngine } from '../star-kit/canvas-fx';
 import { playPiggySound } from './audio';
-import { piggySlotCenter } from './scene';
 
 export function handlePiggyFx(
   fx: TickFx,
-  engine: StarFxEngine,
+  fxEngine: StarFxEngine,
   volume: number,
-  streak: number,
 ): void {
-  const pos = typeof fx.x === 'number' && fx.x >= 0 && fx.x < 9 ? piggySlotCenter(fx.x) : { x: 180, y: 120 };
+  const x = fx.x ?? 480;
+  const y = fx.y ?? 280;
+  playPiggySound(fx.kind, volume);
 
-  if (fx.kind === 'drop') {
-    playPiggySound('drop', volume);
-    engine.burst(pos.x, pos.y, '#fcd34d', 10, 120, 'spark', 150);
-    engine.ring(pos.x, pos.y, '#fde68a', 36, 2);
-  } else if (fx.kind === 'clear') {
-    playPiggySound('clear', volume, streak);
-    engine.burst(235, 82, '#fde047', 26, 200, 'spark', 80);
-    engine.ring(235, 82, '#fbbf24', 72, 3.5);
-    engine.hitStop(35);
-    engine.shake(4);
-    engine.pop(225, 118, fx.text ?? 'CRACKED!', '#fde047', 21);
-  } else if (fx.kind === 'bullion') {
-    playPiggySound('bullion', volume);
-    engine.burst(pos.x, pos.y, '#fef08a', 14, 150, 'spark', 100);
-    engine.pop(pos.x, pos.y - 16, fx.text ?? '', '#fef08a', 18);
+  if (fx.kind === 'clear') {
+    fxEngine.shake(12);
+    fxEngine.flash('#fde047', 0.28);
+    fxEngine.burst(x, y, '#fbbf24', 28, 300, 'spark');
+    if (fx.text) fxEngine.pop(x, y - 24, fx.text, '#fde047');
+  } else if (fx.kind === 'power') {
+    fxEngine.shake(7);
+    fxEngine.burst(x, y, '#34d399', 22, 240, 'spark');
+    if (fx.text) fxEngine.pop(x, y - 22, fx.text, '#a7f3d0');
+  } else if (fx.kind === 'score' || fx.kind === 'good') {
+    fxEngine.burst(x, y, fx.kind === 'score' ? '#fb7185' : '#fbbf24', 12, 175, 'circle');
+    if (fx.text) fxEngine.pop(x, y - 16, fx.text, fx.kind === 'score' ? '#fecdd3' : '#fef08a');
   } else if (fx.kind === 'bad') {
-    playPiggySound('bad', volume);
-    engine.burst(pos.x, pos.y, '#f87171', 16, 155, 'shard', 180);
-    engine.shake(6);
-    engine.flash('#f87171', 0.16);
-    engine.pop(180, 130, fx.text ?? 'JAMMED!', '#fca5a5', 19);
+    fxEngine.shake(12);
+    if (fx.text) fxEngine.pop(x, y - 20, fx.text, '#fda4af');
   }
 }
