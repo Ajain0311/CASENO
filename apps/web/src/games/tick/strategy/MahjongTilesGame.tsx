@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+
 import { MAHJONG_LAYOUT, MAHJONG_TILES, type MahjongTilesConfig, type MahjongTilesSim } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
 import type { TickClientGame } from '../client-types';
@@ -27,20 +28,6 @@ interface Ghost {
   face: number;
   at: number;
 }
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#63261f','#1c3b31','#4d1515');
-  for(let i=0;i<14;i++){
-    g.save();
-    g.translate(i%2?35:w-35,48*i);
-    for(let j=0;j<5;j++){
-      g.rotate(Math.PI*.4);
-      artPath(g,'M0 0C-25 -15 5 -41 7 -18Q11 -9 0 0Z','#e5998233');
-    }
-    g.restore();
-  }
-
-};
 
 interface Ui {
   sel: number;
@@ -304,146 +291,154 @@ function tileAt(sim: MahjongTilesSim, px: number, py: number): number {
   return -1;
 }
 
-const client: TickClientGame<MahjongTilesConfig, MahjongTilesSim, Ui> = {
-  def: MAHJONG_TILES,
-  backdrop: '#1c0f0a',
-  initUi: () => ({ sel: -1, shake: null, ghosts: [], seenPairs: 0, faceCopy: [], dealKey: -1, dealAt: 0, phaseAt: 0, lastPhase: 'play' }),
-  pointerDown: (sim, p, ui) => {
-    if (sim.phase !== 'play') return null;
-    if (hit(BTN_HINT, p.x, p.y)) return sim.hintPair ? null : [2];
-    if (hit(BTN_SHUFFLE, p.x, p.y)) {
-      ui.sel = -1;
-      return [3];
-    }
-    const i = tileAt(sim, p.x, p.y);
-    if (i < 0) {
-      ui.sel = -1;
-      return null;
-    }
-    if (!sim.isFree(i)) {
-      ui.shake = { i, at: performance.now() };
-      return null;
-    }
-    if (ui.sel === i) {
-      ui.sel = -1;
-      return null;
-    }
-    if (ui.sel >= 0 && sim.isFree(ui.sel) && sim.faces[ui.sel] === sim.faces[i]) {
-      const a = ui.sel;
-      ui.sel = -1;
-      return [1, a, i];
-    }
-    ui.sel = i;
-    return null;
-  },
-  keyDown: (sim, key, ui) => {
-    if (sim.phase !== 'play') return null;
-    if (key === 'h' || key === 'H') return sim.hintPair ? null : [2];
-    if (key === 's' || key === 'S') {
-      ui.sel = -1;
-      return [3];
-    }
-    if (key === 'Escape') ui.sel = -1;
-    return null;
-  },
-  hud: (sim) => [
-    { label: 'Tiles', value: sim.remaining(), tone: 'accent' },
-    { label: 'Pairs', value: sim.pairs },
-    { label: 'Cleared', value: sim.boardsCleared, tone: 'good' },
-  ],
-  onFx: (fx, api, sim) => {
-    if (fx.kind === 'match') {
-      const a = tileXY(fx.x ?? 0);
-      const b = tileXY(fx.y ?? 0);
-      const midX = (a.x + b.x) / 2 + TW / 2;
-      api.gameSfx?.('tileMatch', { pan: (midX / W) * 2 - 1, step: Math.min(8, sim.streak) });
-      api.burst(a.x + TW / 2, a.y + TH / 2, '#fde68a', 10, 140);
-      api.burst(b.x + TW / 2, b.y + TH / 2, '#fde68a', 10, 140);
-      api.pop(midX, Math.min(a.y, b.y) - 4, `+${fx.v}`, sim.streak > 0 ? '#fbbf24' : '#fef3c7', sim.streak > 0 ? 20 : 16);
-    } else if (fx.kind === 'hint') {
-      api.gameSfx?.('tileClick');
-      api.pop(BTN_HINT.x + BTN_HINT.w / 2, BTN_HINT.y - 10, `-${fx.v}`, '#fca5a5', 16);
-    } else if (fx.kind === 'shuffle' || fx.kind === 'autoshuffle') {
-      api.gameSfx?.('tileClick', { pitchShift: 0.85 });
-      api.pop(W / 2, 96, fx.kind === 'autoshuffle' ? `No pairs left · shuffled -${fx.v}` : `Shuffled -${fx.v}`, '#fca5a5', 16);
-    } else if (fx.kind === 'cleared') {
-      api.gameSfx?.('boardClear');
-      api.burst(W / 2, 320, '#fbbf24', 40, 280);
-    } else if (fx.kind === 'blocked') api.gameSfx?.('tileBlocked');
-    else if (fx.kind === 'board') api.gameSfx?.('boardClear', { pitchShift: 1.05 });
-  },
-  draw: (g, sim, ui, now, cfg) => {
-    artPlate(g,W,H,scenery);
-    // Lacquered table mat beneath the pyramid.
-    rrect(g, 16, 86, W - 32, 504, 16, 'rgba(20, 10, 6, 0.55)', 'rgba(217, 155, 82, 0.25)', 1.5);
-    rrect(g, 22, 92, W - 44, 492, 12, 'rgba(13, 46, 38, 0.42)', 'rgba(16, 185, 129, 0.16)', 1);
-    label(g, 'MAHJONG TILES', 20, 30, 24, '#fed7aa', 'left', 900);
-    label(g, `Pyramid ${sim.boardIndex + 1} · ${sim.remaining()} tiles left · ${sim.availablePairs().length} open pairs`, 20, 56, 13, '#fdba74', 'left', 600);
-    if (sim.streak > 0 && sim.phase === 'play') label(g, `Streak x${sim.streak + 1}`, W - 20, 30, 16, '#fbbf24', 'right', 900);
-
-    if (ui.dealKey !== sim.dealVersion) {
-      ui.dealKey = sim.dealVersion;
-      ui.dealAt = now;
-      ui.sel = -1;
-      ui.faceCopy = [...sim.faces];
-      ui.seenPairs = sim.pairs;
-    }
-    if (ui.seenPairs !== sim.pairs && sim.lastPair) {
-      ui.seenPairs = sim.pairs;
-      for (const i of sim.lastPair) ui.ghosts.push({ i, face: ui.faceCopy[i] ?? 0, at: now });
-    }
-    ui.faceCopy = [...sim.faces];
-    if (ui.sel >= 0 && sim.faces[ui.sel]! < 0) ui.sel = -1;
-    if (ui.lastPhase !== sim.phase) {
-      ui.lastPhase = sim.phase;
-      ui.phaseAt = now;
-    }
-
-    const pulse = 0.5 + 0.5 * Math.sin(now / 160);
-    const hint = sim.hintPair;
-    const shake = ui.shake && performance.now() - ui.shake.at < 280 ? ui.shake : null;
-    ORDER.forEach((i, k) => {
-      const f = sim.faces[i]!;
-      if (f < 0) return;
-      const { x, y } = tileXY(i);
-      const t = clamp01((now - ui.dealAt - k * 6) / 260);
-      if (t <= 0) return;
-      const free = sim.isFree(i);
-      const sel = i === ui.sel;
-      const glow = sel ? '#fbbf24' : hint && (hint[0] === i || hint[1] === i) ? `rgba(56,189,248,${0.5 + 0.5 * pulse})` : undefined;
-      const jig = shake && shake.i === i ? Math.sin(now / 18) * 3 : 0;
-      drawTile(g, x + jig, y - (sel ? 5 : 0), f, { dim: !free, glow, scale: (sel ? 1.04 : 1) * (0.6 + 0.4 * easeOutCubic(t)), alpha: t });
-    });
-    // matched tiles float away with sparkle particles
-    ui.ghosts = ui.ghosts.filter((gh) => now - gh.at < 420);
-    for (const gh of ui.ghosts) {
-      const t = (now - gh.at) / 420;
-      const { x, y } = tileXY(gh.i);
-      drawTile(g, x, y - t * 30, gh.face, { alpha: 1 - t, scale: 1 + t * 0.15, glow: '#fde68a' });
-      g.save();
-      g.globalAlpha = 1 - t;
-      g.fillStyle = '#fde68a';
-      for (let s = 0; s < 4; s += 1) {
-        const ang = s * (Math.PI / 2) + t * 3;
-        const dist = 16 + t * 26;
-        g.beginPath();
-        g.arc(x + TW / 2 + Math.cos(ang) * dist, y + TH / 2 - t * 30 + Math.sin(ang) * dist, 2.5 * (1 - t * 0.5), 0, Math.PI * 2);
-        g.fill();
+export function create(art:Art){
+  const client: TickClientGame<MahjongTilesConfig, MahjongTilesSim, Ui> = {
+    environment: art.world.src,
+    cue: note('triangle',[735,980,1470],.081,.044,5200),
+    def: MAHJONG_TILES,
+    backdrop: '#1c0f0a',
+    initUi: () => ({ sel: -1, shake: null, ghosts: [], seenPairs: 0, faceCopy: [], dealKey: -1, dealAt: 0, phaseAt: 0, lastPhase: 'play' }),
+    pointerDown: (sim, p, ui) => {
+      if (sim.phase !== 'play') return null;
+      if (hit(BTN_HINT, p.x, p.y)) return sim.hintPair ? null : [2];
+      if (hit(BTN_SHUFFLE, p.x, p.y)) {
+        ui.sel = -1;
+        return [3];
       }
-      g.restore();
-    }
+      const i = tileAt(sim, p.x, p.y);
+      if (i < 0) {
+        ui.sel = -1;
+        return null;
+      }
+      if (!sim.isFree(i)) {
+        ui.shake = { i, at: performance.now() };
+        return null;
+      }
+      if (ui.sel === i) {
+        ui.sel = -1;
+        return null;
+      }
+      if (ui.sel >= 0 && sim.isFree(ui.sel) && sim.faces[ui.sel] === sim.faces[i]) {
+        const a = ui.sel;
+        ui.sel = -1;
+        return [1, a, i];
+      }
+      ui.sel = i;
+      return null;
+    },
+    keyDown: (sim, key, ui) => {
+      if (sim.phase !== 'play') return null;
+      if (key === 'h' || key === 'H') return sim.hintPair ? null : [2];
+      if (key === 's' || key === 'S') {
+        ui.sel = -1;
+        return [3];
+      }
+      if (key === 'Escape') ui.sel = -1;
+      return null;
+    },
+    hud: (sim) => [
+      { label: 'Tiles', value: sim.remaining(), tone: 'accent' },
+      { label: 'Pairs', value: sim.pairs },
+      { label: 'Cleared', value: sim.boardsCleared, tone: 'good' },
+    ],
+    onFx: (fx, api, sim) => {
+      if (fx.kind === 'match') {
+        const a = tileXY(fx.x ?? 0);
+        const b = tileXY(fx.y ?? 0);
+        const midX = (a.x + b.x) / 2 + TW / 2;
+        api.gameSfx?.('tileMatch', { pan: (midX / W) * 2 - 1, step: Math.min(8, sim.streak) });
+        api.burst(a.x + TW / 2, a.y + TH / 2, '#fde68a', 10, 140);
+        api.burst(b.x + TW / 2, b.y + TH / 2, '#fde68a', 10, 140);
+        api.pop(midX, Math.min(a.y, b.y) - 4, `+${fx.v}`, sim.streak > 0 ? '#fbbf24' : '#fef3c7', sim.streak > 0 ? 20 : 16);
+      } else if (fx.kind === 'hint') {
+        api.gameSfx?.('tileClick');
+        api.pop(BTN_HINT.x + BTN_HINT.w / 2, BTN_HINT.y - 10, `-${fx.v}`, '#fca5a5', 16);
+      } else if (fx.kind === 'shuffle' || fx.kind === 'autoshuffle') {
+        api.gameSfx?.('tileClick', { pitchShift: 0.85 });
+        api.pop(W / 2, 96, fx.kind === 'autoshuffle' ? `No pairs left · shuffled -${fx.v}` : `Shuffled -${fx.v}`, '#fca5a5', 16);
+      } else if (fx.kind === 'cleared') {
+        api.gameSfx?.('boardClear');
+        api.burst(W / 2, 320, '#fbbf24', 40, 280);
+      } else if (fx.kind === 'blocked') api.gameSfx?.('tileBlocked');
+      else if (fx.kind === 'board') api.gameSfx?.('boardClear', { pitchShift: 1.05 });
+    },
+    draw: (g, sim, ui, now, cfg, still, low) => {
+      const seconds=still?0:sim.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:client.def.meta.width,height:client.def.meta.height,low,still},'#481a1366','#140807aa');
+      sprite(g,art.hero,286,36,78,72);
+      sprite(g,art.prop,225,27,46,48,.12*Math.sin(seconds*2));
 
-    const since = now - ui.phaseAt;
-    if (sim.phase === 'cleared' && since > 250) banner(g, W / 2, 320, 'PYRAMID CLEARED!', `+${sim.lastGain} bonus · next pyramid…`, '#fbbf24', clamp01((since - 250) / 250), 340);
-    if (sim.phase === 'blocked' && since > 150) banner(g, W / 2, 320, 'NO WAY THROUGH', 'tiles stacked · new pyramid…', '#fca5a5', clamp01((since - 150) / 250), 340);
+      // Lacquered table mat beneath the pyramid.
+      rrect(g, 16, 86, W - 32, 504, 16, 'rgba(20, 10, 6, 0.55)', 'rgba(217, 155, 82, 0.25)', 1.5);
+      rrect(g, 22, 92, W - 44, 492, 12, 'rgba(13, 46, 38, 0.42)', 'rgba(16, 185, 129, 0.16)', 1);
+      label(g, 'MAHJONG TILES', 20, 30, 24, '#fed7aa', 'left', 900);
+      label(g, `Pyramid ${sim.boardIndex + 1} · ${sim.remaining()} tiles left · ${sim.availablePairs().length} open pairs`, 20, 56, 13, '#fdba74', 'left', 600);
+      if (sim.streak > 0 && sim.phase === 'play') label(g, `Streak x${sim.streak + 1}`, W - 20, 30, 16, '#fbbf24', 'right', 900);
 
-    const pen = sim.hintPair ? 'shown' : `-${cfg.hintPenalty}`;
-    button(g, BTN_HINT, `✨ Hint (${pen})`, '#38bdf8', { disabled: sim.phase !== 'play' || !!sim.hintPair, size: 15 });
-    button(g, BTN_SHUFFLE, `⇄ Shuffle (-${cfg.shufflePenalty})`, '#fb923c', { disabled: sim.phase !== 'play', size: 15 });
-    label(g, 'Free tile = nothing on top and an open left or right side', W / 2, 670, 11, 'rgba(254,215,170,0.7)', 'center', 600);
-  },
-};
+      if (ui.dealKey !== sim.dealVersion) {
+        ui.dealKey = sim.dealVersion;
+        ui.dealAt = now;
+        ui.sel = -1;
+        ui.faceCopy = [...sim.faces];
+        ui.seenPairs = sim.pairs;
+      }
+      if (ui.seenPairs !== sim.pairs && sim.lastPair) {
+        ui.seenPairs = sim.pairs;
+        for (const i of sim.lastPair) ui.ghosts.push({ i, face: ui.faceCopy[i] ?? 0, at: now });
+      }
+      ui.faceCopy = [...sim.faces];
+      if (ui.sel >= 0 && sim.faces[ui.sel]! < 0) ui.sel = -1;
+      if (ui.lastPhase !== sim.phase) {
+        ui.lastPhase = sim.phase;
+        ui.phaseAt = now;
+      }
 
-export default function MahjongTilesGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
+      const pulse = 0.5 + 0.5 * Math.sin(now / 160);
+      const hint = sim.hintPair;
+      const shake = ui.shake && performance.now() - ui.shake.at < 280 ? ui.shake : null;
+      ORDER.forEach((i, k) => {
+        const f = sim.faces[i]!;
+        if (f < 0) return;
+        const { x, y } = tileXY(i);
+        const t = clamp01((now - ui.dealAt - k * 6) / 260);
+        if (t <= 0) return;
+        const free = sim.isFree(i);
+        const sel = i === ui.sel;
+        const glow = sel ? '#fbbf24' : hint && (hint[0] === i || hint[1] === i) ? `rgba(56,189,248,${0.5 + 0.5 * pulse})` : undefined;
+        const jig = shake && shake.i === i ? Math.sin(now / 18) * 3 : 0;
+        drawTile(g, x + jig, y - (sel ? 5 : 0), f, { dim: !free, glow, scale: (sel ? 1.04 : 1) * (0.6 + 0.4 * easeOutCubic(t)), alpha: t });
+      });
+      // matched tiles float away with sparkle particles
+      ui.ghosts = ui.ghosts.filter((gh) => now - gh.at < 420);
+      for (const gh of ui.ghosts) {
+        const t = (now - gh.at) / 420;
+        const { x, y } = tileXY(gh.i);
+        drawTile(g, x, y - t * 30, gh.face, { alpha: 1 - t, scale: 1 + t * 0.15, glow: '#fde68a' });
+        g.save();
+        g.globalAlpha = 1 - t;
+        g.fillStyle = '#fde68a';
+        for (let s = 0; s < 4; s += 1) {
+          const ang = s * (Math.PI / 2) + t * 3;
+          const dist = 16 + t * 26;
+          g.beginPath();
+          g.arc(x + TW / 2 + Math.cos(ang) * dist, y + TH / 2 - t * 30 + Math.sin(ang) * dist, 2.5 * (1 - t * 0.5), 0, Math.PI * 2);
+          g.fill();
+        }
+        g.restore();
+      }
+
+      const since = now - ui.phaseAt;
+      if (sim.phase === 'cleared' && since > 250) banner(g, W / 2, 320, 'PYRAMID CLEARED!', `+${sim.lastGain} bonus · next pyramid…`, '#fbbf24', clamp01((since - 250) / 250), 340);
+      if (sim.phase === 'blocked' && since > 150) banner(g, W / 2, 320, 'NO WAY THROUGH', 'tiles stacked · new pyramid…', '#fca5a5', clamp01((since - 150) / 250), 340);
+
+      const pen = sim.hintPair ? 'shown' : `-${cfg.hintPenalty}`;
+      button(g, BTN_HINT, `✨ Hint (${pen})`, '#38bdf8', { disabled: sim.phase !== 'play' || !!sim.hintPair, size: 15 });
+      button(g, BTN_SHUFFLE, `⇄ Shuffle (-${cfg.shufflePenalty})`, '#fb923c', { disabled: sim.phase !== 'play', size: 15 });
+      label(g, 'Free tile = nothing on top and an open left or right side', W / 2, 670, 11, 'rgba(254,215,170,0.7)', 'center', 600);
+    },
+  };
+
+  return function MahjongTilesGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
+  }
 }

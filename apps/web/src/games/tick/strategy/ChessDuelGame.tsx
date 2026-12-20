@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+import { path as artPath } from '../../kit/scenery';
 import {
   CHESS_DUEL, chessFrom, chessPromo, chessTo,
   type ChessDuelConfig, type ChessDuelSim, type ChessLastMove,
@@ -36,19 +37,6 @@ interface CaptureFx {
   color: string;
 }
 
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#101e34','#21464f','#0c1727');
-  for(let n=0;n<36;n++){
-    g.strokeStyle='#91cfca18';
-    g.beginPath();
-    g.moveTo(0,n*22);
-    g.bezierCurveTo(150,n*22-159,275,n*22+70,w,n*22-125);
-    g.stroke();
-  }
-  for(const x of [9,w-9])artPath(g,'M-2 0H2V700H-2Z','#debd85aa',x,0);
-
-};
 
 interface Ui {
   selection: number;
@@ -236,174 +224,182 @@ function drawMove(g: CanvasRenderingContext2D, move: ChessLastMove, t: number): 
   if (move.rookFrom >= 0) movePiece(g, move.rookFrom, move.rookTo, Math.sign(move.piece) * 4, t);
 }
 
-const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
-  def: CHESS_DUEL,
-  backdrop: '#101e23',
-  initUi: () => ({ selection: -1, cursor: 52, keyboard: false, promotion: null, seenMove: 0, moveAt: -1000, captures: [] }),
-  pointerDown: (sim, p, ui) => {
-    ui.keyboard = false;
-    if (ui.promotion) {
-      const choice = PROMOTIONS.findIndex((option) => hit(option, p.x, p.y));
-      if (choice >= 0) return enterMove(ui, ui.promotion.from, ui.promotion.to, choice);
-      if (squareAt(p.x, p.y) >= 0) ui.promotion = null;
-      return null;
-    }
-    return selectSquare(sim, ui, squareAt(p.x, p.y));
-  },
-  keyDown: (sim, key, ui) => {
-    if (sim.phase !== 'you') return null;
-    if (key === 'Escape') {
-      ui.promotion = null;
-      ui.selection = -1;
-      return null;
-    }
-    if (ui.promotion) {
-      const { from, to, choice } = ui.promotion;
-      if (key === 'ArrowLeft') ui.promotion.choice = (choice + 3) % 4;
-      if (key === 'ArrowRight') ui.promotion.choice = (choice + 1) % 4;
-      if (key === 'Enter' || key === ' ') return enterMove(ui, from, to, choice);
-      if (/^[1-4]$/.test(key)) return enterMove(ui, from, to, Number(key) - 1);
-      return null;
-    }
-    const row = ui.cursor >> 3;
-    const col = ui.cursor & 7;
-    if (key === 'ArrowLeft') ui.cursor = row * 8 + Math.max(0, col - 1);
-    else if (key === 'ArrowRight') ui.cursor = row * 8 + Math.min(7, col + 1);
-    else if (key === 'ArrowUp') ui.cursor = Math.max(0, row - 1) * 8 + col;
-    else if (key === 'ArrowDown') ui.cursor = Math.min(7, row + 1) * 8 + col;
-    else if (key === 'Enter' || key === ' ') {
+export function create(art:Art){
+  const client: TickClientGame<ChessDuelConfig, ChessDuelSim, Ui> = {
+    environment: art.world.src,
+    cue: note('sine',[220,277,330],.23,.066,1520),
+    def: CHESS_DUEL,
+    backdrop: '#101e23',
+    initUi: () => ({ selection: -1, cursor: 52, keyboard: false, promotion: null, seenMove: 0, moveAt: -1000, captures: [] }),
+    pointerDown: (sim, p, ui) => {
+      ui.keyboard = false;
+      if (ui.promotion) {
+        const choice = PROMOTIONS.findIndex((option) => hit(option, p.x, p.y));
+        if (choice >= 0) return enterMove(ui, ui.promotion.from, ui.promotion.to, choice);
+        if (squareAt(p.x, p.y) >= 0) ui.promotion = null;
+        return null;
+      }
+      return selectSquare(sim, ui, squareAt(p.x, p.y));
+    },
+    keyDown: (sim, key, ui) => {
+      if (sim.phase !== 'you') return null;
+      if (key === 'Escape') {
+        ui.promotion = null;
+        ui.selection = -1;
+        return null;
+      }
+      if (ui.promotion) {
+        const { from, to, choice } = ui.promotion;
+        if (key === 'ArrowLeft') ui.promotion.choice = (choice + 3) % 4;
+        if (key === 'ArrowRight') ui.promotion.choice = (choice + 1) % 4;
+        if (key === 'Enter' || key === ' ') return enterMove(ui, from, to, choice);
+        if (/^[1-4]$/.test(key)) return enterMove(ui, from, to, Number(key) - 1);
+        return null;
+      }
+      const row = ui.cursor >> 3;
+      const col = ui.cursor & 7;
+      if (key === 'ArrowLeft') ui.cursor = row * 8 + Math.max(0, col - 1);
+      else if (key === 'ArrowRight') ui.cursor = row * 8 + Math.min(7, col + 1);
+      else if (key === 'ArrowUp') ui.cursor = Math.max(0, row - 1) * 8 + col;
+      else if (key === 'ArrowDown') ui.cursor = Math.min(7, row + 1) * 8 + col;
+      else if (key === 'Enter' || key === ' ') {
+        ui.keyboard = true;
+        return selectSquare(sim, ui, ui.cursor);
+      } else return null;
       ui.keyboard = true;
-      return selectSquare(sim, ui, ui.cursor);
-    } else return null;
-    ui.keyboard = true;
-    return null;
-  },
-  captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'],
-  hud: (sim) => [{ label: 'Won / drawn / lost', value: `${sim.wins} / ${sim.draws} / ${sim.losses}`, tone: 'accent' }],
-  onFx: (fx, api, _sim, ui) => {
-    const sq = fx.x ?? -1;
-    const x = sq >= 0 ? centerX(sq) : W / 2;
-    const y = sq >= 0 ? centerY(sq) : BY + BOARD / 2;
-    const pan = (x / W) * 2 - 1;
-    if (fx.kind === 'newgame') {
-      ui.selection = -1;
-      ui.promotion = null;
-      ui.cursor = 52;
-    } else if (fx.kind === 'move') {
-      api.gameSfx?.(fx.v === 1 ? 'piecePlace' : 'pieceLift', { pan });
-    } else if (fx.kind === 'castle') {
-      api.gameSfx?.('pieceCapture', { pan });
-    } else if (fx.kind === 'capture' || fx.kind === 'lost') {
-      const won = fx.kind === 'capture';
-      const color = won ? MINT : '#ffb3a9';
-      const now = performance.now();
-      ui.captures.push({ x, y, start: now, until: now + 380, color });
-      api.gameSfx?.('pieceCapture', { pan, volumeScale: won ? 1 : 0.75 });
-      api.burst(x, y, color, 12, 130);
-      api.pop(x, y - 18, `${won ? '+' : '−'}${fx.v}`, color, 17);
-    } else if (fx.kind === 'promote') {
-      api.gameSfx?.('checkmate', { pan });
-      api.burst(x, y, GOLD, 18, 160);
-    } else if (fx.kind === 'check') {
-      api.gameSfx?.('checkAlert');
-    } else if (fx.kind === 'win') {
-      api.gameSfx?.('checkmate');
-      api.burst(x, y, GOLD, 28, 210);
-    } else if (fx.kind === 'draw' || fx.kind === 'loss') {
-      api.gameSfx?.(fx.kind === 'draw' ? 'piecePlace' : 'checkAlert');
-    }
-  },
-  draw: (g, sim, ui, now) => {
-    artPlate(g,W,H,scenery);
-    label(g, 'Chess Duel', BX, 34, 29, '#fff0cd', 'left', 900);
-    const move = Math.floor(sim.plies / 2) + 1;
-    label(g, `Game ${sim.gameIndex + 1}  ·  Move ${move}`, BX, 67, 15, MIST, 'left', 700);
-    const material = sim.materialBalance();
-    label(g, 'MATERIAL', W - BX, 31, 11, MIST, 'right', 750);
-    label(g, material > 0 ? `+${material}` : String(material), W - BX, 58, 25, material >= 0 ? MINT : '#ffb3a9', 'right', 850);
-
-    g.drawImage(getBoardTexture(), BX - 14, BY - 14, BOARD + 28, BOARD + 28);
-    const last = sim.lastMove;
-    if (sim.moveSeq !== ui.seenMove) {
-      ui.seenMove = sim.moveSeq;
-      ui.moveAt = now;
-    }
-    const progress = clamp01((now - ui.moveAt) / 180);
-    const animating = last !== null && progress < 1;
-    const legalTargets = new Set<number>();
-    for (const candidate of sim.yourMoves) {
-      if (chessFrom(candidate) === ui.selection) legalTargets.add(chessTo(candidate));
-    }
-
-    for (let sq = 0; sq < 64; sq += 1) {
-      const x = left(sq);
-      const y = top(sq);
-      const p = sim.b[sq]!;
-      if (sq === ui.selection || sq === last?.from || sq === last?.to) {
-        g.fillStyle = sq === ui.selection ? 'rgba(144,250,218,0.36)' : 'rgba(239,201,124,0.32)';
-        g.fillRect(x, y, SQ, SQ);
+      return null;
+    },
+    captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'],
+    hud: (sim) => [{ label: 'Won / drawn / lost', value: `${sim.wins} / ${sim.draws} / ${sim.losses}`, tone: 'accent' }],
+    onFx: (fx, api, _sim, ui) => {
+      const sq = fx.x ?? -1;
+      const x = sq >= 0 ? centerX(sq) : W / 2;
+      const y = sq >= 0 ? centerY(sq) : BY + BOARD / 2;
+      const pan = (x / W) * 2 - 1;
+      if (fx.kind === 'newgame') {
+        ui.selection = -1;
+        ui.promotion = null;
+        ui.cursor = 52;
+      } else if (fx.kind === 'move') {
+        api.gameSfx?.(fx.v === 1 ? 'piecePlace' : 'pieceLift', { pan });
+      } else if (fx.kind === 'castle') {
+        api.gameSfx?.('pieceCapture', { pan });
+      } else if (fx.kind === 'capture' || fx.kind === 'lost') {
+        const won = fx.kind === 'capture';
+        const color = won ? MINT : '#ffb3a9';
+        const now = performance.now();
+        ui.captures.push({ x, y, start: now, until: now + 380, color });
+        api.gameSfx?.('pieceCapture', { pan, volumeScale: won ? 1 : 0.75 });
+        api.burst(x, y, color, 12, 130);
+        api.pop(x, y - 18, `${won ? '+' : '−'}${fx.v}`, color, 17);
+      } else if (fx.kind === 'promote') {
+        api.gameSfx?.('checkmate', { pan });
+        api.burst(x, y, GOLD, 18, 160);
+      } else if (fx.kind === 'check') {
+        api.gameSfx?.('checkAlert');
+      } else if (fx.kind === 'win') {
+        api.gameSfx?.('checkmate');
+        api.burst(x, y, GOLD, 28, 210);
+      } else if (fx.kind === 'draw' || fx.kind === 'loss') {
+        api.gameSfx?.(fx.kind === 'draw' ? 'piecePlace' : 'checkAlert');
       }
-      if (sim.inCheck && p === sim.side * 6) {
-        const pulse = 0.52 + Math.sin(now * 0.008) * 0.22;
-        g.fillStyle = `rgba(220,62,48,${pulse})`;
-        g.fillRect(x, y, SQ, SQ);
-      }
-      if (legalTargets.has(sq)) {
-        if (p) circle(g, centerX(sq), centerY(sq), SQ * 0.43, undefined, MINT, 3);
-        else circle(g, centerX(sq), centerY(sq), 6.5, 'rgba(18,52,48,0.85)', MINT, 2);
-      }
-      if (p && !(animating && (sq === last.to || sq === last.rookTo))) {
-        piece(g, centerX(sq), centerY(sq), p, sq === ui.selection);
-      }
-      if (ui.keyboard && sim.phase === 'you' && !ui.promotion && sq === ui.cursor) {
-        rrect(g, x + 2, y + 2, SQ - 4, SQ - 4, 4, undefined, '#fff4b1', 2.5);
-      }
-    }
-    if (animating) drawMove(g, last, easeInOut(progress));
+    },
+    draw: (g, sim, ui, now, _cfg, still, low) => {
+      const seconds=still?0:sim.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:client.def.meta.width,height:client.def.meta.height,low,still},'#2a1a0c88','#140912cc');
+      sprite(g,art.hero,W*.52,42,81,78,.035*Math.sin(seconds*2));
+      sprite(g,art.prop,W*.67,43,72,69);
 
-    // Capture disappearance shockwaves.
-    for (let i = ui.captures.length - 1; i >= 0; i -= 1) {
-      const cap = ui.captures[i]!;
-      if (now >= cap.until) {
-        ui.captures.splice(i, 1);
-        continue;
+      label(g, 'Chess Duel', BX, 34, 29, '#fff0cd', 'left', 900);
+      const move = Math.floor(sim.plies / 2) + 1;
+      label(g, `Game ${sim.gameIndex + 1}  ·  Move ${move}`, BX, 67, 15, MIST, 'left', 700);
+      const material = sim.materialBalance();
+      label(g, 'MATERIAL', W - BX, 31, 11, MIST, 'right', 750);
+      label(g, material > 0 ? `+${material}` : String(material), W - BX, 58, 25, material >= 0 ? MINT : '#ffb3a9', 'right', 850);
+
+      g.drawImage(getBoardTexture(), BX - 14, BY - 14, BOARD + 28, BOARD + 28);
+      const last = sim.lastMove;
+      if (sim.moveSeq !== ui.seenMove) {
+        ui.seenMove = sim.moveSeq;
+        ui.moveAt = now;
       }
-      const t = (now - cap.start) / (cap.until - cap.start);
-      g.save();
-      g.globalAlpha = (1 - t) * 0.85;
-      circle(g, cap.x, cap.y, 10 + t * 22, undefined, cap.color, 2.5);
-      g.restore();
-    }
+      const progress = clamp01((now - ui.moveAt) / 180);
+      const animating = last !== null && progress < 1;
+      const legalTargets = new Set<number>();
+      for (const candidate of sim.yourMoves) {
+        if (chessFrom(candidate) === ui.selection) legalTargets.add(chessTo(candidate));
+      }
 
-    if (sim.phase === 'result') {
-      const result = sim.lastResult;
-      const title = result === 'win' ? 'Checkmate. You win!' : result === 'draw' ? 'Draw' : 'Checkmate. Black wins.';
-      const sub = result === 'draw' ? `${sim.resultReason} · +${sim.lastGain} points` : `+${sim.lastGain} result points`;
-      banner(g, W / 2, BY + BOARD / 2, title, sub, result === 'loss' ? '#ffb3a9' : GOLD, 1, 370);
-    }
+      for (let sq = 0; sq < 64; sq += 1) {
+        const x = left(sq);
+        const y = top(sq);
+        const p = sim.b[sq]!;
+        if (sq === ui.selection || sq === last?.from || sq === last?.to) {
+          g.fillStyle = sq === ui.selection ? 'rgba(144,250,218,0.36)' : 'rgba(239,201,124,0.32)';
+          g.fillRect(x, y, SQ, SQ);
+        }
+        if (sim.inCheck && p === sim.side * 6) {
+          const pulse = 0.52 + Math.sin(now * 0.008) * 0.22;
+          g.fillStyle = `rgba(220,62,48,${pulse})`;
+          g.fillRect(x, y, SQ, SQ);
+        }
+        if (legalTargets.has(sq)) {
+          if (p) circle(g, centerX(sq), centerY(sq), SQ * 0.43, undefined, MINT, 3);
+          else circle(g, centerX(sq), centerY(sq), 6.5, 'rgba(18,52,48,0.85)', MINT, 2);
+        }
+        if (p && !(animating && (sq === last.to || sq === last.rookTo))) {
+          piece(g, centerX(sq), centerY(sq), p, sq === ui.selection);
+        }
+        if (ui.keyboard && sim.phase === 'you' && !ui.promotion && sq === ui.cursor) {
+          rrect(g, x + 2, y + 2, SQ - 4, SQ - 4, 4, undefined, '#fff4b1', 2.5);
+        }
+      }
+      if (animating) drawMove(g, last, easeInOut(progress));
 
-    if (ui.promotion) {
-      label(g, 'Promote your pawn', W / 2, 572, 17, GOLD, 'center', 850);
-      PROMOTIONS.forEach((option, index) => {
-        const selected = ui.promotion?.choice === index;
-        button(g, option, option.name, MINT, { active: selected, size: 14 });
-      });
-    } else {
-      const status = sim.phase === 'result'
-        ? 'The next game starts shortly'
-        : sim.phase === 'house'
-          ? sim.inCheck ? 'Black is in check' : 'Black is thinking'
-          : sim.inCheck ? 'Your king is in check' : 'Your move';
-      label(g, status, W / 2, 585, 19, sim.inCheck && sim.phase === 'you' ? '#ffb3a9' : MINT, 'center', 850);
-      if (sim.phase === 'house' && !sim.inCheck) thinkingDots(g, W / 2 + 105, 585, now, GOLD);
-      const hint = sim.phase === 'you'
-        ? ui.selection >= 0 ? 'Choose a marked square' : 'Select a white piece'
-        : 'Checkmate +1,000  ·  Draw +300';
-      label(g, hint, W / 2, 617, 15, MIST, 'center', 650);
-    }
-  },
-};
+      // Capture disappearance shockwaves.
+      for (let i = ui.captures.length - 1; i >= 0; i -= 1) {
+        const cap = ui.captures[i]!;
+        if (now >= cap.until) {
+          ui.captures.splice(i, 1);
+          continue;
+        }
+        const t = (now - cap.start) / (cap.until - cap.start);
+        g.save();
+        g.globalAlpha = (1 - t) * 0.85;
+        circle(g, cap.x, cap.y, 10 + t * 22, undefined, cap.color, 2.5);
+        g.restore();
+      }
 
-export default function ChessDuelGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
+      if (sim.phase === 'result') {
+        const result = sim.lastResult;
+        const title = result === 'win' ? 'Checkmate. You win!' : result === 'draw' ? 'Draw' : 'Checkmate. Black wins.';
+        const sub = result === 'draw' ? `${sim.resultReason} · +${sim.lastGain} points` : `+${sim.lastGain} result points`;
+        banner(g, W / 2, BY + BOARD / 2, title, sub, result === 'loss' ? '#ffb3a9' : GOLD, 1, 370);
+      }
+
+      if (ui.promotion) {
+        label(g, 'Promote your pawn', W / 2, 572, 17, GOLD, 'center', 850);
+        PROMOTIONS.forEach((option, index) => {
+          const selected = ui.promotion?.choice === index;
+          button(g, option, option.name, MINT, { active: selected, size: 14 });
+        });
+      } else {
+        const status = sim.phase === 'result'
+          ? 'The next game starts shortly'
+          : sim.phase === 'house'
+            ? sim.inCheck ? 'Black is in check' : 'Black is thinking'
+            : sim.inCheck ? 'Your king is in check' : 'Your move';
+        label(g, status, W / 2, 585, 19, sim.inCheck && sim.phase === 'you' ? '#ffb3a9' : MINT, 'center', 850);
+        if (sim.phase === 'house' && !sim.inCheck) thinkingDots(g, W / 2 + 105, 585, now, GOLD);
+        const hint = sim.phase === 'you'
+          ? ui.selection >= 0 ? 'Choose a marked square' : 'Select a white piece'
+          : 'Checkmate +1,000  ·  Draw +300';
+        label(g, hint, W / 2, 617, 15, MIST, 'center', 650);
+      }
+    },
+  };
+
+  return function ChessDuelGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
+  }
 }

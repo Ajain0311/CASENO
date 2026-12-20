@@ -1,4 +1,5 @@
-import { plate as artPlate, path as artPath, wash as artWash, type Paint } from '../../kit/scenery';
+import { type Art, note, sprite, vista } from '../../kit/materials';
+import { path as artPath } from '../../kit/scenery';
 import {
   SEA_BATTLE,
   SEA_BATTLE_SIZE,
@@ -30,21 +31,6 @@ interface Splash {
   kind: 'miss' | 'hit';
   at: number;
 }
-const scenery:Paint=(g,w,h)=>{
-
-  artWash(g,w,h,'#032446','#011226','#0a314b');
-  for(let y=0;y<h;y+=24)for(let x=0;x<w;x+=24){
-    g.fillStyle='#6ac2ec44';
-    g.fillRect(x,y,2,2);
-  }
-  for(let r=40;r<420;r+=40){
-    g.strokeStyle='#5cddf633';
-    g.beginPath();
-    g.arc(w*.5,h*.5,r,0,Math.PI*2);
-    g.stroke();
-  }
-
-};
 
 interface Ui {
   cursor: number;
@@ -173,171 +159,179 @@ function fleetStrip(g: CanvasRenderingContext2D, x: number, y: number, ships: Se
   }
 }
 
-const client: TickClientGame<SeaBattleConfig, SeaBattleSim, Ui> = {
-  def: SEA_BATTLE,
-  backdrop: '#03101f',
-  initUi: () => ({ cursor: 44, hover: -1, splashes: [], resultAt: 0, resultKey: -1 }),
-  pointerDown: (sim, p, ui) => {
-    if (sim.phase === 'setup') {
-      if (hit(BTN_REROLL, p.x, p.y)) return sim.rerollsLeft > 0 ? [1] : null;
-      if (hit(BTN_START, p.x, p.y)) return [2];
+export function create(art:Art){
+  const client: TickClientGame<SeaBattleConfig, SeaBattleSim, Ui> = {
+    environment: art.world.src,
+    cue: note('sine',[165,330,247],.26,.07,890),
+    def: SEA_BATTLE,
+    backdrop: '#03101f',
+    initUi: () => ({ cursor: 44, hover: -1, splashes: [], resultAt: 0, resultKey: -1 }),
+    pointerDown: (sim, p, ui) => {
+      if (sim.phase === 'setup') {
+        if (hit(BTN_REROLL, p.x, p.y)) return sim.rerollsLeft > 0 ? [1] : null;
+        if (hit(BTN_START, p.x, p.y)) return [2];
+        return null;
+      }
+      const c = cellAt(BIG, p.x, p.y);
+      if (c < 0) return null;
+      ui.cursor = c;
+      return sim.phase === 'you' && sim.enemy.shots[c] === 0 ? [0, c] : null;
+    },
+    pointerMove: (_s, p, ui) => {
+      ui.hover = cellAt(BIG, p.x, p.y);
+    },
+    keyDown: (sim, key, ui) => {
+      if (sim.phase === 'setup') {
+        if (key === 'r' || key === 'R') return sim.rerollsLeft > 0 ? [1] : null;
+        if (key === 's' || key === 'S' || key === 'Enter' || key === ' ') return [2];
+        return null;
+      }
+      let r = Math.floor(ui.cursor / N);
+      let c = ui.cursor % N;
+      if (key === 'ArrowLeft') c = Math.max(0, c - 1);
+      else if (key === 'ArrowRight') c = Math.min(N - 1, c + 1);
+      else if (key === 'ArrowUp') r = Math.max(0, r - 1);
+      else if (key === 'ArrowDown') r = Math.min(N - 1, r + 1);
+      else if (key === ' ' || key === 'Enter') return sim.phase === 'you' && sim.enemy.shots[ui.cursor] === 0 ? [0, ui.cursor] : null;
+      ui.cursor = r * N + c;
+      ui.hover = -1;
       return null;
-    }
-    const c = cellAt(BIG, p.x, p.y);
-    if (c < 0) return null;
-    ui.cursor = c;
-    return sim.phase === 'you' && sim.enemy.shots[c] === 0 ? [0, c] : null;
-  },
-  pointerMove: (_s, p, ui) => {
-    ui.hover = cellAt(BIG, p.x, p.y);
-  },
-  keyDown: (sim, key, ui) => {
-    if (sim.phase === 'setup') {
-      if (key === 'r' || key === 'R') return sim.rerollsLeft > 0 ? [1] : null;
-      if (key === 's' || key === 'S' || key === 'Enter' || key === ' ') return [2];
-      return null;
-    }
-    let r = Math.floor(ui.cursor / N);
-    let c = ui.cursor % N;
-    if (key === 'ArrowLeft') c = Math.max(0, c - 1);
-    else if (key === 'ArrowRight') c = Math.min(N - 1, c + 1);
-    else if (key === 'ArrowUp') r = Math.max(0, r - 1);
-    else if (key === 'ArrowDown') r = Math.min(N - 1, r + 1);
-    else if (key === ' ' || key === 'Enter') return sim.phase === 'you' && sim.enemy.shots[ui.cursor] === 0 ? [0, ui.cursor] : null;
-    ui.cursor = r * N + c;
-    ui.hover = -1;
-    return null;
-  },
-  captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'],
-  hud: (sim) => [
-    { label: 'W-L', value: `${sim.wins}-${sim.losses}`, tone: 'accent' },
-    { label: 'Accuracy', value: `${sim.accuracyPct()}%` },
-  ],
-  onFx: (fx, api, _sim, ui) => {
-    const i = fx.x ?? 0;
-    const big = { x: BIG.x + (i % N) * BIG.cell + BIG.cell / 2, y: BIG.y + Math.floor(i / N) * BIG.cell + BIG.cell / 2 };
-    const mini = { x: MINI.x + (i % N) * MINI.cell + MINI.cell / 2, y: MINI.y + Math.floor(i / N) * MINI.cell + MINI.cell / 2 };
-    const now = performance.now();
-    const pan = (big.x / W) * 2 - 1;
-    if (fx.kind === 'miss') {
-      api.gameSfx?.('waterSplash', { pan });
-      ui.splashes.push({ board: 'enemy', cell: i, kind: 'miss', at: now });
-    } else if (fx.kind === 'hit' || fx.kind === 'sunk') {
-      api.gameSfx?.('fleetScore', { pan, volumeScale: fx.kind === 'sunk' ? 1.15 : 0.9 });
-      api.burst(big.x, big.y, '#f97316', fx.kind === 'sunk' ? 30 : 14, fx.kind === 'sunk' ? 240 : 150);
-      api.pop(big.x, big.y - 18, `+${fx.v}`, '#fde68a', fx.kind === 'sunk' ? 22 : 16);
-      if (fx.kind === 'sunk') api.shake(6);
-      ui.splashes.push({ board: 'enemy', cell: i, kind: 'hit', at: now });
-    } else if (fx.kind === 'hmiss') {
-      api.gameSfx?.('turnChange');
-      ui.splashes.push({ board: 'home', cell: i, kind: 'miss', at: now });
-    } else if (fx.kind === 'hhit' || fx.kind === 'hsunk') {
-      api.gameSfx?.('fleetScore', { pitchShift: 0.75 });
-      api.burst(mini.x, mini.y, '#ef4444', 10, 90);
-      api.shake(fx.kind === 'hsunk' ? 5 : 2);
-      ui.splashes.push({ board: 'home', cell: i, kind: 'hit', at: now });
-    } else if (fx.kind === 'win') {
-      api.gameSfx?.('fleetScore', { pitchShift: 1.25 });
-      api.burst(W / 2, 290, '#fde047', 40, 280);
-    } else if (fx.kind === 'loss') api.sfx('lose');
-    else if (fx.kind === 'reroll') api.gameSfx?.('gridSelect');
-    else if (fx.kind === 'start') api.gameSfx?.('turnChange');
-    else if (fx.kind === 'setup') api.gameSfx?.('gridSelect');
-    if (ui.splashes.length > 12) ui.splashes.splice(0, ui.splashes.length - 12);
-  },
-  draw: (g, sim, ui, now) => {
-    artPlate(g,W,H,scenery);
-    label(g, 'SEA BATTLE', 20, 30, 24, '#7dd3fc', 'left', 900);
-    label(g, `Battle ${sim.battleIndex + 1} · shots ${sim.shotsFired} · hits ${sim.hitsLanded}`, 20, 56, 13, '#94a3b8', 'left', 600);
-    statChip(g, W - 20 - 92 * 2 - 6, 10, 'WINS', String(sim.wins), '#7dd3fc');
-    statChip(g, W - 20 - 92, 10, 'ACCURACY', `${sim.accuracyPct()}%`, '#fde68a');
+    },
+    captureKeys: ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'],
+    hud: (sim) => [
+      { label: 'W-L', value: `${sim.wins}-${sim.losses}`, tone: 'accent' },
+      { label: 'Accuracy', value: `${sim.accuracyPct()}%` },
+    ],
+    onFx: (fx, api, _sim, ui) => {
+      const i = fx.x ?? 0;
+      const big = { x: BIG.x + (i % N) * BIG.cell + BIG.cell / 2, y: BIG.y + Math.floor(i / N) * BIG.cell + BIG.cell / 2 };
+      const mini = { x: MINI.x + (i % N) * MINI.cell + MINI.cell / 2, y: MINI.y + Math.floor(i / N) * MINI.cell + MINI.cell / 2 };
+      const now = performance.now();
+      const pan = (big.x / W) * 2 - 1;
+      if (fx.kind === 'miss') {
+        api.gameSfx?.('waterSplash', { pan });
+        ui.splashes.push({ board: 'enemy', cell: i, kind: 'miss', at: now });
+      } else if (fx.kind === 'hit' || fx.kind === 'sunk') {
+        api.gameSfx?.('fleetScore', { pan, volumeScale: fx.kind === 'sunk' ? 1.15 : 0.9 });
+        api.burst(big.x, big.y, '#f97316', fx.kind === 'sunk' ? 30 : 14, fx.kind === 'sunk' ? 240 : 150);
+        api.pop(big.x, big.y - 18, `+${fx.v}`, '#fde68a', fx.kind === 'sunk' ? 22 : 16);
+        if (fx.kind === 'sunk') api.shake(6);
+        ui.splashes.push({ board: 'enemy', cell: i, kind: 'hit', at: now });
+      } else if (fx.kind === 'hmiss') {
+        api.gameSfx?.('turnChange');
+        ui.splashes.push({ board: 'home', cell: i, kind: 'miss', at: now });
+      } else if (fx.kind === 'hhit' || fx.kind === 'hsunk') {
+        api.gameSfx?.('fleetScore', { pitchShift: 0.75 });
+        api.burst(mini.x, mini.y, '#ef4444', 10, 90);
+        api.shake(fx.kind === 'hsunk' ? 5 : 2);
+        ui.splashes.push({ board: 'home', cell: i, kind: 'hit', at: now });
+      } else if (fx.kind === 'win') {
+        api.gameSfx?.('fleetScore', { pitchShift: 1.25 });
+        api.burst(W / 2, 290, '#fde047', 40, 280);
+      } else if (fx.kind === 'loss') api.sfx('lose');
+      else if (fx.kind === 'reroll') api.gameSfx?.('gridSelect');
+      else if (fx.kind === 'start') api.gameSfx?.('turnChange');
+      else if (fx.kind === 'setup') api.gameSfx?.('gridSelect');
+      if (ui.splashes.length > 12) ui.splashes.splice(0, ui.splashes.length - 12);
+    },
+    draw: (g, sim, ui, now, _cfg, still, low) => {
+      const seconds=still?0:sim.elapsedMs/1000;
+      vista({...art,g,time:seconds,width:client.def.meta.width,height:client.def.meta.height,low,still},'#09244a66','#010f28ee');
+      sprite(g,art.hero,208,26,82,45,.04*Math.sin(seconds*2));
+      sprite(g,art.prop,49,95,50,50,.16*Math.sin(seconds));
 
-    const pn = performance.now();
-    if (sim.phase === 'setup') {
-      label(g, 'YOUR FLEET', W / 2, 90, 15, '#e0f2fe', 'center', 900);
-      sea(g, BIG, now);
-      for (const s of sim.home.ships) ship(g, BIG, s, false);
-      for (let k = 0; k < N; k += 1) {
-        label(g, COLS[k]!, BIG.x + k * BIG.cell + BIG.cell / 2, BIG.y + N * BIG.cell + 12, 10, 'rgba(148,163,184,0.7)', 'center', 700);
-        label(g, String(k + 1), BIG.x - 14, BIG.y + k * BIG.cell + BIG.cell / 2, 10, 'rgba(148,163,184,0.7)', 'center', 700);
-      }
-      button(g, BTN_REROLL, `↻ Re-roll (${sim.rerollsLeft})`, '#7dd3fc', { disabled: sim.rerollsLeft <= 0, size: 16 });
-      button(g, BTN_START, '▶ Start battle', '#fde047', { active: true, size: 16 });
-      label(g, 'Ships never touch. Happy with the layout? Start the battle!', W / 2, 640, 13, 'rgba(224,242,254,0.75)', 'center', 600);
-    } else {
-      label(g, 'ENEMY WATERS', W / 2, 90, 15, '#fecaca', 'center', 900);
-      sea(g, BIG, now);
-      for (const s of sim.enemy.ships) if (s.hits >= s.cells.length) ship(g, BIG, s, true);
-      marks(g, BIG, sim.enemy.shots, now);
-      // axis labels
-      for (let k = 0; k < N; k += 1) {
-        label(g, COLS[k]!, BIG.x + k * BIG.cell + BIG.cell / 2, BIG.y + N * BIG.cell + 12, 10, 'rgba(148,163,184,0.7)', 'center', 700);
-        label(g, String(k + 1), BIG.x - 14, BIG.y + k * BIG.cell + BIG.cell / 2, 10, 'rgba(148,163,184,0.7)', 'center', 700);
-      }
-      // aim reticle
-      if (sim.phase === 'you') {
-        const c = ui.hover >= 0 ? ui.hover : ui.cursor;
-        const cx = BIG.x + (c % N) * BIG.cell + BIG.cell / 2;
-        const cy = BIG.y + Math.floor(c / N) * BIG.cell + BIG.cell / 2;
-        const ok = sim.enemy.shots[c] === 0;
-        const col = ok ? '#fde047' : 'rgba(148,163,184,0.5)';
-        g.strokeStyle = col;
-        g.lineWidth = 2;
-        const r = BIG.cell * (0.36 + 0.05 * Math.sin(now / 150));
-        g.beginPath();
-        g.arc(cx, cy, r, 0, Math.PI * 2);
-        g.moveTo(cx - r - 5, cy);
-        g.lineTo(cx - r + 5, cy);
-        g.moveTo(cx + r - 5, cy);
-        g.lineTo(cx + r + 5, cy);
-        g.moveTo(cx, cy - r - 5);
-        g.lineTo(cx, cy - r + 5);
-        g.moveTo(cx, cy + r - 5);
-        g.lineTo(cx, cy + r + 5);
-        g.stroke();
-      }
-      // your fleet panel
-      label(g, 'YOUR FLEET', MINI.x, MINI.y - 12, 11, '#94a3b8', 'left', 800);
-      sea(g, MINI, now);
-      for (const s of sim.home.ships) ship(g, MINI, s, s.hits >= s.cells.length);
-      marks(g, MINI, sim.home.shots, now);
-      fleetStrip(g, 228, MINI.y - 12, sim.enemy.ships, 'ENEMY SHIPS', '#94a3b8');
-      fleetStrip(g, 340, MINI.y - 12, sim.home.ships, 'YOURS', '#7dd3fc');
-      const sy = MINI.y + 108;
-      if (sim.phase === 'you') label(g, 'Your shot — pick a square', 228, sy, 14, '#fde68a', 'left', 800);
-      else if (sim.phase === 'house') {
-        label(g, 'House is aiming', 228, sy, 14, '#fecaca', 'left', 800);
-        thinkingDots(g, 368, sy + 1, now, '#f87171');
-      }
-      label(g, 'Hit 15 · sink 20/cell · win 800 + spare shots', 228, sy + 26, 11, 'rgba(203,213,225,0.7)', 'left', 600);
-    }
+      label(g, 'SEA BATTLE', 20, 30, 24, '#7dd3fc', 'left', 900);
+      label(g, `Battle ${sim.battleIndex + 1} · shots ${sim.shotsFired} · hits ${sim.hitsLanded}`, 20, 56, 13, '#94a3b8', 'left', 600);
+      statChip(g, W - 20 - 92 * 2 - 6, 10, 'WINS', String(sim.wins), '#7dd3fc');
+      statChip(g, W - 20 - 92, 10, 'ACCURACY', `${sim.accuracyPct()}%`, '#fde68a');
 
-    // splash rings
-    for (const s of ui.splashes) {
-      const t = (pn - s.at) / 600;
-      if (t > 1) continue;
-      const G = s.board === 'enemy' ? BIG : MINI;
-      const cx = G.x + (s.cell % N) * G.cell + G.cell / 2;
-      const cy = G.y + Math.floor(s.cell / N) * G.cell + G.cell / 2;
-      circle(g, cx, cy, G.cell * (0.2 + t * 0.9), undefined, s.kind === 'hit' ? `rgba(249,115,22,${1 - t})` : `rgba(224,242,254,${1 - t})`, 2.5);
-    }
-
-    if (sim.phase === 'result') {
-      const key = sim.wins * 1000 + sim.losses;
-      if (ui.resultKey !== key) {
-        ui.resultKey = key;
-        ui.resultAt = now;
+      const pn = performance.now();
+      if (sim.phase === 'setup') {
+        label(g, 'YOUR FLEET', W / 2, 90, 15, '#e0f2fe', 'center', 900);
+        sea(g, BIG, now);
+        for (const s of sim.home.ships) ship(g, BIG, s, false);
+        for (let k = 0; k < N; k += 1) {
+          label(g, COLS[k]!, BIG.x + k * BIG.cell + BIG.cell / 2, BIG.y + N * BIG.cell + 12, 10, 'rgba(148,163,184,0.7)', 'center', 700);
+          label(g, String(k + 1), BIG.x - 14, BIG.y + k * BIG.cell + BIG.cell / 2, 10, 'rgba(148,163,184,0.7)', 'center', 700);
+        }
+        button(g, BTN_REROLL, `↻ Re-roll (${sim.rerollsLeft})`, '#7dd3fc', { disabled: sim.rerollsLeft <= 0, size: 16 });
+        button(g, BTN_START, '▶ Start battle', '#fde047', { active: true, size: 16 });
+        label(g, 'Ships never touch. Happy with the layout? Start the battle!', W / 2, 640, 13, 'rgba(224,242,254,0.75)', 'center', 600);
+      } else {
+        label(g, 'ENEMY WATERS', W / 2, 90, 15, '#fecaca', 'center', 900);
+        sea(g, BIG, now);
+        for (const s of sim.enemy.ships) if (s.hits >= s.cells.length) ship(g, BIG, s, true);
+        marks(g, BIG, sim.enemy.shots, now);
+        // axis labels
+        for (let k = 0; k < N; k += 1) {
+          label(g, COLS[k]!, BIG.x + k * BIG.cell + BIG.cell / 2, BIG.y + N * BIG.cell + 12, 10, 'rgba(148,163,184,0.7)', 'center', 700);
+          label(g, String(k + 1), BIG.x - 14, BIG.y + k * BIG.cell + BIG.cell / 2, 10, 'rgba(148,163,184,0.7)', 'center', 700);
+        }
+        // aim reticle
+        if (sim.phase === 'you') {
+          const c = ui.hover >= 0 ? ui.hover : ui.cursor;
+          const cx = BIG.x + (c % N) * BIG.cell + BIG.cell / 2;
+          const cy = BIG.y + Math.floor(c / N) * BIG.cell + BIG.cell / 2;
+          const ok = sim.enemy.shots[c] === 0;
+          const col = ok ? '#fde047' : 'rgba(148,163,184,0.5)';
+          g.strokeStyle = col;
+          g.lineWidth = 2;
+          const r = BIG.cell * (0.36 + 0.05 * Math.sin(now / 150));
+          g.beginPath();
+          g.arc(cx, cy, r, 0, Math.PI * 2);
+          g.moveTo(cx - r - 5, cy);
+          g.lineTo(cx - r + 5, cy);
+          g.moveTo(cx + r - 5, cy);
+          g.lineTo(cx + r + 5, cy);
+          g.moveTo(cx, cy - r - 5);
+          g.lineTo(cx, cy - r + 5);
+          g.moveTo(cx, cy + r - 5);
+          g.lineTo(cx, cy + r + 5);
+          g.stroke();
+        }
+        // your fleet panel
+        label(g, 'YOUR FLEET', MINI.x, MINI.y - 12, 11, '#94a3b8', 'left', 800);
+        sea(g, MINI, now);
+        for (const s of sim.home.ships) ship(g, MINI, s, s.hits >= s.cells.length);
+        marks(g, MINI, sim.home.shots, now);
+        fleetStrip(g, 228, MINI.y - 12, sim.enemy.ships, 'ENEMY SHIPS', '#94a3b8');
+        fleetStrip(g, 340, MINI.y - 12, sim.home.ships, 'YOURS', '#7dd3fc');
+        const sy = MINI.y + 108;
+        if (sim.phase === 'you') label(g, 'Your shot — pick a square', 228, sy, 14, '#fde68a', 'left', 800);
+        else if (sim.phase === 'house') {
+          label(g, 'House is aiming', 228, sy, 14, '#fecaca', 'left', 800);
+          thinkingDots(g, 368, sy + 1, now, '#f87171');
+        }
+        label(g, 'Hit 15 · sink 20/cell · win 800 + spare shots', 228, sy + 26, 11, 'rgba(203,213,225,0.7)', 'left', 600);
       }
-      const t = now - ui.resultAt;
-      if (sim.lastResult === 'loss') for (const s of sim.enemy.ships) if (s.hits < s.cells.length) ship(g, BIG, s, false);
-      if (t > 500) {
-        const win = sim.lastResult === 'win';
-        banner(g, W / 2, BIG.y + BIG.cell * 5, win ? 'VICTORY!' : 'FLEET LOST', win ? `+${sim.lastGain} · next battle…` : 'next battle…', win ? '#fde047' : '#f87171', clamp01((t - 500) / 250));
-      }
-    }
-  },
-};
 
-export default function SeaBattleGame(props: GameEngineProps) {
-  return <TickCanvasGame {...props} game={client} />;
+      // splash rings
+      for (const s of ui.splashes) {
+        const t = (pn - s.at) / 600;
+        if (t > 1) continue;
+        const G = s.board === 'enemy' ? BIG : MINI;
+        const cx = G.x + (s.cell % N) * G.cell + G.cell / 2;
+        const cy = G.y + Math.floor(s.cell / N) * G.cell + G.cell / 2;
+        circle(g, cx, cy, G.cell * (0.2 + t * 0.9), undefined, s.kind === 'hit' ? `rgba(249,115,22,${1 - t})` : `rgba(224,242,254,${1 - t})`, 2.5);
+      }
+
+      if (sim.phase === 'result') {
+        const key = sim.wins * 1000 + sim.losses;
+        if (ui.resultKey !== key) {
+          ui.resultKey = key;
+          ui.resultAt = now;
+        }
+        const t = now - ui.resultAt;
+        if (sim.lastResult === 'loss') for (const s of sim.enemy.ships) if (s.hits < s.cells.length) ship(g, BIG, s, false);
+        if (t > 500) {
+          const win = sim.lastResult === 'win';
+          banner(g, W / 2, BIG.y + BIG.cell * 5, win ? 'VICTORY!' : 'FLEET LOST', win ? `+${sim.lastGain} · next battle…` : 'next battle…', win ? '#fde047' : '#f87171', clamp01((t - 500) / 250));
+        }
+      }
+    },
+  };
+
+  return function SeaBattleGame(props: GameEngineProps) {
+    return <TickCanvasGame {...props} game={client} />;
+  }
 }

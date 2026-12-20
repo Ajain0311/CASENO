@@ -182,3 +182,12 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | hill-rider | [bambanani_sunset](https://polyhaven.com/a/bambanani_sunset) |
 | zombie-escape | [graveyard_pathways](https://polyhaven.com/a/graveyard_pathways) |
 | tank-battle | [overcast_industrial_courtyard](https://polyhaven.com/a/overcast_industrial_courtyard) |
+| four-in-a-row | [abandoned_games_room_01](https://polyhaven.com/a/abandoned_games_room_01) |
+| mine-sweep | [abandoned_workshop](https://polyhaven.com/a/abandoned_workshop) |
+| tic-tac-toe-plus | [brown_photostudio_06](https://polyhaven.com/a/brown_photostudio_06) |
+| checkers-duel | [wooden_studio_11](https://polyhaven.com/a/wooden_studio_11) |
+| klondike-solitaire | [lythwood_lounge](https://polyhaven.com/a/lythwood_lounge) |
+| sea-battle | [simons_town_harbour](https://polyhaven.com/a/simons_town_harbour) |
+| mahjong-tiles | [wooden_studio_15](https://polyhaven.com/a/wooden_studio_15) |
+| ludo-race | [dancing_hall](https://polyhaven.com/a/dancing_hall) |
+| chess-duel | [sepulchral_chapel_rotunda](https://polyhaven.com/a/sepulchral_chapel_rotunda) |
