@@ -1,9 +1,30 @@
 # CASENO SQL Studio
 
+## Vercel deployment
+
+The existing CASENO API serves `POST /api/dispdata` for [SQL Studio](https://caseno.vercel.app/dispdata). The web build includes the sign-in page. No separate host or Vite environment variable is required. Only the production hostname is enabled. Protect both paths with Vercel Firewall IP rules for the owner. The console shares the player's browser origin, so use a dedicated browser profile and keep the standalone option below for stronger isolation.
+
+1. As the database administrator run [provision.sql](provision.sql) once on the application database. Assign the limited role a fresh password with the database provider. Verify PUBLIC grants as described below. Set **SQL_STUDIO_EDITOR_URL** in Vercel Production to its verified TLS PostgreSQL connection URI. Never use the application login here.
+2. Generate a random 32-byte hex key in a password manager. Back it up and set **SQL_STUDIO_KEY** in Vercel Production. Keep both variables server-only. Confirm that the API's **ALLOWED_ORIGINS** includes `https://caseno.vercel.app`. The API uses its existing **DATABASE_URL** only for Studio authentication state and audit history.
+3. In a trusted Bash terminal at the repository root inject the same **SQL_STUDIO_KEY** and the application's **DATABASE_URL** through your secret manager. Use a new, unique 16–256 character owner password. The setup creates a private schema using the application database login and refuses to overwrite an existing owner.
+
+```bash
+cd tools/sql-console
+pnpm install --frozen-lockfile --ignore-scripts
+read -rs -p 'New SQL Studio owner password ' pass
+printf '%s' "$pass" | node setup-postgres.mjs
+unset pass
+```
+
+4. Redeploy production after changing Vercel variables. Open `/dispdata`, enter the new password and scan the QR code on first login. A missing key or editor connection disables sign-in. Changing the key without migrating the encrypted state prevents access. PostgreSQL stores the encrypted owner record, hashed session IDs, replay counter and the latest 500 events. No public registration endpoint exists.
+5. Only for the fixed game rollout, optionally supply **SQL_STUDIO_ROLLOUT_URL** in production using the separate temporary role described below. Remove it and redeploy after use. The editor never uses this connection.
+
+## Standalone deployment
+
 A single-owner console for a private HTTPS host. Run it as one persistent Node 24 service on a dedicated origin behind an IP allowlist or private network. It is separate from the player app and Vercel functions. The service does not change the database on startup.
 ![Dry run against a disposable PostgreSQL catalog](preview.png)
 
-## Provision once
+### Provision once
 
 1. Run [provision.sql](provision.sql) once in the target PostgreSQL database as its administrator. Set a **new** password for the limited login through the provider or the psql command `\password caseno_console`. Verify that PUBLIC has no grants on sensitive tables, functions or schemas. Do not give this login additional role memberships. Use a direct TLS connection with a verified server certificate.
 2. Place its connection URI in an owner-readable secret file outside the checkout. Set `EDITOR_URL_FILE` to that path. To enable the game update, mount a **different** migration connection at `ROLLOUT_URL_FILE`. Grant only the privileges required by [the bundled migration](../../scripts/three-minute-games.sql), including row locks, a session-table lock, catalog updates, version and audit inserts. Remove the migration connection after use. Never use the migration role for editor queries.
@@ -46,7 +67,3 @@ DELETE FROM console_data.notes WHERE title='Release' RETURNING id;
 ```
 
 Run each example separately. Audit history stores timestamps, operations and statement hashes. SQL text and row results are transient in the app. PostgreSQL or proxy logs may have separate retention settings. Run `pnpm test` for local authentication and statement-policy tests.
-
-## CASENO entry route
-
-Open `/dispdata` on the CASENO web domain. Vercel's existing SPA rewrite serves this React route. Before the private service is connected, the route shows an offline page. Deploy the console separately, then set the web project's `VITE_SQL_STUDIO_ORIGIN` to the same HTTPS origin as the console's `CONSOLE_ORIGIN` and rebuild the web deployment. This public build variable must contain only the origin. Never put connection strings, tokens or passwords in Vite variables. The redirect discards incoming query strings and fragments. Local Vite development also accepts `http://127.0.0.1:8787`.

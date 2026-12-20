@@ -15,7 +15,7 @@ function expire() {
   location.reload();
 }
 async function api(op, params = {}) {
-  const response = await fetch('/api', {
+  const response = await fetch(location.pathname.startsWith('/dispdata') ? '/api/dispdata' : '/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ op, ...params }),
@@ -279,7 +279,10 @@ async function openStudio() {
     el('tables').textContent = e.message;
   }
 }
-openStudio().catch(() => el('credential').focus());
+openStudio().catch((error) => {
+  if (error.message !== 'Sign in again.') el('error').textContent = error.message;
+  el('credential').focus();
+});
 
 async function browse(offset) {
   template('select', offset);

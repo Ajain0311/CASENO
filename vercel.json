@@ -1,9 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "pnpm install --frozen-lockfile",
+  "installCommand": "pnpm install --frozen-lockfile && (cd tools/sql-console && pnpm install --frozen-lockfile --ignore-scripts)",
   "buildCommand": "pnpm db:generate && pnpm build && node apps/api/dist/scripts/enable-competitive-settlement.js --deploy",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
+    {
+      "source": "/dispdata",
+      "destination": "/dispdata.html"
+    },
     {
       "source": "/api/(.*)",
       "destination": "/api/index"
@@ -11,6 +15,47 @@
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "{scripts/three-minute-games.sql,tools/sql-console/node_modules/libpg-query/wasm/**}"
+    }
+  },
+  "headers": [
+    {
+      "source": "/dispdata",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    },
+    {
+      "source": "/dispdata.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
   ]
 }
