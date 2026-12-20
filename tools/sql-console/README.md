@@ -11,6 +11,7 @@ The existing CASENO API serves `POST /api/dispdata` for [SQL Studio](https://cas
 ```bash
 cd tools/sql-console
 pnpm install --frozen-lockfile --ignore-scripts
+node bundle.mjs
 read -rs -p 'New SQL Studio owner password ' pass
 printf '%s' "$pass" | node setup-postgres.mjs
 unset pass

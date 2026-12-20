@@ -42,7 +42,7 @@ export function createApp(): Express {
   // Dedicated origin checks and strict JSON schema run before general API parsing.
   app.use('/api/dispdata', async (req, res, next) => {
     try {
-      const { handle } = await import('../../../tools/sql-console/integrated.mjs');
+      const { handle } = await import('../../../tools/sql-console/integrated.cjs');
       handle(req, res, next);
     } catch {
       res.status(503).json({ error: 'SQL Studio configuration unavailable.' });

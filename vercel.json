@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "pnpm install --frozen-lockfile && (cd tools/sql-console && pnpm install --frozen-lockfile --ignore-scripts)",
-  "buildCommand": "pnpm db:generate && pnpm build && node apps/api/dist/scripts/enable-competitive-settlement.js --deploy",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "(cd tools/sql-console && pnpm install --prod=false --frozen-lockfile --ignore-scripts && node bundle.mjs) && pnpm db:generate && pnpm build && node apps/api/dist/scripts/enable-competitive-settlement.js --deploy",
   "outputDirectory": "apps/web/dist",
   "rewrites": [
     {
@@ -17,11 +17,6 @@
       "destination": "/index.html"
     }
   ],
-  "functions": {
-    "api/index.ts": {
-      "includeFiles": "{scripts/three-minute-games.sql,tools/sql-console/node_modules/libpg-query/wasm/**}"
-    }
-  },
   "headers": [
     {
       "source": "/dispdata",
@@ -57,5 +52,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "tools/sql-console/libpg-query.wasm"
+    }
+  }
 }

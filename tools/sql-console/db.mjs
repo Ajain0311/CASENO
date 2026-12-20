@@ -2,10 +2,10 @@ import pg from 'pg';
 import { parse } from 'libpg-query';
 import { readFileSync } from 'node:fs';
 
-export const migration = readFileSync(
-  new URL('../../scripts/three-minute-games.sql', import.meta.url),
-  'utf8',
-);
+export const migration =
+  typeof STUDIO_SQL !== 'undefined'
+    ? STUDIO_SQL
+    : readFileSync(new URL('../../scripts/three-minute-games.sql', import.meta.url), 'utf8');
 const targets = JSON.parse(migration.split('$data$')[1]);
 if (targets.length !== 155) throw Error('Unexpected rollout size');
 export class Invalid extends Error {}
