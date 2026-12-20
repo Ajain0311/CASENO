@@ -7,7 +7,6 @@ const towers='M-38 0V-30H-20V-64H-6V-42H12V-80H25V-16H38V0Z';
 const peaks='M-40 0 -20 -51 -7 -26 12 -78 40 0Z';
 const seven='M-19 -20H20V-10L0 23H-15L6 -9H-19Z';
 export const skins: Record<string,ReelSkin> = {
-  'vintage-symbol-align':['#401c1b','#d97d4e','#ffecbc','M-40 0V-43Q0 -72 40 -43V0Z',seven,18,'coin'],
   'gilded-triple-align':['#222038','#c18529','#fff09b',pyramid,seven,9,'great'],
   'molten-triple-align':['#3b0a18','#ff3400','#ffbb42',peaks,seven,13,'boom'],
   'quantum-symbol-circuit':['#09154a','#1b75ff','#57fffa',towers,'M-2 -24H17L5 -5H20L-13 26 -5 5H-19Z',4,'select'],

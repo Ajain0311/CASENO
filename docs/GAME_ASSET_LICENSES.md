@@ -112,3 +112,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | festival-beat-party | [st_peters_square_night](https://polyhaven.com/a/st_peters_square_night) |
 | retro-triple-align | [neon_photostudio](https://polyhaven.com/a/neon_photostudio) |
 | sunny-duck-pond | [hamburg_canal](https://polyhaven.com/a/hamburg_canal) |
+| orchard-cluster-party | [citrus_orchard](https://polyhaven.com/a/citrus_orchard) |
+| capital-debate-duel | [brown_photostudio_01](https://polyhaven.com/a/brown_photostudio_01) |
+| twenty-one-studio | [blue_photo_studio](https://polyhaven.com/a/blue_photo_studio) |
+| jazz-crown-cards | [warm_bar](https://polyhaven.com/a/warm_bar) |
+| wyrm-crystal-cache | [blue_grotto](https://polyhaven.com/a/blue_grotto) |
+| yuletide-tile-lights | [christmas_photo_studio_01](https://polyhaven.com/a/christmas_photo_studio_01) |
+| coral-circuit-trials | [blue_lagoon](https://polyhaven.com/a/blue_lagoon) |
+| number-galaxy-memory | [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky) |
+| balance-dragon-rhythm | [lauter_waterfall](https://polyhaven.com/a/lauter_waterfall) |
+| vintage-symbol-align | [industrial_wooden_attic](https://polyhaven.com/a/industrial_wooden_attic) |

@@ -4,7 +4,6 @@ import { scene, gridHit, keys } from './scene';
 
 type Festival=[sky:string,lantern:string,pendant:string,bulbs:number,sound:SfxName];
 const festivals:Record<string,Festival>={
- 'yuletide-tile-lights':['#062e36','#87f7d3','M0 -21 -10 -5H-5L-16 11H-3V17H3V11H16L5 -5H10Z',8,'coin'],
  'lantern-festival-tiles':['#023137','#ff8565','M-8 -14H8Q24 0 8 14H-8Q-24 0 -8 -14Z',6,'good'],
  'moonlight-bingo-grid':['#201447','#efbeff','M0 -18 5 -4 18 0 5 4 0 18 -5 4 -18 0 -5 -4Z',15,'level'],
 };

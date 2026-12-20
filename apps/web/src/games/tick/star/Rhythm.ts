@@ -7,8 +7,6 @@ const bird='M-24 -17 -6 -7 0 -14 7 -7 24 -17 19 4 8 8 0 21 -8 8 -19 4Z';
 const bone='M-12 -6Q-26 -4 -21 -15Q-18 -26 -9 -21L-5 -13 12 4Q26 3 22 15Q18 26 9 21L5 13Z';
 const star='M0 -25 6 -7 24 -7 10 5 15 23 0 12 -15 23 -10 5 -24 -7 -6 -7Z';
 const stages: Record<string,Stage>={
- 'coral-circuit-trials':['#052651','#51fff4','#eb62c7','M-18 0Q-17 -36 10 -19Q22 -13 18 0L25 14 13 9 8 20 0 10 -8 20 -13 9 -25 14Z',7,'bounce'],
- 'balance-dragon-rhythm':['#04282a','#50ffab','#fdd66c','M-24 19 -8 -4 -18 -17 4 -10 21 -21 16 4 2 8 10 16Z',8,'select'],
  'thunder-crown-trial':['#13153f','#ffe162','#995aff','M-2 -23H17L5 -5H18L-13 25 -5 4H-19Z',10,'level'],
  'skeleton-rock-rhythm':['#2b0c27','#ff4161','#aebfff',bone,13,'hit'],
  'neon-night-beat':['#0d124a','#5cfaff','#f134ff',star,14,'merge'],

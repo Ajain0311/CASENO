@@ -6,8 +6,6 @@ import { scene } from './scene';
 type Suit=[felt:string,foil:string,stamp:string,corners:number,sound:SfxName];
 const ballot='M-15 -2 -5 7 14 -14 18 -8 -5 16 -20 3Z';
 const suits:Record<string,Suit>={
- 'capital-debate-duel':['#172350','#9ebaff',ballot,6,'select'],
- 'twenty-one-studio':['#0e3730','#ff6759','M0 -18 13 0 0 18 -13 0Z',4,'good'],
  'prosperity-puzzle-vault':['#3c221f','#ffce4a','M-16 -6 -6 -16H6L16 -6V6L6 16H-6L-16 6Z',8,'merge'],
  'capitol-strategy-cards':['#320e36','#eeb780',ballot,12,'level'],
 };

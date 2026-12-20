@@ -5,7 +5,6 @@ import { cardHit } from './cardHit';
 
 type Theatre=[curtain:string,light:string,crest:string,lights:number,sound:SfxName];
 const rooms:Record<string,Theatre>={
- 'jazz-crown-cards':['#160e37','#ffcf79','M-22 13 -26 -14 -12 -4 0 -22 12 -4 26 -14 22 13Z',8,'great'],
  'carnival-wild-cards':['#510c39','#86ffea','M-25 -14Q0 -4 25 -14Q25 20 0 8Q-25 20 -25 -14Z',13,'pop'],
  'crown-combination-cards':['#062e4b','#fc8c87','M-22 -12H4V18H-22Z M8 -18H22V12H8Z',5,'level'],
 };
