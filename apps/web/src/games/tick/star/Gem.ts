@@ -9,9 +9,6 @@ const crown='M-22 15 -26 -15 -10 -4 0 -22 10 -4 26 -15 22 15Z';
 const jewel='M-23 -8 -12 -19H12L23 -8 0 21Z';
 type Mine=[sky:string,light:string,totem:string,cut:number,sound:SfxName];
 const mines:Record<string,Mine>={
- 'diamond-vault-clusters':['#141e40','#83e0ff',jewel,4,'good'],
- 'crystal-chain-crusher':['#190934','#ff52fb',jewel,7,'hit'],
- 'tropical-fruit-clusters':['#072c40','#ff9669',leaf,12,'bounce'],
  'crown-jewel-cache':['#3b0c39','#f8b272',crown,9,'level'],
 };
 const colors=['#ff4d73','#4fafff','#7bf897','#ffb330','#c07cff'];

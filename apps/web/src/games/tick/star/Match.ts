@@ -4,7 +4,6 @@ import { gridHit, keys, scene } from './scene';
 
 type Deck=[sky:string,foil:string,mask:string,spokes:number,sound:SfxName];
 const decks:Record<string,Deck>={
- 'piglet-savings-match':['#411333','#ff9db6','M-20 -7 -22 -21 -7 -15Q0 -19 7 -15L22 -21 20 -7Q29 19 0 21Q-28 19 -20 -7Z',7,'merge'],
 };
 const inks=['#ff8fa3','#ffd970','#8fffe2','#a2caff','#cf95ff','#91ff73','#ff9f61','#ffffff'];
 

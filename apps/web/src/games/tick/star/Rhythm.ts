@@ -7,7 +7,6 @@ const bird='M-24 -17 -6 -7 0 -14 7 -7 24 -17 19 4 8 8 0 21 -8 8 -19 4Z';
 const bone='M-12 -6Q-26 -4 -21 -15Q-18 -26 -9 -21L-5 -13 12 4Q26 3 22 15Q18 26 9 21L5 13Z';
 const star='M0 -25 6 -7 24 -7 10 5 15 23 0 12 -15 23 -10 5 -24 -7 -6 -7Z';
 const stages: Record<string,Stage>={
- 'skeleton-rock-rhythm':['#2b0c27','#ff4161','#aebfff',bone,13,'hit'],
  'neon-night-beat':['#0d124a','#5cfaff','#f134ff',star,14,'merge'],
  'tropical-parade-rhythm':['#14352e','#ff7474','#ffed82','M0 -7C-32 -32 -32 6 -9 2C-29 27 0 29 0 10C7 34 32 16 10 2C35 1 19 -30 0 -7Z',12,'pop'],
 };

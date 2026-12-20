@@ -142,3 +142,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | wildlife-tracker-challenge | [waterbuck_trail](https://polyhaven.com/a/waterbuck_trail) |
 | pumpkin-light-match | [waterkloof_farm](https://polyhaven.com/a/waterkloof_farm) |
 | crown-combination-cards | [ballroom](https://polyhaven.com/a/ballroom) |
+| diamond-vault-clusters | [vintage_measuring_lab](https://polyhaven.com/a/vintage_measuring_lab) |
+| gorilla-canopy-dash | [green_sanctuary](https://polyhaven.com/a/green_sanctuary) |
+| skeleton-rock-rhythm | [music_hall_01](https://polyhaven.com/a/music_hall_01) |
+| crystal-chain-crusher | [peppermint_powerplant](https://polyhaven.com/a/peppermint_powerplant) |
+| prosperity-puzzle-vault | [machine_shop_02](https://polyhaven.com/a/machine_shop_02) |
+| piglet-savings-match | [lythwood_room](https://polyhaven.com/a/lythwood_room) |
+| serpent-temple-expedition | [drackenstein_quarry](https://polyhaven.com/a/drackenstein_quarry) |
+| tropical-fruit-clusters | [fish_hoek_beach](https://polyhaven.com/a/fish_hoek_beach) |
+| quantum-symbol-circuit | [moon_lab](https://polyhaven.com/a/moon_lab) |
+| twin-crystal-alignment | [hikers_cave](https://polyhaven.com/a/hikers_cave) |

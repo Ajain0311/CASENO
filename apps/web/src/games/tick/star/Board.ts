@@ -11,7 +11,6 @@ const mountain='M-31 22 -20 -3 -10 -11 0 -28 12 -6 20 -13 31 22Z';
 const palm='M-7 24Q7 0 0 -12L-25 3Q-20 -16 -6 -16L-22 -23Q-7 -30 1 -20Q21 -28 25 -12L9 -15Q26 -4 22 4L5 -10 5 24Z';
 type Pack=[water:string,stone:string,light:string,token:string,wall:string,sides:number,sound:SfxName];
 const maps:Record<string,Pack>={
-  'serpent-temple-expedition':['#3c1731','#a64e3d','#ffea83',snake,palm,12,'great'],
   'night-citadel-maze':['#160f39','#454491','#eba8ff',tower,mountain,8,'hit'],
 };
 
