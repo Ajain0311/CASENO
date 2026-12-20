@@ -1,33 +1,31 @@
 # Celestial Qilin Dash
 
-## Core loop and controls
+## One-sentence hook
+Sprint Aolu the cloud qilin across shattered gilded sky-arches, weaving between thunder-cracked spans and sky-vaulting over broken chasms to ring floating temple bells!
 
-**Aolu the cloud qilin** in a shattered sky causeway.
+## 60–90 second arc
+- **0–15s (Sky Causeway)**: Dash across three luminous marble lanes above drifting cloud seas, catching silk wind ribbons while stepping around single missing arch stones.
+- **15–35s (Broken Spans & Bells)**: Full-width chasm gaps appear—requiring a timed **Sky-Vault Leap**—alongside suspended **Bronze Temple Bells** that chime in ascending notes (`1 → 2 → 3`).
+- **35–45s+ (Thunderhead Sprint)**: Storm-lit arches crack ahead of impact while ringing 3-bell harmonics unleashes a **Golden Cloud Glide** that bridges broken spans!
 
-Tap a lane to cross the next intact arch.
+## 3 unique mechanics
+1. **Lane Weave + Sky-Vault Leap**: Steer across 3 celestial marble lanes AND leap vertically (`Up`/`Space`/swipe-up or Jump button) over full-width broken bridge gaps and rolling thunder orbs!
+2. **Harmonic Temple Bell Chains**: Leaping or dashing through floating bronze bells in sequence (`1 → 2 → 3`) triggers a **Chime Resonance** shockwave (`+75` bonus + restores cloud shield).
+3. **Silk Wind Ribbon Glide**: Catching a shimmering silk ribbon briefly lifts Aolu into weightless **Cloud Glide** over minor cracks and multiplies points.
 
-## Round progression and obstacles
+## Combo / streak system
+- Clearing intact spans, vaulting chasms cleanly, and ringing temple bells stacks **Celestial Harmony** (`x1` → `x5`).
 
-1. **Opening** — Read the thunder shadow.
-2. **Pressure** — Thread two broken spans.
-3. **Payoff** — Catch a wind ribbon over the last chasm.
+## Power-ups & special elements
+- **Cloud-Silk Shoes**: Orbiting golden cloud emblem that absorbs one chasm fall or thunder strike with a burst of mist, saving your multiplier.
 
-**Power-ups and assists** — Cloud shoes carry one missed landing.
+## Difficulty ramp
+- Deterministic from seed: bridge speed accelerates smoothly, full-width chasm gaps enter around 12s, and thunder-crack telegraphs quicken in the final third.
 
-## Camera and materials
+## Camera, controls, art & audio direction
+- **Controls**: Tap left/center/right lane (or ArrowLeft/ArrowRight, 1–3) to weave; tap Jump / swipe up / press Space or ArrowUp to Sky-Vault over chasms and hit high temple bells.
+- **Art**: Chase perspective across gilded jade-and-ivory sky arches, sunlit cumulus layers below, trailing silk ribbons, bronze bells, and Aolu's radiant mane particles.
+- **Audio**: Crisp marble hoof taps, silk wind snap, resonant harmonic bronze bells (`C5 → E5 → G5`), and thunder rumble on storm cracks.
 
-Chase view across gilded bridge tiles above moving cloud banks. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Silk snaps and bronze bells. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A wind ribbon looks like a detour until the bridge breaks ahead. Spotting its direction creates a recovery plan.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Robot_Unicorn_Attack). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing dash slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## Why a player retries
+Synchronizing lane weaves with high sky-vaults to ring a 3-bell harmonic right over a shattered chasm feels heroic and musical.

@@ -1,4 +1,5 @@
 import type { GameCategoryDto, PlayerGameCardDto } from '@caseno/shared';
+import { getGameReleaseTimestamp, isNewGame } from '@caseno/shared/gaming';
 import type { ListPlayerGamesQuery } from '@caseno/validation';
 
 /**
@@ -15,16 +16,17 @@ export const LOBBY_CATALOG_QUERY: Partial<ListPlayerGamesQuery> = {
   sortBy: 'displayOrder',
 };
 
-export type LobbySort = 'featured' | 'name' | 'newest';
+export type LobbySort = 'featured' | 'new' | 'name' | 'newest';
 
 export const LOBBY_SORT_OPTIONS: ReadonlyArray<{ value: LobbySort; label: string }> = [
   { value: 'featured', label: 'Featured' },
+  { value: 'new', label: 'New first' },
   { value: 'name', label: 'A–Z' },
   { value: 'newest', label: 'Recently added' },
 ];
 
 export function isLobbySort(value: string | null): value is LobbySort {
-  return value === 'featured' || value === 'name' || value === 'newest';
+  return value === 'featured' || value === 'new' || value === 'name' || value === 'newest';
 }
 
 export interface LobbyFilterState {
@@ -32,6 +34,7 @@ export interface LobbyFilterState {
   category: string | null;
   favoritesOnly: boolean;
   featuredOnly: boolean;
+  newOnly?: boolean;
   sort: LobbySort;
 }
 
@@ -47,11 +50,13 @@ export function filterAndSortGames(
 ): PlayerGameCardDto[] {
   const term = filters.search.trim().toLowerCase();
   const category = filters.category ? filters.category.trim().toLowerCase() : null;
+  const nowMs = Date.now();
 
   const result = games.filter((game) => {
     if (category && game.category.toLowerCase() !== category) return false;
     if (filters.favoritesOnly && !game.isFavorite) return false;
     if (filters.featuredOnly && !game.isFeatured) return false;
+    if (filters.newOnly && !isNewGame(game.engineKey ?? game.slug, nowMs)) return false;
     if (term) {
       const haystack = `${game.name} ${game.description ?? ''} ${game.categoryName ?? game.category}`;
       if (!haystack.toLowerCase().includes(term)) return false;
@@ -60,6 +65,19 @@ export function filterAndSortGames(
   });
 
   switch (filters.sort) {
+    case 'new':
+      return result.sort((a, b) => {
+        const aKey = a.engineKey ?? a.slug;
+        const bKey = b.engineKey ?? b.slug;
+        const aNew = Number(isNewGame(aKey, nowMs));
+        const bNew = Number(isNewGame(bKey, nowMs));
+        if (bNew !== aNew) return bNew - aNew;
+        if (aNew && bNew) {
+          const diff = (getGameReleaseTimestamp(bKey) ?? 0) - (getGameReleaseTimestamp(aKey) ?? 0);
+          if (diff !== 0) return diff;
+        }
+        return a.displayOrder - b.displayOrder || a.name.localeCompare(b.name);
+      });
     case 'name':
       return result.sort((a, b) =>
         a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),

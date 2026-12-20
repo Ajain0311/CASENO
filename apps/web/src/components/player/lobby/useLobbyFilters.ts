@@ -16,6 +16,7 @@ export function useLobbyFilters() {
   const category = searchParams.get('category') || null;
   const favoritesOnly = searchParams.get('favorites') === '1';
   const featuredOnly = searchParams.get('featuredOnly') === 'true';
+  const newOnly = searchParams.get('new') === '1';
   const sortParam = searchParams.get('sort');
   const sort: LobbySort = isLobbySort(sortParam) ? sortParam : 'featured';
 
@@ -69,6 +70,10 @@ export function useLobbyFilters() {
     (value: boolean) => updateParams({ featuredOnly: value ? 'true' : null }),
     [updateParams],
   );
+  const setNewOnly = useCallback(
+    (value: boolean) => updateParams({ new: value ? '1' : null }),
+    [updateParams],
+  );
   const setSort = useCallback(
     (value: LobbySort) => updateParams({ sort: value === 'featured' ? null : value }),
     [updateParams],
@@ -77,19 +82,19 @@ export function useLobbyFilters() {
   const clearAll = useCallback(() => {
     setSearchInput('');
     lastSynced.current = '';
-    updateParams({ search: null, category: null, favorites: null, featuredOnly: null });
+    updateParams({ search: null, category: null, favorites: null, featuredOnly: null, new: null });
   }, [updateParams]);
 
   // Filtering 60+ cards is cheap, but deferring keeps typing responsive on low-end phones.
   const deferredSearch = useDeferredValue(searchInput);
 
   const filters = useMemo<LobbyFilterState>(
-    () => ({ search: deferredSearch, category, favoritesOnly, featuredOnly, sort }),
-    [deferredSearch, category, favoritesOnly, featuredOnly, sort],
+    () => ({ search: deferredSearch, category, favoritesOnly, featuredOnly, newOnly, sort }),
+    [deferredSearch, category, favoritesOnly, featuredOnly, newOnly, sort],
   );
 
   const hasActiveFilters =
-    searchInput.trim().length > 0 || category !== null || favoritesOnly || featuredOnly;
+    searchInput.trim().length > 0 || category !== null || favoritesOnly || featuredOnly || newOnly;
 
   return {
     filters,
@@ -98,6 +103,7 @@ export function useLobbyFilters() {
     setCategory,
     setFavoritesOnly,
     setFeaturedOnly,
+    setNewOnly,
     setSort,
     clearAll,
     hasActiveFilters,

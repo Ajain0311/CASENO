@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Award, CheckCircle2, Clock, Coins, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
+import { Award, CheckCircle2, Clock, Coins, Flame, Lightbulb, RotateCcw, Sparkles, Trophy, XCircle } from 'lucide-react';
 import type { GameSessionCompletionResponseDto } from '@caseno/shared';
 import { Button } from '@/components/ui/button';
 import { playSound } from '@/games/audio/SoundLibrary';
 import { hapticEngine } from '@/games/haptics/HapticEngine';
+import { getLastRoundInsight } from '@/games/star-kit/round-insights';
 import { GoldCoinIcon } from './CoinSelector';
 
 interface GameResultOverlayProps {
   gameName: string;
+  engineKey?: string;
   finalizing: boolean;
   completionResult: GameSessionCompletionResponseDto | null;
   targetScore: number;
@@ -57,6 +59,7 @@ function useAnimatedCounter(target: number, durationMs = 650): number {
 
 export function GameResultOverlay({
   gameName,
+  engineKey,
   finalizing,
   completionResult,
   targetScore,
@@ -86,6 +89,8 @@ export function GameResultOverlay({
   const payout = completionResult?.session.payoutAmount ?? 0;
   const sessionId = completionResult?.session.id ?? null;
   const playedResultKeyRef = useRef<string | null>(null);
+  const insight = getLastRoundInsight(engineKey);
+  const targetProgress = targetScore > 0 ? Math.min(100, Math.round((score / targetScore) * 100)) : 100;
 
   useEffect(() => {
     if (finalizing || !sessionId || !completionResult || isPendingSettlement) return;
@@ -237,10 +242,23 @@ export function GameResultOverlay({
             <p className="mt-0.5 font-mono text-4xl font-black tabular-nums tracking-tight text-white">
               {animatedScore.toLocaleString()}
             </p>
-            {isCompetitive && targetScore > 0 && (
-              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
-                {isWin && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
-                <span>Target: {targetScore.toLocaleString()}</span>
+            {targetScore > 0 && (
+              <div className="mt-3 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-medium text-white/80">
+                  <span className="inline-flex items-center gap-1">
+                    {(isWin || isPracticeWin) && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
+                    Target: {targetScore.toLocaleString()}
+                  </span>
+                  <span className="font-mono text-white/65">{targetProgress}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className={`h-full transition-[width] duration-500 ${
+                      score >= targetScore ? 'bg-emerald-400' : 'bg-cyan-400'
+                    }`}
+                    style={{ width: `${targetProgress}%` }}
+                  />
+                </div>
               </div>
             )}
             {!isCompetitive && personalBestScore !== undefined && (
@@ -249,6 +267,35 @@ export function GameResultOverlay({
               </p>
             )}
           </div>
+
+          {/* Round breakdown & coaching tip */}
+          {insight && (
+            <div className="mt-3 w-full space-y-2 text-left">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-white/55">
+                    Best Streak
+                  </span>
+                  <div className="mt-0.5 flex items-center gap-1 font-mono text-sm font-bold text-amber-300">
+                    <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                    x{insight.bestCombo}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-white/55">
+                    {insight.statLabel}
+                  </span>
+                  <p className="mt-0.5 truncate font-mono text-sm font-bold text-cyan-200">
+                    {insight.statValue}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-white/75">
+                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                <span>{insight.tip}</span>
+              </div>
+            </div>
+          )}
 
           {/* Competitive wallet summary: only show confirmed settlement or explicit refund */}
           {isCompetitive && (isWin || isConfirmedLoss) && (

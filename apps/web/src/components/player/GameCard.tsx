@@ -1,7 +1,7 @@
 import { memo } from 'react';
-import { Heart, Play, Star, Wrench } from 'lucide-react';
+import { Heart, Play, Sparkles, Star, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { isStarGameId } from '@caseno/shared/gaming';
+import { isNewGame, isStarGameId } from '@caseno/shared/gaming';
 import type { PlayerGameCardDto } from '@caseno/shared';
 import { cn } from '@/lib/utils';
 import { GameArt } from './lobby/GameArt';
@@ -80,6 +80,12 @@ function GameCardImpl({
             <span aria-label="Star collection" className="inline-flex items-center gap-1 rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-950 shadow-sm">
               <Star className="h-3 w-3 fill-current" aria-hidden="true" />
               Star
+            </span>
+          )}
+          {isNewGame(game.engineKey ?? game.slug) && (
+            <span aria-label="New release" className="inline-flex items-center gap-1 rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-950 shadow-sm">
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              New
             </span>
           )}
           {game.isFeatured && !isStarGameId(game.engineKey ?? game.slug) && (

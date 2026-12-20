@@ -1,0 +1,36 @@
+/**
+ * Release dates keyed by engine key (`YYYY-MM-DD`).
+ * Games appear with a NEW badge for 30 days after their release date, then expire automatically.
+ */
+export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
+  'leopard-relic-hunt': '2026-12-20',
+  'moonwolf-trail': '2026-12-20',
+  'piggy-vault-puzzle': '2026-12-20',
+  'ember-imp-rush': '2026-12-20',
+  'crimson-bull-charge': '2026-12-20',
+  'jade-toad-jump': '2026-12-20',
+  'celestial-qilin-dash': '2026-12-20',
+  'deep-tentacle-escape': '2026-12-20',
+  'emberwing-flight': '2026-12-20',
+  'prairie-bison-run': '2026-12-20',
+};
+
+export const NEW_BADGE_WINDOW_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+export function getGameReleaseTimestamp(engineKey: string | null | undefined): number | null {
+  if (!engineKey || !Object.prototype.hasOwnProperty.call(GAME_RELEASE_DATES, engineKey)) {
+    return null;
+  }
+  const iso = GAME_RELEASE_DATES[engineKey];
+  if (!iso) return null;
+  const ts = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isFinite(ts) ? ts : null;
+}
+
+export function isNewGame(engineKey: string | null | undefined, nowMs = Date.now()): boolean {
+  const ts = getGameReleaseTimestamp(engineKey);
+  if (ts === null) return false;
+  const ageMs = nowMs - ts;
+  return ageMs >= 0 && ageMs < NEW_BADGE_WINDOW_DAYS * DAY_MS;
+}

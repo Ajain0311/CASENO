@@ -6,6 +6,8 @@ import type {
   GameSessionCompletionResponseDto,
   PlayerGameCardDto,
 } from '@caseno/shared';
+import { getRegisteredGameEngine } from '@caseno/shared/gaming';
+import { normalizeDifficultyLabel } from '@caseno/shared/gaming/types';
 import { GameArt } from '@/components/player/lobby/GameArt';
 import { Button } from '@/components/ui/button';
 import {
@@ -184,6 +186,22 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
     detail?.supportedDifficulties?.[0] === 'medium' || !detail?.supportedDifficulties?.length
       ? 'medium'
       : detail.supportedDifficulties[0]!;
+
+  const roundDurationSeconds = useMemo(() => {
+    const rawDuration = effectiveGameConfig?.sessionDurationSeconds;
+    if (typeof rawDuration === 'number' && Number.isFinite(rawDuration) && rawDuration > 0) {
+      return Math.round(rawDuration);
+    }
+    const key = detail?.engineKey ?? game.engineKey ?? game.slug;
+    const sanitized = getRegisteredGameEngine(key)?.sanitizeConfig(
+      effectiveGameConfig,
+      normalizeDifficultyLabel(difficulty),
+    );
+    const fallback = sanitized?.sessionDurationSeconds;
+    return typeof fallback === 'number' && Number.isFinite(fallback) && fallback > 0
+      ? Math.round(fallback)
+      : null;
+  }, [detail?.engineKey, difficulty, effectiveGameConfig, game.engineKey, game.slug]);
 
   const handleStartRound = useCallback(async () => {
     if (startingRef.current || !detail) return;
@@ -388,6 +406,7 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
       <Suspense fallback={null}>
         <GameResultOverlay
           gameName={game.name}
+          engineKey={authorizedSession?.engineKey ?? detail?.engineKey ?? game.engineKey ?? game.slug}
           finalizing={phase === 'FINALIZING'}
           completionResult={completionResult}
           targetScore={authorizedSession?.targetScore ?? selectedTarget}
@@ -480,8 +499,8 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
                 />
               </div>
 
-              {/* Target & Payout summary */}
-              <div className="grid grid-cols-3 rounded-xl bg-[#080d1c] py-2.5 text-center">
+              {/* Target, Round Length & Payout summary */}
+              <div className="grid grid-cols-4 rounded-xl bg-[#080d1c] py-2.5 text-center">
                 <div>
                   <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-300">
                     Target
@@ -491,6 +510,17 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
                     className="mt-0.5 block font-mono text-sm font-bold tabular-nums text-white"
                   >
                     {selectedTarget.toLocaleString()}
+                  </span>
+                </div>
+                <div className="border-l border-white/10 px-1">
+                  <span className="block text-[10px] font-medium uppercase tracking-wider text-slate-300">
+                    Round
+                  </span>
+                  <span
+                    data-testid="launch-round-duration"
+                    className="mt-0.5 block font-mono text-sm font-bold tabular-nums text-cyan-200"
+                  >
+                    {roundDurationSeconds ? `${roundDurationSeconds}s` : '—'}
                   </span>
                 </div>
                 <div className="border-x border-white/10 px-1">
@@ -520,6 +550,11 @@ export function GameLaunchOverlay({ game, onClose }: GameLaunchOverlayProps) {
           ) : (
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-2.5 text-center text-xs font-medium text-emerald-200">
               Practice Mode — Play free with no coin entry
+              {roundDurationSeconds ? (
+                <span data-testid="launch-round-duration" className="ml-1.5 font-mono font-bold text-white">
+                  · {roundDurationSeconds}s round
+                </span>
+              ) : null}
             </div>
           )}
 

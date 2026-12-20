@@ -126,6 +126,8 @@ export function GameBrowser({
         onFavoritesOnlyChange={controller.setFavoritesOnly}
         featuredOnly={filters.featuredOnly}
         onFeaturedOnlyChange={controller.setFeaturedOnly}
+        newOnly={Boolean(filters.newOnly)}
+        onNewOnlyChange={controller.setNewOnly}
         sort={filters.sort}
         onSortChange={controller.setSort}
       />

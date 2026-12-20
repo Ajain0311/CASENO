@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { PlayerGameCardDto } from '@caseno/shared';
+import { getGameReleaseTimestamp, isNewGame } from '@caseno/shared/gaming';
 import { Badge } from '@/components/ui/badge';
 import { ErrorState } from '@/components/ui/states';
 import { FeaturedSpotlight } from '@/components/player/lobby/FeaturedSpotlight';
@@ -83,7 +84,18 @@ export function PlayerLobbyPage() {
   const newArrivals = useMemo(
     () =>
       [...(catalog ?? [])]
-        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+        .sort((a, b) => {
+          const aKey = a.engineKey ?? a.slug;
+          const bKey = b.engineKey ?? b.slug;
+          const aNew = Number(isNewGame(aKey));
+          const bNew = Number(isNewGame(bKey));
+          if (bNew !== aNew) return bNew - aNew;
+          if (aNew && bNew) {
+            const diff = (getGameReleaseTimestamp(bKey) ?? 0) - (getGameReleaseTimestamp(aKey) ?? 0);
+            if (diff !== 0) return diff;
+          }
+          return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+        })
         .slice(0, RAIL_LIMIT),
     [catalog],
   );

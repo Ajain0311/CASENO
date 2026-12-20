@@ -1,33 +1,31 @@
 # Jade Toad Jump
 
-## Core loop and controls
+## One-sentence hook
+Time Jade Toad's spring-loaded leaps across sinking lotus pads on a misty koi pond while snapping your tongue mid-air to catch glowing golden dragonflies!
 
-**Joss the jade toad** in a lotus nursery in monsoon rain.
+## 60–90 second arc
+- **0–15s (Pond Hopping)**: Leap lane-to-lane onto floating lotus blooms before your current pad sinks beneath the ripples.
+- **15–35s (Koi & Dragonflies)**: Hungry koi shadows circle beneath marked pads (giving a **Close Escape** bonus if you leap right before they lunge), while shimmering dragonflies dart overhead—tap mid-jump to snap your tongue and snag them!
+- **35–45s+ (Lotus Torrent)**: Swifter current, drifting gap rows requiring **Power Double-Leaps**, and multi-dragonfly air combos.
 
-Tap the next landing lane before the current leaf sinks.
+## 3 unique mechanics
+1. **Pad Sink Timer & Weight Tension**: Every lotus pad begins sinking the moment the toad lands—staying too long submerges you, while rapid rhythmic hopping builds **Spring Tempo**!
+2. **Mid-Air Tongue Snatch**: While airborne between pads, tapping (or pressing Space) whips out Jade Toad's glowing tongue to snatch passing dragonflies and fireflies for air-combo points!
+3. **Koi Lunge & Double-Hop Arcs**: Koi ripples telegraph imminent snaps under specific pads; jumping left/right or double-hopping over a dangerous row awards **Koi Dodge** bonus points.
 
-## Round progression and obstacles
+## Combo / streak system
+- Continuous pad hops without splashing plus mid-air insect snatches stack **Pond Rhythm** (`x1` → `x5`).
 
-1. **Opening** — Choose a steady pad.
-2. **Pressure** — Ride a drifting blossom.
-3. **Payoff** — Leap across a fish wake.
+## Power-ups & special elements
+- **Lotus Dewdrop**: Floats along the water; catching it slows pad sinking by 50% and magnetizes nearby dragonflies within tongue reach for 5 seconds.
 
-**Power-ups and assists** — A dragonfly permits a second midair lane change.
+## Difficulty ramp
+- Deterministic from seed: pad sink speed increases gradually, koi patrols enter from 12s, and narrow 1-pad river narrows appear in the final 15s.
 
-## Camera and materials
+## Camera, controls, art & audio direction
+- **Controls**: Tap left/center/right lane (or ArrowLeft/ArrowUp/ArrowRight, 1–3) to hop to a pad; tap mid-air or press Space to flick tongue at dragonflies.
+- **Art**: Tranquil emerald pond with layered water caustics, concentric expanding ripples, swaying lily pads, drifting sakura/lotus petals, darting iridescent dragonflies, and subsurface koi silhouettes.
+- **Audio**: Resonant water-plop on landings, elastic tongue-snap zip, sparkling chime on dragonfly catches, and deep splash on misses.
 
-Rear oblique view across floating leaves. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Wet pops and bamboo knocks. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The shortest jump lands on the first leaf to sink. Watching drift direction can turn a risky double leap into an easy crossing.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Frogger). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing dash slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## Why a player retries
+Nailing a rhythmic hop-snap-hop-snap cadence across sinking pads while snagging two dragonflies in one leap feels uniquely tactile.

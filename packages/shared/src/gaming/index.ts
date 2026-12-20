@@ -22,3 +22,4 @@ export * from './tick/games/strategy/index.js';
 export * from './tick/games/sports/index.js';
 
 export * from './tick/games/star/index.js';
+export * from './release-dates.js';

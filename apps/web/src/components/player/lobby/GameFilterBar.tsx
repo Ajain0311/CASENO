@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ArrowUpDown, Heart, Star } from 'lucide-react';
+import { ArrowUpDown, Heart, Sparkles, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LobbySearchInput } from './LobbySearchInput';
 import { LOBBY_SORT_OPTIONS, isLobbySort, type LobbySort } from './lobby-utils';
@@ -11,6 +11,8 @@ interface GameFilterBarProps {
   onFavoritesOnlyChange: (value: boolean) => void;
   featuredOnly: boolean;
   onFeaturedOnlyChange: (value: boolean) => void;
+  newOnly: boolean;
+  onNewOnlyChange: (value: boolean) => void;
   sort: LobbySort;
   onSortChange: (value: LobbySort) => void;
   searchPlaceholder?: string;
@@ -32,6 +34,8 @@ export function GameFilterBar({
   onFavoritesOnlyChange,
   featuredOnly,
   onFeaturedOnlyChange,
+  newOnly,
+  onNewOnlyChange,
   sort,
   onSortChange,
   searchPlaceholder = 'Search games by name or description',
@@ -47,7 +51,7 @@ export function GameFilterBar({
         className="flex-1"
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           aria-pressed={favoritesOnly}
@@ -71,6 +75,18 @@ export function GameFilterBar({
             aria-hidden="true"
           />
           <span className="max-[379px]:sr-only">Featured</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={newOnly}
+          onClick={() => onNewOnlyChange(!newOnly)}
+          className={toggleClass(newOnly)}
+        >
+          <Sparkles
+            className={cn('h-4 w-4', newOnly && 'text-emerald-400')}
+            aria-hidden="true"
+          />
+          <span>New</span>
         </button>
 
         <div className="relative min-w-0 flex-1 sm:w-44 sm:flex-none">

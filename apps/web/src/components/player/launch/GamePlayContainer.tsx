@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Pause, Play, SlidersHorizontal, Smartphone, Volume2, VolumeX, X } from 'lucide-react';
+import { Component, Suspense, useCallback, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
+import { AlertTriangle, Maximize2, Minimize2, Pause, Play, RotateCcw, SlidersHorizontal, Smartphone, Volume2, VolumeX, X } from 'lucide-react';
 import { normalizeDifficultyLabel } from '@caseno/shared/gaming/types';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/states';
@@ -10,8 +10,72 @@ import {
   subscribeAudioPreferences,
 } from '@/games/audio/AudioPreferences';
 import { playSound } from '@/games/audio/SoundLibrary';
-import { getClientGameInfo, getLazyGameComponent } from '@/games/registry/game-client-registry';
+import { getClientGameInfo, getLazyGameComponent, resetGameModuleCache } from '@/games/registry/game-client-registry';
 import type { AuthorizedGameSessionBoundary } from './launch-types';
+
+interface GameErrorBoundaryProps {
+  engineKey: string;
+  onRetry: () => void;
+  onExit: () => void;
+  children: ReactNode;
+}
+
+interface GameErrorBoundaryState {
+  hasError: boolean;
+}
+
+class GameErrorBoundary extends Component<GameErrorBoundaryProps, GameErrorBoundaryState> {
+  public override state: GameErrorBoundaryState = { hasError: false };
+
+  public static getDerivedStateFromError(): GameErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  public override componentDidCatch(_error: Error, _info: ErrorInfo): void {
+    // Keep game failures isolated from the app-level boundary.
+  }
+
+  public override componentDidUpdate(prevProps: GameErrorBoundaryProps): void {
+    if (prevProps.engineKey !== this.props.engineKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  private handleRetry = () => {
+    resetGameModuleCache(this.props.engineKey);
+    this.setState({ hasError: false });
+    this.props.onRetry();
+  };
+
+  public override render(): ReactNode {
+    if (this.state.hasError) {
+      return (
+        <div
+          data-testid="game-error-boundary"
+          className="flex flex-1 items-center justify-center bg-[#060911] p-6 text-center text-white"
+        >
+          <div className="w-full max-w-xs rounded-2xl border border-rose-500/30 bg-[#111827] p-5 shadow-2xl">
+            <AlertTriangle className="mx-auto mb-2.5 h-8 w-8 text-amber-400" aria-hidden="true" />
+            <h3 className="text-base font-bold">Game problem</h3>
+            <p className="mt-1.5 text-xs text-white/70">
+              This game could not finish loading or hit an unexpected display problem.
+            </p>
+            <div className="mt-4 flex flex-col gap-2">
+              <Button type="button" size="sm" onClick={this.handleRetry} data-testid="game-boundary-retry-btn">
+                <RotateCcw className="mr-1.5 h-4 w-4" />
+                Retry
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={this.props.onExit}>
+                Leave Round
+              </Button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface GamePlayContainerProps {
   gameName: string;
@@ -36,6 +100,7 @@ export function GamePlayContainer({
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [rotateDismissed, setRotateDismissed] = useState(false);
   const [rotateDirection, setRotateDirection] = useState<'landscape' | 'portrait' | null>(null);
+  const [gameAttempt, setGameAttempt] = useState(0);
 
   const pausedRef = useRef(paused);
   const exitConfirmOpenRef = useRef(exitConfirmOpen);
@@ -362,19 +427,26 @@ export function GamePlayContainer({
       {/* Game canvas viewport */}
       <div className="relative flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
         {LazyGame ? (
-          <Suspense fallback={<LoadingState message="Get Ready!" />}>
-            <LazyGame
-              seed={authorizedSession.initSeed}
-              difficulty={normalizeDifficultyLabel(authorizedSession.difficulty)}
-              configSnapshot={authorizedSession.configSnapshot}
-              targetScore={authorizedSession.targetScore}
-              entryFee={authorizedSession.entryFee}
-              paused={paused}
-              muted={muted}
-              fullscreen={true}
-              onComplete={onSubmitCompletion}
-            />
-          </Suspense>
+          <GameErrorBoundary
+            engineKey={authorizedSession.engineKey}
+            onRetry={() => setGameAttempt((n) => n + 1)}
+            onExit={handleConfirmExit}
+          >
+            <Suspense fallback={<LoadingState message="Get Ready!" />}>
+              <LazyGame
+                key={`${authorizedSession.sessionId}:${gameAttempt}`}
+                seed={authorizedSession.initSeed}
+                difficulty={normalizeDifficultyLabel(authorizedSession.difficulty)}
+                configSnapshot={authorizedSession.configSnapshot}
+                targetScore={authorizedSession.targetScore}
+                entryFee={authorizedSession.entryFee}
+                paused={paused}
+                muted={muted}
+                fullscreen={true}
+                onComplete={onSubmitCompletion}
+              />
+            </Suspense>
+          </GameErrorBoundary>
         ) : (
           <p className="text-sm text-white/70">Game engine unavailable.</p>
         )}

@@ -1,6 +1,7 @@
 import type { Brush } from './stage';
 import { glow } from './stage';
 import type { SoundRecipe } from '../audio/SoundLibrary';
+import { loadImageWithRetry } from '@/lib/retry';
 
 export type Art = {hero: HTMLImageElement; prop: HTMLImageElement; world: HTMLImageElement};
 export type Frame = Art & {g:Brush; time:number; low:boolean; still:boolean; width:number; height:number};
@@ -10,13 +11,7 @@ export type Track<S> = {
 };
 
 export async function loadArt(id:string): Promise<Art>{
-  async function layer(key:string) {
-    const image=new Image();
-    image.src='/scenes/'+id+'/'+key+'.webp';
-    await image.decode();
-    return image;
-  }
-  const [hero,prop,world]=await Promise.all(['hero','prop','world'].map(layer));
+  const [hero,prop,world]=await Promise.all(['hero','prop','world'].map((key)=>loadImageWithRetry('/scenes/'+id+'/'+key+'.webp')));
   return {hero:hero!,prop:prop!,world:world!};
 }
 

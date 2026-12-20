@@ -1,33 +1,31 @@
 # Ember Imp Rush
 
-## Core loop and controls
+## One-sentence hook
+Rocket Cinder the kiln imp through a blazing porcelain furnace using real heat-jet thrust and gravity to weave past iron shelves and shatter glowing clay pots!
 
-**Cinder the kiln imp** in an abandoned porcelain kiln.
+## 60–90 second arc
+- **0–15s (Ignition)**: Hold to rise on Cinder's twin heat-jets and release to drop beneath the first iron kiln shelves while collecting floating gold sparks.
+- **15–35s (Glaze & Vent Gauntlet)**: Narrow dual-shelf chimneys and pulsing steam vents force quick thrust taps; smashing fragile **Porcelain Pots** mid-air adds combo fuel.
+- **35–45s+ (Furnace Overdrive)**: Faster scroll speed, tighter vent rhythms, and **Near-Skim** spark chains reward razor-thin passes along glowing brick arches.
 
-Hold to rise on a heat jet and release to dive beneath shelves.
+## 3 unique mechanics
+1. **Continuous Thermal Jetpack Physics**: Smooth vertical velocity and gravity—hold pointer or Space/Up to fire upward thrust, release to dive, feather-tap to hover at shelf height.
+2. **Destructible Clay Pots & Near-Skim Sparks**: Grazing within a few pixels of an iron shelf without colliding sparks **Near-Skim** (`+15` & combo boost), while flying through clay pots shatters them for bonus points.
+3. **Steam Vent Telegraphing**: Furnace vents glow white-hot 0.8s before erupting, giving skilled players clear visual rhythm to swoop around them.
 
-## Round progression and obstacles
+## Combo / streak system
+- Collecting sparks, shattering pots, and grazing shelves without taking a hit builds **Kiln Heat Combo** (`x1` → `x5`); hitting a shelf resets combo and briefly knocks Cinder back.
 
-1. **Opening** — Lift out of a flue.
-2. **Pressure** — Skim cooling pots for fuel.
-3. **Payoff** — Dive through a closing vent.
+## Power-ups & special elements
+- **Blue Charcoal Core**: Grants 4 seconds of **Inferno Shield**, letting Cinder blast straight through iron shelves and clay pots for `+40` shatter bonuses!
 
-**Power-ups and assists** — Charcoal gives one extended burn.
+## Difficulty ramp
+- Deterministic from seed: scroll velocity climbs from `190 px/s` to `310 px/s`, gap widths tighten slightly, and double-shelf/vent patterns appear after 18s.
 
-## Camera and materials
+## Camera, controls, art & audio direction
+- **Controls**: Hold anywhere on canvas (or Space / ArrowUp / W) to jet upward; release to descend. Tap bottom dive button or ArrowDown for fast drop.
+- **Art**: Glowing industrial porcelain kiln with warm brick arches, rising ember particles, jet exhaust flame trail, animated ceramic pots, and Cinder's crisp character sprite.
+- **Audio**: Crackling heat-jet roar while thrusting, crisp ceramic pot shatter, sizzling near-skim spark zing, and heavy cast-iron clang on impacts.
 
-Side-scroll past glowing brick arches and hanging ceramic moulds. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Bellows and cracking glaze. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A long burn clears a furnace mouth but leaves little room beneath the next shelf. Short pulses give a second chance to recover.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Jetpack_Joyride). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing dash slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## Why a player retries
+Chaining Near-Skim sparks between tight shelves and smashing through obstacles with a Blue Charcoal Core creates thrilling momentum.

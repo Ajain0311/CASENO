@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { PlayerGameCardDto } from '@caseno/shared';
+import { getGamePreview } from '@/games/registry/game-client-registry';
 import { cn } from '@/lib/utils';
 import { getCategoryIcon } from './category-icons';
 import { resolveGameArt } from './game-art';
@@ -17,17 +18,56 @@ function initials(name: string): string {
   return (parts.length > 1 ? `${parts[0]![0]}${parts[1]![0]}` : name.slice(0, 2)).toUpperCase();
 }
 
+function withRetryQuery(src: string, attempt: number): string {
+  if (attempt <= 0 || src.startsWith('data:') || src.startsWith('blob:')) return src;
+  return `${src}${src.includes('?') ? '&' : '?'}_retry=${attempt}`;
+}
+
 /**
  * Fills its (fixed-aspect, relatively positioned) parent. Art is decorative because the game
- * name is always rendered next to it, so `alt` is empty. Missing or broken art falls back to a
- * token-based branded placeholder so every one of the catalog's games looks intentional.
+ * name is always rendered next to it, so `alt` is empty. Missing or broken art retries twice
+ * with backoff, then falls back to a token-based branded placeholder.
  */
 export function GameArt({ game, priority = false, className, imgClassName }: GameArtProps) {
   const src = resolveGameArt(game);
+  const previewSrc = getGamePreview(game.engineKey ?? game.slug);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const showImage = Boolean(src) && failedSrc !== src;
+  const [previewLoaded, setPreviewLoaded] = useState(false);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [retryState, setRetryState] = useState<{ src: string | undefined; attempt: number }>({
+    src,
+    attempt: 0,
+  });
+
+  useEffect(() => {
+    setRetryState({ src, attempt: 0 });
+    setFailedSrc(null);
+    setLoadedSrc(null);
+    setPreviewLoaded(false);
+    setPreviewFailed(false);
+  }, [src, previewSrc]);
+
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const activeAttempt = retryState.src === src ? retryState.attempt : 0;
+  const activeSrc = src ? withRetryQuery(src, activeAttempt) : undefined;
+  const showImage = Boolean(activeSrc) && failedSrc !== src;
+  const showPreview = Boolean(previewSrc) && !reducedMotion && !previewFailed;
   const Icon = getCategoryIcon(game.category);
+
+  const handleImageError = () => {
+    if (!src) return;
+    if (activeAttempt < 2) {
+      const nextAttempt = activeAttempt + 1;
+      window.setTimeout(() => {
+        setRetryState((prev) => (prev.src === src ? { src, attempt: nextAttempt } : prev));
+      }, 350 * nextAttempt);
+      return;
+    }
+    setFailedSrc(src);
+  };
 
   return (
     <div
@@ -37,22 +77,42 @@ export function GameArt({ game, priority = false, className, imgClassName }: Gam
       )}
     >
       {showImage ? (
-        <img
-          src={src}
-          alt=""
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          fetchPriority={priority ? 'high' : 'auto'}
-          width={640}
-          height={400}
-          onLoad={() => setLoadedSrc(src ?? null)}
-          onError={() => setFailedSrc(src ?? null)}
-          className={cn(
-            'h-full w-full object-cover transition-opacity duration-300',
-            loadedSrc === src ? 'opacity-100' : 'opacity-0',
-            imgClassName,
-          )}
-        />
+        <>
+          <img
+            key={activeSrc}
+            src={activeSrc}
+            alt=""
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchPriority={priority ? 'high' : 'auto'}
+            width={640}
+            height={400}
+            onLoad={() => setLoadedSrc(src ?? null)}
+            onError={handleImageError}
+            className={cn(
+              'h-full w-full object-cover transition-opacity duration-300',
+              loadedSrc === src ? 'opacity-100' : 'opacity-0',
+              imgClassName,
+            )}
+          />
+          {showPreview ? (
+            <img
+              src={previewSrc}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              width={320}
+              height={200}
+              onLoad={() => setPreviewLoaded(true)}
+              onError={() => setPreviewFailed(true)}
+              className={cn(
+                'pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-500',
+                previewLoaded ? 'opacity-100' : 'opacity-0',
+                imgClassName,
+              )}
+            />
+          ) : null}
+        </>
       ) : (
         <div
           aria-hidden="true"

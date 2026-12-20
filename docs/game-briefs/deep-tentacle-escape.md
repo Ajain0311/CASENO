@@ -1,33 +1,31 @@
 # Deep Tentacle Escape
 
-## Core loop and controls
+## One-sentence hook
+Propel Inka the neon squid up a collapsing volcanic abyss, weaving through suction-marked channels and firing ink bursts to blind lunging kraken tentacles!
 
-**Inka the ink squid** in a flooded volcanic fissure.
+## 60–90 second arc
+- **0–15s (Thermal Ascent)**: Ride rising bubble currents across 4 abyssal rock channels while reading glowing suction marks on the walls.
+- **15–35s (Kraken Ambush)**: Massive kraken arms slam across marked channels with pulsing danger rings; triggering an **Ink Pulse** blinds an encroaching arm, forcing it to recoil and opening a **Razor Escape** gap!
+- **35–45s+ (Vortex Fissure)**: Dual-arm squeezes, rapid thermal jet streams, and bioluminescent pearl surges push reflexes to the limit.
 
-Tap an open current to outrun a closing wall of tentacles.
+## 3 unique mechanics
+1. **4-Channel Current Swim + Ink Pulse**: Glide smoothly between 4 abyssal fissure channels AND fire a recharge-based **Ink Blind Burst** (`Space`/Up/Ink button) to stun and retract lunging tentacles in front of you!
+2. **Suction Telegraph & Razor Escape**: Suction rings pulse magenta before a tentacle snaps across a lane; slipping out of a threatened lane or jetting past an inked arm triggers **Razor Escape** (`+30`).
+3. **Thermal Bubble Columns**: Riding glowing cyan bubble vents accelerates upward propulsion and rapidly recharges your Ink Pulse meter.
 
-## Round progression and obstacles
+## Combo / streak system
+- Clearing tentacle gates and riding bubble vents builds **Abyssal Surge** (`x1` → `x5`); getting caught by an unblinded tentacle knocks ink and resets surge.
 
-1. **Opening** — Read suction marks.
-2. **Pressure** — Slip between grasping arms.
-3. **Payoff** — Jet through a vent as it closes.
+## Power-ups & special elements
+- **Bioluminescent Pearl**: Surrounds Inka in a radiant cyan aura for 4.5 seconds that auto-repels tentacles on contact and doubles pearl/bubble points.
 
-**Power-ups and assists** — Ink briefly reveals a hidden current.
+## Difficulty ramp
+- Deterministic from seed: ascent current speed rises over 45s, double-lane tentacle clamps begin at 14s, and suction telegraph windows tighten gracefully.
 
-## Camera and materials
+## Camera, controls, art & audio direction
+- **Controls**: Tap/drag across the 4 fissure channels (or ArrowLeft/ArrowRight, 1–4) to jet-swim; tap Ink Pulse button or Space/ArrowUp to blast an ink cloud.
+- **Art**: Vertical volcanic trench with glowing turquoise vents, dark indigo basalt walls, expanding ink-cloud particles, pulsing suction rings, and animated undulating tentacles.
+- **Audio**: Sub-bass ocean pressure hum, pressurized water-jet burst, crisp sonar ping on bubble vents, and squishy tentacle recoil thump.
 
-Forward tunnel perspective with bioluminescent rock. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Pressure rumbles and liquid jets. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-An open gap is dangerous if the wall behind it is contracting. The suction marks turn panic into a readable escape.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Jetpack_Joyride) · [Secondary reference](https://en.wikipedia.org/wiki/Endless_Ocean). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing dash slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## Why a player retries
+Baiting a closing tentacle wall for a Razor Escape, then blasting Ink Pulse through a narrow fissure feels intense and deeply tactical.

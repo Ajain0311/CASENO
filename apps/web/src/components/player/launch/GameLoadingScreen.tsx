@@ -2,6 +2,7 @@ import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 import type { PlayerGameCardDto } from '@caseno/shared';
 import { GameArt } from '@/components/player/lobby/GameArt';
 import { Button } from '@/components/ui/button';
+import { getClientGameInfo } from '@/games/registry/game-client-registry';
 
 interface GameLoadingScreenProps {
   game: Pick<PlayerGameCardDto, 'id' | 'slug' | 'name' | 'engineKey' | 'category' | 'thumbnailRef'>;
@@ -16,13 +17,15 @@ export function GameLoadingScreen({
   onRetry,
   onCancel,
 }: GameLoadingScreenProps) {
+  const theme = getClientGameInfo(game.engineKey ?? game.slug)?.loadingTheme;
+
   return (
     <div
       data-testid="game-loading-screen"
       className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#070b14] text-white"
       style={{
         height: '100dvh',
-
+        background: theme?.bg ?? '#070b14',
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
@@ -33,8 +36,11 @@ export function GameLoadingScreen({
           game={game}
           imgClassName="h-full w-full scale-110 object-cover opacity-25 blur-xl motion-safe:animate-pulse"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#070b14]/70 via-[#070b14]/85 to-[#070b14]" />
-        <div className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--player-accent-electric)]/20 blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#070b14]/65 via-[#070b14]/82 to-[#070b14]" />
+        <div
+          className="absolute left-1/2 top-1/3 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+          style={{ background: theme ? `${theme.accent}33` : 'color-mix(in srgb, var(--player-accent-electric) 20%, transparent)' }}
+        />
       </div>
 
       {onCancel && (
@@ -76,13 +82,20 @@ export function GameLoadingScreen({
             </div>
           </div>
         ) : (
-          <div className="mt-5 flex w-full max-w-[220px] flex-col items-center gap-3">
-            <p className="text-sm font-medium tracking-wide text-violet-200/90">
-              Get Ready!
+          <div className="mt-5 flex w-full max-w-[240px] flex-col items-center gap-3">
+            <p className="text-sm font-medium tracking-wide text-white/85">
+              {theme?.tagline ?? 'Get Ready!'}
             </p>
             {/* Indeterminate lightweight progress bar */}
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-violet-500 via-amber-400 to-violet-500 motion-safe:animate-[pulse_1.2s_ease-in-out_infinite]" />
+              <div
+                className="h-full w-1/2 rounded-full motion-safe:animate-[pulse_1.2s_ease-in-out_infinite]"
+                style={{
+                  background: theme
+                    ? `linear-gradient(90deg, ${theme.accent}, ${theme.accentSecondary}, ${theme.accent})`
+                    : 'linear-gradient(90deg, #8b5cf6, #fbbf24, #8b5cf6)',
+                }}
+              />
             </div>
           </div>
         )}

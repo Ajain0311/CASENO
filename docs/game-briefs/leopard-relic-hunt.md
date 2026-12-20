@@ -1,33 +1,32 @@
 # Leopard Relic Hunt
 
-## Core loop and controls
+## One-sentence hook
+Brush away wet courtyard moss and strike carved leopard glyphs under a sweeping jungle sunbeam to crack the temple seal before the basin floods!
 
-**Nara the leopard** in rain-wet basalt courtyard.
+## 60–90 second arc
+- **0–15s (Excavation)**: Warm raking light sweeps across a 3x3 basalt grid. Clear light moss and match single carved glyphs (`Claw`, `Sun`, `Fang`, `Eye`, `Moon`, `Leaf`) to build your first combo.
+- **15–35s (Sunbeam Precision)**: Thick overgrowth covers unrevealed slabs (first tap brushes moss off, second tap locks the glyph) and cursed scarab decoys appear. Matching a glyph *while the sunbeam crosses its row or column* triggers a **Sun-Lit Match** (`+50%` points and `+1` combo).
+- **35–45s+ (Twin-Seal Rush)**: Rapid sunbeam sweeps and twin-glyph locks where matching consecutive illuminated glyphs launches **Golden Paw Charm** frenzy, clearing all moss on the slab tray.
 
-Tap the numbered relief matching the rubbing before the stele sinks.
+## 3 unique mechanics
+1. **Two-Layer Moss Excavation**: Covered slabs require a quick brush tap to reveal the stone glyph beneath, preventing blind tapping and rewarding visual memory.
+2. **Sweeping Sunbeam Multiplier**: A moving golden beam glides across the courtyard; timing a correct match inside the lit beam awards Sun-Lit bonus points and builds combo faster.
+3. **Flood Basin Pressure & Scarab Decoys**: Hitting a wrong glyph or scarab trap splashes water into the courtyard rim and breaks combo, whereas Sun-Lit streaks drain water and widen the beam.
 
-## Round progression and obstacles
+## Combo / streak system
+- Consecutive valid relic matches build `x1` → `x2` → `x3` → `x4` → `x5` **Relic Streak**.
+- Sun-Lit matches advance two streak steps at once.
 
-1. **Opening** — Brush lichen off the first glyph.
-2. **Pressure** — Read reflected digits in a puddle.
-3. **Payoff** — Find the last seal by its chipped edge.
+## Power-ups & special elements
+- **Golden Paw Charm**: Charges after 3 consecutive Sun-Lit matches; activating it brushes all moss off the board and rims the target glyph in amber gold for 4 seconds.
 
-**Power-ups and assists** — A clean find briefly edges the next slab in gold.
+## Difficulty ramp
+- Deterministic from session seed: moss density grows from 2 covered tiles at wave 1 to 6 at wave 6+, sunbeam speed scales smoothly with elapsed time, and scarab traps enter from wave 3 onward.
 
-## Camera and materials
+## Camera, controls, art & audio direction
+- **Controls**: Tap/click any of the 9 basalt slabs (or keys `1–9`).
+- **Art**: Overhead wet basalt courtyard with carved gold-inlaid stone slabs, lush fern borders, animated sunbeam shaft, drifting firefly motes, and Nara the leopard perched beside the relic pedestal.
+- **Audio**: Wet brush swish on moss clear, resonant stone chime on glyph lock, ascending marimba harmonic on Sun-Lit streaks, and low splash thud on mistakes.
 
-Overhead macro, amber raking light and wet paw prints. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Claw scrapes and stone locks. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-An immediate wrong slab costs more than a second glance at the outline. Expert play shifts from reading numerals to recognising cuts in the stone.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Hidden_Folks). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing search slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+## Why a player retries
+Chasing a full Sun-Lit streak across all waves—knowing every slab's position once brushed—makes beating the next coin target feel crisp and skill-driven.

@@ -1,6 +1,6 @@
-import { playRecipe } from '../audio/SoundLibrary';
+import { playRecipe, playSound } from '../audio/SoundLibrary';
 import { fitBuffer } from '../kit/stage';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   resolveDefaultTargetScore,
   sanitizeTickConfig,
@@ -9,7 +9,7 @@ import {
   type TickInput,
   type TickSim,
 } from '@caseno/shared/gaming';
-import { Timer } from 'lucide-react';
+import { AlertTriangle, RotateCcw, Timer } from 'lucide-react';
 import { ambientManager } from '../audio/AmbientManager';
 import { playGameSound } from '../audio/GameSoundBank';
 import { useGameAudio } from '../audio/useGameAudio';
@@ -41,6 +41,10 @@ interface HudState {
   timeLeft: number;
   chips: TickHudChip[];
 }
+
+const DRAW_ERROR_THRESHOLD = 3;
+const TIMES_UP_TRANSITION_MS = 850;
+const perGameDrawErrors = new Map<string, number>();
 
 const toList = (e: TickEmit): TickInputTuple[] => {
   if (!e) return [];
@@ -97,8 +101,21 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
   });
 
   const [hud, setHud] = useState<HudState>({ score: 0, timeLeft: config.sessionDurationSeconds, chips: [] });
+  const [drawProblem, setDrawProblem] = useState(false);
+  const [timesUpVisible, setTimesUpVisible] = useState(false);
+  const drawProblemRef = useRef(false);
+  drawProblemRef.current = drawProblem;
+
+  const handleRetryDraw = useCallback(() => {
+    perGameDrawErrors.set(meta.id, 0);
+    drawProblemRef.current = false;
+    setDrawProblem(false);
+  }, [meta.id]);
 
   useEffect(() => {
+    perGameDrawErrors.set(meta.id, 0);
+    setDrawProblem(false);
+    setTimesUpVisible(false);
     const canvas = canvasRef.current;
     if (!canvas) return;
     const g = canvas.getContext('2d');
@@ -132,6 +149,8 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     let last = performance.now();
     let hudTimer = 0;
     let lastScore = -1;
+    let lastWarnSecond = -1;
+    let finishTimer: number | null = null;
     const publishScore = () => {
       if (lastScore === sim.score) return;
       if (game.cue && sim.score > Math.max(0,lastScore)) playRecipe(meta.id,game.cue,volume());
@@ -143,10 +162,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
 
     const clampInt = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v)));
 
-    const finish = () => {
-      if (done) return;
-      done = true;
-      emitHud();
+    const submitCompletion = () => {
       onCompleteRef.current({
         reportedScore: sim.score,
         durationSeconds: Math.round(sim.elapsedMs / 1000),
@@ -155,7 +171,26 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
         clientOutcome: sim.score >= target ? 'WIN' : 'LOSS',
       });
     };
-    finishRef.current = finish;
+
+    const finish = (immediate = false) => {
+      if (done) return;
+      done = true;
+      emitHud();
+      const expiredByClock = (sim as { timeUp?: boolean }).timeUp === true || sim.elapsedMs >= config.sessionDurationSeconds * 1000;
+      if (!immediate && expiredByClock) {
+        setTimesUpVisible(true);
+        if (volume() > 0) {
+          playSound('ui.countdown');
+        }
+        finishTimer = window.setTimeout(() => {
+          finishTimer = null;
+          submitCompletion();
+        }, TIMES_UP_TRANSITION_MS);
+        return;
+      }
+      submitCompletion();
+    };
+    finishRef.current = () => finish(true);
 
     const drainFx = () => {
       if (sim.fx.length === 0) return;
@@ -189,9 +224,16 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
     };
 
     function emitHud() {
+      const timeLeft = Math.max(0, Math.ceil(config.sessionDurationSeconds - sim.elapsedMs / 1000));
+      if (!done && !pausedRef.current && timeLeft >= 1 && timeLeft <= 5 && timeLeft !== lastWarnSecond) {
+        lastWarnSecond = timeLeft;
+        if (volume() > 0) {
+          playSound('game.timerWarn');
+        }
+      }
       setHud({
         score: sim.score,
-        timeLeft: Math.max(0, Math.ceil(config.sessionDurationSeconds - sim.elapsedMs / 1000)),
+        timeLeft,
         chips: game.hud ? game.hud(sim, config) : [],
       });
     }
@@ -337,14 +379,31 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (fxLayer.shakeAmt > 0 && tier !== 'low') {
         g.translate((Math.random() - 0.5) * fxLayer.shakeAmt, (Math.random() - 0.5) * fxLayer.shakeAmt);
       }
-      game.draw(g, sim, ui, now, config, reducedMotion, tier === 'low');
-      if (tier !== 'low') fxLayer.draw(g);
+      if (!drawProblemRef.current) {
+        try {
+          game.draw(g, sim, ui, now, config, reducedMotion, tier === 'low');
+          if ((perGameDrawErrors.get(meta.id) ?? 0) > 0) {
+            perGameDrawErrors.set(meta.id, 0);
+          }
+          if (tier !== 'low') fxLayer.draw(g);
+        } catch {
+          const nextErrors = (perGameDrawErrors.get(meta.id) ?? 0) + 1;
+          perGameDrawErrors.set(meta.id, nextErrors);
+          if (nextErrors >= DRAW_ERROR_THRESHOLD) {
+            drawProblemRef.current = true;
+            setDrawProblem(true);
+          }
+        }
+      }
     };
     raf = requestAnimationFrame(frame);
     emitHud();
 
     return () => {
       cancelAnimationFrame(raf);
+      if (finishTimer !== null) {
+        window.clearTimeout(finishTimer);
+      }
       clearActiveInputs();
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
@@ -370,6 +429,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
 
   const mins = Math.floor(hud.timeLeft / 60);
   const secs = String(hud.timeLeft % 60).padStart(2, '0');
+  const lastFiveSeconds = hud.timeLeft > 0 && hud.timeLeft <= 5 && !paused && !timesUpVisible;
   const pct = Math.min(100, Math.round((hud.score / Math.max(1, target)) * 100));
   const reached = hud.score >= target;
   const ratio = W / H;
@@ -392,7 +452,14 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
                 <span className={toneClass(c.tone)}>{c.value}</span>
               </span>
             ))}
-            <span className="flex items-center gap-1">
+            <span
+              data-testid="tick-hud-timer"
+              className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${
+                lastFiveSeconds
+                  ? 'bg-rose-500/25 text-rose-200 ring-1 ring-rose-400/60 motion-safe:animate-pulse'
+                  : ''
+              }`}
+            >
               <Timer className="h-3 w-3" aria-hidden /> {mins}:{secs}
             </span>
           </span>
@@ -421,6 +488,56 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
               : { width: `min(100%, ${Math.round(ratio >= 1 ? 720 : 440)}px)`, aspectRatio: `${W} / ${H}`, height: 'auto' }
           }
         />
+        {lastFiveSeconds ? (
+          <div
+            aria-live="polite"
+            data-testid="last-5-seconds-warning"
+            className="pointer-events-none absolute inset-0 border-4 border-rose-500/55 motion-safe:animate-pulse"
+          >
+            <span className="absolute left-1/2 top-3 -translate-x-1/2 rounded-full border border-rose-400/60 bg-rose-950/85 px-3 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-rose-200 shadow-lg">
+              {hud.timeLeft}s left
+            </span>
+          </div>
+        ) : null}
+        {timesUpVisible ? (
+          <div
+            role="status"
+            aria-live="assertive"
+            data-testid="times-up-overlay"
+            className="absolute inset-0 z-20 flex items-center justify-center bg-[#05070d]/80 backdrop-blur-sm"
+          >
+            <div className="rounded-2xl border border-amber-400/40 bg-slate-900/95 px-7 py-5 text-center text-white shadow-2xl">
+              <p className="text-2xl font-extrabold tracking-tight text-amber-300">Time&apos;s up!</p>
+              <p className="mt-1 font-mono text-sm text-white/85">
+                Score: {hud.score.toLocaleString()}
+              </p>
+            </div>
+          </div>
+        ) : null}
+        {drawProblem ? (
+          <div
+            role="alert"
+            data-testid="game-draw-problem-overlay"
+            className="absolute inset-0 z-30 flex items-center justify-center bg-[#05070d]/90 px-4 backdrop-blur-sm"
+          >
+            <div className="w-full max-w-xs rounded-2xl border border-rose-500/35 bg-slate-900/95 p-5 text-center text-white shadow-2xl">
+              <AlertTriangle className="mx-auto mb-2 h-7 w-7 text-amber-400" aria-hidden />
+              <p className="text-base font-bold">Game problem</p>
+              <p className="mt-1 text-xs text-slate-300">
+                The display hit an error. Your round is still active.
+              </p>
+              <button
+                type="button"
+                onClick={handleRetryDraw}
+                data-testid="game-draw-retry-btn"
+                className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#80ffe1] to-[#61dcff] px-4 py-2 text-xs font-extrabold text-[#041621] transition hover:brightness-110"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+                Retry
+              </button>
+            </div>
+          </div>
+        ) : null}
         {paused ? (
           <div className="absolute inset-0 flex items-center justify-center bg-[#05070d]">
             <div className="rounded-xl border border-white/15 bg-slate-900/90 px-6 py-4 text-center text-white">
