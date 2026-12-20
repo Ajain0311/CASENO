@@ -1,17 +1,10 @@
+import {drawFrame, type Art, type Track} from '../../kit/materials';
 import { STAR_W, STAR_H, type StarPuzzleSim, type TickConfigBase, type TickGameDefinition } from '@caseno/shared/gaming';
 import type { GameEngineProps } from '../../core/types';
-import { caption, glow, textures, type Brush } from '../../kit/stage';
 import type { TickClientGame } from '../client-types';
 import { TickCanvasGame } from '../TickCanvasGame';
 
-type Ui={ pending:number|null; cache:ReturnType<typeof textures> };
-type Art={
-  bg:string;
-  accent:string;
-  landscape:(b:Brush)=>void;
-  prompt:(g:Brush,s:StarPuzzleSim)=>void;
-  piece:(b:Brush,active:boolean)=>void;
-};
+type Ui={pending:number|null};
 const grid = { x: 25, y: 153, cell: 96, gap: 11 };
 function tileIndex(x: number, y: number): number | null {
   const dx = x - grid.x;
@@ -24,9 +17,9 @@ function tileIndex(x: number, y: number): number | null {
 }
 
 
-export function puzzle(def:TickGameDefinition<TickConfigBase,StarPuzzleSim>,theme:Art){
+export function puzzle(def:TickGameDefinition<TickConfigBase,StarPuzzleSim>,art:Art,track:Track<StarPuzzleSim>){
   const game:TickClientGame<TickConfigBase,StarPuzzleSim,Ui>={
-    def, backdrop: theme.bg, initUi: () => ({ pending:null,cache:textures() }),
+    def, environment:art.world.src, cue:track.cue, initUi: () => ({ pending:null }),
     pointerDown: (sim, p, ui) => {
       if (sim.elapsedMs >= sim.nextInputMs) ui.pending = tileIndex(p.x, p.y);
     },
@@ -45,33 +38,13 @@ export function puzzle(def:TickGameDefinition<TickConfigBase,StarPuzzleSim>,them
     ],
     onFx: (fx, api) => {
       if (fx.kind === 'good') {
-        api.burst(STAR_W / 2, 112, theme.accent, 15, 100);
-        api.pop(STAR_W / 2, 130, fx.text ?? '', theme.accent, 22);
+        api.burst(STAR_W / 2, 112, '#ffda84', 15, 100);
+        api.pop(STAR_W / 2, 130, fx.text ?? '', '#ffda84', 22);
       }
       if (fx.kind === 'bad') api.pop(STAR_W / 2, 130, '−10', '#ffb4ad', 20);
     },
 
-    draw(g,s,{cache}){
-      g.save();
-      const bg=cache('landscape',STAR_W,STAR_H,b=>{
-        b.fillStyle=theme.bg;
-        b.fillRect(0,0,STAR_W,STAR_H);
-        theme.landscape(b);
-      });
-      g.drawImage(bg,0,0,STAR_W,STAR_H);
-      caption(g,def.meta.name,180,22,22);
-      theme.prompt(g,s);
-      for(let i=0;i<9;i++){
-        const x=73+i%3*107,y=201+Math.floor(i/3)*107;
-        const active=s.selected.includes(i);
-        const sprite=cache(String(active),96,96,b=>theme.piece(b,active));
-        if(active)glow(g,x,y,60,theme.accent);
-        g.drawImage(sprite,x-48,y-48,96,96);
-        caption(g,String(s.board[i]),x,y-1,32,active?theme.bg:'#ffffff');
-        caption(g,String(i+1),x,y+30,11,active?theme.bg:theme.accent);
-      }
-      g.restore();
-    },
+    draw:drawFrame(art,track,STAR_W,STAR_H),
   };
   return function Puzzle(props:GameEngineProps){return <TickCanvasGame {...props} game={game}/>;};
 }

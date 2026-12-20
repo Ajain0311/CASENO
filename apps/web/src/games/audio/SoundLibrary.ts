@@ -61,7 +61,7 @@ interface NoiseSpec {
   pan?: number;
 }
 
-interface SoundRecipe {
+export interface SoundRecipe {
   channel: AudioChannel;
   cooldownMs?: number;
   duckMs?: number;
@@ -300,7 +300,12 @@ const lastPlayedAt = new Map<string, number>();
 
 export function playSound(id: SoundId, volumeScale = 1): void {
   if (volumeScale <= 0 || typeof window === 'undefined') return;
-  const recipe = RECIPES[id];
+  playRecipe(id, RECIPES[id], volumeScale);
+}
+
+/** Play a lazy scene's cue through the same mix, limiter and voice budget. */
+export function playRecipe(id:string, recipe:SoundRecipe, volumeScale:number):void {
+  if (volumeScale <= 0 || typeof window === 'undefined') return;
   if (!recipe || audioMixer.isEffectivelyMuted(recipe.channel)) return;
 
   const nowMs = performance.now();

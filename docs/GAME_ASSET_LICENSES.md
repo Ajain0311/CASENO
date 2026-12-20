@@ -53,3 +53,22 @@ racing · Original CASENO procedural rider silhouettes, hulls, vehicle bodies, h
 strategy · Original CASENO procedural board inlays, crown counters, card table, festival pawns, pin flags, ship decks, tile profiles, enamel linework and piece finishes in tick/strategy use kit/scenery.ts under project source terms. Existing audio retained.
 
 sports · Original CASENO procedural field scenery, crowd and lighting, court and table finishes, paddle and mallet silhouettes, dart flights, pins, archery, cricket and goalkeeper artwork in tick/sports use kit/scenery.ts under project source terms. Existing audio retained.
+
+## Star scenes 01
+
+Each scene ships three WebP files under `apps/web/public/scenes/<slug>/`. The hero and prop are original AI-generated illustrations made for this project with OpenAI image generation, packaged from two atlases. Only the photographic environments below are [CC0](https://polyhaven.com/license). Each world uses a resized crop from the linked Poly Haven panorama. Each cue uses an original Web Audio sequence without samples.
+
+The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined and 640 KiB for the separate lobby PNG. Audio is synthesized. To reproduce posters, start the web Vite server on localhost port 5173, install playwright-core in a directory on NODE_PATH, and run `node scripts/render-posters.cjs <slug> ...` from the repository root with Chromium installed. Each poster combines a live sandbox frame with its scene art and title.
+
+| Game | Poly Haven environment |
+|---|---|
+| leopard-relic-hunt | [bellapais_abbey_ruins](https://polyhaven.com/a/bellapais_abbey_ruins) |
+| moonwolf-trail | [misty_pines](https://polyhaven.com/a/misty_pines) |
+| piggy-vault-puzzle | [bank_vault](https://polyhaven.com/a/bank_vault) |
+| mummy-relic-vault | [roofless_ruins](https://polyhaven.com/a/roofless_ruins) |
+| ember-imp-rush | [industrial_pipe_and_valve_01](https://polyhaven.com/a/industrial_pipe_and_valve_01) |
+| lucky-hog-savings | [leadenhall_market](https://polyhaven.com/a/leadenhall_market) |
+| crimson-bull-charge | [valley_of_desolation](https://polyhaven.com/a/valley_of_desolation) |
+| pepper-triple-heat | [roof_garden](https://polyhaven.com/a/roof_garden) |
+| velocity-breakpoint | [aerodynamics_workshop](https://polyhaven.com/a/aerodynamics_workshop) |
+| river-angler-challenge | [monbachtal_riverbank](https://polyhaven.com/a/monbachtal_riverbank) |

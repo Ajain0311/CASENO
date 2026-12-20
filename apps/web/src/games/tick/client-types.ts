@@ -30,8 +30,10 @@ export interface TickClientGame<C extends TickConfigBase = TickConfigBase, S ext
   def: TickGameDefinition<C, S>;
   /** Background colour behind the letterboxed canvas. */
   backdrop?: string;
+  cue?: import('../audio/SoundLibrary').SoundRecipe;
+  environment?: string;
   initUi?: (sim: S, cfg: C) => U;
-  draw: (g: CanvasRenderingContext2D, sim: S, ui: U, nowMs: number, cfg: C, reducedMotion: boolean) => void;
+  draw: (g: CanvasRenderingContext2D, sim: S, ui: U, nowMs: number, cfg: C, reducedMotion: boolean, low: boolean) => void;
   pointerDown?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerMove?: (sim: S, p: TickPointer, ui: U) => TickEmit;
   pointerUp?: (sim: S, p: TickPointer, ui: U) => TickEmit;

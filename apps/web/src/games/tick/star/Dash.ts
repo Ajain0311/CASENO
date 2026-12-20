@@ -9,8 +9,6 @@ const spire='M-35 0 -17 -53 -7 -36 7 -94 30 0Z';
 const fort='M-32 0V-70H-20V-56H-9V-70H9V-56H20V-70H32V0Z';
 const tree='M-5 0V-45H-32L-10 -75H-20L0 -118 20 -75H10L32 -45H5V0Z';
 const skins:Record<string,Pack>={
- 'ember-imp-rush':['#3e1032','#ff7639','M-22 -26 -6 -12Q0 -31 12 -26L10 -15 24 -22 19 8 0 21 -19 8Z',spire,8,'pop'],
- 'crimson-bull-charge':['#371024','#ff4955',horns,fort,4,'hit'],
  'jade-toad-jump':['#033237','#8cff80','M-21 -5Q-28 -26 -10 -17H10Q28 -26 21 -5Q29 18 0 18Q-29 18 -21 -5Z',tree,6,'bounce'],
  'celestial-qilin-dash':['#221451','#ffe67f','M-25 -17 -8 -9 0 -30 8 -9 25 -17 17 8 0 21 -17 8Z',fort,12,'great'],
  'deep-tentacle-escape':['#04214a','#4ffff5','M-20 0Q-19 -35 0 -27Q22 -26 20 0L28 16 13 7 8 21 0 8 -8 21 -13 7 -28 16Z',reef,7,'pop'],

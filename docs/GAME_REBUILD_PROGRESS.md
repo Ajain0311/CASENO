@@ -42,7 +42,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [coral-circuit-trials](game-briefs/coral-circuit-trials.md) | Pending | Pending | None |
 | [coral-crown-expedition](game-briefs/coral-crown-expedition.md) | Pending | Pending | None |
 | [cricket-hit](game-briefs/cricket-hit.md) | Pending | Pending | None |
-| [crimson-bull-charge](game-briefs/crimson-bull-charge.md) | Pending | Pending | None |
+| [crimson-bull-charge](game-briefs/crimson-bull-charge.md) | Original hero and prop, valley_of_desolation, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [crown-combination-cards](game-briefs/crown-combination-cards.md) | Pending | Pending | None |
 | [crown-jewel-cache](game-briefs/crown-jewel-cache.md) | Pending | Pending | None |
 | [crystal-chain-crusher](game-briefs/crystal-chain-crusher.md) | Pending | Pending | None |
@@ -54,7 +54,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [drift-master](game-briefs/drift-master.md) | Pending | Pending | None |
 | [ducky-pond-rescue](game-briefs/ducky-pond-rescue.md) | Pending | Pending | None |
 | [eight-armed-reef-rescue](game-briefs/eight-armed-reef-rescue.md) | Pending | Pending | None |
-| [ember-imp-rush](game-briefs/ember-imp-rush.md) | Pending | Pending | None |
+| [ember-imp-rush](game-briefs/ember-imp-rush.md) | Original hero and prop, industrial_pipe_and_valve_01, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [emberwing-flight](game-briefs/emberwing-flight.md) | Pending | Pending | None |
 | [emerald-clover-cache](game-briefs/emerald-clover-cache.md) | Pending | Pending | None |
 | [endless-road](game-briefs/endless-road.md) | Pending | Pending | None |
@@ -83,9 +83,9 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [klondike-solitaire](game-briefs/klondike-solitaire.md) | Pending | Pending | None |
 | [lantern-festival-tiles](game-briefs/lantern-festival-tiles.md) | Pending | Pending | None |
 | [last-light-outpost](game-briefs/last-light-outpost.md) | Pending | Pending | None |
-| [leopard-relic-hunt](game-briefs/leopard-relic-hunt.md) | Pending | Pending | None |
+| [leopard-relic-hunt](game-briefs/leopard-relic-hunt.md) | Original hero and prop, bellapais_abbey_ruins, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [liquid-sort](game-briefs/liquid-sort.md) | Pending | Pending | None |
-| [lucky-hog-savings](game-briefs/lucky-hog-savings.md) | Pending | Pending | None |
+| [lucky-hog-savings](game-briefs/lucky-hog-savings.md) | Original hero and prop, leadenhall_market, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [ludo-race](game-briefs/ludo-race.md) | Pending | Pending | None |
 | [mahjong-tiles](game-briefs/mahjong-tiles.md) | Pending | Pending | None |
 | [marble-legion-route](game-briefs/marble-legion-route.md) | Pending | Pending | None |
@@ -97,8 +97,8 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [mini-golf](game-briefs/mini-golf.md) | Pending | Pending | None |
 | [molten-triple-align](game-briefs/molten-triple-align.md) | Pending | Pending | None |
 | [moonlight-bingo-grid](game-briefs/moonlight-bingo-grid.md) | Pending | Pending | None |
-| [moonwolf-trail](game-briefs/moonwolf-trail.md) | Pending | Pending | None |
-| [mummy-relic-vault](game-briefs/mummy-relic-vault.md) | Pending | Pending | None |
+| [moonwolf-trail](game-briefs/moonwolf-trail.md) | Original hero and prop, misty_pines, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [mummy-relic-vault](game-briefs/mummy-relic-vault.md) | Original hero and prop, roofless_ruins, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [neon-night-beat](game-briefs/neon-night-beat.md) | Pending | Pending | None |
 | [neon-runner](game-briefs/neon-runner.md) | Pending | Pending | None |
 | [night-citadel-maze](game-briefs/night-citadel-maze.md) | Pending | Pending | None |
@@ -109,8 +109,8 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [orchard-cluster-party](game-briefs/orchard-cluster-party.md) | Pending | Pending | None |
 | [pair-flip](game-briefs/pair-flip.md) | Pending | Pending | None |
 | [penalty-kick](game-briefs/penalty-kick.md) | Pending | Pending | None |
-| [pepper-triple-heat](game-briefs/pepper-triple-heat.md) | Pending | Pending | None |
-| [piggy-vault-puzzle](game-briefs/piggy-vault-puzzle.md) | Pending | Pending | None |
+| [pepper-triple-heat](game-briefs/pepper-triple-heat.md) | Original hero and prop, roof_garden, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
+| [piggy-vault-puzzle](game-briefs/piggy-vault-puzzle.md) | Original hero and prop, bank_vault, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [piglet-savings-match](game-briefs/piglet-savings-match.md) | Pending | Pending | None |
 | [polar-compass-board](game-briefs/polar-compass-board.md) | Pending | Pending | None |
 | [pool-shot](game-briefs/pool-shot.md) | Pending | Pending | None |
@@ -119,7 +119,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [pumpkin-light-match](game-briefs/pumpkin-light-match.md) | Pending | Pending | None |
 | [quantum-symbol-circuit](game-briefs/quantum-symbol-circuit.md) | Pending | Pending | None |
 | [retro-triple-align](game-briefs/retro-triple-align.md) | Pending | Pending | None |
-| [river-angler-challenge](game-briefs/river-angler-challenge.md) | Pending | Pending | None |
+| [river-angler-challenge](game-briefs/river-angler-challenge.md) | Original hero and prop, monbachtal_riverbank, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [rocket-dash](game-briefs/rocket-dash.md) | Pending | Pending | None |
 | [sandstone-prince-quest](game-briefs/sandstone-prince-quest.md) | Pending | Pending | None |
 | [savanna-trail-ride](game-briefs/savanna-trail-ride.md) | Pending | Pending | None |
@@ -153,7 +153,7 @@ Each design below is a proposal. The prior pass and its bundle sizes are histori
 | [twenty-one-studio](game-briefs/twenty-one-studio.md) | Pending | Pending | None |
 | [twin-crystal-alignment](game-briefs/twin-crystal-alignment.md) | Pending | Pending | None |
 | [twin-orbit-timing](game-briefs/twin-orbit-timing.md) | Pending | Pending | None |
-| [velocity-breakpoint](game-briefs/velocity-breakpoint.md) | Pending | Pending | None |
+| [velocity-breakpoint](game-briefs/velocity-breakpoint.md) | Original hero and prop, aerodynamics_workshop, synthesized cue | Passed | Recursive typecheck, headless canvas capture, poster review |
 | [vintage-symbol-align](game-briefs/vintage-symbol-align.md) | Pending | Pending | None |
 | [wildlife-tracker-challenge](game-briefs/wildlife-tracker-challenge.md) | Pending | Pending | None |
 | [winter-gift-workshop](game-briefs/winter-gift-workshop.md) | Pending | Pending | None |

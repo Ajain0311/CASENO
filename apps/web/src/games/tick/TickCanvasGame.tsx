@@ -1,3 +1,4 @@
+import { playRecipe } from '../audio/SoundLibrary';
 import { fitBuffer } from '../kit/stage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -154,6 +155,9 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (sim.fx.length === 0) return;
       const list = sim.fx.splice(0, sim.fx.length);
       for (const f of list) {
+        if (game.cue && (f.kind==='good' || f.kind==='score' || f.kind==='clear')) {
+          playRecipe(meta.id,game.cue,volume());
+        }
         if (f.kind === 'hit') hapticEngine.trigger('game.ballImpact');
         else if (f.kind === 'miss' || f.kind === 'bad') hapticEngine.trigger('game.collision');
         else if (f.kind === 'milestone' || f.kind === 'clear') hapticEngine.trigger('game.levelComplete');
@@ -336,7 +340,7 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       if (fxLayer.shakeAmt > 0 && tier !== 'low') {
         g.translate((Math.random() - 0.5) * fxLayer.shakeAmt, (Math.random() - 0.5) * fxLayer.shakeAmt);
       }
-      game.draw(g, sim, ui, now, config, reducedMotion);
+      game.draw(g, sim, ui, now, config, reducedMotion, tier === 'low');
       if (tier !== 'low') fxLayer.draw(g);
     };
     raf = requestAnimationFrame(frame);
@@ -405,7 +409,9 @@ export function TickCanvasGame<C extends TickConfigBase, S extends TickSim, U>(
       </div>
       <div
         className={`relative flex items-center justify-center overflow-hidden ${fullscreen ? 'min-h-0 flex-1' : 'rounded-xl border border-[var(--border-strong)]'}`}
-        style={{ background: fullscreen ? 'radial-gradient(ellipse at center, #334155, transparent 76%), ' + (game.backdrop ?? '#05070d') : game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
+        style={{ background: fullscreen && game.environment
+          ? `linear-gradient(#05091880,#050918b8),url("${game.environment}") center / cover no-repeat`
+          : game.backdrop ?? '#05070d', ...(fullscreen ? { containerType: 'size' } : {}) }}
       >
         <canvas
           ref={canvasRef}

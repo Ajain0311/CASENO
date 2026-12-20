@@ -4,7 +4,6 @@ import { scene } from './scene';
 
 type Dial=[space:string,halo:string,target:string,rings:number,needle:string,sound:SfxName];
 const dials:Record<string,Dial>={
- 'velocity-breakpoint':['#100e36','#ff328a','#b1ff39',1,'M0 -21Q17 -6 10 14L0 7 -10 14Q-17 -6 0 -21Z','hit'],
  'twin-orbit-timing':['#001e36','#37dcff','#ffb336',2,'M0 -17 13 0 0 17 -13 0Z','good'],
  'triple-orbit-challenge':['#26133e','#a078ff','#ffdd67',3,'M-15 12 -18 -9 -8 -3 0 -18 8 -3 18 -9 15 12Z','level'],
  'color-orbit-precision':['#311536','#fc6c95','#62ffde',5,'M-13 -13H13V13H-13Z','pop'],

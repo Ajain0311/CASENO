@@ -5,7 +5,6 @@ import { scene } from './scene';
 const duck='M-27 -5Q-8 0 0 -6Q-4 -25 13 -24Q25 -24 23 -12L34 -8 22 -4Q20 22 -11 15Z';
 type Water=[sky:string,deep:string,sun:string,actor:string,plants:number,sound:SfxName];
 const waters:Record<string,Water>={
- 'river-angler-challenge':['#32689b','#02243d','#ffac68','M-24 0 -38 -16 -38 16 -24 4Q3 29 28 0Q6 -25 -24 0Z',8,'pop'],
  'ducky-pond-rescue':['#7b5597','#173464','#ffcf58',duck,6,'bounce'],
  'coral-crown-expedition':['#076998','#150f40','#ffe493','M-20 15 -26 -13 -9 -4 0 -21 10 -5 26 -13 20 15Z',15,'coin'],
  'eight-armed-reef-rescue':['#0e999d','#031c41','#ff9774','M-20 0Q-19 -30 4 -25Q22 -20 20 0L28 17 10 7 4 20 -7 9 -17 20 -18 9 -30 17Z',11,'merge'],

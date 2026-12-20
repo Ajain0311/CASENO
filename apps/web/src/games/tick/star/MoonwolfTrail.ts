@@ -1,51 +1,31 @@
 import { MOONWOLF_TRAIL } from '@caseno/shared/gaming';
-import { caption, glow } from '../../kit/stage';
+import { type Art, lettering, sprite, vista, flecks, note } from '../../kit/materials';
+import { glow } from '../../kit/stage';
 import { puzzle } from './puzzle';
 
-const bg='#0b1333',accent='#96ebff';
-export const MoonwolfTrailGame=puzzle(MOONWOLF_TRAIL,{
-  bg,accent,
-  landscape(b){
-    glow(b,62,92,130,'#5d82e7');
-    b.fillStyle='#e5faff';
-    b.beginPath();
-    b.arc(62,92,42,0,Math.PI*2);
-    b.fill();
-    b.fillStyle=bg;
-    b.fill(new Path2D('M15 143 48 88 54 60 68 82 86 71 77 92 95 105 73 112 84 141Z'));
-    b.fillStyle=accent;
-    b.fill(new Path2D('M60 91 70 95 64 96Z'));
-    for(let j=0;j<65;j++)b.fillRect(j*77%360,j*j*29%480,2,2);
-    b.fillStyle='#172b50';
-    for(let i=0;i<14;i++){
-      b.save();
-      b.translate(28*i,238);
-      b.scale(.6,.3+i%3*.28);
-      b.fill(new Path2D('M0 -124 -29 -63 -17 -63 -42 -7 42 -7 17 -63 29 -63Z'));
-      b.restore();
+export const create=(art:Art)=>puzzle(MOONWOLF_TRAIL,art,{
+  cue:note('sine',[296,440,414,393],.34,.09,5700),
+  paint(f,s){
+    const {g,time:t}=f;
+    vista(f,'#0c325596','#072348c9',1.2,.15);
+    glow(g,201,72,102,'#c3faffaa');
+    sprite(g,f.hero,274,78,157,156);
+    if(!f.still)glow(g,211-28*(t%1),42,10+(t%1)*13,'#c9efff77');
+    lettering(g,'FOLLOW THE TRACKS',112,39,15);
+    for(let n=0;n<3;n++){
+      if(n===s.selected.length)glow(g,48+n*64,94,40,'#7fcaff');
+      lettering(g,String(s.goal+n),48+n*64,94,38,n<s.selected.length?'#82ffc3':'#fff');
     }
-  },
-  prompt(g,s){
-    caption(g,'Follow the tracks in order',229,62,15);
-    for(let i=0;i<3;i++){
-      const x=161+i*68;
-      if(i===s.selected.length)glow(g,x,108,39,'#4387d9');
-      caption(g,String(s.goal+i),x,108,27,i<s.selected.length?'#7fffb4':accent);
-      if(i<s.selected.length){
-        g.fillStyle='#7fffb4';
-        g.fillRect(x-18,127,36,3);
-      }
+    g.beginPath();
+    for(const i of s.selected)g.lineTo(73+i%3*107,201+Math.floor(i/3)*107);
+    g.strokeStyle='#adfaff';g.lineWidth=5;g.stroke();
+    for(let i=0;i<9;i++){
+      const x=73+i%3*107,y=201+Math.floor(i/3)*107;
+      const active=s.selected.includes(i);
+      sprite(g,f.prop,x,y,100,100,(i%2?1:-1)*.23,active?.45:1);
+      lettering(g,String(s.board[i]),x,y+11,29,active?'#80ffba':'#fff');
+      lettering(g,String(i+1),x+34,y+30,11);
     }
-  },
-  piece(b,active){
-    b.translate(48,48);
-    const ice=new Path2D('M-44 -15 -18 -44 25 -39 45 -7 33 34 0 45 -37 31Z');
-    b.fillStyle=active?accent:'#223961';
-    b.fill(ice);
-    b.strokeStyle=accent;
-    b.lineWidth=2;
-    b.stroke(ice);
-    b.fillStyle='#ffffff55';
-    b.fill(new Path2D('M-44 -15 -18 -44 25 -39 -12 -31Z M33 34 0 45 19 31 45 -7Z'));
-  },
+    flecks(f,'#ffffffcc',33,25,64);
+  }
 });
