@@ -1,33 +1,10 @@
 # Gilded Triple Align
 
-## Core loop and controls
-
-**Sorin the goldsmith** in a gilding bench inside a clock tower.
-
-Stop three rotating dies to align the border of a ceremonial plate.
-
-## Round progression and obstacles
-
-1. **Opening** — Select a corner motif.
-2. **Pressure** — Join the centre filigree.
-3. **Payoff** — Press the outer rim without a gap.
-
-**Power-ups and assists** — A guide pin keeps one die fixed.
-
-## Camera and materials
-
-Overhead filigree plate with moving specular highlights. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Soft mallet strikes and metal resonance. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-One aligned edge makes a second error easier to see. Matching the corners before pressing prevents a visible break in the rim.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/The_Room_(video_game)) · [Secondary reference](https://en.wikipedia.org/wiki/Tetris). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing reels slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Stack falling 6×12 Art-Deco pairs of Gold Bullion, Emeralds, Chalices & Crowns to ignite multi-step gravity jackpots.
+- **60s Arc:** Fall cadence speeds up cleanly over 60 seconds; pre-staging matching vertical & horizontal banks triggers explosive x2–x6 cascades.
+- **3 Unique Mechanics:**
+  1. 4-orientation dual-token rotation (`W`/`Up`/tap) with smart left wall-kick alignment.
+  2. Connected 4+ ortho flood clears collapse overhead columns into multi-stage gravity chains.
+  3. Slam Drop (`Space`/`Down`) locks prepared pairs instantly for rapid chain tempo.
+- **Combo & Elimination:** Cascade depth scales `streak` (`x1..x6`). Overflowing the 6×12 Vault Matrix top triggers elimination (`BANK FULL!`).
+- **Art & Audio:** Art-Deco champagne gold & obsidian treasury frame, Poly Haven workshop backdrop, polished medallion discs, synthesized bullion clink & jackpot chord SFX.

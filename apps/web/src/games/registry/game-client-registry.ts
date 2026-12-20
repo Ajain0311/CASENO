@@ -1069,6 +1069,139 @@ const STAR_TIER7: Record<string, ClientGameInfo> = {
   },
 };
 
+const STAR_TIER8: Record<string, ClientGameInfo> = {
+  'sunstone-vault': {
+    load: () => import('../sunstone-vault/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer down the 3D sunlit causeway with pointer drag or A/D sweeping Golden Sunstones.',
+      'Hold Space / Shift (or hold touch) for Jaguar Dash smashing Basalt Seals!',
+      'Tap W / Up or LEAP cleanly over spinning Saw Blades and glowing Magma Trenches.',
+    ],
+    art: '/artwork/sunstone-vault-banner.png',
+    preview: '/games/sunstone-vault/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#fb923c', bg: 'radial-gradient(circle at 50% 30%, #78350f, #140802 78%)', tagline: 'Illuminating Sunstone Causeway…' },
+    isTick: true,
+  },
+  'celestial-fortune-seals': {
+    load: () => import('../celestial-fortune-seals/index'),
+    orientation: 'any',
+    howTo: [
+      'Move 360° with WASD / drag sweeping your golden Starlight Cone over Void Wisps.',
+      'Shatter Sealed Zodiac Urns to drop Relics unlocking Lv.3 Triple Starbolts!',
+      'Press Space / Shift for Supernova Pulse blasting every raider within 225px!',
+    ],
+    art: '/artwork/celestial-fortune-seals-banner.png',
+    preview: '/games/celestial-fortune-seals/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#a855f7', bg: 'radial-gradient(circle at 50% 30%, #312e81, #070918 78%)', tagline: 'Aligning Celestial Fortune Seals…' },
+    isTick: true,
+  },
+  'bison-triple-stamp': {
+    load: () => import('../bison-triple-stamp/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer along canyon rails with A/D (or drag) dodging falling Powder Kegs!',
+      'Click or tap drifting Bison Crates to stamp seals (Gold Brands pay 2x!).',
+      'Press Space / Shift for Triple Stampede Salvo clearing overhead waves fast!',
+    ],
+    art: '/artwork/bison-triple-stamp-banner.png',
+    preview: '/games/bison-triple-stamp/preview.webp',
+    loadingTheme: { accent: '#fb923c', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #7c2d12, #140703 78%)', tagline: 'Firing Frontier Rail Lassos…' },
+    isTick: true,
+  },
+  'retro-triple-align': {
+    load: () => import('../retro-triple-align/index'),
+    orientation: 'any',
+    howTo: [
+      'Steer the Synthwave Chrome Paddle smoothly with pointer drag or A/D!',
+      'Angle edge deflections behind upper 7-Bit CRT brick tiers cleanly.',
+      'Press Space to activate Overdrive Wide Bar expanding paddle width +45%!',
+    ],
+    art: '/artwork/retro-triple-align-banner.png',
+    preview: '/games/retro-triple-align/preview.webp',
+    loadingTheme: { accent: '#ec4899', accentSecondary: '#22d3ee', bg: 'radial-gradient(circle at 50% 30%, #701a75, #090314 78%)', tagline: 'Booting Synthwave CRT Breaker…' },
+    isTick: true,
+  },
+  'vintage-symbol-align': {
+    load: () => import('../vintage-symbol-align/index'),
+    orientation: 'any',
+    howTo: [
+      'Release on the rising swing arc (Tap / Space) to vault smoothly through Bells!',
+      'Tap or press Space near forward Brass Cogs to grapple cleanly above Steam Vents.',
+      'Thread above bobbing Steam Saws to preserve x6 Chronometer chains!',
+    ],
+    art: '/artwork/vintage-symbol-align-banner.png',
+    preview: '/games/vintage-symbol-align/preview.webp',
+    loadingTheme: { accent: '#fbbf24', accentSecondary: '#38bdf8', bg: 'radial-gradient(circle at 50% 30%, #713f12, #140c04 78%)', tagline: 'Winding Clockwork Pendulum…' },
+    isTick: true,
+  },
+  'gilded-triple-align': {
+    load: () => import('../gilded-triple-align/index'),
+    orientation: 'any',
+    howTo: [
+      'Slide falling 7-Crest, Emerald, Star & Crown pairs across the 6×12 vault with A/D.',
+      'Rotate pairs with W / Up (or tap center) to pre-align 4+ bullion clusters.',
+      'Press Space / Down (or tap base) to slam & detonate multi-step gravity chains!',
+    ],
+    art: '/artwork/gilded-triple-align-banner.png',
+    preview: '/games/gilded-triple-align/preview.webp',
+    loadingTheme: { accent: '#facc15', accentSecondary: '#10b981', bg: 'radial-gradient(circle at 50% 30%, #78350f, #0d0904 78%)', tagline: 'Stacking Art-Deco 6×12 Bullion…' },
+    isTick: true,
+  },
+  'molten-triple-align': {
+    load: () => import('../molten-triple-align/index'),
+    orientation: 'any',
+    howTo: [
+      'Surf 360° across the Foundry Floor with WASD / drag collecting Forge Ingots.',
+      'Grab Gold Crucibles for a 245px Magnetic Vortex pulling Ingots right in!',
+      'Press Space / Shift near Slag Blades for Quench Blast knockback within 190px!',
+    ],
+    art: '/artwork/molten-triple-align-banner.png',
+    preview: '/games/molten-triple-align/preview.webp',
+    loadingTheme: { accent: '#f97316', accentSecondary: '#fde047', bg: 'radial-gradient(circle at 50% 30%, #9a3412, #140402 78%)', tagline: 'Heating Foundry Anvil Arena…' },
+    isTick: true,
+  },
+  'quantum-symbol-circuit': {
+    load: () => import('../quantum-symbol-circuit/index'),
+    orientation: 'any',
+    howTo: [
+      'Carve down the 3D fiber bus with pointer drag or A/D sweeping Quantum Nodes.',
+      'Hold Space / Shift (or hold touch) for Hyper Boost breaching Firewall Gates!',
+      'Tap W / Up or LEAP cleanly over Arc Conduits and Glitch Trenches.',
+    ],
+    art: '/artwork/quantum-symbol-circuit-banner.png',
+    preview: '/games/quantum-symbol-circuit/preview.webp',
+    loadingTheme: { accent: '#22d3ee', accentSecondary: '#f472b6', bg: 'radial-gradient(circle at 50% 30%, #0e7490, #040914 78%)', tagline: 'Routing Quantum Fiber Bus…' },
+    isTick: true,
+  },
+  'twin-crystal-alignment': {
+    load: () => import('../twin-crystal-alignment/index'),
+    orientation: 'any',
+    howTo: [
+      'Sweep pointer downward across the Crystal Cavern to aim your Prism Cannon.',
+      'Click or press Space firing Amethyst Orbs through Gold Twin Crystal pegs!',
+      'Clear an entire peg constellation for +650 Wave Bonus and +4 fresh Orbs.',
+    ],
+    art: '/artwork/twin-crystal-alignment-banner.png',
+    preview: '/games/twin-crystal-alignment/preview.webp',
+    loadingTheme: { accent: '#38bdf8', accentSecondary: '#c084fc', bg: 'radial-gradient(circle at 50% 30%, #1e3a8a, #060918 78%)', tagline: 'Charging Ricochet Prism Cannon…' },
+    isTick: true,
+  },
+  'midnight-triple-align': {
+    load: () => import('../midnight-triple-align/index'),
+    orientation: 'any',
+    howTo: [
+      'Surf down 3D twilight rooftops with pointer drag or A/D claiming Lunar Crests.',
+      'Hold Space / Shift (or hold touch) for Eclipse Dash smashing Iron Seals!',
+      'Tap W / Up or LEAP cleanly over Brass Scythes and Eclipse Chasms.',
+    ],
+    art: '/artwork/midnight-triple-align-banner.png',
+    preview: '/games/midnight-triple-align/preview.webp',
+    loadingTheme: { accent: '#c084fc', accentSecondary: '#facc15', bg: 'radial-gradient(circle at 50% 30%, #4c1d95, #070412 78%)', tagline: 'Expressing Midnight Clocktower…' },
+    isTick: true,
+  },
+};
+
 const tick = (m: Record<string, TickClientEntry>): Record<string, ClientGameInfo> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, isTick: true }]));
 
@@ -1092,6 +1225,7 @@ const CLIENT_GAMES: Record<string, ClientGameInfo> = {
   ...STAR_TIER5,
   ...STAR_TIER6,
   ...STAR_TIER7,
+  ...STAR_TIER8,
 };
 
 export function getClientGameInfo(engineKey: string | null | undefined): ClientGameInfo | null {

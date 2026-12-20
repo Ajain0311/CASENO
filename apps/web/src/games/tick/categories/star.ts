@@ -75,6 +75,17 @@ const UPGRADED_TIER1 = new Set<string>([
   'mummy-relic-vault',
   'pepper-triple-heat',
   'jade-palace-relics',
+  // Tier 8 (10 reels)
+  'sunstone-vault',
+  'celestial-fortune-seals',
+  'bison-triple-stamp',
+  'retro-triple-align',
+  'vintage-symbol-align',
+  'gilded-triple-align',
+  'molten-triple-align',
+  'quantum-symbol-circuit',
+  'twin-crystal-alignment',
+  'midnight-triple-align',
 ]);
 
 const originals = import.meta.glob<{ default: import('../star/scene').Production }>('../star/originals/*.ts');

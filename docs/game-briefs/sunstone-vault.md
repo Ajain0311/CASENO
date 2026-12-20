@@ -1,33 +1,10 @@
 # Sunstone Vault
 
-## Core loop and controls
-
-**Surya the mirror keeper** in a solstice temple.
-
-Tap each aperture when its notch projects the requested numeral.
-
-## Round progression and obstacles
-
-1. **Opening** — Open a slit at dawn.
-2. **Pressure** — Align the beam through a mirrored socket.
-3. **Payoff** — Ignite the central sunstone.
-
-**Power-ups and assists** — A polished lens prolongs a projection.
-
-## Camera and materials
-
-Close view of three rotating sandstone apertures casting sun shafts. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Wind organ and stone shutters. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-Three small shifts turn thin slivers into one bright beam. The effect shows exactly which disc still needs work.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/The_Room_(video_game)) · [Secondary reference](https://en.wikipedia.org/wiki/The_Talos_Principle). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing reels slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Surf a sunlit Aztec temple causeway collecting rolling Solar Discs and smashing Obsidian Gates with Jaguar Sun Dash.
+- **60s Arc:** Causeway velocity ramps continuously across 60 seconds; Eclipse Sun Orbs trigger invulnerable Solar Flare smashing every gate cleanly.
+- **3 Unique Mechanics:**
+  1. Analog 3D causeway steering grabbing floating Golden Sunstones across wide bridge lanes.
+  2. Jaguar Dash (`Space`/hold) blasts through sealed Basalt Sun Gates for x6 chain multipliers.
+  3. Solar Leap (`W`/`Up`/LEAP) vaults spinning Saw Blades and glowing Magma Trenches.
+- **Combo & Elimination:** Unbroken Sunstones & smashed gates climb `streak` (`x1..x6`). 3 Sun Seals; hazard impact loses a seal (`0` ends round).
+- **Art & Audio:** Burnished gold & terracotta Aztec sandstone corridor, Poly Haven fort backdrop, Jaguar prow rig, synthesized chime & stone-shatter SFX.

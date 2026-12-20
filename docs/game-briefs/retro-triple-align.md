@@ -1,33 +1,10 @@
 # Retro Triple Align
 
-## Core loop and controls
-
-**Axel the cassette technician** in a neon repair counter.
-
-Tap each tape deck to stop a sample exactly on its labelled splice.
-
-## Round progression and obstacles
-
-1. **Opening** — Cue the bass.
-2. **Pressure** — Sync a drifting drum loop.
-3. **Payoff** — Land the final vocal cut.
-
-**Power-ups and assists** — A headphone isolates the next deck.
-
-## Camera and materials
-
-Macro view of tape heads and translucent spools. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Tape hiss and clipped synthesizer loops. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-A clean splice keeps the backing loop coherent. A mistimed deck is audible before the next sample arrives.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/Guitar_Hero). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing reels slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Command a neon synthwave chrome paddle rebounding blazing 7-Bit Laser Orbs across cascading CRT brick matrices.
+- **60s Arc:** Wave speed scales cleanly on every cleared CRT board over 60 seconds; keeping continuous rebounds sustains x6 combo runs.
+- **3 Unique Mechanics:**
+  1. Analog pointer / `A`-`D` paddle rail with angle-sensitive edge deflections into top alleys.
+  2. Armored Gold 7-Bit Tiers drop +165 base points and multi-hit crisp shatter sparks.
+  3. Overdrive Magnet (`Space`) expands chrome paddle width +45% for clutch side saves.
+- **Combo & Elimination:** Consecutive brick breaks climb `streak` (`x1..x6`). 3 Laser Orbs; dropping the last ends the run.
+- **Art & Audio:** Electric synthwave magenta & cyan CRT grid, Poly Haven neon studio backdrop, chrome reflector bar, synthesized chiptune arpeggio & break SFX.

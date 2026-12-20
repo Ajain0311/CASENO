@@ -74,6 +74,17 @@ export const GAME_RELEASE_DATES: Readonly<Record<string, string>> = {
   'mummy-relic-vault': '2026-12-20',
   'pepper-triple-heat': '2026-12-20',
   'jade-palace-relics': '2026-12-20',
+  // Tier 8 (10 reels)
+  'sunstone-vault': '2026-12-20',
+  'celestial-fortune-seals': '2026-12-20',
+  'bison-triple-stamp': '2026-12-20',
+  'retro-triple-align': '2026-12-20',
+  'vintage-symbol-align': '2026-12-20',
+  'gilded-triple-align': '2026-12-20',
+  'molten-triple-align': '2026-12-20',
+  'quantum-symbol-circuit': '2026-12-20',
+  'twin-crystal-alignment': '2026-12-20',
+  'midnight-triple-align': '2026-12-20',
 };
 
 export const NEW_BADGE_WINDOW_DAYS = 30;

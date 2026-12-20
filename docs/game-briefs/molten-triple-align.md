@@ -1,33 +1,10 @@
 # Molten Triple Align
 
-## Core loop and controls
-
-**Cora the foundry forewoman** in a basalt smelter beside a crater.
-
-Stop each valve at the mould’s required flow setting.
-
-## Round progression and obstacles
-
-1. **Opening** — Prime a cold mould.
-2. **Pressure** — Catch a narrow pour.
-3. **Payoff** — Shut off the final stream before overflow.
-
-**Power-ups and assists** — A cooling pump grants a longer settling interval.
-
-## Camera and materials
-
-Close view of three molten feed valves with radiant heat distortion. Keep the contact point visible under a thumb and preserve the same visual cue at low detail.
-
-## Sound
-
-Steam bursts and ringing iron. Reserve the final accent for success. Pair every timing cue with a visible response.
-
-## What makes 60–90 seconds work
-
-The mould needs enough heat to fill yet little enough to cool. The last valve changes the pace of the preceding two.
-
-## Design research
-
-[Gameplay reference](https://en.wikipedia.org/wiki/The_Room_(video_game)) · [Secondary reference](https://en.wikipedia.org/wiki/Overcooked). Study the decision timing and constraints only. All names for the production, environments, characters, layouts and artwork must be original.
-
-Proposed direction for the existing reels slot. Review deterministic rules, replay inputs and bot calibration before adopting any mechanic that differs from the live game.
+- **Hook:** Surf 360° across a volcanic foundry floor scooping white-hot Forge Ingots and shattering incoming Slag Blades with Quench Nova.
+- **60s Arc:** Blade speed & spawn pressure rise cleanly over 60 seconds; Golden Crucible Relics ignite a 245px Forge Magnet Vortex.
+- **3 Unique Mechanics:**
+  1. 360° foundry glide (`WASD`/drag) weaving around sweeping Magma Cleavers.
+  2. Golden Crucible drops trigger a 4.2s 245px Magnetic Vortex pulling Ingots straight in.
+  3. Quench Blast (`Space`/`Shift`) knocks back & stuns nearby blades within 190px.
+- **Combo & Elimination:** Continuous Ingot scoops boost `streak` (`x1..x6`). 3 Forge Gloves; unblocked blades cost a glove (`0` eliminates).
+- **Art & Audio:** Molten orange ember steel floor, Poly Haven boiler room backdrop, glowing forge magnet halo, synthesized anvil clang & steam quench SFX.

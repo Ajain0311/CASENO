@@ -69,6 +69,16 @@ import { PIGLET_SAVINGS_MATCH } from './piglet-savings-match.js';
 import { MUMMY_RELIC_VAULT } from './mummy-relic-vault.js';
 import { PEPPER_TRIPLE_HEAT } from './pepper-triple-heat.js';
 import { JADE_PALACE_RELICS } from './jade-palace-relics.js';
+import { SUNSTONE_VAULT } from './sunstone-vault.js';
+import { CELESTIAL_FORTUNE_SEALS } from './celestial-fortune-seals.js';
+import { BISON_TRIPLE_STAMP } from './bison-triple-stamp.js';
+import { RETRO_TRIPLE_ALIGN } from './retro-triple-align.js';
+import { VINTAGE_SYMBOL_ALIGN } from './vintage-symbol-align.js';
+import { GILDED_TRIPLE_ALIGN } from './gilded-triple-align.js';
+import { MOLTEN_TRIPLE_ALIGN } from './molten-triple-align.js';
+import { QUANTUM_SYMBOL_CIRCUIT } from './quantum-symbol-circuit.js';
+import { TWIN_CRYSTAL_ALIGNMENT } from './twin-crystal-alignment.js';
+import { MIDNIGHT_TRIPLE_ALIGN } from './midnight-triple-align.js';
 
 export * from './expansion.js';
 export * from './leopard-relic-hunt.js';
@@ -141,6 +151,16 @@ export * from './piglet-savings-match.js';
 export * from './mummy-relic-vault.js';
 export * from './pepper-triple-heat.js';
 export * from './jade-palace-relics.js';
+export * from './sunstone-vault.js';
+export * from './celestial-fortune-seals.js';
+export * from './bison-triple-stamp.js';
+export * from './retro-triple-align.js';
+export * from './vintage-symbol-align.js';
+export * from './gilded-triple-align.js';
+export * from './molten-triple-align.js';
+export * from './quantum-symbol-circuit.js';
+export * from './twin-crystal-alignment.js';
+export * from './midnight-triple-align.js';
 export { STAR_GAME_IDS, isStarGameId, type StarGameId } from './ids.js';
 
 const DEDICATED_EXPANSION_GAMES = [
@@ -211,6 +231,16 @@ const DEDICATED_EXPANSION_GAMES = [
   MUMMY_RELIC_VAULT,
   PEPPER_TRIPLE_HEAT,
   JADE_PALACE_RELICS,
+  SUNSTONE_VAULT,
+  CELESTIAL_FORTUNE_SEALS,
+  BISON_TRIPLE_STAMP,
+  RETRO_TRIPLE_ALIGN,
+  VINTAGE_SYMBOL_ALIGN,
+  GILDED_TRIPLE_ALIGN,
+  MOLTEN_TRIPLE_ALIGN,
+  QUANTUM_SYMBOL_CIRCUIT,
+  TWIN_CRYSTAL_ALIGNMENT,
+  MIDNIGHT_TRIPLE_ALIGN,
 ];
 
 const DEDICATED_STAR_IDS = new Set<string>(DEDICATED_EXPANSION_GAMES.map((g) => g.meta.id));
