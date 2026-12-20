@@ -122,3 +122,13 @@ The per-game budgets are 384 KiB for decoded-on-demand WebP downloads combined a
 | number-galaxy-memory | [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky) |
 | balance-dragon-rhythm | [lauter_waterfall](https://polyhaven.com/a/lauter_waterfall) |
 | vintage-symbol-align | [industrial_wooden_attic](https://polyhaven.com/a/industrial_wooden_attic) |
+| gilded-triple-align | [empty_workshop](https://polyhaven.com/a/empty_workshop) |
+| polar-compass-board | [winter_lake_01](https://polyhaven.com/a/winter_lake_01) |
+| spring-rabbit-match | [abandoned_greenhouse](https://polyhaven.com/a/abandoned_greenhouse) |
+| midnight-outbreak-escape | [dresden_station_night](https://polyhaven.com/a/dresden_station_night) |
+| city-block-route | [modern_evening_street](https://polyhaven.com/a/modern_evening_street) |
+| color-orbit-precision | [blocky_photo_studio](https://polyhaven.com/a/blocky_photo_studio) |
+| feather-frenzy | [bamboo_tunnel](https://polyhaven.com/a/bamboo_tunnel) |
+| thunder-crown-trial | [approaching_storm](https://polyhaven.com/a/approaching_storm) |
+| carnival-wild-cards | [music_hall_02](https://polyhaven.com/a/music_hall_02) |
+| savanna-trail-ride | [dikhololo_sunset](https://polyhaven.com/a/dikhololo_sunset) |

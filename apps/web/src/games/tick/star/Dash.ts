@@ -9,8 +9,6 @@ const spire='M-35 0 -17 -53 -7 -36 7 -94 30 0Z';
 const fort='M-32 0V-70H-20V-56H-9V-70H9V-56H20V-70H32V0Z';
 const tree='M-5 0V-45H-32L-10 -75H-20L0 -118 20 -75H10L32 -45H5V0Z';
 const skins:Record<string,Pack>={
- 'midnight-outbreak-escape':['#261144','#c3ff67','M-12 19V9Q-32 7 -22 -13Q0 -34 22 -13Q32 7 12 9V19Z',spire,14,'level'],
- 'savanna-trail-ride':['#391d2a','#ffda93','M-22 -10 0 -26 22 -10 15 16H-15Z',reef,9,'coin'],
  'gorilla-canopy-dash':['#092936','#4fe7aa','M-18 -11Q0 -29 18 -11Q35 -12 21 5L12 19H-12L-21 5Q-35 -12 -18 -11Z',tree,11,'bounce'],
 };
 

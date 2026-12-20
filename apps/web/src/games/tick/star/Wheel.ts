@@ -4,7 +4,6 @@ import { scene } from './scene';
 
 type Dial=[space:string,halo:string,target:string,rings:number,needle:string,sound:SfxName];
 const dials:Record<string,Dial>={
- 'color-orbit-precision':['#311536','#fc6c95','#62ffde',5,'M-13 -13H13V13H-13Z','pop'],
 };
 
 export function wheel(id:string){
